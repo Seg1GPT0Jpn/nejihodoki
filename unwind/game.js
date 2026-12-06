@@ -86,15 +86,22 @@
   }
 
   // ---------- 音 ----------
-  const AU = { ctx: null, master: null, cur: null, step: 0, next: 0 };
+  const AU = { ctx: null, master: null, cur: null, step: 0, next: 0, want: null };
+  // 4曲（タイトル・ショップ・通常戦闘・ボス戦）は music.js のエンジンで 鳴らす。フロアの曲と エンディングは ここの 簡単な シーケンサー
+  const MUS = window.UnwindMusic || null, MUS_VOL = 0.8;
+  const MUS_MAP = { title: 'title', shop: 'shop', battle: 'battle', boss: 'boss', final: 'boss' };
   function auInit() {
     if (AU.ctx) { if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
     try {
       AU.ctx = new (window.AudioContext || window.webkitAudioContext)();
       AU.master = AU.ctx.createGain(); AU.master.gain.value = 0.5; AU.master.connect(AU.ctx.destination);
       AU.next = AU.ctx.currentTime + 0.05;
+      if (MUS) { MUS.init(AU.ctx, AU.ctx.destination); MUS.setVolume(SET.sound ? MUS_VOL : 0); }
+      const want = AU.want; AU.want = undefined; playSong(want);
     } catch (e) { AU.ctx = null; }
   }
+  // タイトルなどで 最初に どこかを 押したら 音を はじめる
+  addEventListener('pointerdown', () => auInit(), true);
   function tone(freq, dur, type = 'square', vol = 0.12, slide = 0, when = 0) {
     if (!AU.ctx || !SET.sound) return;
     const t = AU.ctx.currentTime + Math.max(0, when);
@@ -148,7 +155,15 @@
     final: { bpm: 140, mel: parseSeq('B4 . D5 . F#5 . E5 D5 C#5 . A4 . B4 . . . G5 . F#5 E5 D5 . C#5 . D5 . E5 . F#5 . . .'), bass: parseSeq('B1 B2 B1 B2 G1 G2 G1 G2 A1 A2 A1 A2 F#1 F#2 F#1 F#2') },
     end: { bpm: 76, mel: parseSeq('C5 . E5 . G5 . E5 . F5 . A5 . G5 . . . E5 . D5 . C5 . D5 . E5 . . . . . . .'), bass: parseSeq('C3 . . . G2 . . . F2 . . . C3 . . . A2 . . . G2 . . . C3 . . . . . . .') },
   };
-  function playSong(id) { if (AU.cur === id) return; AU.cur = id; AU.step = 0; if (AU.ctx) AU.next = AU.ctx.currentTime + 0.1; }
+  function playSong(id) {
+    if (AU.want === id) return; AU.want = id;
+    if (!AU.ctx) return;
+    if (MUS && MUS_MAP[id]) { AU.cur = null; MUS.play(MUS_MAP[id]); return; }
+    if (MUS) MUS.stop();
+    AU.cur = id; AU.step = 0; AU.next = AU.ctx.currentTime + 0.1;
+  }
+  let songBefore = null;
+  function musicOverlay(on) { if (on) { if (songBefore === null) { songBefore = AU.want; playSong('shop'); } } else if (songBefore !== null) { const b = songBefore; songBefore = null; playSong(b); } }
   setInterval(() => {
     if (!AU.ctx || !SET.sound || !AU.cur) return;
     const s = SONGS[AU.cur]; if (!s) return;
@@ -1268,7 +1283,7 @@
 
   function showTitle() {
     mode = 'title'; B = null; DLG.q = []; DLG.cur = null;
-    CUR = buildFloor(0); playSong('title');
+    CUR = buildFloor(0); songBefore = null; playSong('title');
     $('btn-continue').disabled = !hasSave();
     ovs.forEach((id) => show(id, false)); show('ov-title');
   }
@@ -1312,7 +1327,7 @@
     });
     $('sel-w').onchange = (e) => { S.weapon = e.target.value; renderMenu(); };
     $('sel-a').onchange = (e) => { S.armor = e.target.value || null; renderMenu(); };
-    $('tg-sound').onclick = () => { SET.sound = !SET.sound; saveSet(); renderMenu(); };
+    $('tg-sound').onclick = () => { SET.sound = !SET.sound; saveSet(); if (MUS && AU.ctx) MUS.setVolume(SET.sound ? MUS_VOL : 0); renderMenu(); };
     $('tg-assist').onclick = () => { SET.assist = !SET.assist; saveSet(); renderMenu(); };
     $('rg-sens').oninput = (e) => { SET.sens = +e.target.value; saveSet(); };
     $('sel-skin').onchange = (e) => { SET.skin = e.target.value; saveSet(); };
@@ -1323,7 +1338,7 @@
 
   // ショップ（ゲーム内のボルト）
   let shopId = null;
-  function openShop(id) { shopId = id; mode = 'menu'; renderShop(); show('ov-shop'); }
+  function openShop(id) { shopId = id; mode = 'menu'; renderShop(); show('ov-shop'); musicOverlay(true); }
   function renderShop(msg) {
     const sh = D.SHOPS[shopId];
     let h = `<h2>${esc(sh.name)}</h2><p class="talk">「${esc(msg || sh.hello)}」</p><p>もっている ボルト：<b>${S.bolts}</b></p>`;
@@ -1342,12 +1357,12 @@
       if (k === 'a') { S.armors.push(id); S.armor = id; }
       saveGame(); renderShop(k === 'item' ? 'まいど！' : 'まいど！ そうび しておいたよ！');
     });
-    $('shop-close').onclick = () => { show('ov-shop', false); mode = 'explore'; };
+    $('shop-close').onclick = () => { show('ov-shop', false); mode = 'explore'; musicOverlay(false); };
   }
 
   // ストア（課金）
   let storeReturn = null;
-  function openStore() { storeReturn = ovs.find((id) => id !== 'ov-store' && $(id).classList.contains('on')) || null; renderStore(); show('ov-store'); }
+  function openStore() { storeReturn = ovs.find((id) => id !== 'ov-store' && $(id).classList.contains('on')) || null; renderStore(); show('ov-store'); musicOverlay(true); }
   function renderStore() {
     let h = `<h2>ストア</h2><p class="note">テスト購入モード：いまは 実際の お金は かかりません。<br>ガチャ・ランダム報酬は ありません。強さを お金で 買う商品も ありません。</p>`;
     h += D.PRODUCTS.map((p) => {
@@ -1361,9 +1376,9 @@
       if (await Billing.buy(p)) { grant(p); SFX.free(); renderStore(); if (mode === 'menu' && $('ov-menu').classList.contains('on')) renderMenu(); }
     });
     $('store-restore').onclick = () => { OWNED = new Set(JSON.parse(LS.get(BUY_KEY) || '[]')); renderStore(); ask('この端末の 購入を 復元しました。\n（本番では 決済サービスの 購入きろくから 復元します）', true); };
-    $('store-close').onclick = () => { show('ov-store', false); if (storeReturn) show(storeReturn); if (storeReturn === 'ov-pay') renderPay(); };
+    $('store-close').onclick = () => { show('ov-store', false); if (storeReturn) show(storeReturn); if (storeReturn === 'ov-pay') renderPay(); if (!['ov-pay', 'ov-shop'].includes(storeReturn)) musicOverlay(false); };
   }
-  function showPaywall() { mode = 'menu'; renderPay(); show('ov-pay'); }
+  function showPaywall() { mode = 'menu'; renderPay(); show('ov-pay'); musicOverlay(true); }
   function renderPay() {
     const ok = owns('full');
     $('pay-body').innerHTML = ok
@@ -1372,14 +1387,14 @@
         <ul><li>B2 じょうき工場（新しい敵3種・騎士ボス）</li><li>B3 時計の心臓（王との さいごの たたかい）</li><li>あなたの えらび方で かわる 3つの エンディング</li></ul>
         <div class="prod main"><div><b>本編アンロック</b> <span class="price">¥480</span><br><small>買い切り・広告なし・追加の請求なし</small></div><button id="pay-buy">購入</button></div>
         <div class="btns"><button id="pay-store">ストアを 見る</button><button id="pay-later">あとで</button></div>`;
-    if (ok) { $('pay-go').onclick = () => { show('ov-pay', false); mode = 'explore'; useElevator(); }; return; }
+    if (ok) { $('pay-go').onclick = () => { show('ov-pay', false); mode = 'explore'; musicOverlay(false); useElevator(); }; return; }
     $('pay-buy').onclick = async () => { const p = D.PRODUCTS.find((x) => x.id === 'full'); if (await Billing.buy(p)) { grant(p); SFX.free(); renderPay(); } };
     $('pay-store').onclick = () => openStore();
-    $('pay-later').onclick = () => { show('ov-pay', false); mode = 'explore'; };
+    $('pay-later').onclick = () => { show('ov-pay', false); mode = 'explore'; musicOverlay(false); };
   }
 
   function gameOver() {
-    mode = 'over'; B = null; DLG.q = []; DLG.cur = null; playSong(null);
+    mode = 'over'; B = null; DLG.q = []; DLG.cur = null; songBefore = null; playSong(null);
     $('over-body').innerHTML = `<h2>ネジが ゆるみきって しまった……</h2><p>でも、ほどきやは あきらめない。</p><div class="btns"><button id="ov-retry" class="main">さいごの きろくから</button><button id="ov-ttl">タイトルへ</button></div>`;
     show('ov-over');
     $('ov-retry').onclick = () => { if (!loadGame()) { newGame(); show('ov-over', false); return; } show('ov-over', false); mode = 'explore'; playSong(CUR.F.bgm); };
