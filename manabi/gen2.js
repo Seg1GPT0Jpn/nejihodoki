@@ -31,12 +31,12 @@
       const a = ri(r, -9, 9), b = ri(r, -9, 9), c = ri(r, -6, 6), o1 = pick(r, ['+', '-', '\\times']), o2 = pick(r, ['+', '-', '\\times']);
       const f = (x, o, y) => (o === '+' ? x + y : o === '-' ? x - y : x * y);
       const v = o2 === '\\times' && o1 !== '\\times' ? f(a, o1, f(b, o2, c)) : f(f(a, o1, b), o2, c);
-      return NU('次の計算をしなさい。 $' + sg(a) + o1 + sg(b) + o2 + sg(c) + '$', v, { e: '×を先に計算し、あとは左から計算する。答えは ' + v + '。', df: 2, meta: { k: 'expr', tex: sg(a) + o1 + sg(b) + o2 + sg(c) } });
+      return NU('次の計算をしなさい。 $' + sg(a) + o1 + sg(b) + o2 + sg(c) + '$', v, { e: '×を先に計算し、あとは左から計算する。答えは ' + v + '。', df: 2, meta: { k: 'expr', tex: sg(a) + o1 + sg(b) + o2 + sg(c), a, b, c, o1, o2 } });
     },
     M2(r) { // 分数の計算
       const d1 = pick(r, [2, 3, 4, 5, 6]), d2 = pick(r, [2, 3, 4, 6, 8]), n1 = ri(r, 1, d1 * 2 - 1), n2 = ri(r, 1, d2 * 2 - 1), op = pick(r, ['+', '-', '\\times']);
       let n, d; if (op === '+') { n = n1 * d2 + n2 * d1; d = d1 * d2; } else if (op === '-') { n = n1 * d2 - n2 * d1; d = d1 * d2; } else { n = n1 * n2; d = d1 * d2; }
-      return NU('次の計算をしなさい。（答えは約分した分数で、例：3/4）$\\dfrac{' + n1 + '}{' + d1 + '}' + op + '\\dfrac{' + n2 + '}{' + d2 + '}$', frac(n, d), { e: '通分（かけ算は分子どうし・分母どうし）して約分すると ' + frac(n, d) + '。', df: 3, meta: { k: 'expr', tex: '\\dfrac{' + n1 + '}{' + d1 + '}' + op + '\\dfrac{' + n2 + '}{' + d2 + '}' } });
+      return NU('次の計算をしなさい。（答えは約分した分数で、例：3/4）$\\dfrac{' + n1 + '}{' + d1 + '}' + op + '\\dfrac{' + n2 + '}{' + d2 + '}$', frac(n, d), { e: '通分（かけ算は分子どうし・分母どうし）して約分すると ' + frac(n, d) + '。', df: 3, meta: { k: 'expr', tex: '\\dfrac{' + n1 + '}{' + d1 + '}' + op + '\\dfrac{' + n2 + '}{' + d2 + '}', n1, d1, n2, d2, op } });
     },
     M3(r) { // 式の値
       const a = ri(r, 2, 6), b = ri(r, -9, 9), x = ri(r, -4, 5), c = ri(r, 1, 4), v = a * x * x + b * x + c;

@@ -72,6 +72,7 @@ function sdkPatch(T) {
 async function newPage(browser, env, T, o = {}) {
   const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } : undefined;
   const ctx = await browser.newContext({ viewport: o.vp || { width: 375, height: 667 }, locale: o.lang === 'en' ? 'en-US' : 'ja-JP', serviceWorkers: 'block', proxy, colorScheme: o.scheme || 'dark' });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('kobo.age')) localStorage.setItem('kobo.age', JSON.stringify({ v: 1, s: 'a', t: 1, p: null, c: 0 })); } catch (e) {} }); // 学年の申告でページがふさがれないように、大人で始める
   await ctx.addInitScript(([nick, store, lang]) => {
     window.KOBO_CLOUD_OPTS = { localhost: true };
     try {

@@ -841,6 +841,7 @@
         'kusoge.manabi.save': '{ v:1, xp（XPの合計）, d:[日番号…（勉強した日。直近120日）], g:{ 日番号: その日のXP（直近14日）}, goal（今日の目標XP 10|20|30|50）, b:{ <単元セットの id>: "<ハッシュ>:<箱の文字列>"（復習の箱 0〜5と最後にやった日。1問3文字） }, st:{ q（答えた数）, ok（正解）, ls（レッスン数）, mk（模試の数）, best（連続日数の最高）}, mk:{ <模試の id>: 最高の正答率% }, set:{ cr（JH|HS）, sub, g（最後に見ていた学年・科目）}, tut, gm（ジェム）, fz（ストリーク・フリーズ 0〜2）, hm（ハートモード 1/0）, hr（ハート 0〜5）, cw:{ <特別コースの id>: 王冠 0〜5 }, ds:{ d（日番号）, xp, ls, ok, perfect, rev, sp（今日のクエストの数え）}, dq:{ d, c:[3つのクエストの受け取りずみ 1/0] }, lg:{ w（週番号）, t（リーグ 0〜5）}, sk（ねじまるの色 0〜5）, mm:[[単元セットの id, 問題の id]…]（模試でまちがえた問題。最大60。「模試のまちがい」のレッスンで正解すると消える） }。同期する',
         'kusoge.manabi.howto': '遊び方を見た（\'1\'）',
         'kusoge.manabi.run': 'とちゅうのレッスン（1問ごとに自動保存）{ d, log, xp, t, ft, miss }。この端末だけ（同期しない）。終わると消す',
+        'kusoge.manabi.hints': '解き筋のヒントを使った記録 { v:1, n:使ったヒントの合計, g:「わからない」の回数, q:{ <問題の id>: その問題で使った いちばん深いヒント(1〜3) }（最近の400問まで） }。この端末だけ（同期しない・ランキングに入らない）。3つめのヒントまで使った問題は、その問題の XP が半分（ストリーク・箱・ハートは変えない）',
         'kusoge.manabi.rep': '「まちがいを報告」をした問題 { <問題の id>: 日番号 }。この端末だけ（同期しない）',
         'kusoge.manabi.prefs': '効果音・しんどう・アニメーション・読み上げ・出題のバラエティ { snd, hap, anim, say, variety }。この端末だけ（同期しない）',
       },
@@ -2083,6 +2084,15 @@
   };
   for (var ai = 0; ai < GAMES.length; ai++) GAMES[ai].achievements = ACHIEVEMENTS[GAMES[ai].id] || [];
 
+  // プラットフォーム（platform.js・studyguard.js）が、どのページでも使う端末だけのキー。同期しない・ランキングに入らない・どこにも送らない
+  // どのゲームの keys にも、同じ説明を入れてある（ゲームのページはどれも platform.js を読むため。trade は同じ読み込みを自分のページに持つ）
+  var PLATFORM_KEYS = {
+    'kobo.age': '自己申告の学年 { v:1, s:"e"小学生以下|"j"中学生|"h"高校生|"a"大学生・社会人|"n"こたえたくない, t:決めた時刻, p:{to:"a",at,w}（大人への変更のねがい）, c:変えた回数 }。端末だけ・同期しない・送らない。e・j・h・n は勉強ガードがオン固定（オフにできない）。a はオプトイン。未成年→a の変更は24時間のまち＋計算のかくにん。データを消すと、もう一度聞く',
+    'kobo.sg': '勉強ガードの設定 { v, on, ask, min, q, lv, sub, ex, thr, win, lock, until, pin, note }。端末だけ・同期しない。未成年の学年のときは読むたびに学年のルール（オン固定・間かくの上限など）を重ねる',
+    'kobo.sg.run': '勉強ガードの進み具合 { v, acc, last, lockUntil, misses, retryAt }。端末だけ・同期しない',
+  };
+  for (var pk = 0; pk < GAMES.length; pk++) for (var pn in PLATFORM_KEYS) if (!(pn in GAMES[pk].keys)) GAMES[pk].keys[pn] = PLATFORM_KEYS[pn];
+
   // どのゲームにも属さない、ゲームのページが使う共有のキー
   var SHARED_SYNC = {
     // versus.js：{ [game]: { plays, wins, best } }。どれも増えるだけなので、ゲームとフィールドごとに大きい方
@@ -2097,6 +2107,7 @@
     games: GAMES,
     genres: GENRES,
     sharedSync: SHARED_SYNC,
+    platformKeys: PLATFORM_KEYS,
     byId: function (id) { return Object.prototype.hasOwnProperty.call(byIdMap, id) ? byIdMap[id] : null; },
     ids: function () { return GAMES.map(function (g) { return g.id; }); },
   };
@@ -2104,6 +2115,7 @@
   root.KOBO_GAMES = GAMES;
   root.KOBO_GENRES = GENRES;
   root.KOBO_SHARED_SYNC = SHARED_SYNC;
+  root.KOBO_PLATFORM_KEYS = PLATFORM_KEYS;
   root.KOBO_REGISTRY = REGISTRY;
   if (typeof module === 'object' && module && module.exports) module.exports = REGISTRY;
 })(typeof globalThis !== 'undefined' ? globalThis : typeof self !== 'undefined' ? self : this);

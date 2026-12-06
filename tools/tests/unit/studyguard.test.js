@@ -147,8 +147,8 @@ test('ask: the one-time notice is for people who never answered; Later comes bac
 test('platform.js: loads the guard only when it is on or the hub still has to ask; open() loads on demand (no cost when off)', () => {
   const src = readText('common/platform.js');
   ok(/kobo\.sg/.test(src) && /studyguard\.js/.test(src), 'loader present');
-  ok(/if \(\(sgv && sgv\.on === true\) \|\| sgNeedAsk\) sgLoad\(\)/.test(src), 'only loads when on or ask is due');
+  ok(/if \(\(sgv && sgv\.on === true\) \|\| sgNeedAsk \|\| ageMinor\(\) \|\| \(!ageStage\(\) && sgTop\)\) sgLoad\(\)/.test(src), 'only loads when on, ask is due, the age is a minor, or the age is not answered yet');
   ok(/sgHub && \(!sgAsk/.test(src), 'asking happens on the hub only');
-  const sw = readText('common/studyguard.js'); ok(!/localStorage\.(set|remove)Item\(['"]kobo\.(?!sg)/.test(sw), 'writes only kobo.sg* keys');
+  const sw = readText('common/studyguard.js'); ok(!/localStorage\.(set|remove)Item\(['"]kobo\.(?!sg|age)/.test(sw), 'writes only kobo.sg* / kobo.age keys');
 });
 run('studyguard');

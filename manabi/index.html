@@ -15,8 +15,8 @@
 <meta name="apple-mobile-web-app-title" content="まなびの工房">
 <link rel="stylesheet" href="../common/theme.css">
 <link rel="stylesheet" href="../common/ui.css">
-<!-- KaTeX 0.16.9（cdnjs の固定版。読み込めなくても、数式は TeX のまま表示して使える） -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" integrity="sha512-fHwaWebuwA7NSF5Qg/af4UeDx9XqUpYpOGgubo3yWu+b2IQR4UeQwbb42Ti7gVAjNtVoI/I9TEoYeu9omwcC6g==" crossorigin="anonymous" referrerpolicy="no-referrer">
+<!-- KaTeX 0.16.9（manabi/vendor/katex/ に同梱。MIT。CDN なし・オフラインでも使える。読み込めなくても、数式は TeX のまま表示して使える） -->
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
 <script src="../common/i18n.js"></script>
 <script>
 KoboI18n.add({ en: {
@@ -376,7 +376,12 @@ button { cursor: pointer; }
 .noanim *, .noanim *::before, .noanim *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 @media (max-width: 359px) { .chip { padding: 3px 5px; font-size: 13px; } .ttl { font-size: 15px; } :root { --mn-gutter: 12px; } .stem { font-size: 16px; } .unit .go { width: 76px; height: 70px; } #tabs button { font-size: 10.5px; } }
+.hintrow { display: flex; gap: 8px; margin: 0 0 8px; } .hintrow .btn { flex: 1 1 0; min-height: 44px; font-size: 14px; padding: 0 8px; }
+.hintbox { margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--pb, #4aa8ff) 12%, var(--kb-surface)); box-shadow: 0 3px 0 var(--kb-line); font-size: 15px; }
+.hintbox[hidden] { display: none; } .hintbox .hn { margin: 0 0 8px; } .hintbox .hn:last-child { margin: 0; } .hintbox .hl { display: block; font-size: 11.5px; font-weight: 800; color: var(--kb-dim); }
+.hintbox .more { font-size: 12px; color: var(--kb-dim); margin: 6px 0 0; }
 @media (max-height: 520px) { .stim { max-height: 30vh; } .fbbody { max-height: 22vh; } }
+@media (max-height: 700px) { .dock { padding-top: 8px; padding-bottom: calc(8px + var(--kb-sab)); } .fbhead .mascot { transform: scale(.72); transform-origin: left center; margin-right: -14px; } .fbbody { max-height: 30vh; } .three .btn { min-height: 46px; font-size: 13.5px; line-height: 1.2; } }
 </style>
 </head>
 <body>
@@ -398,6 +403,7 @@ button { cursor: pointer; }
 <script src="engine.js"></script>
 <script src="gen.js"></script>
 <script src="gen2.js"></script>
+<script src="hints.js"></script>
 <script src="dialogue.js"></script>
 <script src="social.js"></script>
 <script src="fx.js"></script>

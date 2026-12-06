@@ -106,12 +106,17 @@ node tools/tests/unit/wordwolf-online.test.js # ワードウルフのオンラ�
 node tools/tests/unit/mahjong-online.test.js  # 麻雀工房のオンライン（ホストのアダプター：pd/priv が rules の形に収まる・他家の手牌が出ない・局の進行）
 node tools/tests/akin-play.js [first,number,undo,idk,custom,theme,noise,learn,contra,resume,duo,keys,english,layouts]  # あてっこの通し（本物のクリック・キーで数字あてっこ（1〜100・100万・自分の範囲）・ものあてっこ6テーマ・もどる・わからない・まちがい・こうさん→教える→次は当たる・つづきから・ふたり・英語・320px）
 node tools/tests/unit/akin-engine.test.js     # あてっこの中身（質問が半分に分かれる・何問で当たるか・もどる・わからない・まちがい耐性・おぼえる・保存の読み込み）と、6テーマのデータの検査（全タグが正しい・同じベクトルがない・全ものが当たる）
-node tools/tests/manabi-play.js               # まなびの工房の通し（本物のクリック・入力で、ホーム・レッスン・問題の型・復習・再読み込み・模試・キー・数式・画面サイズ・ダーク。KaTeX は `tools/tests/.cache/katex-0.16.9/` の写しを返す（なければ初回に curl で取る。取れなければ数式は TeX のまま確かめる）。`node tools/tests/manabi-play.js home,lesson` のように絞れる）
+node tools/tests/manabi-play.js               # まなびの工房の通し（本物のクリック・入力で、ホーム・レッスン・問題の型・復習・再読み込み・模試・キー・数式・画面サイズ・ダーク。KaTeX は `manabi/vendor/katex/` に同梱（`katex:false` のときだけ読み込みを止めて、TeX のまま表示する側を確かめる）。`node tools/tests/manabi-play.js home,lesson` のように絞れる）
 node tools/tests/unit/manabi-engine.test.js   # まなびの工房の中身（答え合わせ・日本語の正規化・ライトナー・レッスンの決まった結果・保存とストリーク・getQuiz）
 node tools/tests/unit/manabi-gen.test.js      # 自動でつくる問題と特別コース（答えはコードで計算し直して確かめる）
 node tools/tests/unit/manabi-build.test.js    # manabi/data の検査（全問に答え・型ごとの形・図の SVG が安全・index と chunk が合う・容量。`MANABI_SRC` があれば同じ入力から同じ出力）
 node tools/tests/studyguard-play.js           # 勉強ガードの通し（本物のクリック・入力で：オフでは何も読まない・ハブの「使いますか？」・設定・クイズ・お休み・PIN・テスト期間・隠れているあいだは数えない・画面サイズ・キー）
 node tools/tests/unit/studyguard.test.js      # 勉強ガードの純粋な部分（時計・二重に数えない・問題が増える・お休み・テスト期間・PIN・壊れた保存・platform.js のオプトイン）
+node tools/tests/agegate-play.js              # 学年の自己申告（はじめに1回・閉じられない・未成年はオン固定・大人はオプトイン・大人への変更の24時間と計算・対戦中はお休みを出さない・ja/en・320px）
+node tools/tests/unit/agegate.test.js         # 学年のルール（純粋な部分：未成年のオン固定・間かくの範囲・変更の待ち時間と計算・platform.js・登録簿）
+node tools/tests/manabi-answers-play.js       # まなび：型×教科の問題を開いて、ヒントと「わからない」→ 答えが見える・TeX の $ や [object Object] が残らない・KaTeX・XP の規則・320/390px・ja/en
+node tools/tests/unit/manabi-answers.test.js  # まなび：全13,810問＋自動でつくる問題の答え・選択肢・数式（KaTeX で全部読む）・欠けた資料の検査
+node tools/tests/unit/manabi-hints.test.js    # まなび：ヒントのカバー率・答えを言っていないこと・自動でつくった問題の途中の数の計算し直し・手書きヒント
 node tools/tests/orchestra-play.js [first,audio,conduct,cues,finish,keyboard,touch,pause,english,themes,saves,layouts]  # 指揮者ゲームの通し（12の節。本物のマウス・タッチ・キーでバトンとキュー・mp3 を本物のエンジンで書き出して音を数字で・一時停止・英語・ライト／ダーク・古い／こわれた保存・320px まで）。長いので2回に分けて流す（例：`first,audio,conduct,cues,finish,keyboard` と `touch,pause,english,themes,saves,layouts`）
 node tools/tests/unit/orchestra-midi.test.js     # 自作の標準 MIDI 読み取り（orchestra/midi.js）。手で作ったファイルと本物の Mutopia のファイル
 node tools/tests/unit/orchestra-engine.test.js   # 指揮者ゲームの中身（拍の検出・音楽の時計・先読みスケジューラー・ふつう／たのしむの動き・採点とキューの窓）
@@ -148,7 +153,7 @@ node tools/tests/unit/invade-levels.test.js  # 45ステージの作り（形が�
 - `tools/tests/out/report.md`：スイート × ページの表、不合格の一覧（既知の不具合には「既知：R3」のように AUDIT.md の番号）、注意の一覧
 - `tools/tests/out/results.json`：全部の結果
 - `tools/tests/out/shots/viewport/<page>/<size>-<lang>.png`：画面サイズのスクリーンショット
-- `out/`・`load/out/` と `.cache/`（three.js r128・負荷テストの Firebase SDK 10.12.2・まなびの工房の KaTeX 0.16.9（`.cache/katex-0.16.9/`）の写し。初回に curl で取る）は git に入れません
+- `out/`・`load/out/` と `.cache/`（three.js r128・負荷テストの Firebase SDK 10.12.2。初回に curl で取る。KaTeX は同梱なので写しは要らない）は git に入れません
 
 ## スイート
 | 名前 | 中身 |

@@ -27,6 +27,7 @@ const E = require('../../shogi/engine.js');
 
 async function open(browser, env, o = {}) {
   const ctx = o.ctx || await browser.newContext({ viewport: o.vp || { width: 390, height: 844 }, deviceScaleFactor: 2, locale: o.lang === 'en' ? 'en-US' : 'ja-JP', serviceWorkers: 'block' });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('kobo.age')) localStorage.setItem('kobo.age', JSON.stringify({ v: 1, s: 'a', t: 1, p: null, c: 0 })); } catch (e) {} }); // 学年の申告でページがふさがれないように、大人で始める
   await ctx.addInitScript(([lang, seed]) => { try { if (!sessionStorage.getItem('__seeded')) { sessionStorage.setItem('__seeded', '1'); localStorage.setItem('kobo.lang', lang); for (const [k, v] of Object.entries(seed)) localStorage.setItem(k, v); } } catch (e) {} }, [o.lang || 'ja', o.seed || {}]);
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   const p = await ctx.newPage();

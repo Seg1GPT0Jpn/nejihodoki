@@ -965,7 +965,7 @@
     }
   } catch (e) {}
 
-  // 勉強ガード（common/studyguard.js。オプトイン・端末だけ）：設定 kobo.sg が「オン」のときと、ハブで「使いますか？」をまだ聞いていないときだけ読み込む
+  // 勉強ガード（common/studyguard.js。大人はオプトイン・端末だけ）：設定 kobo.sg が「オン」のとき、学年（kobo.age）が未成年か未回答のとき、ハブで「使いますか？」をまだ聞いていないときだけ読み込む
   // （オフで答え済みなら、ファイルは読まない＝通信も増えない）。設定の画面からは KoboPlatform.studyGuard.open() で、その場で読み込んで開く
   try {
     var sgDoc = root.document, sgCur = sgDoc && sgDoc.currentScript, sgSrc = sgCur && sgCur.src && /platform\.js(\?|#|$)/.test(sgCur.src) ? sgCur.src.replace(/platform\.js(?=\?|#|$)/, 'studyguard.js') : '';
@@ -983,8 +983,12 @@
       if (cb) sgWait.push(cb);
       return true;
     };
+    // 学年の自己申告（kobo.age。この端末だけ・同期しない・送らない）。e 小学生以下／j 中学生／h 高校生／n こたえたくない → 勉強ガードはオン固定。a 大学生・社会人 → オプトイン
+    var ageStage = function () { var v = store.get('kobo.age', null), c = v && typeof v.s === 'string' ? v.s : ''; return c === 'e' || c === 'j' || c === 'h' || c === 'a' || c === 'n' ? c : ''; };
+    var ageMinor = function () { var c = ageStage(); return c === 'e' || c === 'j' || c === 'h' || c === 'n'; };
+    KoboPlatform.age = { stage: ageStage, isMinor: ageMinor, missing: function () { return !ageStage(); } };
     KoboPlatform.studyGuard = {
-      enabled: function () { var v = store.get('kobo.sg', null); return !!(v && v.on === true); },
+      enabled: function () { var v = store.get('kobo.sg', null); return ageMinor() || !!(v && v.on === true); },
       available: function () { return !!sgSrc; },
       load: sgLoad,
       open: function () { return sgLoad(function (g) { g && g.open && g.open(); }); },
@@ -995,7 +999,9 @@
       var sgHub = /^(\.\/)?common\/platform\.js/.test(sgAttr || '');
       // はじめて（未回答）／「あとで」（7日あと・最大2回）はハブだけで聞く。オンなら、どのページでも読み込む
       var sgNeedAsk = sgHub && (!sgAsk || (sgAsk === 'later' && (sgv.ask.n || 0) < 2 && now() - (Number(sgv.ask.t) || 0) > 7 * DAY));
-      if ((sgv && sgv.on === true) || sgNeedAsk) sgLoad();
+      // 学年が未成年（e・j・h・n）なら、どのページでも読み込む。学年がまだなら、最初のページで読み込んでたずねる（別の画面の中＝iframe・KOBO_NO_AGE のときは除く）
+      var sgTop = true; try { sgTop = root.top === root && !root.KOBO_NO_AGE; } catch (e) { sgTop = false; }
+      if ((sgv && sgv.on === true) || sgNeedAsk || ageMinor() || (!ageStage() && sgTop)) sgLoad();
     }
   } catch (e) {}
 })(typeof globalThis !== 'undefined' ? globalThis : typeof self !== 'undefined' ? self : this);

@@ -57,6 +57,7 @@ async function newPage(browser, env, T, nick, vp) {
   const ctx = await browser.newContext({ viewport: vp || { width: 375, height: 667 }, locale: 'ja-JP', serviceWorkers: 'block' });
   const errs = [];
   await ctx.addInitScript(n => { try { localStorage.setItem('kobo.nick', n); } catch (e) {} }, nick);
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('kobo.age')) localStorage.setItem('kobo.age', JSON.stringify({ v: 1, s: 'a', t: 1, p: null, c: 0 })); } catch (e) {} }); // 学年の申告（はじめに、おしえてね）でページがふさがれないように、大人で始める
   await ctx.route('**/*', async route => {
     const url = route.request().url();
     if (/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(url)) return route.fulfill({ status: 200, contentType: 'text/css', body: '' });

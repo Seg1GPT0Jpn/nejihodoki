@@ -387,6 +387,9 @@
   }
 
   // opts: { qs（単元の問題。chunk の q）, boxes（箱の文字列）, today, seed, size, only（問題の位置の配列：復習モードなどで候補を限る）, target }
+  // 「前の問題の…」「資料1から…」のように、ほかの問題・資料がないと答えが出せない問題（元データで、図・表・本文が付いていないもの）。レッスンには出さない
+  const ORPHAN_RE = /前の問題|前問|資料[1-9１-９]|会話文の中で/;
+  const isOrphan = q => !!q && !q.st && !q.f && !q.tb && !q.svg && !q.sp && ORPHAN_RE.test(String(q.q || ''));
   function createLesson(opts) {
     const qs = opts.qs, today = opts.today | 0, size = opts.size || LESSON_SIZE, r = rng(seedOf(String(opts.seed == null ? 'x' : opts.seed)));
     const boxes = opts.boxes || '000'.repeat(qs.length);
@@ -394,6 +397,7 @@
     const cand = [];
     for (let i = 0; i < qs.length; i++) {
       if (only && !only.has(i)) continue;
+      if (isOrphan(qs[i])) continue;
       const c = card(boxes, i);
       cand.push({ i, q: qs[i], box: c.box, due: isDue(c, today), late: c.box ? today - c.day - INTERVALS[c.box] : 0 });
     }
@@ -579,7 +583,7 @@
   }
 
   // ================================================================= 他のページから使う窓口（勉強ガード用）
-  // KoboManabi.getQuiz({ n: 3, subjects: ['math','english'], levels: ['JH','HS'], types?: [...], base?: 'data/の場所', fetch?, random? })
+  // KoboManabi.getQuiz({ n: 3, subjects: ['math','english'], levels: ['JH','HS'], types?: [...], maxDf?: 1〜5（これより難しい問題を出さない）, grades?: ['JH1',…]（学年で絞る）, base?: 'data/の場所', fetch?, random? })
   //   → Promise<{ questions: [{ id, type, stem, choices, unit, subject, level, difficulty, stimulus?, figure?, table?, unitText } …], check(question|id, answer) → { ok, correctText[], explanation }, n }>
   //   answer の形：mc＝選択肢のラベル／ms・or＝ラベルの配列／nu・sa＝文字列。自己採点の型（de・pr）は含まない（types で入れたときは check が { self: true }）。
   //   問題を取り出すとき、正答は返す問題オブジェクトに入れない（check の中だけで持つ）。
@@ -618,7 +622,10 @@
     const base = o.base || myBase;
     const index = await loadIndex(base, o.fetch);
     const units = [];
-    for (const c of index.courses) if (levels.includes(c.id)) for (const s of c.subjects) if (!subjects || subjects.includes(s.id)) for (const u of s.units) units.push(Object.assign({ course: c.id, subject: s.id }, u));
+    const only = o.units && o.units.length ? new Set(o.units) : null; // 単元の id で限る（オフライン用に先に保存しておく単元）
+    const grades = o.grades && o.grades.length ? o.grades.map(String) : null; // 例 ['JH1','JH2']（勉強ガードが、申告した学年に合わせて絞る）
+    for (const c of index.courses) if (levels.includes(c.id)) for (const s of c.subjects) if (!subjects || subjects.includes(s.id)) for (const u of s.units) if ((!grades || grades.includes(u.gr)) && (!only || only.has(u.id))) units.push(Object.assign({ course: c.id, subject: s.id }, u));
+    if (!units.length && grades && !only) return getQuiz(Object.assign({}, o, { grades: null })); // その学年に単元がなければ、学年の絞りなしで
     if (!units.length) return { questions: [], check: () => ({ ok: false }), n: 0 };
     const chosen = [];
     const pool = units.slice();
@@ -627,13 +634,14 @@
       for (; k < pool.length - 1; k++) { t -= pool[k].n; if (t <= 0) break; }
       chosen.push(pool.splice(k, 1)[0]);
     }
-    const all = [];
+    const all = [], hard = []; // hard：maxDf より難しい問題（やさしい問題が足りないときだけ使う）
     for (const u of chosen) for (const set of u.sets) {
       const ch = await loadChunk(base, set.f, o.fetch);
-      for (const q of ch.q) if (types.includes(q.t)) all.push({ q, S: ch.S, u });
+      for (const q of ch.q) if (types.includes(q.t) && !isOrphan(q)) (o.maxDf == null || q.df <= o.maxDf ? all : hard).push({ q, S: ch.S, u });
     }
     const picked = [];
     const arr = all.slice();
+    if (arr.length < n) arr.push(...hard.sort((a, b) => a.q.df - b.q.df).slice(0, n - arr.length));
     while (picked.length < n && arr.length) picked.push(arr.splice(Math.floor(rand() * arr.length), 1)[0]);
     const answers = {};
     const questions = picked.map(({ q, S, u }) => {
@@ -651,14 +659,20 @@
       },
     };
   }
-  const KoboManabi = { getQuiz, version: 1 };
+  // 勉強ガードが、通信なしでも出せるように先に保存しておく単元（中学1年の数学・英語・国語・理科の、最初の単元）
+  function offlineUnits(index) {
+    const out = [];
+    for (const c of index.courses) if (c.id === 'JH') for (const sb of c.subjects) if (['math', 'english', 'japanese', 'science'].includes(sb.id)) { const u = sb.units.find(x => x.gr === 'JH1') || sb.units[0]; if (u) out.push({ id: u.id, f: u.sets.map(x => x.f) }); }
+    return out;
+  }
+  const KoboManabi = { getQuiz, offlineUnits, version: 1 };
   root.KoboManabi = Object.assign(root.KoboManabi || {}, KoboManabi);
 
   const api = {
     // 文字
     tokenize, stripMarkup, normText, sameText, canonMath, evalMath, splitUnit, canonUnit, kata2hira,
     // 答え合わせ
-    check, checkNumeric, checkShort, answerText, isSelfGrade,
+    check, checkNumeric, checkShort, answerText, isSelfGrade, isOrphan,
     // ライトナー
     INTERVALS, EPOCH, dayNum, encDay, decDay, hashIds, parseBoxes, packBoxes, card, setCard, isDue, dueIn, nextBox, applyResults, boxStats,
     // 乱数・レッスン

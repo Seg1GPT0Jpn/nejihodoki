@@ -89,6 +89,8 @@ async function newSession(env, opts = {}) {
   await ctx.addInitScript(instrumentScript());
   const seed = Object.assign({}, opts.seed || {});
   if (lang && !('kobo.lang' in seed)) seed['kobo.lang'] = lang;
+  // 学年の申告（勉強ガードの「はじめに、おしえてね」）でゲームの操作がふさがれないように、ふつうは「大人」で始める。opts.age:false でなし、opts.age:'j' などで学年を指定
+  if (opts.age !== false && !('kobo.age' in seed)) seed['kobo.age'] = { v: 1, s: typeof opts.age === 'string' ? opts.age : 'a', t: 1, p: null, c: 0 };
   await ctx.addInitScript(seedScript(seed));
   if (opts.fsInit) await ctx.addInitScript(`window.__kbtFsInit = ${JSON.stringify(opts.fsInit)};`);
   for (const s of opts.initScripts || []) await ctx.addInitScript(s);

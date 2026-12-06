@@ -1,5 +1,8 @@
 // まなびの工房：英語の辞書（画面のことば。問題の中身・単元の名前（データ）は日本語のまま）
 KoboI18n.add({ en: {
+  // hints
+  'ヒント': 'Hint', 'つぎのヒント': 'Next hint', 'ヒントはここまで': 'No more hints', 'わからない': 'I don\'t know', 'こたえを見たよ。またあとで！': 'Here is the answer. See you later!',
+  'ヒントはここまで。それでもわからないときは「わからない」を押してね。': 'That is all the hints. If you are still stuck, tap “I don\'t know”.',
   // tabs, chrome
   '学ぶ': 'Learn', '復習': 'Review', 'クエスト': 'Quests', 'リーグ': 'League', 'プロフィール': 'Profile', 'コース': 'Course',
   '古文・漢文': 'Classics', '理科ラボ': 'Science Lab', '社会ラボ': 'Social Lab', 'セクション': 'Section',

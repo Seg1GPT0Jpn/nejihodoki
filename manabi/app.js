@@ -40,14 +40,12 @@ const nowDate = () => new Date(window.__manabiNow || Date.now());
 function persist() { store.set(SAVE_KEY, JSON.stringify(save)); }
 function emit(type, p) { const g = KG(); if (g) g.emit(type, p); }
 
-// ================================================================ KaTeX (cdnjs, pinned; raw TeX if it never loads)
+// ================================================================ KaTeX 0.16.9（manabi/vendor/katex/ に同梱。CDN なし。読めなければ TeX のまま）
 let katexState = window.katex ? 'ok' : 'loading';
 function loadKatex() {
   if (window.katex) { katexState = 'ok'; return; }
   const s = document.createElement('script');
-  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js';
-  s.integrity = 'sha512-LQNxIMR5rXv7o+b1l8+N1EZMfhG7iFZ9HhnbJkTp4zjNr5Wvst75AqUeFDxeRUa7l5vEDyUiAip//r+EFLLCyA==';
-  s.crossOrigin = 'anonymous'; s.referrerPolicy = 'no-referrer'; s.async = true;
+  s.src = new URL('vendor/katex/katex.min.js', location.href).href; s.async = true;
   s.onload = () => { katexState = window.katex ? 'ok' : 'failed'; document.documentElement.setAttribute('data-katex', katexState); rerenderMath(); };
   s.onerror = () => { katexState = 'failed'; document.documentElement.setAttribute('data-katex', 'failed'); };
   document.head.appendChild(s);
@@ -1080,6 +1078,63 @@ function maybeVariant(q) {
   return G.variantOf(q, L.pool.qs, today);
 }
 
+
+// ================================================================ 解き筋のヒント（manabi/hints.js）。使った回数は、この端末だけ（kusoge.manabi.hints。同期しない）
+const HINT_KEY = 'kusoge.manabi.hints', HINT_CAP = 400;
+let hintLog = null, authoredHints = null, authoredP = null;
+function readHintLog() {
+  if (hintLog) return hintLog;
+  let o = null; try { o = JSON.parse(store.get(HINT_KEY) || 'null'); } catch (e) {}
+  hintLog = o && o.v === 1 && o.q && typeof o.q === 'object' ? o : { v: 1, n: 0, g: 0, q: {} };
+  hintLog.n = Number(hintLog.n) || 0; hintLog.g = Number(hintLog.g) || 0;
+  return hintLog;
+}
+function noteHint(id, level) { // 1 問ごとに「使ったいちばん深いヒント」を残す。多すぎたら古いものから捨てる
+  const o = readHintLog(); if (!id) return;
+  const prev = o.q[id] || 0;
+  if (level > prev) { delete o.q[id]; o.q[id] = level; o.n += level - prev; }
+  const ks = Object.keys(o.q); for (const k of ks.slice(0, Math.max(0, ks.length - HINT_CAP))) delete o.q[k];
+  store.set(HINT_KEY, JSON.stringify(o));
+}
+function noteGiveUp() { const o = readHintLog(); o.g++; store.set(HINT_KEY, JSON.stringify(o)); }
+function loadAuthoredHints() {
+  if (authoredHints) return Promise.resolve(authoredHints);
+  if (!authoredP) authoredP = loadJson('hints').then(j => (authoredHints = (j && j.h) || {}), () => { authoredP = null; return {}; });
+  return authoredP;
+}
+function hintList(ui) { // いまの問題のヒント（バリアントでも、もとの問題から作る）
+  const q = L.kind === 'special' ? ui.c.e.q : qEnv(ui.c).q;
+  return window.ManabiHints.hintsFor(q, { lang: EN ? 'en' : 'ja', authored: authoredHints || {} });
+}
+function drawHints(ui) {
+  const box = ui.hintBox; if (!box) return;
+  box.replaceChildren();
+  if (!ui.hintN) { box.hidden = true; return; }
+  box.hidden = false;
+  const r = ui.hintRes;
+  r.list.slice(0, ui.hintN).forEach((t, i) => box.append(h('div', { class: 'hn', 'data-hint': i + 1 }, [h('span', { class: 'hl', text: T('ヒント') + ' ' + (i + 1) + '/' + r.list.length }), rich(t)])));
+  if (ui.hintN >= r.list.length) box.append(h('div', { class: 'more', text: T('ヒントはここまで。それでもわからないときは「わからない」を押してね。') }));
+}
+async function showHint() {
+  const ui = L && L.ui; if (!ui || ui.checked) return;
+  if (!ui.hintRes) { await loadAuthoredHints(); if (!L || L.ui !== ui) return; ui.hintRes = hintList(ui); }
+  if (ui.hintN >= ui.hintRes.list.length) return;
+  ui.hintN++; Fx.sfx.tap();
+  noteHint(ui.q.i, ui.hintN); drawHints(ui); drawDock();
+  const last = ui.hintBox && ui.hintBox.querySelector('.hn:last-of-type'); if (last && last.scrollIntoView) last.scrollIntoView({ block: 'nearest' });
+}
+function giveUp() { // 「わからない→こたえを見る」：答えと解説を出し、まちがい扱いで、同じレッスンの中であとでもう一度出す（ハートはへらさない）
+  const ui = L && L.ui; if (!ui || ui.checked || E.isSelfGrade(ui.q)) return;
+  const q = ui.q;
+  ui.checked = true; ui.giveup = true; ui.result = { ok: false, giveup: true }; ui.yours = null;
+  noteGiveUp(); markChoices(ui.result);
+  if (ui.input) ui.input.disabled = true;
+  document.querySelectorAll('#fttable .ftin, #mpcols button, #ttwrap .tok, #wbbank .tile, #ordpool .ch, #answer .hslist button').forEach(b => { b.disabled = true; });
+  Fx.sfx.tap(); drawDock();
+  if (q.t === 'or') drawOrder();
+  if (q.t === 'wb') drawTiles();
+}
+
 function renderQuestion() {
   const c = cur();
   if (!c) return finishLesson();
@@ -1088,7 +1143,7 @@ function renderQuestion() {
   const eng = L.eng;
   setBack(() => askQuit());
   setTitle(T('レッスン'));
-  const ui = L.ui = { q, c, sel: null, multi: [], order: [], checked: false, input: null, self: false, result: null, set, tiles: [], tsel: [], hs: null, pairs: [], errs: 0, left: null, ft: {}, variant: !!v };
+  const ui = L.ui = { q, c, sel: null, multi: [], order: [], checked: false, input: null, self: false, result: null, set, tiles: [], tsel: [], hs: null, pairs: [], errs: 0, left: null, ft: {}, variant: !!v, hintN: 0, hintRes: null, hintBox: null, giveup: false };
   const bar = h('div', { class: 'lh' }, [
     h('button', { class: 'icon', type: 'button', id: 'btnQuit', 'aria-label': T('とじる'), onclick: () => askQuit() }, h('span', { text: '✕', style: 'font-size:20px;font-weight:800' })),
     h('div', { class: 'pbar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(E.progressOf(eng) * 100)) }, h('i', { id: 'pbarFill', style: 'width:' + (L.prevProg || 0) + '%' })),
@@ -1110,6 +1165,7 @@ function renderQuestion() {
   if (q.sp) body.append(speakerEl(q));
   if (q.svg && q.t !== 'hs') { const hb = h('div', { class: 'hsbox', 'aria-label': q.f && q.f.a || '' }); hb.innerHTML = q.svg; hb.querySelectorAll('.rg').forEach(g => g.removeAttribute('tabindex')); body.append(hb); }
   body.append(h('div', { class: 'stem', id: 'stem' }, rich(q.q + (q.sp && !Fx.canSpeak() ? '\n' + q.sp : ''))));
+  ui.hintBox = h('div', { class: 'hintbox', id: 'hintBox', hidden: true, 'aria-live': 'polite', lang: 'ja' }); body.append(ui.hintBox);
   body.append(answerArea(ui));
   const dock = h('div', { class: 'dock', id: 'dock', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'false' });
   show(h('div', { style: 'display:flex;flex-direction:column;flex:1 1 auto;min-height:0' }, [bar, body, dock]), false);
@@ -1278,7 +1334,16 @@ function drawDock() {
   dock.className = 'dock'; dock.replaceChildren();
   if (!ui.checked) {
     const self = E.isSelfGrade(q);
-    if (q.t === 'mp') { dock.append(h('div', { class: 'hint', style: 'text-align:center', text: T('ぜんぶ結ぶと自動で進みます') })); return; }
+    if (q.t === 'mp') {
+      dock.append(h('div', { class: 'hintrow' }, [h('button', { class: 'btn b', id: 'btnHint', type: 'button', disabled: ui.hintRes && ui.hintN >= ui.hintRes.list.length ? true : null, onclick: () => showHint() }, ui.hintN ? T('つぎのヒント') : T('ヒント')), h('button', { class: 'btn b', id: 'btnGiveUp', type: 'button', onclick: () => giveUp() }, T('わからない'))]));
+      dock.append(h('div', { class: 'hint', style: 'text-align:center', text: T('ぜんぶ結ぶと自動で進みます') })); return;
+    }
+    const total = ui.hintRes ? ui.hintRes.list.length : 3, left = total - ui.hintN;
+    const row = h('div', { class: 'hintrow' }, [
+      h('button', { class: 'btn b', id: 'btnHint', type: 'button', disabled: left <= 0 ? true : null, onclick: () => showHint() }, left <= 0 ? T('ヒントはここまで') : ui.hintN ? T('つぎのヒント') + ' (' + (ui.hintN + 1) + '/' + total + ')' : T('ヒント')),
+      self ? null : h('button', { class: 'btn b', id: 'btnGiveUp', type: 'button', onclick: () => giveUp() }, T('わからない')),
+    ]);
+    dock.append(row);
     dock.append(h('button', { class: 'btn primary', id: 'btnCheck', type: 'button', disabled: hasInput() ? null : true, onclick: () => (self ? revealSelf() : checkNow()) }, self ? T('答えを見る') : T('こたえあわせ')));
     return;
   }
@@ -1295,7 +1360,7 @@ function drawDock() {
   }
   dock.classList.add(r.ok ? 'ok' : 'ng');
   const expr = r.ok ? (L.eng && L.eng.streak >= 3 ? 'cheer' : 'happy') : 'sad';
-  dock.append(h('div', { class: 'fbhead' }, [h('span', { html: Fx.mascot(expr, 56, save.sk) }), h('div', { class: 'fbtitle', id: 'fbTitle', text: ui.self ? T({ 'sg-ok': 'できた', 'sg-unsure': 'あやしい', 'sg-no': 'できなかった' }[r.kind] || 'できた') : r.ok ? T(L.eng && L.eng.streak >= 3 ? 'すごい！れんぞく正解！' : 'せいかい！') : T('ドンマイ！つぎでとりかえそう') })]));
+  dock.append(h('div', { class: 'fbhead' }, [h('span', { html: Fx.mascot(expr, 56, save.sk) }), h('div', { class: 'fbtitle', id: 'fbTitle', text: ui.self ? T({ 'sg-ok': 'できた', 'sg-unsure': 'あやしい', 'sg-no': 'できなかった' }[r.kind] || 'できた') : r.ok ? T(L.eng && L.eng.streak >= 3 ? 'すごい！れんぞく正解！' : 'せいかい！') : r.giveup ? T('こたえを見たよ。またあとで！') : T('ドンマイ！つぎでとりかえそう') })]));
   dock.append(feedbackBody(r));
   dock.append(h('button', { class: 'btn ' + (r.ok ? 'ok' : 'ng'), id: 'btnNext', type: 'button', onclick: () => nextQuestion() }, T('つぎへ')));
   const nb = $('btnNext'); if (nb) nb.focus({ preventScroll: true });
@@ -1305,7 +1370,7 @@ function feedbackBody(r) {
   const you = ui.yours;
   if (r && !r.ok && you && !E.isSelfGrade(q)) box.append(h('div', { class: 'row' }, [h('span', { class: 'lab', text: T('あなたの答え') }), you]));
   box.append(h('div', { class: 'row' }, [h('span', { class: 'lab', text: T('正解') }), ...E.answerText(q).map(t => h('div', { class: 'rich' }, rich(t)))]));
-  if (q.e) box.append(h('div', { class: 'row' }, [h('span', { class: 'lab', text: T('なぜ？') }), rich(q.e)]));
+  if (q.e && !(q.t === 'ft' && q.e === E.answerText(q)[0])) box.append(h('div', { class: 'row' }, [h('span', { class: 'lab', text: T('なぜ？') }), rich(q.e)]));
   if (q.ea || (q.es && q.es.length)) {
     const d = h('details', { id: 'detail' }, [h('summary', { text: T('くわしい解説') })]);
     if (q.ea) d.append(h('div', { class: 'row' }, [h('span', { class: 'lab', text: T('考え方') }), rich(q.ea)]));
@@ -1378,6 +1443,7 @@ function commit() {
   const kind = ui.self ? ui.gradeKind : (ui.result.ok ? 'ok' : 'miss');
   ui.committed = true;
   const out = E.answer(eng, kind);
+  if (ui.hintN >= 3 && out.xp > 0) out.xp = Math.max(1, Math.floor(out.xp / 2)); // 3つめのヒントまで使ったときだけ、その問題の XP が半分（ストリーク・箱・ハートは変えない）
   if (save.bx > Date.now() && out.xp) out.xp *= 2; // XPブースト中は2倍
   L.log.push(kind); L.xp += out.xp;
   if (firstTry) {
@@ -1391,7 +1457,7 @@ function commit() {
   bumpDay({ xp: out.xp });
   if (firstTry) { save.st.q++; if (kind === 'ok' || kind === 'sg-ok') { save.st.ok++; bumpDay({ ok: 1 }); } else if (kind === 'miss') L.miss++; }
   if (L.kind === 'mockmiss' && firstTry && (kind === 'ok' || kind === 'sg-ok')) save.mm = save.mm.filter(x => x[1] !== L.ui.q.i);
-  if (save.hm && firstTry && kind === 'miss' && L.kind !== 'review' && L.kind !== 'mockmiss' && L.kind !== 'jump') save.hr = Math.max(0, save.hr - 1);
+  if (save.hm && firstTry && kind === 'miss' && !ui.giveup && L.kind !== 'review' && L.kind !== 'mockmiss' && L.kind !== 'jump') save.hr = Math.max(0, save.hr - 1);
   save.st.best = Math.max(save.st.best, E.streakOf(save.d, today));
   persist(); renderChips(); saveRun();
   return true;
@@ -1867,7 +1933,7 @@ if (DEBUG) {
     ready: () => booted,
     state: () => ({
       screen, save: JSON.parse(JSON.stringify(save)), katex: katexState, view: Object.assign({}, view), today,
-      q: L && L.ui && L.ui.q ? { i: L.ui.q.i, t: L.ui.q.t, retry: !!(L.ui.c && L.ui.c.retry), checked: !!L.ui.checked, ok: L.ui.result ? !!L.ui.result.ok : null, self: !!L.ui.self } : null,
+      q: L && L.ui && L.ui.q ? { hintN: L.ui.hintN || 0, giveup: !!L.ui.giveup, i: L.ui.q.i, t: L.ui.q.t, retry: !!(L.ui.c && L.ui.c.retry), checked: !!L.ui.checked, ok: L.ui.result ? !!L.ui.result.ok : null, self: !!L.ui.self } : null,
       lesson: L && L.eng ? { resolved: L.eng.resolved, size: L.eng.size, asked: L.eng.asked, retry: L.eng.retry.length, over: L.eng.over, xp: L.xp, kind: L.kind } : null,
       mock: M ? { i: M.i, n: M.ch.q.length, submitted: !!M.submitted, left: M.left } : null,
     }),

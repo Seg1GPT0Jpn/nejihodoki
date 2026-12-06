@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // まなびの工房の通しプレイ（Playwright。クリック・入力・キーは本物。?debug の __manabi.peek() は「正しい入力」と「まちがった入力」を教えるだけ）
 //   node tools/tests/manabi-play.js [home,lesson,types,review,reload,mock,keys,katex,api,layout,dark]
-// 数式は KaTeX（cdnjs）を使う。テストでは tools/tests/.cache/katex-0.16.9/ の写し（なければ curl で取る）を返す。取れなければ数式の確認は「TeX のまま表示」の側だけになる。
+// 数式は KaTeX 0.16.9（manabi/vendor/katex/ に同梱）。katex:false のときだけ読み込みを止めて、TeX のまま表示する側を確かめる。
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -16,26 +16,13 @@ const results = [];
 const GONE = { state: 'detached', timeout: 8000 };
 const check = (name, cond, info) => { results.push({ name, ok: !!cond }); console.log(`  ${cond ? 'ok  ' : 'FAIL'} ${name}${cond ? '' : '  ' + String(JSON.stringify(info)).slice(0, 600)}`); };
 const SAVE = 'kusoge.manabi.save', HOWTO = 'kusoge.manabi.howto', REP = 'kusoge.manabi.rep';
-const KV = '0.16.9', KDIR = path.join(__dirname, '.cache', 'katex-' + KV);
-function ensureKatex() {
-  fs.mkdirSync(KDIR, { recursive: true });
-  for (const f of ['katex.min.js', 'katex.min.css']) {
-    const p = path.join(KDIR, f);
-    if (fs.existsSync(p) && fs.statSync(p).size > 1000) continue;
-    try { execFileSync('curl', ['-sSfL', '--max-time', '60', '-o', p, `https://cdnjs.cloudflare.com/ajax/libs/KaTeX/${KV}/${f}`], { stdio: 'pipe' }); } catch (e) { try { fs.unlinkSync(p); } catch (_) {} return false; }
-  }
-  return true;
-}
+const KVENDOR = path.join(__dirname, '..', '..', 'manabi', 'vendor', 'katex'); // KaTeX は manabi/vendor/katex/ に同梱（CDN なし）
+function ensureKatex() { return ['katex.min.js', 'katex.min.css'].every(f => fs.existsSync(path.join(KVENDOR, f)) && fs.statSync(path.join(KVENDOR, f)).size > 1000); }
 let HAVE_KATEX = false;
 
 async function open(env, o = {}) {
   const s = await B.newSession(env, { vp: V.get(o.vp || 'ip12'), lang: o.lang || 'ja', seed: Object.assign(o.noHowto === false ? {} : { [HOWTO]: '1' }, o.seed || {}), isMobile: !!o.touch, hasTouch: !!o.touch });
-  if (HAVE_KATEX && o.katex !== false) {
-    await s.ctx.route(/cdnjs\.cloudflare\.com\/ajax\/libs\/KaTeX\/0\.16\.9\/katex\.min\.(js|css)/, r => {
-      const js = r.request().url().endsWith('.js');
-      r.fulfill({ status: 200, contentType: js ? 'text/javascript' : 'text/css', body: fs.readFileSync(path.join(KDIR, js ? 'katex.min.js' : 'katex.min.css')), headers: { 'Access-Control-Allow-Origin': '*' } });
-    });
-  }
+  if (o.katex === false) await s.ctx.route(/\/manabi\/vendor\/katex\/katex\.min\.js/, r => r.abort());
   await s.goto('/manabi/?debug' + (o.query || ''));
   await s.page.waitForFunction(() => window.__kb && __kb.ready() && window.__manabi, null, { timeout: 15000 });
   return s;

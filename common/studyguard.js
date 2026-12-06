@@ -8,6 +8,9 @@
 //   kobo.sg       設定 { v, on, ask, min, q, lv, sub, ex, thr, win, lock, until, pin, note }
 //   kobo.sg.run   進み具合 { v, acc（たまった時間 ms）, last, lockUntil, misses[], retryAt }
 //   kobo.sg.skew  （?debug のときだけ）テスト用の時計のずれ
+//   kobo.age      自己申告の学年 { v, s:'e'小学生以下|'j'中学生|'h'高校生|'a'大学生・社会人|'n'こたえたくない, t, p:{to,at,w}（大人への変更のねがい）, c }。この端末だけ（同期しない・どこにも送らない）
+//                 e・j・h・n のときは、勉強ガードが「オン固定」になる（オフにできない・間かくや休みの下限／上限あり）。a のときは今までどおりオプトイン。
+//                 e・j・h・n → a へ変えるには、24時間のまちと、保護者の計算かくにんが要る。これは自己申告の設定で、データを消せばもどる（改ざん防止ではない）。
 // ほんとうのところ：サイトのデータを消せば、設定も止まっている時間も消える。PIN はこの端末の中の「うっかり防止」で、
 // 改ざん防止ではない。
 //
@@ -28,6 +31,7 @@
   var IDLE_MS = 180000;        // 3 分、何も操作がなければ数えない
   var GRACE_MS = 90000;        // 遊んでいる途中なら、最大でこれだけ区切りを待つ
   var DAY = 86400000, JST = 9 * 3600000;
+  var AGE_KEY = 'kobo.age', AGE_STAGES = ['e', 'j', 'h', 'a', 'n'], COOLDOWN = DAY, REQ_TTL = 14 * DAY, CHECK_TRIES = 3;
 
   var isObj = function (v) { return !!v && typeof v === 'object' && !Array.isArray(v); };
   var pick = function (v, list, d) { v = Number(v); return list.indexOf(v) >= 0 ? v : d; };
@@ -132,9 +136,12 @@
   function createEngine(env) {
     var store = env.store, now = env.now;
     var api = {
-      settings: function () { return normSettings(store.get(KEY)); },
+      // env.age()：いまの申告の学年（なければ ''）。未成年（e・j・h・n）なら、学年のルールを重ねる（保存された設定が「オフ」でも、読むときにオンにする）
+      settings: function () { var raw = store.get(KEY), st = env.age ? env.age() : ''; return applyPolicy(normSettings(raw), st, isObj(raw) && raw.min != null); },
       saveSettings: function (s) { store.set(KEY, normSettings(s)); },
       patch: function (p) { var s = api.settings(); Object.keys(p).forEach(function (k) { s[k] = p[k]; }); api.saveSettings(s); return api.settings(); },
+      stage: function () { return env.age ? env.age() : ''; },
+      forced: function () { return isMinorStage(api.stage()); },
       run: function () { return normRun(store.get(RUN)); },
       saveRun: function (r) { store.set(RUN, r); },
       // 1秒ごとに呼ぶ。見えていて操作がある（env.active()）ときだけ、前の記録からの時間を足す
@@ -173,6 +180,69 @@
     return api;
   }
 
+
+  // ================================================================= 学年（自己申告）とそのルール（純粋な部分）
+  // e 小学生以下・j 中学生・h 高校生・n こたえたくない → 勉強ガード「オン固定」。a 大学生・社会人 → オプトイン。
+  var isMinorStage = function (st) { return st === 'e' || st === 'j' || st === 'h' || st === 'n'; };
+  var MIN_MINOR = [3, 5, 10, 15], Q_MINOR = [2, 3, 4, 5], THR_MINOR = [3, 5, 8, 10];
+  // 学年ごとの問題のはんい：JH＝中学の問題、HS＝高校の問題。maxDf＝むずかしさ（1〜5）の上限、grades＝使う学年
+  var AGE_POLICY = {
+    e: { lv: ['JH'], maxDf: 2, grades: ['JH1'] },
+    j: { lv: ['JH'], maxDf: 3, grades: ['JH1', 'JH2', 'JH3'] },
+    n: { lv: ['JH'], maxDf: 3, grades: ['JH1', 'JH2', 'JH3'] },
+    h: { lv: ['JH', 'HS'], maxDf: 4, grades: null },
+  };
+  function normAge(raw) {
+    var a = { v: 1, s: '', t: 0, p: null, c: 0 };
+    if (!isObj(raw)) return a;
+    a.s = AGE_STAGES.indexOf(raw.s) >= 0 ? raw.s : '';
+    a.t = isFinite(Number(raw.t)) ? Math.max(0, Number(raw.t)) : 0;
+    a.c = Math.max(0, Math.min(999, Math.floor(Number(raw.c) || 0)));
+    if (a.s && isMinorStage(a.s) && isObj(raw.p) && raw.p.to === 'a' && isFinite(Number(raw.p.at)) && Number(raw.p.at) > 0) a.p = { to: 'a', at: Number(raw.p.at), w: Math.max(0, Math.min(CHECK_TRIES, Math.floor(Number(raw.p.w) || 0))) };
+    return a;
+  }
+  // 学年のルールを設定に重ねる。minor のとき：オン固定・テスト期間でのオフなし・間かく 3〜15 分・1回 2〜5 問・お休みなしにはできない・問題は学年のはんい
+  // hasMin：保存された設定に「間かく」があるか（なければ、未成年の初期値は 10 分）
+  function applyPolicy(s, stage, hasMin) {
+    if (!isMinorStage(stage)) return s;
+    var P = AGE_POLICY[stage], x = {};
+    for (var k in s) x[k] = s[k];
+    x.on = true; x.until = 0; x.note = '';
+    x.min = hasMin ? (MIN_MINOR.indexOf(x.min) >= 0 ? x.min : 15) : 10;
+    x.q = Math.max(2, x.q);
+    x.thr = THR_MINOR.indexOf(x.thr) >= 0 ? x.thr : 5;
+    var lv = (x.lv || []).filter(function (l) { return P.lv.indexOf(l) >= 0; }); x.lv = lv.length ? lv : P.lv.slice();
+    x.ask = { s: 'yes', n: x.ask ? x.ask.n : 0, t: x.ask ? x.ask.t : 0 };
+    return x;
+  }
+  // 大人（a）への変更のかくにん問題。ねがいを出した時刻から決まる（同じねがいなら同じ問題）
+  function parentCheck(at) {
+    var h = sha256('pc:' + Math.floor(at));
+    var x = 13 + (parseInt(h.slice(0, 4), 16) % 17), y = 12 + (parseInt(h.slice(4, 8), 16) % 18);
+    return { q: x + ' × ' + y, a: x * y };
+  }
+  // 学年を変える。to：'e'|'j'|'h'|'a'|'n'。ans：かくにん問題の答え（数）。
+  // status：set（変えた）／same／requested（ねがいを受けつけた。24時間あとに）／wait（まだ待つ。left ms）／check（かくにん問題を出す）／wrong／reset（まちがいが多いので、ねがいをやり直し）／bad
+  function changeStage(age, to, now, ans) {
+    var a = normAge(age);
+    if (AGE_STAGES.indexOf(to) < 0) return { age: a, status: 'bad' };
+    if (a.s === to) return { age: a, status: 'same' };
+    if (!a.s || !isMinorStage(a.s) || isMinorStage(to)) { a.s = to; a.t = now; a.p = null; a.c++; return { age: a, status: 'set' }; }
+    var p = a.p;
+    if (!p || now - p.at > REQ_TTL || p.at > now) { a.p = { to: 'a', at: now, w: 0 }; return { age: a, status: 'requested', left: COOLDOWN }; }
+    if (now - p.at < COOLDOWN) return { age: a, status: 'wait', left: p.at + COOLDOWN - now };
+    var ck = parentCheck(p.at);
+    if (ans == null || ans === '') return { age: a, status: 'check', q: ck.q };
+    if (Number(String(ans).replace(/[,\s]/g, '')) !== ck.a) {
+      p.w++;
+      if (p.w >= CHECK_TRIES) { a.p = { to: 'a', at: now, w: 0 }; return { age: a, status: 'reset', left: COOLDOWN }; }
+      return { age: a, status: 'wrong', q: ck.q, tries: CHECK_TRIES - p.w };
+    }
+    a.s = 'a'; a.t = now; a.p = null; a.c++;
+    return { age: a, status: 'set' };
+  }
+  function cancelRequest(age) { var a = normAge(age); a.p = null; return a; }
+
   // ---- 設定のまとまりの小さな部品（画面なし）
   function shouldAsk(s, ms) { // 「勉強ガードを使いますか？」を出してよいか（ハブだけで出す）
     if (s.on || s.ask.s === 'yes' || s.ask.s === 'no') return false;
@@ -187,6 +257,8 @@
     defaults: defaults, normSettings: normSettings, normRun: normRun, jstDateKey: jstDateKey, validDateKey: validDateKey, untilPassed: untilPassed, untilLabel: untilLabel,
     sha256: sha256, hashPin: hashPin, makePin: makePin, checkPin: checkPin, validPin: validPin,
     createSession: createSession, createEngine: createEngine, shouldAsk: shouldAsk,
+    AGE_KEY: AGE_KEY, AGE_STAGES: AGE_STAGES, AGE_POLICY: AGE_POLICY, COOLDOWN: COOLDOWN, REQ_TTL: REQ_TTL, MIN_MINOR: MIN_MINOR, Q_MINOR: Q_MINOR, THR_MINOR: THR_MINOR,
+    isMinorStage: isMinorStage, normAge: normAge, applyPolicy: applyPolicy, parentCheck: parentCheck, changeStage: changeStage, cancelRequest: cancelRequest,
   };
   if (typeof module === 'object' && module && module.exports) module.exports = { core: core };
   if (typeof document === 'undefined' || !root.document || typeof root.document.createElement !== 'function') return; // node：純粋な部分だけ
@@ -221,6 +293,17 @@
     'いまはお休み中': 'Taking a break', 'あと {t}': '{t} left', 'まちがいが続いたので、ゲームを少しお休みします。': 'Lots of misses, so the games rest for a bit.', 'まなびの工房で勉強する': 'Study in Manabi workshop', 'ホームへ': 'Go home', 'かくしています': 'Hidden', 'スクショは完全には防げません': 'Screenshots cannot be fully blocked', 'スマホでは、問題の画面で文字のコピーをさせず、画面が隠れたときは黒く隠します。': 'On phones, copying text is switched off on the quiz screen and the screen is blacked out when hidden.', 'お休みが終わりました': 'Break is over',
     '放送文': 'Listening script', '音声はありません。放送文を読んで答えよう。': 'No audio. Read the script and answer.',
     '問題の文': 'Question text', '選択肢': 'Choices',
+    '学年の設定': 'School stage', 'いまの設定：{s}': 'Current: {s}', 'まだ決めていません': 'Not set yet', '小学生以下': 'Elementary school or younger', '中学生': 'Junior high', '高校生': 'High school', '大学生・社会人': 'University / working adult', 'こたえたくない': 'Prefer not to say',
+    '大学生・社会人への変更は、あと約{h}時間あとにできます。': 'You can switch to “University / working adult” in about {h} h.', '変更できます。もう一度「大学生・社会人」を押してください。': 'You can switch now. Tap “University / working adult” again.', '変更をとりけす': 'Cancel the change',
+    'これは自分で決める設定です（あなたの助けになるためのもの）。この端末のブラウザの中にだけ保存して、どこにも送りません。ブラウザのデータを消すと、もう一度聞かれます。': 'This is a self-declared setting meant to help you. It is saved only in this browser and never sent anywhere. If you clear browser data, you will be asked again.',
+    '保護者のかたへ：お子さんの端末では、ときどき中学・高校の問題が出て、まちがいが続くとゲームが少しお休みになります。「大学生・社会人」への変更には、24時間のまちと計算のかくにんがあります。自己申告のしくみなので、ブラウザのデータを消すと元にもどります（強制ではありません）。': 'For parents: on this device, junior-high and high-school questions appear from time to time, and the games rest for a while after repeated misses. Switching to “University / working adult” needs a 24-hour wait and a math check. It is a self-declared setting, so clearing browser data resets it (it is not enforcement).',
+    '受けつけました。24時間たったら、もう一度「大学生・社会人」を押してください（そのとき計算のかくにんがあります）。それまでは勉強ガードはそのままです。': 'Request received. After 24 hours tap “University / working adult” again (there will be a math check). Until then the study guard stays on.',
+    'あと約{h}時間あとにできます。': 'Possible in about {h} h.', 'まちがいが続いたので、ねがいをやり直します。24時間あとにもう一度。': 'Too many wrong answers, so the request starts over. Try again after 24 hours.',
+    '保護者のかくにん：{q} ＝ ？': 'Parent check: {q} = ?', 'かくにん': 'Check', 'ちがいます（あと{n}回）': 'Not quite ({n} tries left)', 'おうちの人に、この計算をしてもらってください。': 'Please ask a parent or guardian to solve this.',
+    'はじめに、おしえてね': 'Tell us first', 'あなたは どれ？ 1つえらんで、「きめる」を押してね。': 'Which one are you? Pick one, then tap “Confirm”.', 'きめる': 'Confirm',
+    '小学生・中学生・高校生と「こたえたくない」をえらぶと、勉強ガード（ときどき問題が出る）が自動でオンになって、オフにはできません。大学生・社会人は、使うかどうかを自分で決められます。': 'If you pick elementary school, junior high, high school or “Prefer not to say”, the study guard (a few questions from time to time) turns on automatically and cannot be turned off. University students and adults choose for themselves.',
+    'これは自分で決める設定で、あなたの助けになるためのものです。こたえは、この端末のブラウザの中にだけ保存して、どこにも送りません。ブラウザのデータを消すと、もう一度聞きます。': 'This is a self-declared setting meant to help you. Your answer is saved only in this browser and never sent anywhere. If you clear browser data, we will ask again.',
+    '学年の設定により、勉強ガードはオフにできません。間かくや問題数は、決まったはんいの中で変えられます。': 'Because of your stage setting, the study guard cannot be turned off. You can change the interval and number of questions within a set range.',
   };
   if (I && I.add) try { I.add({ en: EN }); } catch (e) {}
   var T = function (ja, v) { return I && I.t ? I.t(ja, v) : String(ja).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? v[k] : m; }); };
@@ -253,7 +336,10 @@
   var visible = function () { return doc.visibilityState !== 'hidden' && doc.hidden !== true; };
   var inputOk = function () { return Date.now() - lastInput < IDLE_MS; };
 
-  var eng = createEngine({ store: store, now: clock, active: function () { return PAGE.game && visible() && inputOk() && !overlayOpen(); } });
+  // ---- 学年（自己申告。この端末だけ。同期しない・送らない）
+  function readAge() { return normAge(store.get(AGE_KEY)); }
+  function writeAge(a) { store.set(AGE_KEY, a); }
+  var eng = createEngine({ store: store, now: clock, age: function () { return readAge().s; }, active: function () { return PAGE.game && visible() && inputOk() && !overlayOpen(); } });
 
   // ---- DOM の小さな部品
   function h(tag, attrs, kids) {
@@ -297,6 +383,7 @@
     '.sg-m.raw{font-family:ui-monospace,monospace;font-size:.95em}.sg-tbl{overflow-x:auto;margin:0 0 8px}.sg-tbl table{border-collapse:collapse;font-size:13px}.sg-tbl th,.sg-tbl td{border:1px solid var(--kb-line,#3a4f5f);padding:3px 6px}',
     '.sg-fig img{max-width:100%;height:auto;background:#fff;border-radius:8px}',
     '.sg-sec{margin:0 0 14px}.sg-sec>.sg-k{display:block;font-weight:800;font-size:14px;margin:0 0 6px}.sg-sec small,.sg-note{display:block;color:var(--kb-dim,#9fb1bd);font-size:12.5px;line-height:1.5;margin:4px 0 0}',
+    '#sg-agepick button{white-space:normal;flex:1 1 42%;line-height:1.3}',
     '.sg-seg{display:flex;flex-wrap:wrap;gap:6px}.sg-seg button{flex:1 1 58px;padding:8px 6px;white-space:nowrap}.sg-seg button[aria-checked="true"]{background:var(--kb-accent,#f2b33d);color:var(--kb-accent-ink,#2b1d05);border-color:transparent}',
     '.sg-chk{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 8px;border-radius:10px;cursor:pointer}.sg-chk input{width:22px;height:22px;flex:0 0 auto;accent-color:var(--kb-accent,#f2b33d)}',
     '.sg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:2px 8px}',
@@ -399,11 +486,10 @@
   // ================================================================= 数式（KaTeX 0.16.9 を、数式が出たときだけ読む。読めなければ TeX のまま）
   function loadKatex() {
     if (root.katex || doc.querySelector('script[data-sg-katex]')) return;
-    var l = doc.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css';
-    l.integrity = 'sha512-fHwaWebuwA7NSF5Qg/af4UeDx9XqUpYpOGgubo3yWu+b2IQR4UeQwbb42Ti7gVAjNtVoI/I9TEoYeu9omwcC6g=='; l.crossOrigin = 'anonymous'; l.referrerPolicy = 'no-referrer';
+    var base = function (f) { try { return new URL('../manabi/vendor/katex/' + f, MYSRC || root.location.href).href; } catch (e) { return '../manabi/vendor/katex/' + f; } };
+    var l = doc.createElement('link'); l.rel = 'stylesheet'; l.href = base('katex.min.css');
     doc.head.appendChild(l);
-    var s = doc.createElement('script'); s.setAttribute('data-sg-katex', ''); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js';
-    s.integrity = 'sha512-LQNxIMR5rXv7o+b1l8+N1EZMfhG7iFZ9HhnbJkTp4zjNr5Wvst75AqUeFDxeRUa7l5vEDyUiAip//r+EFLLCyA=='; s.crossOrigin = 'anonymous'; s.referrerPolicy = 'no-referrer'; s.async = true;
+    var s = doc.createElement('script'); s.setAttribute('data-sg-katex', ''); s.src = base('katex.min.js'); s.async = true;
     s.onload = function () { doc.documentElement.setAttribute('data-sg-katex', root.katex ? 'ok' : 'failed'); doc.querySelectorAll('.sg-m:not(.done)').forEach(renderMath); };
     s.onerror = function () { doc.documentElement.setAttribute('data-sg-katex', 'failed'); };
     doc.head.appendChild(s);
@@ -457,7 +543,14 @@
     return engineP;
   }
   function fetchQuestions(s, n) {
-    return loadEngine().then(function () { return root.KoboManabi.getQuiz({ n: n, subjects: s.sub.length ? s.sub : null, levels: s.lv }); });
+    var st = eng.stage(), P = isMinorStage(st) ? AGE_POLICY[st] : null; // 学年に合わせて、むずかしさと学年を絞る（大人は絞らない）
+    var opt = { n: n, subjects: s.sub.length ? s.sub : null, levels: s.lv, maxDf: P ? P.maxDf : null, grades: P ? P.grades : null };
+    return loadEngine().then(function () { return root.KoboManabi.getQuiz(opt); }).catch(function (e) {
+      // 通信がなくて読めないとき：先に保存しておいた中学1年の単元だけで出す（index.json が写しにあれば）
+      return fetch(siteUrl('manabi/data/index.json')).then(function (r) { return r.json(); }).then(function (ix) {
+        return root.KoboManabi.getQuiz({ n: n, levels: ['JH'], maxDf: opt.maxDf, units: root.KoboManabi.offlineUnits(ix).map(function (u) { return u.id; }) });
+      }).catch(function () { throw e; });
+    });
   }
 
   // ================================================================= クイズの画面
@@ -470,7 +563,7 @@
     var pool = [], seen = {}, getter = null, ui = null, cur = null, lastTotal = 0, finished = false, outcome = '';
     var layer = mountOverlay({ kind: 'quiz', fix: true, protect: true, label: T('勉強ガード'), labelledby: 'sg-qt', dismiss: null, onClose: function () { quiz = null; resumeGame(); } });
     var self = { layer: layer, sess: sess, trial: trial };
-    pauseGame();
+    pauseGame(); loadKatex(); // 問題を読み込んでいる間に数式の部品も読んでおく（出てから数式がかわって、画面がずれるのを防ぐ）
     var head = h('div', { class: 'sg-hd' }, [h('h2', { id: 'sg-qt', text: T('勉強の時間です') }), h('p', { class: 'sg-st', id: 'sg-prog', 'aria-live': 'polite' })]);
     var body = h('div', { class: 'sg-bd', id: 'sg-body' });
     var foot = h('div', { class: 'sg-ft', id: 'sg-foot' });
@@ -689,7 +782,7 @@
     var r = eng.tick();
     if (!r.on) { stop(); if (r.expired) toastMsg(T('テスト期間が終わったので、勉強ガードをオフにしました。')); return; }
     if (!PAGE.game) return;
-    if (r.locked) { dueSince = 0; if (quiz) return; /* クイズの終わりの画面を見てから */ if (!lockUi) showLock(); updateLock(); return; }
+    if (r.locked) { dueSince = 0; if (quiz) return; /* クイズの終わりの画面を見てから */ if (versusActive) return; /* 対戦・大会のラウンド中は止めない。終わってから出す */ if (!lockUi) showLock(); updateLock(); return; }
     if (lockUi) updateLock();
     if (!r.due || quiz || lockUi) { if (!r.due) dueSince = 0; return; }
     if (!visible()) return;
@@ -758,29 +851,31 @@
         els.push(h('div', { class: 'sg-sec' }, [h('span', { class: 'sg-k', text: T('PINを入れると、設定を変えられます') }), h('div', { class: 'sg-row' }, [pin, h('button', { class: 'sg-btn sg-btn--p', type: 'button', id: 'sg-pinok', onclick: go }, T('PINをひらく'))]), msg]));
       }
       var dis = !unlocked;
-      var on = h('button', { class: 'sg-sw', type: 'button', role: 'switch', id: 'sg-on', 'aria-checked': String(s.on), disabled: dis ? true : null, onclick: function () {
+      var stage = eng.stage(), forced = eng.forced();
+      var on = h('button', { class: 'sg-sw', type: 'button', role: 'switch', id: 'sg-on', 'aria-checked': String(s.on), disabled: dis || forced ? true : null, onclick: function () {
         var v = !(on.getAttribute('aria-checked') === 'true'); on.setAttribute('aria-checked', String(v)); on.querySelector('.pill').textContent = v ? T('オン') : T('オフ');
         save({ on: v, note: '', ask: { s: v ? 'yes' : s.ask.s || 'no', n: s.ask.n, t: clock() } });
       } }, [h('span', { text: T('勉強ガードをつかう') }), h('span', { class: 'pill', text: s.on ? T('オン') : T('オフ') })]);
-      els.push(h('div', { class: 'sg-sec' }, on));
+      els.push(h('div', { class: 'sg-sec' }, forced ? [on, h('small', { id: 'sg-forced', text: T('学年の設定により、勉強ガードはオフにできません。間かくや問題数は、決まったはんいの中で変えられます。') })] : on));
+      els.push(ageSection(dis, draw));
       var secs = [];
-      secs.push(sec(T('問題を出す間かく'), seg(T('問題を出す間かく'), MIN_CHOICES.map(function (n) { return { v: n, t: T('{n}分', { n: n }) }; }), s.min, function (v) { save({ min: v }); }, 'sg-min'), T('{n}分ごとに、ゲームのページで遊んだ時間を数えます（ページを閉じていた時間や、ほかのタブを見ていた時間は数えません）。', { n: s.min })));
-      secs.push(sec(T('1回の問題数'), seg(T('1回の問題数'), [1, 2, 3, 4, 5].map(function (n) { return { v: n, t: T('{n}問', { n: n }) }; }), s.q, function (v) { save({ q: v }); }, 'sg-q')));
-      var lvBox = h('div', { class: 'sg-grid' }, LEVELS.map(function (l) { return chk(T(l === 'JH' ? '中学' : '高校'), s.lv.indexOf(l) >= 0, 'sg-lv-' + l, function (c, cb) { var cur = eng.settings().lv.slice(); var n = c ? cur.concat(l) : cur.filter(function (x) { return x !== l; }); if (!n.length) { cb.checked = true; return; } save({ lv: n }); }); }));
+      secs.push(sec(T('問題を出す間かく'), seg(T('問題を出す間かく'), (forced ? MIN_MINOR : MIN_CHOICES).map(function (n) { return { v: n, t: T('{n}分', { n: n }) }; }), s.min, function (v) { save({ min: v }); }, 'sg-min'), T('{n}分ごとに、ゲームのページで遊んだ時間を数えます（ページを閉じていた時間や、ほかのタブを見ていた時間は数えません）。', { n: s.min })));
+      secs.push(sec(T('1回の問題数'), seg(T('1回の問題数'), (forced ? Q_MINOR : [1, 2, 3, 4, 5]).map(function (n) { return { v: n, t: T('{n}問', { n: n }) }; }), s.q, function (v) { save({ q: v }); }, 'sg-q')));
+      var lvBox = h('div', { class: 'sg-grid' }, (forced ? AGE_POLICY[stage].lv : LEVELS).map(function (l) { return chk(T(l === 'JH' ? '中学' : '高校'), s.lv.indexOf(l) >= 0, 'sg-lv-' + l, function (c, cb) { var cur = eng.settings().lv.slice(); var n = c ? cur.concat(l) : cur.filter(function (x) { return x !== l; }); if (!n.length) { cb.checked = true; return; } save({ lv: n }); }); }));
       secs.push(sec(T('学校'), lvBox));
       var NAMES = { english: '英語', math: '数学', japanese: '国語', science: '理科', social: '社会', information: '情報' };
       var cur = s.sub.length ? s.sub : SUBJECTS.slice();
       var subBox = h('div', { class: 'sg-grid', role: 'group', 'aria-label': T('教科') }, SUBJECTS.map(function (k) { return chk(T(NAMES[k]), cur.indexOf(k) >= 0, 'sg-sub-' + k, function (c, cb) { var cs = eng.settings(); var now = (cs.sub.length ? cs.sub : SUBJECTS.slice()); var n = c ? now.concat(k) : now.filter(function (x) { return x !== k; }); if (!n.length) { cb.checked = true; return; } save({ sub: n }); }); }));
       secs.push(sec(T('教科'), subBox, T('すべての教科')));
       secs.push(sec(T('まちがえたときに増える問題'), seg(T('まちがえたときに増える問題'), EX_CHOICES.map(function (n) { return { v: n, t: T('{n}問ずつ', { n: n }) }; }), s.ex, function (v) { save({ ex: v }); }, 'sg-ex'), T('まちがえるたびに、正解しないといけない問題が増えます（いちばん多くて10問ぶん）。')));
-      secs.push(sec(T('お休みになる、まちがいの数'), seg(T('お休みになる、まちがいの数'), THR_CHOICES.map(function (n) { return { v: n, t: n ? T('{n}回', { n: n }) : T('お休みなし') }; }), s.thr, function (v) { save({ thr: v }); }, 'sg-thr')));
+      secs.push(sec(T('お休みになる、まちがいの数'), seg(T('お休みになる、まちがいの数'), (forced ? THR_MINOR : THR_CHOICES).map(function (n) { return { v: n, t: n ? T('{n}回', { n: n }) : T('お休みなし') }; }), s.thr, function (v) { save({ thr: v }); }, 'sg-thr')));
       secs.push(sec(T('まちがいを数える時間'), seg(T('まちがいを数える時間'), WIN_CHOICES.map(function (n) { return { v: n, t: T('{n}分', { n: n }) }; }), s.win, function (v) { save({ win: v }); }, 'sg-win')));
       secs.push(sec(T('お休みの長さ'), seg(T('お休みの長さ'), LOCK_CHOICES.map(function (n) { return { v: n, t: T('{n}分', { n: n }) }; }), s.lock, function (v) { save({ lock: v }); }, 'sg-lock')));
       // テスト期間
       var du = h('input', { class: 'sg-in', id: 'sg-until', type: 'date', 'aria-label': T('テスト期間（この日までオン）'), value: s.until ? String(s.until).replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') : '' });
       var ul = h('small', { id: 'sg-untillab', text: untilText(s.until) });
       du.addEventListener('change', function () { var k = validDateKey(du.value.replace(/-/g, '')); save({ until: k }); ul.textContent = untilText(k); });
-      secs.push(sec(T('テスト期間（この日までオン）'), h('div', { class: 'sg-row' }, [du, h('button', { class: 'sg-btn sg-btn--g', type: 'button', id: 'sg-uclear', onclick: function () { du.value = ''; save({ until: 0 }); ul.textContent = untilText(0); } }, T('日づけをけす'))]), null, ul));
+      if (!forced) secs.push(sec(T('テスト期間（この日までオン）'), h('div', { class: 'sg-row' }, [du, h('button', { class: 'sg-btn sg-btn--g', type: 'button', id: 'sg-uclear', onclick: function () { du.value = ''; save({ until: 0 }); ul.textContent = untilText(0); } }, T('日づけをけす'))]), null, ul));
       // PIN
       var p1 = h('input', { class: 'sg-in', id: 'sg-pin1', type: 'password', inputmode: 'numeric', pattern: '[0-9]*', maxlength: '4', autocomplete: 'new-password', 'aria-label': T('新しいPIN'), placeholder: T('新しいPIN') });
       var p2 = h('input', { class: 'sg-in', id: 'sg-pin2', type: 'password', inputmode: 'numeric', pattern: '[0-9]*', maxlength: '4', autocomplete: 'new-password', 'aria-label': T('もう一度'), placeholder: T('もう一度') });
@@ -802,6 +897,96 @@
     function untilText(k) { var u = untilLabel(k); return u ? T('テスト期間：{m}月{d}日まで', u) + '。' + T('決めた日の次の日に、自動でオフになります。') : T('決めた日の次の日に、自動でオフになります。'); }
     draw(); focusIn(layer, s.pin && !unlocked ? '#sg-pinin' : '#sg-on');
     return settingsUi;
+  }
+
+
+  // ================================================================= 学年のたずね方（はじめに1回・ふさげない）と、変えるとき
+  var STAGE_NAME = { e: '小学生以下', j: '中学生', h: '高校生', a: '大学生・社会人', n: 'こたえたくない' };
+  var stageName = function (st) { return STAGE_NAME[st] ? T(STAGE_NAME[st]) : T('まだ決めていません'); };
+  function hoursLeft(ms) { return Math.max(1, Math.ceil(ms / 3600000)); }
+  // 設定の中の「学年」の部分。dis：PIN でロック中。redraw：画面を描き直す関数
+  function ageSection(dis, redraw) {
+    var a = readAge(), box = h('div', { class: 'sg-sec', id: 'sg-age' }), msg = h('p', { class: 'sg-msg', id: 'sg-agemsg', role: 'status', 'aria-live': 'polite' });
+    box.append(h('span', { class: 'sg-k', text: T('学年の設定') }));
+    box.append(h('p', { class: 'sg-note', id: 'sg-agecur', style: 'margin:0 0 6px', text: T('いまの設定：{s}', { s: stageName(a.s) }) }));
+    var opts = ['e', 'j', 'h', 'a', 'n'].map(function (k) { return { v: k, t: stageName(k) }; });
+    var g = seg(T('学年の設定'), opts, a.s, function (v) { act(v); }, 'sg-agepick');
+    if (dis) Array.prototype.forEach.call(g.children, function (b) { b.disabled = true; });
+    box.append(g);
+    var chk = h('div', { class: 'sg-row', style: 'margin-top:8px', hidden: true, id: 'sg-agecheck' });
+    box.append(chk, msg);
+    if (a.p && isMinorStage(a.s)) {
+      var left = a.p.at + COOLDOWN - clock();
+      msg.textContent = left > 0 ? T('大学生・社会人への変更は、あと約{h}時間あとにできます。', { h: hoursLeft(left) }) : T('変更できます。もう一度「大学生・社会人」を押してください。');
+      box.append(h('button', { class: 'sg-btn sg-btn--g', type: 'button', id: 'sg-agecancel', disabled: dis ? true : null, onclick: function () { writeAge(cancelRequest(readAge())); redraw(); } }, T('変更をとりけす')));
+    }
+    box.append(h('small', { text: T('これは自分で決める設定です（あなたの助けになるためのもの）。この端末のブラウザの中にだけ保存して、どこにも送りません。ブラウザのデータを消すと、もう一度聞かれます。') }));
+    if (isMinorStage(a.s)) box.append(h('small', { id: 'sg-parentnote', text: T('保護者のかたへ：お子さんの端末では、ときどき中学・高校の問題が出て、まちがいが続くとゲームが少しお休みになります。「大学生・社会人」への変更には、24時間のまちと計算のかくにんがあります。自己申告のしくみなので、ブラウザのデータを消すと元にもどります（強制ではありません）。') }));
+    function act(to) {
+      var cur = readAge(), r = changeStage(cur, to, clock());
+      handle(r, to);
+    }
+    function handle(r, to) {
+      writeAge(r.age);
+      if (r.status === 'set') { refresh(); redraw(); return; }
+      if (r.status === 'requested') { msg.textContent = T('受けつけました。24時間たったら、もう一度「大学生・社会人」を押してください（そのとき計算のかくにんがあります）。それまでは勉強ガードはそのままです。'); redraw0(); return; }
+      if (r.status === 'wait') { msg.textContent = T('あと約{h}時間あとにできます。', { h: hoursLeft(r.left) }); return; }
+      if (r.status === 'reset') { msg.textContent = T('まちがいが続いたので、ねがいをやり直します。24時間あとにもう一度。'); redraw0(); return; }
+      if (r.status === 'check' || r.status === 'wrong') {
+        var inp = h('input', { class: 'sg-in', id: 'sg-ageans', type: 'text', inputmode: 'numeric', autocomplete: 'off', 'aria-label': T('保護者のかくにん：{q} ＝ ？', { q: r.q }), placeholder: r.q + ' ＝ ?' });
+        var go = function () { handle(changeStage(readAge(), 'a', clock(), inp.value), 'a'); };
+        inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+        chk.hidden = false; chk.replaceChildren(h('span', { class: 'sg-note', text: T('保護者のかくにん：{q} ＝ ？', { q: r.q }) }), inp, h('button', { class: 'sg-btn sg-btn--p', type: 'button', id: 'sg-ageok', onclick: go }, T('かくにん')));
+        msg.textContent = r.status === 'wrong' ? T('ちがいます（あと{n}回）', { n: r.tries }) : T('おうちの人に、この計算をしてもらってください。');
+        if (settingsUi) focusIn(settingsUi.layer, '#sg-ageans');
+      }
+    }
+    function redraw0() { var m = msg.textContent; redraw(); var n = doc.getElementById('sg-agemsg'); if (n) n.textContent = m; }
+    return box;
+  }
+
+  // はじめて（または申告がないとき）：学年をたずねる。外を押しても、Esc でも閉じない。えらんで「きめる」を押すまで
+  var ageUi = null;
+  function showAgeGate(done) {
+    if (ageUi) return ageUi;
+    var picked = '', fin = false;
+    var layer = mountOverlay({ kind: 'age', fix: false, label: T('はじめに、おしえてね'), labelledby: 'sg-aget', dismiss: null, onClose: function () { ageUi = null; resumeGame(); } });
+    pauseGame();
+    var list = h('div', { role: 'radiogroup', 'aria-labelledby': 'sg-aget' }), ok = h('button', { class: 'sg-btn sg-btn--p', type: 'button', id: 'sg-age-ok', disabled: true }, T('きめる'));
+    ['e', 'j', 'h', 'a', 'n'].forEach(function (k) {
+      list.append(h('button', { class: 'sg-ch', type: 'button', role: 'radio', 'aria-checked': 'false', 'aria-pressed': 'false', 'data-age': k, id: 'sg-age-' + k, onclick: function () {
+        picked = k; Array.prototype.forEach.call(list.children, function (b) { var on = b.getAttribute('data-age') === k; b.setAttribute('aria-checked', String(on)); b.setAttribute('aria-pressed', String(on)); }); ok.disabled = false;
+      } }, h('span', { class: 'x', text: stageName(k) })));
+    });
+    ok.addEventListener('click', function () {
+      if (!picked || fin) return; fin = true;
+      var r = changeStage(readAge(), picked, clock()); writeAge(r.age);
+      layer.close(); refresh();
+      if (done) done(picked);
+    });
+    var body = h('div', { class: 'sg-bd' }, [
+      h('p', { style: 'margin:0 0 10px', text: T('あなたは どれ？ 1つえらんで、「きめる」を押してね。') }), list,
+      h('p', { class: 'sg-note', id: 'sg-age-note1', text: T('小学生・中学生・高校生と「こたえたくない」をえらぶと、勉強ガード（ときどき問題が出る）が自動でオンになって、オフにはできません。大学生・社会人は、使うかどうかを自分で決められます。') }),
+      h('p', { class: 'sg-note', id: 'sg-age-note2', text: T('これは自分で決める設定で、あなたの助けになるためのものです。こたえは、この端末のブラウザの中にだけ保存して、どこにも送りません。ブラウザのデータを消すと、もう一度聞きます。') }),
+    ]);
+    layer.panel.append(h('div', { class: 'sg-hd' }, h('h2', { id: 'sg-aget', text: T('はじめに、おしえてね') })), body, h('div', { class: 'sg-ft' }, ok));
+    ageUi = { layer: layer };
+    focusIn(layer, '.sg-ch');
+    return ageUi;
+  }
+  var ageGateOk = function () { try { return root.top === root && !root.KOBO_NO_AGE; } catch (e) { return false; } };
+
+  // 未成年のとき、通信なしでも問題が出せるように、少しだけ先に保存しておく（index.json と中学1年の4単元。使った分は sw.js が写しを持つ）
+  function prefetchQuiz() {
+    try {
+      if (!isMinorStage(eng.stage()) || !root.fetch || (root.navigator && root.navigator.onLine === false)) return;
+      var base = siteUrl('manabi/data/');
+      var go = function () { loadEngine().then(function () { return fetch(base + 'index.json'); }).then(function (r) { return r.json(); }).then(function (ix) {
+        root.KoboManabi.offlineUnits(ix).forEach(function (u) { u.f.forEach(function (f) { fetch(base + f).catch(function () {}); }); });
+      }).catch(function () {}); };
+      var later = function () { if (root.caches && root.caches.match) root.caches.match(base + 'index.json').then(function (m) { if (!m) go(); }, go); else go(); };
+      setTimeout(later, 6000);
+    } catch (e) {}
   }
 
   // ================================================================= 「使いますか？」のお知らせ（ハブだけ。はじめの1回）
@@ -827,7 +1012,7 @@
   // ================================================================= 公開
   var KoboStudyGuard = {
     core: core, open: openSettings, settings: function () { return eng.settings(); }, enabled: function () { return eng.settings().on; },
-    refresh: refresh, showQuiz: showQuiz,
+    refresh: refresh, showQuiz: showQuiz, age: function () { return readAge().s; }, ageGate: function () { return showAgeGate(function () { afterAge(); }); },
   };
   root.KoboStudyGuard = KoboStudyGuard;
   if (root.__sgReady) { try { root.__sgReady(KoboStudyGuard); } catch (e) {} }
@@ -845,18 +1030,23 @@
       tick: tickUi, run: function () { return eng.run(); }, settings: function () { return eng.settings(); },
       quiz: function () { return quiz ? quiz.state() : null; }, peek: function () { return quiz ? quiz.peek() : null; },
       locked: function () { return !!lockUi; }, lockLeft: function () { return eng.lockLeft(); },
-      overlays: function () { return overlays.length; },
+      overlays: function () { return overlays.length; }, age: readAge, setAge: function (a) { writeAge(normAge(a)); refresh(); }, ageGate: function () { return showAgeGate(function () { afterAge(); }); },
       prot: function () { var t = overlays[overlays.length - 1]; return t && t.prot ? t.prot.state() : null; }, touch: touchDevice,
       simulate: function (on, why) { var t = overlays[overlays.length - 1]; if (t && t.prot) t.prot.simulate(on, why); },
     };
   }
 
-  // 起動：オンなら見張りを始める。ハブでは、まだ聞いていなければ聞く
-  function boot() {
+  // 起動：学年がまだなら先にたずねる。そのあと、オン（未成年は固定）なら見張りを始める。ハブでは、まだ聞いていなければ（大人だけ）聞く
+  function afterAge() {
     var s = eng.settings();
     if (s.on) start();
     if (s.note === 'until') { toastMsg(T('テスト期間が終わったので、勉強ガードをオフにしました。')); eng.patch({ note: '' }); }
-    maybeAsk();
+    maybeAsk(); prefetchQuiz();
+  }
+  function boot() {
+    root.addEventListener('storage', function (e) { if (e.key === AGE_KEY) refresh(); });
+    if (!readAge().s && ageGateOk()) { showAgeGate(function () { afterAge(); }); return; }
+    afterAge();
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', boot); else boot();
 })(typeof globalThis !== 'undefined' ? globalThis : typeof self !== 'undefined' ? self : this);
