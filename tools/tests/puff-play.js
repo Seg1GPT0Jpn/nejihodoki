@@ -154,7 +154,7 @@ async function abilities(env) {
 
 // ---------- 4 ----------
 async function proofs(env) {
-  console.log('4. the stored proofs, played back through the REAL keyboard, finish all 25 stages with all three medals (result, save, unlock)');
+  console.log('4. the stored proofs, played back through the REAL keyboard, finish all 70 stages with all three medals (result, save, unlock)');
   const s = await open(env); const p = s.page; const k = kb(p);
   const ids = LV.ids(); const t0 = Date.now();
   for (let i = 0; i < ids.length; i++) {
@@ -165,16 +165,18 @@ async function proofs(env) {
     const a = await st(p);
     check(`${id}: reached the goal with real keys, same frame count as the engine (${ref.res.frames}), 3 medals`, a.over && a.result && a.result.frames === ref.res.frames && popc(a.result.med) === 3, { over: a.over, frames: a.result && a.result.frames, med: a.result && a.result.med });
     const sv = await stored(p, SAVE);
-    check(`${id}: saved as cleared with 3 medals`, (sv.lv[i] & 1) === 1 && ((sv.lv[i] >> 1) & 7) === 7, sv.lv[i]);
+    const slot = LV.index(id); check(`${id}: saved as cleared with 3 medals (slot ${slot})`, (sv.lv[slot] & 1) === 1 && ((sv.lv[slot] >> 1) & 7) === 7, sv.lv[slot]);
     if (i === 0) { await shot(p, '04-result'); check('the result shows three star rows and the time', (await p.$$('#rStars svg')).length === 3 && /\d:\d\d/.test(await p.textContent('#rKv')), await p.textContent('#rKv')); }
     if (id === '1-5') await shot(p, '04-boss-clear');
     if (id === '5-5') await shot(p, '04-final-clear');
+    if (id === '10-5') await shot(p, '04-star-queen-clear');
+    if (id === '6-1' || id === '8-4' || id === '9-2') await shot(p, '04-clear-' + id);
   }
   const sv = await stored(p, SAVE);
-  check('all 25 cleared with all 75 medals: 25 + 75 + no-hit stars, at most 125 points', sv.cl === 25 && sv.md === 75 && sv.all3 === 25 && sv.pts >= 100 && sv.pts <= 125, { pts: sv.pts, cl: sv.cl, md: sv.md });
+  check('all 70 cleared with all 210 medals: 70 + 210 + no-hit stars, at most 350 points', sv.cl === 70 && sv.md === 210 && sv.all3 === 70 && sv.pts >= 280 && sv.pts <= 350, { pts: sv.pts, cl: sv.cl, md: sv.md });
   check('all eight abilities were found', sv.ab === 255 && sv.abn === 8, { ab: sv.ab, abn: sv.abn });
-  check('every world counted five clears', [1, 2, 3, 4, 5].every(w => sv.wc[w] === 5), sv.wc);
-  check('stats were counted (copies, inhales, puzzles)', sv.stats.copies >= 40 && sv.stats.inhaled >= 40 && sv.stats.burn > 0 && sv.stats.cut > 0 && sv.stats.crack > 0 && sv.stats.sock > 0 && sv.stats.ice > 0 && sv.stats.boss === 5, sv.stats);
+  check('every world counted seven clears; ten bosses, ten dojos, ten secret stages', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].every(w => sv.wc[w] === 7) && sv.bc === 10 && sv.dj === 10 && sv.sc === 10, { wc: sv.wc, bc: sv.bc, dj: sv.dj, sc: sv.sc });
+  check('stats were counted (copies, inhales, puzzles)', sv.stats.copies >= 100 && sv.stats.inhaled >= 100 && sv.stats.burn > 0 && sv.stats.cut > 0 && sv.stats.crack > 0 && sv.stats.sock > 0 && sv.stats.ice > 0 && sv.stats.boss === 10 && sv.stats.dojo === 10 && sv.stats.secret === 10, sv.stats);
   console.log('      proofs through real keys took ' + Math.round((Date.now() - t0) / 1000) + 's');
   check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
 }
@@ -322,6 +324,41 @@ async function saveTest(env) {
   check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
 }
 
+// ---------- 8b ----------
+async function worlds(env) {
+  console.log('8b. ten worlds on a scrollable map: an old 25-stage save still works, the new stages open in order, world switching by key and by tapping the pill');
+  const old = { v: 1, pts: 12, lv: [31, 15, 7, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], stars: 10, stats: { plays: 4 }, ab: 5, tut: 1 };
+  const s = await open(env, { seed: { [HOWTO]: '1', [SAVE]: JSON.stringify(old) }, vp: 'land' }); const p = s.page;
+  let a = await st(p);
+  check('the old save (25 numbers) is read: the first slots are as before, the new slots are empty', a.save.lv.length === 70 && a.save.lv[0] === 31 && a.save.lv[3] === 3 && a.save.lv.slice(25).every(v => v === 0) && a.save.cl === 4, a.save);
+  await p.evaluate(() => __puff.showTitle()); await wait(p, () => __kb.state().title);
+  check('the title continues from 1-5 (the boss)', /1-5/.test(await p.textContent('#tGo')) && /4\/70/.test(await p.textContent('#tMap')), [await p.textContent('#tGo'), await p.textContent('#tMap')]);
+  await p.click('#tMap'); await wait(p, () => __kb.state().mode === 'ow'); a = await st(p);
+  check('the map opens on the first stage that is open and not cleared (1-5, slot 4)', a.owCur === 4, a); await shot(p, '08b-map');
+  await p.keyboard.press('ArrowRight'); a = await st(p); check('right from the boss goes to its dojo 1-6 (slot 25)', a.owCur === 25, a);
+  await p.keyboard.press('Enter'); await p.waitForTimeout(150); a = await st(p); check('1-6 is locked until the boss is beaten', a.ow && !a.playing, a);
+  await p.keyboard.press('ArrowRight'); a = await st(p); check('then 1-7 (slot 26)', a.owCur === 26, a); await p.keyboard.press('ArrowRight'); a = await st(p); check('then 2-1 (slot 5)', a.owCur === 5, a);
+  await p.keyboard.press('Enter'); await p.waitForTimeout(150); a = await st(p); check('2-1 is locked too (it needs the boss 1-5, not the dojo)', a.ow && !a.playing, a);
+  // clear 1-5: the dojo and the second world open
+  await p.evaluate(() => { __puff.save.lv[4] = 7; __puff.showOverworld(); }); await wait(p, () => __kb.state().mode === 'ow');
+  await p.evaluate(() => { __puff.ow.cur = 0; });
+  await p.keyboard.press('PageDown'); a = await st(p); check('PageDown jumps to the next world (its first open stage: 2-1)', a.owCur === 5, a);
+  await p.keyboard.press('PageDown'); a = await st(p); check('PageDown again: world 3 is shown, its first stage is locked (slot 10)', a.owCur === 10, a);
+  await p.keyboard.press('Enter'); await p.waitForTimeout(150); a = await st(p); check('3-1 does not start', a.ow && !a.playing, a);
+  await p.keyboard.press('PageUp'); await p.keyboard.press('PageUp'); a = await st(p); check('PageUp goes back to world 1 (the first stage not cleared: 1-1 is cleared, 1-5 is cleared -> its last open stop)', a.owCur >= 0 && a.owCur <= 4, a);
+  await p.evaluate(() => { __puff.ow.cur = 4; }); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter'); await wait(p, () => __kb.state().playing); a = await st(p);
+  check('1-6 (the copy dojo) is open after the boss and starts', a.id === '1-6', a);
+  await p.evaluate(() => __puff.showOverworld('1-1')); await wait(p, () => __kb.state().mode === 'ow'); await p.waitForTimeout(100);
+  const pill = await p.evaluate(() => { const r = document.getElementById('cv').getBoundingClientRect(), pl = __puff.ow.pill; return pl && { x: r.left + pl.x + pl.w - 10, y: r.top + pl.y + pl.h / 2, l: r.left + pl.x + 10 }; });
+  check('the world pill is drawn at the top', !!pill, pill);
+  if (pill) { await p.mouse.click(pill.x, pill.y); a = await st(p); check('tapping the right arrow of the pill moves to world 2', a.owCur === 5, a); await p.mouse.click(pill.l, pill.y); a = await st(p); check('the left arrow goes back to world 1', a.owCur >= 0 && a.owCur <= 4, a); }
+  await p.evaluate(() => { __puff.unlockAll(); __puff.ow.cur = 62; __puff.ow.resize(__puff.ow.w, __puff.ow.h); }); await p.waitForTimeout(900); a = await st(p);
+  check('the map scrolls sideways to the last worlds (the camera follows 9-6)', (await p.evaluate(() => __puff.ow.camx)) > 2400, await p.evaluate(() => __puff.ow.camx)); await shot(p, '08b-map-world9');
+  await p.evaluate(() => { __puff.ow.cur = 69; }); await p.waitForTimeout(700); await shot(p, '08b-map-world10');
+  await p.keyboard.press('Enter'); await wait(p, () => __kb.state().playing); a = await st(p); check('the last secret stage 10-7 starts (debug unlock)', a.id === '10-7', a);
+  check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
+}
+
 // ---------- 9 ----------
 async function gamepad(env) {
   console.log('9. gamepad: stick/d-pad, A jump, X inhale, Y swallow, start pauses; two pads for two players');
@@ -459,7 +496,7 @@ async function perf(env) {
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now();
   const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, keys, abilities, proofs, touch, coop, pause, stuck, save: saveTest, gamepad, english, orient, layouts, perf };
+  const all = { first, keys, abilities, proofs, touch, coop, pause, stuck, save: saveTest, worlds, gamepad, english, orient, layouts, perf };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

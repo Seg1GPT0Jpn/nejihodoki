@@ -5,14 +5,21 @@
 // Tiles:  # ground  = one-way  b brick  k cracked block (stone / bomb)  r rope net (fire / bomb)  v vine (blade / leaf / fire)
 //         n snow or ash heap (fire / bomb)  ~ water (ice freezes it, bubble swims in it)  ^ spikes  o socket (spark)  D door (opens when all sockets are on)
 //         c star  m medal  h heart  K checkpoint  G goal  P start
+//            _ icing (slippery)  > < conveyor belts
 // Creatures: M mogu  F bobo (fire)  Z piri (spark)  I kogori (ice)  Y kiriri (blade)  R goro (stone)  L hirari (leaf)  U puka (bubble)  X bakuda (bomb)  T tobi  S togeko  C taiho  W boss
+//            J pyoko (bouncy)  Q kurage (spark)  A gia (armoured saw)  B obake (ice, shy)  H hoshi (blade, shoots)
+// Stage extras: wind [[x0,x1,px/frame]] (gusts), chase [[x0,x1,speed]] (a wall that sweeps along: "auto scroll"), dark [[x0,x1]] (dark rooms) - all in tiles; set by Builder.zone()
+// Stage ids: <world>-<n>. n 1-4 stages, 5 boss, 6 the copy gym, 7 the secret remix. Save slots: 1-1..5-5 keep their old slots (0-24); 1-6..5-7 are 25-34; worlds 6-10 are 35-69.
 (function (root) {
   'use strict';
   const H = 13;
   const PROV = { fire: 'F', spark: 'Z', ice: 'I', blade: 'Y', stone: 'R', leaf: 'L', bubble: 'U', bomb: 'X' };
+  const ALT = { spark: 'Q', ice: 'B', blade: 'H' };     // other creatures that give the same ability
+  const FLY_BOSS = { cloud: 1, oct: 1, spook: 1, nova: 1 };
+  const pv = (ab, o) => (o && o.alt && (o.alt === true || o.alt[ab]) && ALT[ab]) || PROV[ab];
   const GATE_AB = { r: ['fire', 'bomb'], v: ['blade', 'leaf', 'fire'], n: ['fire', 'bomb'], k: ['stone', 'bomb'], '~': ['ice', 'bubble'] };
 
-  function Builder() { this.cols = []; this.route = []; this.x = 0; this.hasStart = false; this.cps = 0; this.goalX = -1; }
+  function Builder() { this.cols = []; this.route = []; this.x = 0; this.hasStart = false; this.cps = 0; this.goalX = -1; this.zones = {}; }
   const P = Builder.prototype;
   // add w columns; fn(set, rect, w) draws in local coordinates (x 0..w-1, y 0..12); the default column is open sky over a two-tile floor
   P.seg = function (w, fn, floor) {
@@ -50,12 +57,12 @@
     const mx = x0 + Math.floor(w / 2);
     this.route.push({ t: 'go', x: mx, alt: 'sky', y: 2 }); this.go(x0 + w - 1); return x0;
   };
-  P.cp = function () { const x0 = this.seg(5, (set) => { set(2, 10, 'K'); }); this.go(x0 + 4); };
+  P.cp = function () { const x0 = this.seg(5, (set) => { set(2, 10, 'K'); set(4, 10, 'h'); }); this.go(x0 + 2, 'low'); this.go(x0 + 4, 'low'); };    // a flag (the hero always walks over it) and a heart
   P.tun = function (w, r10) { const x0 = this.seg(w, (set, rect) => { rect(0, 0, w - 1, 6, '#'); this.row(set, 10, r10 || ''); }); this.go(x0 + w - 1, 'tun'); return x0; };
   // an approach with the creature that gives the ability, then a tunnel closed by a 2-wide gate
   P.gate = function (kind, ab, o) {
     o = o || {}; const app = o.app || 11, tw = 10;
-    const a0 = this.seg(app, (set) => { set(2, 10, PROV[ab]); if (o.prov2) set(5, 10, PROV[o.prov2]); this.row(set, 8, o.coins || '   c c c'); if (o.hazard) this.row(set, 10, o.hazard); });
+    const a0 = this.seg(app, (set) => { set(2, 10, pv(ab, o)); if (o.prov2) set(5, 10, PROV[o.prov2]); this.row(set, 8, o.coins || '   c c c'); if (o.hazard) this.row(set, 10, o.hazard); });
     this.go(a0 + 1); this.get(ab);
     const t0 = this.seg(tw, (set, rect) => { rect(0, 0, tw - 1, 6, '#'); rect(4, 7, 5, 10, kind); this.row(set, 9, o.inside || '', 6); });
     this.go(t0 + 2, 'low');
@@ -65,7 +72,7 @@
   // water crossing: a long lake under a low ceiling. kind: 'ice' (freeze it) or 'bubble' (swim)
   P.water = function (ab, o) {
     o = o || {}; const app = 10, wl = o.len || 18;
-    const a0 = this.seg(app, (set) => { set(2, 10, PROV[ab]); this.row(set, 8, '   c c c'); });
+    const a0 = this.seg(app, (set) => { set(2, 10, pv(ab, o)); this.row(set, 8, '   c c c'); });
     this.go(a0 + 1); this.get(ab);
     const w0 = this.seg(wl + 3, (set, rect) => { rect(0, 0, wl + 2, 9, '#'); rect(2, 11, wl + 1, 12, '~'); for (let i = 4; i < wl; i += 3) set(2 + i, 10, 'c'); }, true);
     this.go(w0 + 1, 'low');
@@ -75,7 +82,7 @@
   // a totem with a socket, and a tunnel closed by a door that opens when every socket is on
   P.sock = function (o) {
     o = o || {}; const app = 11, tw = 9;
-    const a0 = this.seg(app, (set, rect) => { set(2, 10, 'Z'); rect(7, 10, 8, 10, '#'); set(7, 9, 'o'); this.row(set, 8, '    c c', 0); if (o.two) { rect(4, 4, 4, 5, '#'); set(4, 3, 'o'); set(3, 2, 'c'); } });
+    const a0 = this.seg(app, (set, rect) => { set(2, 10, o.alt ? 'Q' : 'Z'); rect(7, 10, 8, 10, '#'); set(7, 9, 'o'); this.row(set, 8, '    c c', 0); if (o.two) { rect(4, 4, 4, 5, '#'); set(4, 3, 'o'); set(3, 2, 'c'); } });
     this.go(a0 + 1); this.get('spark');
     const sx = [{ x: a0 + 7, y: 9 }]; if (o.two) sx.push({ x: a0 + 4, y: 3 });
     for (const s of sx) { this.route.push({ t: 'go', x: s.x - 1, alt: s.y === 9 ? 'low' : 'sky', y: s.y === 9 ? 10 : 3 }); this.route.push({ t: 'sock', x: s.x, y: s.y }); }
@@ -83,24 +90,40 @@
     this.go(t0 + 1, 'low'); this.go(t0 + tw - 1, 'tun'); return t0;
   };
   // a closed little room holding a medal; its door is a gate (the creature that gives the ability stands outside)
-  P.nook = function (kind, ab) {
-    const a0 = this.seg(5, (set) => { set(1, 10, PROV[ab]); });
-    const r0 = this.seg(8, (set, rect) => { rect(0, 6, 7, 6, '#'); rect(0, 7, 0, 8, '#'); rect(0, 9, 0, 10, kind); rect(7, 7, 7, 10, '#'); set(4, 10, 'm'); set(3, 9, 'c'); set(5, 9, 'c'); });
+  P.nook = function (kind, ab, o) {
+    o = o || {};
+    const a0 = this.seg(5, (set) => { set(1, 10, pv(ab, o)); });
+    const r0 = this.seg(8, (set, rect) => { rect(0, 6, 7, 6, '#'); rect(0, 7, 0, 8, '#'); rect(0, 9, 0, 10, kind); rect(7, 7, 7, 10, '#'); set(4, 10, 'm'); set(3, 9, 'c'); set(5, 9, 'c'); if (o.rich) { for (const x of [2, 3, 4, 5, 6]) set(x, 8, 'c'); set(3, 7, 'c'); set(4, 7, 'c'); set(5, 7, 'c'); set(2, 10, 'c'); set(6, 10, 'c'); } });
     this.go(a0 + 1, 'low'); this.get(ab); this.go(r0 - 3, 'low');
     this.route.push({ t: 'use', kind, ab: GATE_AB[kind], x0: r0, x1: r0, y0: 9, y1: 10, dir: 1 });
     this.go(r0 + 4, 'low'); this.go(r0 - 3, 'low'); this.route.push({ t: 'go', x: r0 - 3, alt: 'high', vf: 1 }); this.go(r0 + 9, 'high');
     const e0 = this.seg(3); this.go(e0 + 1);
+  };
+  // wrap what fn adds in a zone: kind 'wind' (arg = px/frame, + is to the right), 'chase' (arg = speed of the sweeping wall) or 'dark' (a dark room)
+  P.zone = function (kind, fn, arg) { const x0 = this.x; fn(); (this.zones[kind] = this.zones[kind] || []).push(kind === 'dark' ? [x0, this.x - 1] : [x0, this.x - 1, arg]); };
+  // a floor of icing (slippery) or a conveyor belt (dir 1 = to the right, -1 = to the left); r10/r8: creatures and stars as in run()
+  P.slip = function (w, r10, r8) { const x0 = this.seg(w, (set, rect) => { rect(0, 11, w - 1, 11, '_'); this.row(set, 10, r10 || ''); if (r8) this.row(set, 8, r8); }); this.go(x0 + w - 1); return x0; };
+  P.belt = function (w, dir, r10, r8) { const x0 = this.seg(w, (set, rect) => { rect(0, 11, w - 1, 11, dir > 0 ? '>' : '<'); this.row(set, 10, r10 || ''); if (r8) this.row(set, 8, r8); }); this.go(x0 + w - 1); return x0; };
+  // a climbing shaft: one-way ledges zig-zag up to a medal under the roof; spots: creatures on the ground
+  P.tower = function (w, spots) {
+    w = w || 16;
+    const x0 = this.seg(w, (set, rect) => {
+      for (const [dx, y, len] of [[2, 8, 4], [8, 6, 4], [3, 4, 4], [9, 2, 4]]) { for (let i = 0; i < len; i++) set(dx + i, y, '='); set(dx + 1, y - 1, 'c'); set(dx + 2, y - 1, 'c'); }
+      set(10, 1, 'm'); this.row(set, 10, spots || '');
+    });
+    for (const [dx, y] of [[3, 7], [9, 5], [4, 3], [10, 1]]) this.route.push({ t: 'go', x: x0 + dx, alt: 'mid', y });
+    this.go(x0 + w - 1); return x0;
   };
   P.goal = function (w) { w = w || 10; const x0 = this.seg(w, (set) => { set(Math.floor(w / 2), 10, 'G'); set(Math.floor(w / 2) - 2, 10, 'c'); set(Math.floor(w / 2) + 2, 10, 'c'); }); this.goalX = x0 + Math.floor(w / 2); this.go(this.goalX, 'low'); };
   // a boss room: the creatures at the edges give the abilities the boss is weak to
   P.boss = function (bk, provs, o) {
     o = o || {};
     const w = 38, x0 = this.seg(w, (set, rect) => {
-      rect(w - 2, 0, w - 1, 10, '#'); set(3, 10, 'K'); set(5, 10, PROV[provs[0]]); set(9, 10, PROV[provs[1] || provs[0]]); set(w - 8, 10, PROV[provs[provs.length - 1]]);
+      rect(w - 2, 0, w - 1, 10, '#'); set(3, 10, 'K'); set(5, 10, pv(provs[0], o)); set(9, 10, pv(provs[1] || provs[0], o)); set(w - 8, 10, pv(provs[provs.length - 1], o));
       set(w - 5, 10, 'G'); set(20, 10, 'h');
       for (const [dx, y, len] of (o.plats || [[6, 7, 5], [w - 12, 7, 5], [16, 5, 6]])) for (let i = 0; i < len; i++) set(dx + i, y, '=');
       set(8, 4, 'c'); set(9, 4, 'c'); set(w - 11, 4, 'c'); set(18, 3, 'm');
-      if (bk !== 'cloud') set(w - 7, 10, 'W'); else set(w - 9, 5, 'W');
+      if (!FLY_BOSS[bk]) set(w - 7, 10, 'W'); else set(w - 9, 5, 'W');
     });
     this.bossX = x0; this.arena = [x0 * 16, (x0 + w - 2) * 16]; this.goalX = x0 + w - 5;
     this.go(x0 + 6, 'low');
@@ -110,7 +133,7 @@
   P.finish = function () {
     // clamp the ceiling (all stage columns share the same 13 rows)
     const rows = []; for (let y = 0; y < H; y++) rows.push(this.cols.map(c => c[y]).join(''));
-    return { rows, route: this.route, goalX: this.goalX, arena: this.arena };
+    return { rows, route: this.route, goalX: this.goalX, arena: this.arena, zones: this.zones };
   };
 
   // medals: the builder places them in the segments; route items 'go' on the way pick up the rest. To make sure every medal is collected the
@@ -128,7 +151,7 @@
   function stage(id, theme, name, gimmick, fn, extra) {
     const b = new Builder(); fn(b);
     const r = b.finish();
-    const def = Object.assign({ id, theme, name, gimmick, rows: r.rows, route: r.route }, r.arena ? { arena: r.arena } : {}, extra || {});
+    const def = Object.assign({ id, theme, name, gimmick, rows: r.rows, route: r.route }, r.arena ? { arena: r.arena } : {}, r.zones, extra || {});
     DEFS.push(def); return def;
   }
   const N = (ja, en) => ({ ja, en });
@@ -241,14 +264,39 @@
   }, { boss: 'moon' });
 
   const LEVELS = DEFS;
+  // ---- ids and save slots: 1-1..5-5 keep the slots they always had (0-24); 1-6..5-7 are slots 25-34; worlds 6-10 are slots 35-69
+  const parse = id => { const m = /^(\d+)-(\d+)$/.exec(id); return m ? { w: +m[1], s: +m[2] } : null; };
+  const NW = 10, PER = 7, NSLOT = 70;
+  function slot(id) {
+    const q = parse(id); if (!q || q.w < 1 || q.w > NW || q.s < 1 || q.s > PER) return -1;
+    if (q.w <= 5) return q.s <= 5 ? (q.w - 1) * 5 + q.s - 1 : 25 + (q.w - 1) * 2 + (q.s - 6);
+    return 35 + (q.w - 6) * PER + q.s - 1;
+  }
+  function idOf(i) {
+    if (i < 0 || i >= NSLOT) return '';
+    if (i < 25) return (Math.floor(i / 5) + 1) + '-' + ((i % 5) + 1);
+    if (i < 35) return (Math.floor((i - 25) / 2) + 1) + '-' + (((i - 25) % 2) + 6);
+    return (Math.floor((i - 35) / PER) + 6) + '-' + (((i - 35) % PER) + 1);
+  }
+  const rank = id => { const q = parse(id); return q.w * 10 + q.s; };
+  function sortLevels() { LEVELS.sort((a, b) => rank(a.id) - rank(b.id)); }
+  sortLevels();
   const LV = {
-    WORLDS, LEVELS, H,
+    WORLDS, LEVELS, H, NW, PER, NSLOT, Builder, N, stage, sortLevels, parse, ALT, PROV,
     get(id) { return LEVELS.find(l => l.id === id) || null; },
     ids() { return LEVELS.map(l => l.id); },
-    world(id) { return WORLDS[(+String(id).split('-')[0]) - 1] || null; },
-    index(id) { const m = /^(\d+)-(\d+)$/.exec(id); return m ? (m[1] - 1) * 5 + (m[2] - 1) : -1; },
-    idOf(i) { return (Math.floor(i / 5) + 1) + '-' + ((i % 5) + 1); },
+    world(id) { const q = parse(id); return q ? WORLDS[q.w - 1] || null : null; },
+    worldOfSlot(i) { const q = parse(idOf(i)); return q ? q.w : 0; },
+    index: slot, slot, idOf,
+    // the stage that has to be cleared first (null = open from the start): 1 needs the boss of the world before, the rest the stage before
+    req(id) { const q = parse(id); if (!q) return null; if (q.s === 1) return q.w === 1 ? null : (q.w - 1) + '-5'; return q.w + '-' + (q.s - 1); },
+    // the stage the "next stage" button leads to (the main road: a boss leads to the next world; the extras 6 and 7 follow each other)
+    next(id) { const q = parse(id); if (!q) return null; if (q.s < 5) return q.w + '-' + (q.s + 1); if (q.s === 5) return q.w < NW ? (q.w + 1) + '-1' : q.w + '-6'; return q.s === 6 ? q.w + '-7' : null; },
+    // the order a first-time player is led through: the main road of every world, then the extras
+    playOrder() { const a = []; for (let w = 1; w <= NW; w++) for (let k = 1; k <= 5; k++) a.push(w + '-' + k); for (let w = 1; w <= NW; w++) { a.push(w + '-6'); a.push(w + '-7'); } return a.filter(id => LEVELS.some(l => l.id === id)); },
   };
   if (typeof module === 'object' && module && module.exports) module.exports = LV;
   root.PuffLevels = LV;
+  // the rest of the stages (the copy gyms and secret stages of worlds 1-5, and worlds 6-10) live in levels2.js
+  if (typeof module === 'object' && module && module.exports) require('./levels2.js');
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -11,10 +11,10 @@
   'use strict';
   const TS = 16;
   const B = { L: 1, R: 2, U: 4, D: 8, J: 16, ACT: 32, SW: 64 };
-  const T = { AIR: 0, GROUND: 1, ONEWAY: 2, CRACK: 3, ROPE: 4, VINE: 5, SNOW: 6, WATER: 7, SPIKE: 8, SOCKET: 9, SOCKON: 10, DOOR: 11, ICEB: 12, COIN: 13, MEDAL: 14, HEART: 15, GOAL: 16, CP: 17, BRICK: 18 };
-  const CH = { '#': T.GROUND, '=': T.ONEWAY, k: T.CRACK, r: T.ROPE, v: T.VINE, n: T.SNOW, '~': T.WATER, '^': T.SPIKE, o: T.SOCKET, D: T.DOOR, i: T.ICEB, c: T.COIN, m: T.MEDAL, h: T.HEART, G: T.GOAL, K: T.CP, b: T.BRICK };
-  const SOLID = new Uint8Array(24); [T.GROUND, T.CRACK, T.ROPE, T.VINE, T.SNOW, T.SOCKET, T.SOCKON, T.DOOR, T.ICEB, T.BRICK].forEach(t => { SOLID[t] = 1; });
-  const ENEMY_CH = { M: 'mogu', F: 'bobo', Z: 'piri', I: 'kogori', Y: 'kiriri', R: 'goro', L: 'hirari', U: 'puka', X: 'bakuda', T: 'tobi', S: 'togeko', C: 'taiho', W: 'boss' };
+  const T = { AIR: 0, GROUND: 1, ONEWAY: 2, CRACK: 3, ROPE: 4, VINE: 5, SNOW: 6, WATER: 7, SPIKE: 8, SOCKET: 9, SOCKON: 10, DOOR: 11, ICEB: 12, COIN: 13, MEDAL: 14, HEART: 15, GOAL: 16, CP: 17, BRICK: 18, SLIP: 19, BELTR: 20, BELTL: 21 };
+  const CH = { '#': T.GROUND, '=': T.ONEWAY, k: T.CRACK, r: T.ROPE, v: T.VINE, n: T.SNOW, '~': T.WATER, '^': T.SPIKE, o: T.SOCKET, D: T.DOOR, i: T.ICEB, c: T.COIN, m: T.MEDAL, h: T.HEART, G: T.GOAL, K: T.CP, b: T.BRICK, _: T.SLIP, '>': T.BELTR, '<': T.BELTL };
+  const SOLID = new Uint8Array(24); [T.GROUND, T.CRACK, T.ROPE, T.VINE, T.SNOW, T.SOCKET, T.SOCKON, T.DOOR, T.ICEB, T.BRICK, T.SLIP, T.BELTR, T.BELTL].forEach(t => { SOLID[t] = 1; });
+  const ENEMY_CH = { M: 'mogu', F: 'bobo', Z: 'piri', I: 'kogori', Y: 'kiriri', R: 'goro', L: 'hirari', U: 'puka', X: 'bakuda', T: 'tobi', S: 'togeko', C: 'taiho', W: 'boss', J: 'pyoko', Q: 'kurage', A: 'gia', B: 'obake', H: 'hoshi' };
   const ABS = ['fire', 'spark', 'ice', 'blade', 'stone', 'leaf', 'bubble', 'bomb'];
   // w,h = box, hp, ab = the copy ability it gives, inh = can be inhaled
   const DEF = {
@@ -22,12 +22,17 @@
     kogori: { w: 12, h: 12, hp: 1, ab: 'ice', inh: 1 }, kiriri: { w: 12, h: 12, hp: 1, ab: 'blade', inh: 1 }, goro: { w: 12, h: 12, hp: 2, ab: 'stone', inh: 1 },
     hirari: { w: 12, h: 10, hp: 1, ab: 'leaf', inh: 1, fly: 1 }, puka: { w: 12, h: 12, hp: 1, ab: 'bubble', inh: 1, fly: 1 }, bakuda: { w: 12, h: 12, hp: 1, ab: 'bomb', inh: 1 },
     tobi: { w: 12, h: 10, hp: 1, inh: 1, fly: 1 }, togeko: { w: 12, h: 12, hp: 3, inh: 0 }, taiho: { w: 16, h: 16, hp: 99, inh: 0 },
+    pyoko: { w: 12, h: 12, hp: 1, inh: 1 }, kurage: { w: 12, h: 12, hp: 1, ab: 'spark', inh: 1, fly: 1 }, gia: { w: 14, h: 14, hp: 99, inh: 0 },
+    obake: { w: 12, h: 12, hp: 1, ab: 'ice', inh: 1, fly: 1 }, hoshi: { w: 12, h: 12, hp: 1, ab: 'blade', inh: 1, fly: 1 },
     mush: { w: 28, h: 26 }, lava: { w: 30, h: 22 }, snowk: { w: 26, h: 32 }, cloud: { w: 34, h: 22 }, moon: { w: 24, h: 24 },
+    gum: { w: 30, h: 24 }, oct: { w: 32, h: 30 }, cog: { w: 28, h: 28 }, spook: { w: 24, h: 28 }, nova: { w: 28, h: 28 },
   };
-  const BOSSES = ['mush', 'lava', 'snowk', 'cloud', 'moon'];
-  const BOSS_HP = { mush: 12, lava: 12, snowk: 12, cloud: 12, moon: 14 };
+  const BOSSES = ['mush', 'lava', 'snowk', 'cloud', 'moon', 'gum', 'oct', 'cog', 'spook', 'nova'];
+  const BOSS_FLY = { cloud: 1, moon: 1, oct: 1, spook: 1, nova: 1 };
+  const BOSS_HP = { mush: 12, lava: 12, snowk: 12, cloud: 12, moon: 14, gum: 12, oct: 13, cog: 13, spook: 14, nova: 16 };
   // damage a boss takes from each ability (anything else: 1; a spat star: 2)
-  const BOSS_WEAK = { mush: { fire: 3, bomb: 2 }, lava: { ice: 3, bubble: 2 }, snowk: { fire: 3, bomb: 2 }, cloud: { leaf: 3, bubble: 2 }, moon: { blade: 3, bomb: 2, spark: 2 } };
+  const BOSS_WEAK = { mush: { fire: 3, bomb: 2 }, lava: { ice: 3, bubble: 2 }, snowk: { fire: 3, bomb: 2 }, cloud: { leaf: 3, bubble: 2 }, moon: { blade: 3, bomb: 2, spark: 2 },
+    gum: { stone: 3, bomb: 2 }, oct: { spark: 3, ice: 2 }, cog: { bomb: 3, stone: 2 }, spook: { blade: 3, leaf: 2 }, nova: { ice: 3, bomb: 2, blade: 2 } };
   const PW = 10, PH = 12, MAXHP = 6, MAXFLAP = 6, ACT_R = 300, COOP_SPAN = 230, EPS = 0.001;
 
   // ---- deterministic sine
@@ -72,7 +77,7 @@
     opts = opts || {};
     const as = opts.assist || {}, np = opts.players === 2 ? 2 : 1;
     const S = { L, f: 0, rng: (hashStr(L.id) ^ (opts.seed | 0)) >>> 0, mod: {}, en: [], pr: [], it: [], ps: [], vw: opts.vw || 320, cam: { x: 0 }, stars: 0, med: 0, hurts: 0, deaths: 0, kills: 0, copies: 0, drops: 0, abGot: 0, inhaled: 0,
-      cpIdx: -1, bossDead: 0, res: null, sockOn: 0, sg: [], wipe: 0, ev: [], assist: { hearts: !!as.hearts }, snap: null, np, shake: 0, doorOpen: 0, abUse: {} };
+      cpIdx: -1, bossDead: 0, res: null, sockOn: 0, sg: [], wipe: 0, ev: [], assist: { hearts: !!as.hearts }, snap: null, np, shake: 0, doorOpen: 0, abUse: {}, ch: null, chd: 0 };
     const st = L.start || { x: 2, y: L.H - 4 };
     for (let i = 0; i < np; i++) S.ps.push(newPlayer(st.x * TS + 3 + i * 12, st.y * TS + 4, i));
     if (opts.ab) S.ps[0].ab = opts.ab;
@@ -108,15 +113,15 @@
   // ---- cloning (the core is plain data; the static level is shared)
   const cl1 = o => { const r = {}; for (const k in o) r[k] = o[k]; if (o.held) r.held = { k: o.held.k, ab: o.held.ab }; return r; };
   const clArr = a => a.map(cl1);
-  function snapOf(S) { return { ps: clArr(S.ps), en: clArr(S.en), pr: [], it: clArr(S.it), mod: Object.assign({}, S.mod), stars: S.stars, med: S.med, rng: S.rng, sockOn: S.sockOn, sg: S.sg.slice(), bossDead: S.bossDead, cpIdx: S.cpIdx, doorOpen: S.doorOpen }; }
+  function snapOf(S) { return { ps: clArr(S.ps), en: clArr(S.en), pr: [], it: clArr(S.it), mod: Object.assign({}, S.mod), stars: S.stars, med: S.med, rng: S.rng, sockOn: S.sockOn, sg: S.sg.slice(), bossDead: S.bossDead, cpIdx: S.cpIdx, doorOpen: S.doorOpen, ch: S.ch && { i: S.ch.i, x: S.ch.x }, chd: S.chd }; }
   function clone(S) {
     return { L: S.L, f: S.f, rng: S.rng, mod: Object.assign({}, S.mod), en: clArr(S.en), pr: clArr(S.pr), it: clArr(S.it), ps: clArr(S.ps), vw: S.vw, cam: { x: S.cam.x }, stars: S.stars, med: S.med, hurts: S.hurts, deaths: S.deaths, kills: S.kills,
       copies: S.copies, drops: S.drops, abGot: S.abGot, inhaled: S.inhaled, cpIdx: S.cpIdx, bossDead: S.bossDead, res: S.res && Object.assign({}, S.res), sockOn: S.sockOn, sg: S.sg.slice(), wipe: S.wipe, ev: [], assist: S.assist, snap: S.snap, np: S.np,
-      shake: S.shake, doorOpen: S.doorOpen, abUse: Object.assign({}, S.abUse) };
+      shake: S.shake, doorOpen: S.doorOpen, abUse: Object.assign({}, S.abUse), ch: S.ch && { i: S.ch.i, x: S.ch.x }, chd: S.chd };
   }
   function restore(S) {
     const s = S.snap;
-    S.ps = clArr(s.ps); S.en = clArr(s.en); S.it = clArr(s.it); S.pr = []; S.mod = Object.assign({}, s.mod); S.stars = s.stars; S.med = s.med; S.rng = s.rng; S.sockOn = s.sockOn; S.sg = s.sg.slice(); S.bossDead = s.bossDead; S.doorOpen = s.doorOpen;
+    S.ps = clArr(s.ps); S.en = clArr(s.en); S.it = clArr(s.it); S.pr = []; S.mod = Object.assign({}, s.mod); S.stars = s.stars; S.med = s.med; S.rng = s.rng; S.sockOn = s.sockOn; S.sg = s.sg.slice(); S.bossDead = s.bossDead; S.doorOpen = s.doorOpen; S.ch = s.ch && { i: s.ch.i, x: s.ch.x }; S.chd = s.chd;
     for (const p of S.ps) { p.hp = MAXHP; p.inv = 90; p.dead = 0; p.vx = 0; p.vy = 0; p.stone = 0; p.zap = 0; p.slash = 0; p.inh = 0; p.held = null; p.puff = 0; p.stun = 0; p.pm = 0; }
     S.wipe = 0; S.cam.x = camTarget(S);
   }
@@ -190,17 +195,18 @@
   function hurtEnemy(S, e, dmg, ab, src) {
     if (e.dead || e.inv > 0) return;
     if (e.k === 'boss') return hurtBoss(S, e, dmg, ab);
-    if (e.k === 'taiho') { ev(S, 'clang', cx(e), cy(e)); return; }
+    if (e.k === 'taiho' || e.k === 'gia') { ev(S, 'clang', cx(e), cy(e)); return; }
     if (ab === 'ice') { if (e.fr <= 0) { e.fr = 150; e.hit = 8; e.inv = 6; ev(S, 'freeze', cx(e), cy(e)); } return; }      // ice freezes (harmless, can be shattered)
     if (e.fr > 0) dmg = Math.max(dmg, e.hp);                                                                        // anything shatters a frozen creature
     e.hp -= dmg; e.hit = 8; e.inv = 6;
     if (e.hp <= 0) killEnemy(S, e, src); else ev(S, 'hit', cx(e), cy(e));
   }
   function hurtBoss(S, b, dmg, ab) {
-    if (b.dead || b.inv > 0 || b.s === 9) return;
+    if (b.dead || b.inv > 0 || b.s === 9 || (b.bk === 'spook' && b.s === 1)) return;
     const w = BOSS_WEAK[b.bk];
     const d = ab === 'star' ? Math.max(dmg, 2) : (ab && w[ab]) || dmg;
     if (b.bk === 'lava' && b.s === 0 && ab !== 'bubble') { ev(S, 'clang', cx(b), cy(b)); b.inv = 10; return; }       // the shell is hard
+    if (b.bk === 'cog' && b.s !== 3 && !(ab && w[ab])) { ev(S, 'clang', cx(b), cy(b)); b.inv = 10; return; }                       // armour: only the weak abilities hurt, others only while it is dizzy
     if (b.bk === 'cloud' && ab === 'spark') { ev(S, 'clang', cx(b), cy(b)); b.inv = 10; return; }                   // thunder does not hurt a thundercloud
     b.hp -= d; b.hit = 10; b.inv = 24; ev(S, 'bosshit', cx(b), cy(b), d >= 3 ? 1 : 0);
     const ph = b.hp > b.max * 0.66 ? 1 : b.hp > b.max * 0.33 ? 2 : 3;
@@ -231,12 +237,13 @@
     p.swim = p.ab === 'bubble' && (tl(S, Math.floor(cxp / TS), Math.floor(cyp / TS)) === T.WATER || tl(S, Math.floor(cxp / TS), Math.floor((p.y + p.h - 3) / TS)) === T.WATER);
     const dx = ((m & B.R) ? 1 : 0) - ((m & B.L) ? 1 : 0);
     const busy = p.stone > 0;
+    const under = p.on ? tl(S, Math.floor(cxp / TS), Math.floor((p.y + p.h + 1) / TS)) : 0, slip = under === T.SLIP;
     // ---- horizontal
     if (!p.stun && !busy) {
       const slow = p.held ? 0.7 : p.inh > 0 || p.zap > 0 || p.slash > 0 ? 0.5 : 1;
-      const mx = (p.puff ? 1.15 : 1.4) * slow, acc = p.on ? 0.22 : 0.12;
+      const mx = (p.puff ? 1.15 : 1.4) * slow, acc = p.on ? (slip ? 0.05 : 0.22) : 0.12;
       if (dx) { p.vx += dx * acc; if (Math.abs(p.vx) > mx) p.vx -= Math.sign(p.vx) * Math.min(Math.abs(p.vx) - mx, 0.3); if (!p.inh && !p.slash) p.face = dx; }
-      else { const fr = p.on ? 0.2 : 0.05; if (Math.abs(p.vx) <= fr) p.vx = 0; else p.vx -= Math.sign(p.vx) * fr; }
+      else { const fr = p.on ? (slip ? 0.022 : 0.2) : 0.05; if (Math.abs(p.vx) <= fr) p.vx = 0; else p.vx -= Math.sign(p.vx) * fr; }
     } else if (busy) p.vx *= 0.8;
     // ---- vertical: jump, flap (puff), swim
     if (p.on) { p.coy = 5; p.flaps = 0; p.puff = 0; } else if (p.coy > 0) p.coy--;
@@ -265,6 +272,8 @@
     // ---- move
     if (p.stone > 0) { p.stone++; }
     moveX(S, p);
+    { let ride = (under === T.BELTR ? 0.55 : under === T.BELTL ? -0.55 : 0) + windAt(S, cxp);        // belts and gusts carry the hero along
+      if (ride && !busy) { const v = p.vx; p.vx = ride; moveX(S, p); p.vx = v; } }
     const wasVy = p.vy;
     moveY(S, p, (m & B.D) && (m & B.J) && !busy);
     if (p.stone > 0 && p.on && wasVy > 1) stoneLand(S, p);
@@ -285,6 +294,17 @@
       hurtP(S, p, cx(p), 1); p.inv = 70;
       if (!p.dead) { p.x = p.sx; p.y = p.sy; p.vx = 0; p.vy = 0; }
     }
+  }
+  function windAt(S, x) { const w = S.L.meta.wind; if (!w) return 0; const tx = Math.floor(x / TS); for (const z of w) if (tx >= z[0] && tx <= z[1]) return z[2]; return 0; }
+  // a chasing wall (the "auto scroll" stages): it starts when a hero enters the zone and sweeps along; whoever it catches is hurt and shoved ahead
+  function stepChase(S, zs) {
+    if (!S.ch) {
+      for (let i = 0; i < zs.length; i++) if (!((S.chd >> i) & 1) && S.ps.some(q => !q.dead && cx(q) >= (zs[i][0] + 3) * TS && cx(q) < zs[i][1] * TS)) { S.ch = { i, x: zs[i][0] * TS - 60 }; ev(S, 'chase', S.ch.x, 80); break; }
+      return;
+    }
+    const z = zs[S.ch.i]; S.ch.x += z[2];
+    if (S.ch.x > z[1] * TS) { S.chd |= 1 << S.ch.i; S.ch = null; return; }
+    for (const q of S.ps) if (!q.dead && cx(q) < S.ch.x + 4) { hurtP(S, q, S.ch.x - 20, 1); if (!q.dead) { q.vx = Math.max(q.vx, 2.6); q.stun = 0; } }
   }
   function stoneLand(S, p) {
     ev(S, 'quake', cx(p), p.y + p.h); S.shake = Math.max(S.shake, 6);
@@ -395,6 +415,9 @@
           q.x += q.vx; q.y += q.vy;
           if (solid(S, Math.floor(cx(q) / TS), Math.floor(cy(q) / TS))) { if (q.k !== 'spore' || q.vy > 0) q.t = 0; }
         }
+      } else if (q.k === 'orb') {                      // a slow wisp that bends toward the nearest hero for a while
+        if (q.t > 70) { const p = nearest(S, q), dx = cx(p) - cx(q), dy = cy(p) - cy(q), len = Math.hypot(dx, dy) || 1; q.vx += dx / len * 0.035; q.vy += dy / len * 0.035; const sp = Math.hypot(q.vx, q.vy); if (sp > 1.05) { q.vx *= 1.05 / sp; q.vy *= 1.05 / sp; } }
+        q.x += q.vx; q.y += q.vy;
       } else if (q.k === 'bolt' || q.k === 'pillar') {
         // a warning, then a column
         if (q.t === q.warn) ev(S, 'bolt', q.x + q.w / 2, q.y);
@@ -435,6 +458,7 @@
 
   // ---- creatures
   function walker(S, e, sp, ledge) {
+    if (DEF[e.k].ab && Math.abs(e.x - e.ox) > 56) e.dir = e.x > e.ox ? -1 : 1;          // creatures that give an ability stay near their spot
     e.vy = Math.min(e.vy + 0.22, 3.4);
     e.vx = e.dir * sp;
     const hit = moveX(S, e); moveY(S, e);
@@ -474,12 +498,29 @@
     else if (k === 'puka') { e.y = e.oy + sn(t * 0.03 + e.ph) * 20; e.x += e.dir * 0.22; if (t % 190 === 0 || solid(S, Math.floor((e.x + (e.dir > 0 ? e.w : 0)) / TS), Math.floor(cy(e) / TS))) e.dir = -e.dir; }
     else if (k === 'tobi') { const ddx = cx(p) - cx(e); if (Math.abs(ddx) < 150) { e.x += Math.sign(ddx) * 0.5; } else e.x += e.dir * 0.35; e.y = e.oy + sn(t * 0.07 + e.ph) * 16; if (t % 120 === 0) e.dir = -e.dir; }
     else if (k === 'togeko') walker(S, e, 0.32, true);
+    else if (k === 'gia') walker(S, e, 0.7, true);
+    else if (k === 'pyoko') {                                                   // a bouncy bean: never stops hopping
+      e.vy = Math.min(e.vy + 0.22, 3.4);
+      if (e.on) { if (Math.abs(cx(p) - cx(e)) < 110) e.dir = cx(p) < cx(e) ? -1 : 1; const fx = e.dir > 0 ? e.x + e.w + 6 : e.x - 6; if (!SOLID[tl(S, Math.floor(fx / TS), Math.floor((e.y + e.h + 2) / TS))]) e.dir = -e.dir; e.vy = -3.1; e.vx = e.dir * 0.62; }
+      if (moveX(S, e)) { e.dir = -e.dir; e.vx = e.dir * 0.4; } moveY(S, e);
+    }
+    else if (k === 'kurage') { e.y = e.oy + sn(t * 0.045 + e.ph) * 26; e.x += e.dir * 0.2; if (t % 200 === 0 || solid(S, Math.floor((e.x + (e.dir > 0 ? e.w : 0)) / TS), Math.floor(cy(e) / TS))) e.dir = -e.dir; }
+    else if (k === 'obake') {                                                   // shy: it freezes (and cannot hurt) while you look at it; it creeps up when you look away
+      const dxp = cx(p) - cx(e), dyp = cy(p) - cy(e), len = Math.hypot(dxp, dyp) || 1;
+      e.shy = len < 230 && (p.face > 0) === (dxp < 0) ? 1 : 0;
+      if (len >= 230) { e.y += (e.oy + sn(t * 0.04 + e.ph) * 8 - e.y) * 0.05; }
+      else if (!e.shy) { e.x += dxp / len * 0.6; e.y += dyp / len * 0.45; e.dir = dxp > 0 ? 1 : -1; }
+    }
+    else if (k === 'hoshi') {
+      e.y = e.oy + sn(t * 0.06 + e.ph) * 10; e.x += e.dir * 0.15; if (t % 160 === 0) e.dir = -e.dir;
+      if (t % 190 === 100 && Math.abs(cx(p) - cx(e)) < 140 && Math.abs(cy(p) - cy(e)) < 90) { const base = Math.atan2(cy(p) - cy(e), cx(p) - cx(e)); for (let i = -1; i <= 1; i++) addPr(S, 'pellet', { own: 1, inh: 1, x: cx(e) - 3, y: cy(e) - 3, w: 7, h: 7, vx: Math.cos(base + i * 0.34) * 0.95, vy: Math.sin(base + i * 0.34) * 0.95, t: 120 }); ev(S, 'shoot', cx(e), cy(e)); }
+    }
     else if (k === 'taiho') {
       if (t % 110 === 0 && Math.abs(cx(p) - cx(e)) < 190) { const d = cx(p) < cx(e) ? -1 : 1; e.dir = d; addPr(S, 'ball', { own: 1, inh: 1, x: cx(e) + d * 9 - 4, y: e.y + 4, w: 8, h: 8, vx: d * 1.1, t: 160 }); ev(S, 'shoot', cx(e), cy(e)); }
     }
     if (k !== 'taiho' && !fly && e.y > S.L.H * TS + 20) { e.dead = 1; e.rt = 0; return; }
     // contact
-    if (e.k !== 'taiho' || true) for (const q of S.ps) if (!q.dead && ov(q, e) && e.fr <= 0) { if (q.stone > 0) { hurtEnemy(S, e, 3, 'stone'); } else if (k === 'bakuda' && e.s === 0) { /* harmless until it lights */ } else hurtP(S, q, cx(e), 1); }
+    if (e.k !== 'taiho' || true) for (const q of S.ps) if (!q.dead && ov(q, e) && e.fr <= 0) { if (q.stone > 0) { hurtEnemy(S, e, 3, 'stone'); } else if (k === 'bakuda' && e.s === 0) { /* harmless until it lights */ } else if (!e.shy) hurtP(S, q, cx(e), 1); }
   }
 
   // ---- bosses
@@ -532,6 +573,63 @@
       for (const q of S.ps) if (!q.dead && b.s !== 1 && ov(q, b)) hurtP(S, q, cx(b), 1);
       clampBoss(S, b);
       return;
+    } else if (bk === 'gum') {                       // candy king: wobbles, then rolls wall to wall (jump it or slam it with stone)
+      grav(); const a = S.L.meta.arena || [0, W];
+      if (b.s === 0) { b.vx = 0; b.dir = dirTo; if (t > [80, 62, 46][ph - 1]) { b.s = 1; b.t = 0; ev(S, 'jump', cx(b), b.y + b.h); } }
+      else if (b.s === 1) { b.vx = b.dir * (1.7 + 0.3 * ph); if (ph >= 3 && b.on && b.t % 44 === 22) b.vy = -3.3; }
+      else { b.vx = 0; if (t > 46) { b.s = 0; b.t = 0; } }
+      const hit = moveX(S, b); moveY(S, b);
+      if (b.s === 1 && b.t > 8 && (hit || (b.dir < 0 && b.x <= a[0] + 2) || (b.dir > 0 && b.x + b.w >= a[1] - 2))) {
+        b.s = 2; b.t = 0; b.vx = 0; ev(S, 'quake', cx(b), b.y + b.h); S.shake = 9;
+        if (ph >= 2) for (let i = 0; i < ph; i++) addPr(S, 'spore', { own: 1, inh: 1, x: cx(b) - 4, y: b.y - 4, w: 8, h: 8, vx: (i - (ph - 1) / 2) * 1.0 - b.dir * 0.7, vy: -3.0 - i * 0.2, g: 0.12, t: 150 });
+      }
+    } else if (bk === 'oct') {                       // sea giant: drifts above, flicks ink fans and lashes the floor under you
+      const ty = 50 + sn(t * 0.035) * 12, sp = 0.55 + 0.15 * ph; b.dir = dirTo;
+      b.x += Math.max(-sp, Math.min(sp, cx(p) - cx(b))) * 0.5 * (Math.abs(cx(p) - cx(b)) > 8 ? 1 : 0); b.y += (ty - b.y) * 0.05;
+      if (t % [150, 120, 96][ph - 1] === 70) addFan(S, b, p, ph);
+      const px = Math.max(8, Math.min(W - 24, cx(p) - 8));
+      if (t % [170, 140, 110][ph - 1] === 100) addPr(S, 'pillar', { own: 1, x: px, y: S.L.H * TS - 96, w: 16, h: 80, t: 62, warn: 22 });
+      if (ph >= 3 && t % 140 === 30) addPr(S, 'pillar', { own: 1, x: Math.max(8, Math.min(W - 24, px + (cx(p) < cx(b) ? 46 : -46))), y: S.L.H * TS - 96, w: 16, h: 80, t: 62, warn: 22 });
+      for (const q of S.ps) if (!q.dead && ov(q, b)) hurtP(S, q, cx(b), 1);
+      clampBoss(S, b);
+      return;
+    } else if (bk === 'cog') {                       // armoured general: winds up, charges, crashes into the wall and is dizzy for a moment
+      grav(); const a = S.L.meta.arena || [0, W];
+      if (b.s === 0) { b.dir = dirTo; b.vx = dirTo * 0.34; if (t > [130, 100, 78][ph - 1]) { b.s = 1; b.t = 0; b.vx = 0; } }
+      else if (b.s === 1) { b.vx = 0; if (t > 36) { b.s = 2; b.t = 0; b.dir = dirTo; ev(S, 'jump', cx(b), b.y + b.h); } }
+      else if (b.s === 2) b.vx = b.dir * (2.6 + 0.25 * ph);
+      else { b.vx = 0; if (t > [90, 75, 60][ph - 1]) { b.s = 0; b.t = 0; } }
+      const hit = moveX(S, b); moveY(S, b);
+      if (b.s === 2 && b.t > 8 && (hit || (b.dir < 0 && b.x <= a[0] + 2) || (b.dir > 0 && b.x + b.w >= a[1] - 2))) {
+        b.s = 3; b.t = 0; b.vx = 0; ev(S, 'quake', cx(b), b.y + b.h); S.shake = 10;
+        for (let i = 0; i < ph - 1; i++) { const px = Math.max(8, Math.min(W - 24, cx(p) + (i ? 36 : -20))); addPr(S, 'spike', { own: 1, x: px, y: 6, w: 12, h: 14, vy: 0, t: 90, warn: 0, fall: 1 }); const pq = S.pr[S.pr.length - 1]; pq.g = 0; pq.dly = 30 + i * 14; }
+      }
+    } else if (bk === 'spook') {                     // count: fades out and in beside you, sending slow wisps that curve toward you
+      const a = S.L.meta.arena || [0, W];
+      if (b.s === 0) {
+        if (!b.dir) b.dir = 1;
+        const tx = cx(p) + b.dir * 62; b.x += Math.max(-0.8, Math.min(0.8, tx - cx(b))) * 0.6; b.y += (72 + sn(t * 0.05) * 14 - b.y) * 0.05;
+        if (t === 24 || t === 56) { const base = Math.atan2(cy(p) - cy(b), cx(p) - cx(b)); for (let i = 0; i < (ph >= 3 ? 3 : ph >= 2 ? 2 : 1); i++) { const an = base + (i - ((ph >= 3 ? 3 : ph >= 2 ? 2 : 1) - 1) / 2) * 0.7; addPr(S, 'orb', { own: 1, inh: 1, x: cx(b) - 4, y: cy(b) - 4, w: 8, h: 8, vx: Math.cos(an) * 0.9, vy: Math.sin(an) * 0.9, t: 200 }); } ev(S, 'shoot', cx(b), cy(b)); }
+        if (t > [110, 92, 76][ph - 1]) { b.s = 1; b.t = 0; ev(S, 'blink', cx(b), cy(b)); }
+      } else {
+        b.inv = Math.max(b.inv, 2);
+        if (t > 34) { b.dir = (S.f >> 1 & 1) ? 1 : -1; b.x = Math.max(a[0] + 8, Math.min(a[1] - 8 - b.w, cx(p) + b.dir * 62 - b.w / 2)); b.y = Math.max(28, Math.min(120, cy(p) - 34)); b.s = 0; b.t = 0; ev(S, 'blink', cx(b), cy(b)); }
+      }
+      b.x = Math.max(8, Math.min(W - 8 - b.w, b.x));
+      for (const q of S.ps) if (!q.dead && b.s !== 1 && ov(q, b)) hurtP(S, q, cx(b), 1);
+      clampBoss(S, b);
+      return;
+    } else if (bk === 'nova') {                      // star queen: spiral rings of stars, bolts from above, and a sweeping dive
+      const sp = 0.6 + 0.15 * ph;
+      if (b.s === 0) {
+        b.dir = dirTo; b.x += Math.max(-sp, Math.min(sp, cx(p) - cx(b))) * 0.5 * (Math.abs(cx(p) - cx(b)) > 6 ? 1 : 0); b.y += (56 + sn(t * 0.03) * 14 - b.y) * 0.05;
+        if (t % [100, 84, 70][ph - 1] === 40) { const n = 5 + ph, a0 = t * 0.07; for (let i = 0; i < n; i++) { const an = a0 + i * Math.PI * 2 / n; addPr(S, 'pellet', { own: 1, x: cx(b) - 3, y: cy(b) - 3, w: 7, h: 7, vx: Math.cos(an) * 1.0, vy: Math.sin(an) * 1.0, t: 130 }); } ev(S, 'shoot', cx(b), cy(b)); }
+        if (ph >= 2 && t % 130 === 100) { const px = Math.max(8, Math.min(W - 24, cx(p) - 8)); addPr(S, 'bolt', { own: 1, x: px, y: b.y + b.h, w: 14, h: S.L.H * TS - (b.y + b.h) - 30, t: 56, warn: 14 }); }
+        if (ph >= 3 && t > 250) { b.s = 1; b.t = 0; b.dir = dirTo; }
+      } else { b.y += (112 - b.y) * 0.08; b.x += b.dir * 2.1; if (b.x < 10 || b.x + b.w > W - 10) { b.dir = -b.dir; b.x = Math.max(10, Math.min(W - 10 - b.w, b.x)); } if (t > 120) { b.s = 0; b.t = 0; } }
+      for (const q of S.ps) if (!q.dead && ov(q, b)) hurtP(S, q, cx(b), 1);
+      clampBoss(S, b);
+      return;
     }
     for (const q of S.ps) if (!q.dead && ov(q, b)) hurtP(S, q, cx(b), 1);
     clampBoss(S, b);
@@ -571,6 +669,7 @@
       for (const [x, y] of [[a, b], [b, a]]) if (!x.dead && !y.dead && Math.abs(x.x - y.x) > COOP_SPAN) { const lead = x.x > y.x ? x : y, tail = lead === x ? y : x; tail.x = lead.x + (lead.face > 0 ? -14 : 14); tail.y = lead.y - 4; tail.vx = 0; tail.vy = 0; tail.inv = Math.max(tail.inv, 40); ev(S, 'warp', tail.x, tail.y); break; }
       for (const [x, y] of [[a, b], [b, a]]) if (x.dead > 60 && !y.dead && Math.abs(cx(x) - cx(y)) < 36 && Math.abs(cy(x) - cy(y)) < 60) { x.dead = 0; x.hp = 3; x.inv = 100; x.vy = -2; x.pm = 0; ev(S, 'revive', cx(x), cy(x)); }
     }
+    if (S.L.meta.chase) stepChase(S, S.L.meta.chase);
     stepProjectiles(S);
     for (const e of S.en) stepEnemy(S, e);
     if (S.en.length > 40) S.en = S.en.filter(e => !(e.s === 7 && e.dead));
@@ -619,7 +718,7 @@
   }
 
   function toCheckpoint(S) { if (S.res) return; restore(S); ev(S, 'restore', 0, 0); }
-  const PE = { toCheckpoint, TS, B, T, CH, SOLID, DEF, ABS, BOSSES, BOSS_HP, BOSS_WEAK, ENEMY_CH, MAXHP, MAXFLAP, PW, PH, ACT_R, COOP_SPAN, parse, newState, step, clone, restore, hash, sig, rle, unrle, runReplay, camTarget, tl, solid, cx, cy, ov, sn };
+  const PE = { toCheckpoint, TS, B, T, CH, SOLID, DEF, ABS, BOSSES, BOSS_FLY, BOSS_HP, BOSS_WEAK, ENEMY_CH, MAXHP, MAXFLAP, PW, PH, ACT_R, COOP_SPAN, parse, newState, step, clone, restore, hash, sig, rle, unrle, runReplay, camTarget, tl, solid, cx, cy, ov, sn };
   if (typeof module === 'object' && module && module.exports) module.exports = PE;
   root.PuffEngine = PE;
 })(typeof window !== 'undefined' ? window : globalThis);

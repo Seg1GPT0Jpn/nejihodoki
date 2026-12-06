@@ -2,7 +2,7 @@
 // ふわふわぱふ solver: the route bot (puff/bot.js) plays every stage on the real engine; the winning input recording (which also picks up all
 // three medals) is stored in puff/proofs.js and replayed by tools/tests/unit/puff-levels.test.js.
 //   node tools/puff-solve.js 1-1 [2-3 ...]   solve some stages and print the result
-//   node tools/puff-solve.js --all [--write] solve every stage (--write: store puff/proofs.js)
+//   node tools/puff-solve.js --all [--write] solve every stage (70 of them; --write: store puff/proofs.js)
 //   node tools/puff-solve.js --show 1-2      print the ASCII map
 'use strict';
 const fs = require('fs'), path = require('path');

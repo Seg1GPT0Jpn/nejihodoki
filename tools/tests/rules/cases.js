@@ -193,18 +193,20 @@ async function runCases(T, opt = {}) {
   // ================================================================ Firestore: kusogeRanks（旧ランキング）
   {
     const g = 'fs:kusogeRanks';
+    // the legacy ranking accepts writes only until legacyOpen() ends (2026-12-01 15:00 UTC, see firestore.rules); after that every write is refused on purpose
+    const LEGACY_OPEN = Date.now() < Date.UTC(2026, 11, 1, 15, 0, 0), W = LEGACY_OPEN ? 'allow' : 'deny';
     const ok = () => ({ name: 'ルールテスト', scores: { blocks: 900, hole: 1767 }, updatedAt: Date.now() });
     cleanup.push(() => fsDelete(T, `kusogeRanks/${A.uid}`, A), () => fsDelete(T, `kusogeRanks/${B.uid}`, B));
-    await check(g, 'own write (cloud.js submitScores)', 'allow', () => fsSet(T, `kusogeRanks/${A.uid}`, ok(), A));
-    await check(g, 'own write, guest (anonymous) with nickname', 'allow', () => fsSet(T, `kusogeRanks/${B.uid}`, { name: 'ゲスト', scores: {}, updatedAt: Date.now() }, B));
+    await check(g, 'own write (cloud.js submitScores)', W, () => fsSet(T, `kusogeRanks/${A.uid}`, ok(), A));
+    await check(g, 'own write, guest (anonymous) with nickname', W, () => fsSet(T, `kusogeRanks/${B.uid}`, { name: 'ゲスト', scores: {}, updatedAt: Date.now() }, B));
     // 旧ランキングは、前からあるゲームだけ（legacyGames()）。新しいゲーム（shmup・fishing 以降）は入れない。
     const NEW_AFTER_LEGACY = ['shmup', 'fishing', 'mahjong', 'chess', 'igo', 'akin', 'werewolf', 'wordwolf', 'puff', 'sports', 'galaxy', 'invade'];
     const LEGACY_CAPS = Object.fromEntries(Object.entries(CAPS).filter(([k]) => !NEW_AFTER_LEGACY.includes(k)));
-    await check(g, 'own write, every legacy game at its cap', 'allow', () => fsSet(T, `kusogeRanks/${A.uid}`, { name: 'cap', scores: Object.assign({}, LEGACY_CAPS), updatedAt: Date.now() }, A));
+    await check(g, 'own write, every legacy game at its cap', W, () => fsSet(T, `kusogeRanks/${A.uid}`, { name: 'cap', scores: Object.assign({}, LEGACY_CAPS), updatedAt: Date.now() }, A));
     await check(g, 'own write, a game added after the legacy period is refused', 'deny', () => fsSet(T, `kusogeRanks/${A.uid}`, { name: 'cap', scores: { shmup: 1 }, updatedAt: Date.now() }, A));
-    await check(g, 'own write, serverTimestamp updatedAt', 'allow', () => fsSet(T, `kusogeRanks/${A.uid}`, Object.assign(ok(), { updatedAt: SERVER_TIME }), A));
-    await check(g, 'own write, 12-char name', 'allow', () => fsSet(T, `kusogeRanks/${A.uid}`, Object.assign(ok(), { name: 'あいうえおかきくけこさし' }), A));
-    await check(g, 'public read (signed out)', 'allow', () => fsGet(T, `kusogeRanks/${A.uid}`, anon));
+    await check(g, 'own write, serverTimestamp updatedAt', W, () => fsSet(T, `kusogeRanks/${A.uid}`, Object.assign(ok(), { updatedAt: SERVER_TIME }), A));
+    await check(g, 'own write, 12-char name', W, () => fsSet(T, `kusogeRanks/${A.uid}`, Object.assign(ok(), { name: 'あいうえおかきくけこさし' }), A));
+    if (LEGACY_OPEN) await check(g, 'public read (signed out)', 'allow', () => fsGet(T, `kusogeRanks/${A.uid}`, anon));
     await check(g, 'public list (old ranking page, limit 1000)', 'allow', () => fsList(T, '', 'kusogeRanks', anon, { limit: 1000 }));
     await check(g, 'other user write', 'deny', () => fsSet(T, `kusogeRanks/${A.uid}`, ok(), B));
     await check(g, 'signed-out write', 'deny', () => fsSet(T, `kusogeRanks/${C.uid}`, ok(), anon));
@@ -220,7 +222,7 @@ async function runCases(T, opt = {}) {
     await check(g, 'missing updatedAt', 'deny', () => fsSet(T, `kusogeRanks/${A.uid}`, { name: 'x', scores: {} }, A));
     await check(g, 'updatedAt 2 hours old', 'deny', () => fsSet(T, `kusogeRanks/${A.uid}`, Object.assign(ok(), { updatedAt: Date.now() - 7200e3 }), A));
     await check(g, 'updatedAt 2 hours ahead', 'deny', () => fsSet(T, `kusogeRanks/${A.uid}`, Object.assign(ok(), { updatedAt: Date.now() + 7200e3 }), A));
-    await check(g, 'updatedAt 10 minutes off (clock skew allowed)', 'allow', () => fsSet(T, `kusogeRanks/${A.uid}`, Object.assign(ok(), { updatedAt: Date.now() - 600e3 }), A));
+    await check(g, 'updatedAt 10 minutes off (clock skew allowed)', W, () => fsSet(T, `kusogeRanks/${A.uid}`, Object.assign(ok(), { updatedAt: Date.now() - 600e3 }), A));
     await check(g, 'other user delete', 'deny', () => fsDelete(T, `kusogeRanks/${A.uid}`, B));
     await check(g, 'own delete', 'allow', () => fsDelete(T, `kusogeRanks/${A.uid}`, A));
   }
