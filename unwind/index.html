@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>ほどきや ─ UNWIND ─</title>
+<meta name="description" content="撃つか、ほどくか。一人称で地下工場を探索し、照準と弾よけで戦うRPG。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; background: #07060a; color: #f4efe2; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+    font-family: "DotGothic16", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif; }
+  #wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #cv { display: block; background: #000; image-rendering: pixelated; touch-action: none; }
+  .ov { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(5, 4, 8, .82); z-index: 5; }
+  .ov.on { display: flex; }
+  #ov-title { background: radial-gradient(ellipse at center, rgba(0,0,0,.2), rgba(0,0,0,.75)); }
+  .panel { background: #110e17; border: 3px solid #f4efe2; box-shadow: 0 0 0 4px #000, 0 10px 40px rgba(0,0,0,.6); padding: 16px 20px; width: min(560px, 92vw); max-height: 88vh; overflow: auto; box-sizing: border-box; touch-action: pan-y; }
+  h1 { margin: 0; font-size: clamp(34px, 8vw, 64px); letter-spacing: .08em; color: #ff8a3d; text-shadow: 0 4px 0 #3a1a08, 0 0 24px rgba(255,138,61,.4); text-align: center; }
+  .sub { text-align: center; color: #ffd84a; letter-spacing: .3em; margin: 4px 0 6px; }
+  .tag { text-align: center; color: #c8c0b0; font-size: 14px; margin: 0 0 18px; }
+  h2 { margin: 0 0 10px; color: #ffd84a; font-size: 22px; }
+  h3 { margin: 14px 0 6px; color: #ff8a3d; font-size: 16px; border-bottom: 1px dashed #5a4a3a; padding-bottom: 2px; }
+  p { line-height: 1.7; margin: 6px 0; }
+  small, .dim { color: #a8a090; }
+  .titlebox { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .titlebox button { width: min(280px, 70vw); }
+  button, select { font: inherit; color: #f4efe2; background: #1e1826; border: 2px solid #ff8a3d; padding: 7px 14px; cursor: pointer; }
+  button:hover:not(:disabled), button:focus-visible { background: #ff8a3d; color: #111; outline: none; }
+  button:disabled { opacity: .45; cursor: default; border-color: #555; }
+  button.main { border-color: #ffd84a; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid #241e2c; }
+  .row span { flex: 1; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; margin: 8px 0; }
+  .stats b { color: #ffd84a; }
+  .talk { color: #ffe9b0; }
+  .prod { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 2px solid #3a3040; padding: 10px 12px; margin: 8px 0; }
+  .prod.main { border-color: #ffd84a; background: rgba(255,216,74,.06); }
+  .price { color: #8affb0; margin-left: 6px; }
+  .note { font-size: 13px; color: #8ad0ff; border: 1px dashed #8ad0ff; padding: 6px 10px; }
+  .dev { border: 2px solid #8affb0; padding: 8px 12px; margin-top: 10px; }
+  ul { margin: 6px 0; padding-left: 22px; line-height: 1.7; }
+  .keys td { padding: 2px 10px 2px 0; vertical-align: top; }
+  .keys td:first-child { color: #ffd84a; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="cv" width="640" height="400" aria-label="ゲーム画面"></canvas></div>
+
+<div id="ov-title" class="ov">
+  <div class="titlebox">
+    <h1>ほどきや</h1>
+    <div class="sub">─ U N W I N D ─</div>
+    <p class="tag">撃って こわすか。ほどいて たすけるか。</p>
+    <button id="btn-new" class="main">はじめから</button>
+    <button id="btn-continue">つづきから</button>
+    <button id="btn-help">あそびかた</button>
+    <button id="btn-store">ストア</button>
+  </div>
+</div>
+
+<div id="ov-help" class="ov"><div class="panel">
+  <h2>あそびかた</h2>
+  <p>地下工場を 一人称で すすみ、ネジを 締めあげられて あばれる 機械たちと であいます。たおすか、たすけるか — あなたの えらびで 物語と エンディングが かわります。</p>
+  <h3>たんさく</h3>
+  <table class="keys">
+    <tr><td>WASD</td><td>いどう（Shift で はしる）</td></tr>
+    <tr><td>マウス／←→</td><td>まわりを 見る（画面クリックで マウス操作）</td></tr>
+    <tr><td>クリック／F</td><td>撃つ。さきに 当てると「せんせい」（敵が 1回 うごけない）</td></tr>
+    <tr><td>E／スペース</td><td>はなす・しらべる・エレベーター</td></tr>
+    <tr><td>Esc／Tab</td><td>メニュー（アイテム・そうび・せってい）</td></tr>
+    <tr><td>スマホ</td><td>左がわを ドラッグで いどう、右がわを ドラッグで 見る</td></tr>
+  </table>
+  <h3>たたかい</h3>
+  <table class="keys">
+    <tr><td>撃つ</td><td>照準で 赤い コアを ねらう。3発。こわすと EXP が 入り LV が あがる</td></tr>
+    <tr><td>ほどく</td><td>照準で ネジを ねらう。ぜんぶ はずすと「解放」できる</td></tr>
+    <tr><td>はなす</td><td>いらいらを さげる。いらいらが 高いと ネジは ふるえて はじかれる</td></tr>
+    <tr><td>弾よけ</td><td>照準わくの なかの「心ネジ」を うごかして よける。着弾の 場所には さきに 影が うつる</td></tr>
+  </table>
+  <p class="dim">解放すると「きずな」が ふかまり、さいだいHPが ふえます。</p>
+  <div class="btns"><button id="help-close" class="main">とじる</button></div>
+</div></div>
+
+<div id="ov-menu" class="ov"><div class="panel" id="menu-body"></div></div>
+<div id="ov-shop" class="ov"><div class="panel" id="shop-body"></div></div>
+<div id="ov-store" class="ov" style="z-index:7"><div class="panel" id="store-body"></div></div>
+<div id="ov-pay" class="ov"><div class="panel" id="pay-body"></div></div>
+<div id="ov-over" class="ov"><div class="panel" id="over-body"></div></div>
+<div id="ov-end" class="ov"><div class="panel" id="end-body"></div></div>
+
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
