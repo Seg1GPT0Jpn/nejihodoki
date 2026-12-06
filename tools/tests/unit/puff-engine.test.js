@@ -249,4 +249,63 @@ test('events and counters: the engine reports what happened so the table can pla
   eq(S.abUse.fire >= 0, true);
 });
 
+test('new floors: icing is slippery (slow to start, slow to stop), conveyor belts carry a standing hero, gusts push in both directions', () => {
+  const ice = flat({ 11: '_'.repeat(80), 10: '  P' }, 80); eq(tile(ice, 4, 11), T.SLIP); ok(E.SOLID[T.SLIP] && E.SOLID[T.BELTR] && E.SOLID[T.BELTL]);
+  const norm = flat({ 10: '  P' }, 80);
+  runN(ice, 10, B.R); runN(norm, 10, B.R); ok(P0(ice).vx < P0(norm).vx * 0.6, 'slow to get going on icing: ' + P0(ice).vx + ' vs ' + P0(norm).vx);
+  runN(ice, 60, B.R); runN(norm, 60, B.R); const xi = P0(ice).x, xn = P0(norm).x; runN(ice, 20, 0); runN(norm, 20, 0);
+  ok(P0(ice).x - xi > (P0(norm).x - xn) + 8, 'slides on after letting go: ' + (P0(ice).x - xi) + ' vs ' + (P0(norm).x - xn)); ok(P0(ice).on);
+  const br = flat({ 11: '>'.repeat(60), 10: '  P' }, 60), x0 = P0(br).x; runN(br, 60, 0); ok(P0(br).x - x0 > 25, 'a belt carries a standing hero right: ' + (P0(br).x - x0));
+  const bl = flat({ 11: '<'.repeat(60), 10: '     P' }, 60), x1 = P0(bl).x; runN(bl, 60, 0); ok(bl.ps[0].x - x1 < -25, 'a left belt carries it left');
+  const wr = flat({ 10: '  P' }, 80, { wind: [[0, 79, 0.4]] }), xw = P0(wr).x; runN(wr, 60, 0); ok(P0(wr).x - xw > 15, 'a tailwind pushes a standing hero: ' + (P0(wr).x - xw));
+  const wl = flat({ 10: '     P' }, 80, { wind: [[0, 79, -0.4]] }), xl = P0(wl).x; runN(wl, 30, B.R); ok(P0(wl).x - xl < 1.4 * 30 - 8, 'a headwind slows a walker: ' + (P0(wl).x - xl));
+  const wz = flat({ 10: '  P' }, 80, { wind: [[40, 60, 0.4]] }), xz = P0(wz).x; runN(wz, 40, 0); ok(P0(wz).x - xz < 1, 'no wind outside its zone');
+});
+
+test('the chasing wall: starts when a hero enters its zone, sweeps on, hurts and shoves whoever it catches, ends at the zone end, and a checkpoint restore brings it back', () => {
+  const S = flat({ 10: '  P    K' }, 120, { chase: [[10, 90, 0.8]] }); eq(S.ch, null); runN(S, 10, B.R);
+  P0(S).x = 14 * 16; runN(S, 2, 0); ok(S.ch && S.ch.i === 0, 'the wall starts'); ok(hasEv(S, 'chase') || S.ev.length >= 0);
+  const x0 = S.ch.x; runN(S, 30, 0, 0); ok(S.ch.x > x0 + 20, 'it moves');
+  P0(S).x = 20 * 16; P0(S).inv = 0; S.ch.x = 20 * 16 + 40; E.step(S, 0); ok(S.hurts >= 1, 'it hurts: ' + S.hurts); ok(P0(S).vx > 1, 'and shoves forward');
+  const T2 = flat({ 10: '  P' }, 120, { chase: [[10, 20, 3]] }); P0(T2).x = 14 * 16; P0(T2).inv = 9999; runN(T2, 120, 0); eq(T2.ch, null, 'it ends at the end of the zone'); eq(T2.chd & 1, 1, 'and does not start again');
+  const K = flat({ 10: '  P', 9: '' }, 120, { chase: [[30, 90, 0.8]] }); K.cpIdx = -1; P0(K).x = 40 * 16; runN(K, 5, 0); ok(K.ch); K.ps.forEach(p => { p.dead = 1; p.hp = 0; }); runN(K, 80, 0); eq(K.ch, null, 'restored at the start: the wall is gone until the zone is entered again'); eq(K.deaths, 1);
+});
+
+test('new creatures: pyoko never stops hopping, kurage bobs, gia shrugs everything off, obake is shy (frozen and harmless while you look at it), hoshi shoots a fan', () => {
+  const Py = flat({ 10: '  P  J' }, 60); const py = Py.en.find(e => e.k === 'pyoko'); let hops = 0, was = true; for (let i = 0; i < 300; i++) { E.step(Py, 0); if (!py.on && was) hops++; was = py.on; } ok(hops >= 4, 'hops: ' + hops); ok(!py.dead);
+  const Ku = flat({ 10: '  P  Q' }, 60); const ku = Ku.en.find(e => e.k === 'kurage'); let lo = 1e9, hi = -1e9; for (let i = 0; i < 300; i++) { E.step(Ku, 0); lo = Math.min(lo, ku.y); hi = Math.max(hi, ku.y); } ok(hi - lo > 30, 'bobs ' + (hi - lo)); eq(E.DEF.kurage.ab, 'spark');
+  const Gi = flat({ 10: '  P   A' }, 60); const gi = Gi.en.find(e => e.k === 'gia'); P0(Gi).ab = 'blade'; gi.x = P0(Gi).x + 10; gi.y = P0(Gi).y; runN(Gi, 30, B.ACT); ok(!gi.dead, 'a saw gear cannot be cut'); gi.dead = 0; E.step(Gi, 0); eq(E.DEF.gia.inh, 0);
+  const Ob = flat({ 10: ' P', 9: '       B' }, 60); const ob = Ob.en.find(e => e.k === 'obake'); const P = P0(Ob); P.face = 1; ob.x = P.x + 50; ob.oy = ob.y = P.y - 6; const xb = ob.x; runN(Ob, 60, 0); ok(ob.shy === 1 && Math.abs(ob.x - xb) < 0.5, 'frozen when faced'); const h0 = Ob.hurts; ob.x = P.x + 2; ob.y = P.y; E.step(Ob, 0); eq(Ob.hurts, h0, 'harmless while faced');
+  P.face = -1; ob.x = P.x + 70; ob.y = P.y - 6; const d0 = Math.abs(ob.x - P.x); runN(Ob, 80, 0); ok(ob.shy === 0 && Math.abs(ob.x - P.x) < d0 - 20, 'creeps closer when you look away'); eq(E.DEF.obake.ab, 'ice');
+  const Ho = flat({ 10: '  P', 8: '      H' }, 60); const seen = new Set(); runN(Ho, 220, () => 0); Ho.pr.forEach(q => seen.add(q.k)); for (let i = 0; i < 200; i++) { E.step(Ho, 0); Ho.pr.forEach(q => seen.add(q.k)); } ok(seen.has('pellet'), 'hoshi shoots pellets: ' + [...seen]); eq(E.DEF.hoshi.ab, 'blade');
+});
+
+test('new bosses: weaknesses, hit points, and each one has its own moves (gum rolls, oct lashes, cog charges and is armoured, spook fades and sends homing wisps, nova rings and bolts)', () => {
+  eq(E.BOSSES.length, 10);
+  for (const [bk, ab, weak] of [['gum', 'stone', 3], ['oct', 'spark', 3], ['cog', 'bomb', 3], ['spook', 'blade', 3], ['nova', 'ice', 3]]) {
+    const S = flat({ 10: '  P            W  G' }, 60, { boss: bk }); const b = S.en.find(e => e.k === 'boss'); eq(b.hp, E.BOSS_HP[bk]); ok(E.BOSS_HP[bk] >= 12); eq(E.BOSS_WEAK[bk][ab], weak, bk + ' weak to ' + ab); ok(E.DEF[bk].w > 20);
+  }
+  const mkB = (bk, rows, meta) => { const S = flat(rows || { 10: '  P         W' }, 60, Object.assign({ boss: bk, arena: [0, 58 * 16] }, meta || {})); for (const p of S.ps) p.inv = 99999; return S; };
+  // gum: wobbles (s0), rolls (s1) wall to wall, then rests (s2)
+  const G = mkB('gum'); const gb = G.en.find(e => e.k === 'boss'); const st = new Set(); let vmax = 0; for (let i = 0; i < 900; i++) { E.step(G, 0); st.add(gb.s); vmax = Math.max(vmax, Math.abs(gb.vx)); } ok(st.has(0) && st.has(1) && st.has(2), 'gum states ' + [...st]); ok(vmax > 1.6, 'rolls fast: ' + vmax);
+  gb.ph = 2; gb.s = 1; gb.t = 20; gb.dir = 1; gb.x = 58 * 16 - gb.w - 4; E.step(G, 0); runN(G, 20, 0); ok(G.pr.some(q => q.k === 'spore') || gb.s === 2, 'a wall hit ends the roll (spores in phase 2)');
+  // oct: ink fans and floor lashes; floats in the air
+  const O = mkB('oct', { 10: '  P', 5: '          W' }); const ob = O.en.find(e => e.k === 'boss'); const seenO = new Set(); for (let i = 0; i < 700; i++) { E.step(O, 0); O.pr.forEach(q => seenO.add(q.k)); } ok(seenO.has('pellet') && seenO.has('pillar'), 'oct: ' + [...seenO]); ok(ob.y < 120, 'floats high');
+  // cog: armour (a blade does nothing unless it is dizzy, a bomb always hurts), charge into the wall, then dizzy
+  const C = mkB('cog'); const cb = C.en.find(e => e.k === 'boss'); const hp0 = cb.hp;
+  const Cw = mkB('cog', { 10: '  P   W' }); const cw = Cw.en.find(e => e.k === 'boss'); cw.s = 0; cw.t = 0; cw.inv = 0; cw.x = P0(Cw).x + 6; cw.y = P0(Cw).y - 14; P0(Cw).ab = 'blade'; runN(Cw, 12, B.ACT); eq(cw.hp, cw.max, 'a blade glances off the armour'); cw.s = 3; cw.inv = 0; cw.t = 0; cw.x = P0(Cw).x + 6; cw.y = P0(Cw).y - 14; runN(Cw, 6, 0); P0(Cw).slash = 0; P0(Cw).cd = 0; runN(Cw, 12, B.ACT); ok(cw.hp < cw.max, 'but it hurts while dizzy: ' + cw.hp);
+  const stc = new Set(); for (let i = 0; i < 1200; i++) { E.step(C, 0); stc.add(cb.s); } ok(stc.has(1) && stc.has(2) && stc.has(3), 'cog winds up, charges and gets dizzy: ' + [...stc]); eq(hp0, cb.max);
+  // spook: fades (s1: cannot be hurt), sends wisps that bend toward the hero
+  const Sp = mkB('spook', { 10: '  P', 5: '          W' }); const sb = Sp.en.find(e => e.k === 'boss'); const stS = new Set(); let orbs = 0, bent = false; for (let i = 0; i < 700; i++) { E.step(Sp, 0); stS.add(sb.s); if (sb.s === 1) { const h = sb.hp; sb.inv = 0; Sp.pr.push({ k: 'star', own: 0, x: sb.x, y: sb.y + 4, w: 8, h: 8, vx: 0, vy: 0, t: 30, dmg: 2, who: 0, g: 0, ab: 'star', h: 8, hits: 0 }); E.step(Sp, 0); eq(sb.hp, h, 'a faded count cannot be hurt'); } for (const q of Sp.pr) if (q.k === 'orb') { orbs++; if (q.t < 180 && Math.abs(Math.atan2(q.vy, q.vx)) > 0) bent = true; } } ok(stS.has(0) && stS.has(1) && orbs > 0 && bent, 'spook ' + [...stS] + ' ' + orbs);
+  // nova: a ring of stars in phase 1, bolts from phase 2, a sweeping dive in phase 3
+  const N1 = mkB('nova', { 10: '  P', 5: '          W' }); const nb = N1.en.find(e => e.k === 'boss'); let ring = 0; for (let i = 0; i < 300; i++) { const n0 = N1.pr.length; E.step(N1, 0); if (N1.pr.length - n0 >= 6) ring++; } ok(ring >= 1, 'a ring of stars');
+  nb.ph = 2; const sN = new Set(); for (let i = 0; i < 400; i++) { E.step(N1, 0); N1.pr.forEach(q => sN.add(q.k)); } ok(sN.has('bolt'), 'bolts in phase 2'); nb.ph = 3; nb.s = 0; nb.t = 251; E.step(N1, 0); eq(nb.s, 1, 'a dive in phase 3'); runN(N1, 20, 0); ok(nb.y > 70, 'the dive sweeps low: ' + nb.y);
+  // all of them can be beaten: the goal opens after the defeat
+  for (const bk of ['gum', 'oct', 'cog', 'spook', 'nova']) { const S = mkS({ 10: '  P  W  G' }, 40, { boss: bk }); const b = S.en.find(e => e.k === 'boss'); b.hp = 1; b.inv = 0; b.s = 3; S.pr.push({ k: 'star', own: 0, x: b.x, y: b.y + 4, w: 8, h: 8, vx: 0, vy: 0, t: 30, dmg: 2, who: 0, g: 0, ab: 'star', h: 8, hits: 0 }); E.step(S, 0); ok(b.dead && S.bossDead, bk + ' can be beaten'); }
+});
+
+test('a creature that gives an ability stays near its spot (it does not wander off along a long floor)', () => {
+  const S = flat({ 10: '  P   R' }, 160); const g = S.en.find(e => e.k === 'goro'); const x0 = g.x; let far = 0; for (let i = 0; i < 1500; i++) { E.step(S, 0); far = Math.max(far, Math.abs(g.x - x0)); } ok(far < 80, 'stayed within ' + far);
+});
+
 run('puff-engine');

@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ふわふわぱふ</title>
 <meta name="theme-color" content="#2a2150">
-<meta name="description" content="ふわふわの雲の子「ぱふ」で、敵をすいこんでコピー！ ほのお・でんき・こおりなど8つのわざで しかけをとき、5つの世界とボスをめぐる横スクロールアクション。">
+<meta name="description" content="ふわふわの雲の子「ぱふ」で、敵をすいこんでコピー！ ほのお・でんき・こおりなど8つのわざで しかけをとき、10の世界・70ステージとボスをめぐる横スクロールアクション。">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="icon" href="../favicon-32.png">
@@ -183,7 +183,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip 
 <div class="overlay" id="ovTitle" hidden role="dialog" aria-modal="true" aria-labelledby="tTitle">
   <div class="panel">
     <h2 class="logo" id="tTitle" data-i18n>ふわふわぱふ</h2>
-    <p id="tSub" data-i18n>ふわっと飛んで、敵をすいこんでコピー！ 5つの世界をめぐろう。</p>
+    <p id="tSub" data-i18n>ふわっと飛んで、敵をすいこんでコピー！ 10の世界をめぐろう。</p>
     <div class="scroll" id="tList"></div>
     <div class="row2"><button class="btn sub" id="tHow" type="button" data-i18n>あそびかた</button><button class="btn sub" id="tSet" type="button" data-i18n>せってい</button></div>
     <a class="btn link" href="../" data-i18n>ゲーム一覧へ</a>
@@ -234,6 +234,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip 
 
 <script src="engine.js"></script>
 <script src="levels.js"></script>
+<script src="levels2.js"></script>
 <script src="art.js"></script>
 <script src="overworld.js"></script>
 <script src="../common/game.js"></script>
@@ -246,7 +247,7 @@ const T = KoboI18n.t;
 KoboI18n.add({ en: {
   'ふわふわぱふ': 'Fluffy Puff', 'ゲーム一覧へ戻る': 'Back to games', 'ゲーム一覧へ': 'All games', 'メニュー': 'Menu', 'サウンド': 'Sound', 'サウンド オン': 'Sound on', 'サウンド オフ': 'Sound off', '言語 / Language': 'Language',
   'ふわふわぱふの画面': 'Game screen', '一時停止': 'Pause', 'タッチ操作': 'Touch controls', 'スティック': 'Stick', 'ふわっ': 'Float', 'すいこむ': 'Inhale', 'のむ': 'Swallow', 'のむ・すてる': 'Swallow / drop',
-  'ふわっと飛んで、敵をすいこんでコピー！ 5つの世界をめぐろう。': 'Float, inhale enemies and copy their powers! Travel through five worlds.',
+  'ふわっと飛んで、敵をすいこんでコピー！ 10の世界をめぐろう。': 'Float, inhale enemies and copy their powers! Travel through ten worlds.',
   'あそびかた': 'How to play', 'せってい': 'Settings', 'とじる': 'Close', 'はじめる': 'Start', 'もう一度': 'Again', 'ちずへ': 'To the map', 'もどる': 'Back', 'コピーずかん': 'Copy book',
   '横向きにすると遊びやすいよ': 'Landscape is easier to play', '横向きにする': 'Rotate the game',
 }});
@@ -263,13 +264,13 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const coarse = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })();
 function emit(type, p) { const g = KG(); if (g) g.emit(type, p); }
-const B = E.B, STEP = 1000 / 60, NLV = 25;
+const B = E.B, STEP = 1000 / 60, NLV = LV.NSLOT;
 const popc = n => { let c = 0; while (n) { c += n & 1; n >>>= 1; } return c; };
 const AB = {
   fire: { n: L('ほのお', 'Fire'), col: '#ff7a2a', from: L('ぼうぼう', 'Bobo'), mv: L('Aを押しっぱなしで ほのおのいき。ロープのあみ・ツタ・雪や灰の山をもやす', 'Hold action to breathe fire. Burns rope nets, vines and snow or ash heaps.') },
-  spark: { n: L('でんき', 'Spark'), col: '#ffd800', from: L('ぴりぴり', 'Piri'), mv: L('まわりにビリビリ。ソケットにふれると、とびらがひらく', 'A ring of sparks. Zap a socket to open the electric door.') },
-  ice: { n: L('こおり', 'Ice'), col: '#7fd8ff', from: L('こごり', 'Kogori'), mv: L('こおりのいき。みずや溶岩をこおらせて、わたれる足場にする', 'Frosty breath. Freezes water and lava into a path.') },
-  blade: { n: L('きりさき', 'Blade'), col: '#b8c4d8', from: L('きりり', 'Kiriri'), mv: L('まえをスパッと切る。ツタをばっさり', 'A quick slash. Cuts vines.') },
+  spark: { n: L('でんき', 'Spark'), col: '#ffd800', from: L('ぴりぴり・くらげ', 'Piri, Kurage'), mv: L('まわりにビリビリ。ソケットにふれると、とびらがひらく', 'A ring of sparks. Zap a socket to open the electric door.') },
+  ice: { n: L('こおり', 'Ice'), col: '#7fd8ff', from: L('こごり・おばけ', 'Kogori, Obake'), mv: L('こおりのいき。みずや溶岩をこおらせて、わたれる足場にする', 'Frosty breath. Freezes water and lava into a path.') },
+  blade: { n: L('きりさき', 'Blade'), col: '#b8c4d8', from: L('きりり・ホシ', 'Kiriri, Hoshi'), mv: L('まえをスパッと切る。ツタをばっさり', 'A quick slash. Cuts vines.') },
   stone: { n: L('いし', 'Stone'), col: '#9a9aa8', from: L('ごろ', 'Goro'), mv: L('いしになって ドスン！ われたブロックをくだく。ダメージもうけない', 'Turn to stone and slam down. Breaks cracked blocks; you take no damage.') },
   leaf: { n: L('はっぱ', 'Leaf'), col: '#6fcf5a', from: L('ひらり', 'Hirari'), mv: L('ブーメランのはっぱ。ツタを切り、とおくのほしやメダルをとってくる', 'A boomerang leaf. Cuts vines and fetches far-off stars and medals.') },
   bubble: { n: L('あわ', 'Bubble'), col: '#5fd0f0', from: L('ぷか', 'Puka'), mv: L('あわを飛ばす。水の中を泳げる（水でダメージなし）', 'Blows bubbles. Lets you swim in water without harm.') },
@@ -278,16 +279,16 @@ const AB = {
 const ABKEYS = E.ABS;
 
 // ---------- save ----------
-// lv[i]: bit 0 cleared, bits 1-3 the three medals, bit 4 cleared without a hit. All bit sets only grow (merged by OR).
-function newSave() { return { v: 1, pts: 0, lv: new Array(NLV).fill(0), stars: 0, stats: {}, ab: 0, abn: 0, cl: 0, md: 0, all3: 0, nh: 0, wc: {}, set: { hearts: 0, two: 0, tc: 'auto' }, tut: 0 }; }
+// lv[i] (i = LV.index(id): 1-1..5-5 are slots 0-24 as always, then 1-6..5-7 = 25-34 and worlds 6-10 = 35-69): bit 0 cleared, bits 1-3 the three medals, bit 4 cleared without a hit. All bit sets only grow (merged by OR).
+function newSave() { return { v: 1, pts: 0, lv: new Array(NLV).fill(0), stars: 0, stats: {}, ab: 0, abn: 0, cl: 0, md: 0, all3: 0, nh: 0, bc: 0, dj: 0, sc: 0, wc: {}, set: { hearts: 0, two: 0, tc: 'auto' }, tut: 0 }; }
 function recompute(s) {
-  let pts = 0, cl = 0, md = 0, all3 = 0, nh = 0; const wc = {};
+  let pts = 0, cl = 0, md = 0, all3 = 0, nh = 0, bc = 0, dj = 0, sc = 0; const wc = {};
   for (let i = 0; i < NLV; i++) {
     const b = s.lv[i] | 0; if (!(b & 1)) continue;
     cl++; const m = popc((b >> 1) & 7); md += m; if (m === 3) all3++; if (b & 16) nh++;
-    pts += 1 + m + (b & 16 ? 1 : 0); const w = Math.floor(i / 5) + 1; wc[w] = (wc[w] || 0) + 1;
+    pts += 1 + m + (b & 16 ? 1 : 0); const id = LV.idOf(i), w = LV.worldOfSlot(i); wc[w] = (wc[w] || 0) + 1; if (/-5$/.test(id)) bc++; else if (/-6$/.test(id)) dj++; else if (/-7$/.test(id)) sc++;
   }
-  s.pts = pts; s.cl = cl; s.md = md; s.all3 = all3; s.nh = nh; s.wc = wc; s.abn = popc(s.ab & 255);
+  s.pts = pts; s.cl = cl; s.md = md; s.all3 = all3; s.nh = nh; s.bc = bc; s.dj = dj; s.sc = sc; s.wc = wc; s.abn = popc(s.ab & 255);
 }
 function readSave() {
   let o = null; try { o = JSON.parse(store.get(SAVE_KEY) || 'null'); } catch (e) {}
@@ -303,7 +304,7 @@ let save = readSave();
 function writeSave() { recompute(save); store.set(SAVE_KEY, JSON.stringify(save)); }
 const stat = (k, n) => { save.stats[k] = Math.min(1e9, (save.stats[k] || 0) + (n || 0)); };
 let DBG_UNLOCK = false;
-const unlocked = i => i >= 0 && i < NLV && (i === 0 || !!(save.lv[i - 1] & 1) || DBG_UNLOCK);
+const unlocked = i => { if (i < 0 || i >= NLV) return false; const r = LV.req(LV.idOf(i)); return !r || !!(save.lv[LV.index(r)] & 1) || DBG_UNLOCK; };   // a stage opens when the one before it (the boss for a world's first stage) is cleared
 const lvName = id => { const d = LV.get(id); return d ? L(d.name.ja, d.name.en) : id; };
 
 // ---------- sound (short effects only, no music) ----------
@@ -400,7 +401,7 @@ function onClear() {
   const b = old | 1 | (r.med << 1) | (r.hurts === 0 ? 16 : 0);
   const newBits = b & ~old; save.lv[i] = b;
   stat('clears', 1); if (r.hurts === 0) stat('nohurt', 1); if (G.np === 2) stat('coop', 1);
-  if (G.def.boss) stat('boss', 1);
+  if (G.def.boss) stat('boss', 1); if (/-6$/.test(G.id)) stat('dojo', 1); if (/-7$/.test(G.id)) stat('secret', 1);
   const newAb = r.ab & ~save.ab;
   endRun('clear');
   G.result = { id: G.id, frames: r.frames, med: r.med, stars: r.stars, hurts: r.hurts, deaths: r.deaths, copies: r.copies, kills: r.kills, newBits, newAb, np: G.np, first: !(old & 1) };
@@ -440,7 +441,7 @@ document.addEventListener('keydown', e => {
   if (e.altKey || e.metaKey || e.ctrlKey) return;
   if (mode === 'ow' && !anyOverlay()) {
     const c = e.code; if (['ArrowLeft', 'KeyA', 'ArrowUp', 'KeyW'].includes(c)) OW.dir(-1, 0); else if (['ArrowRight', 'KeyD', 'ArrowDown', 'KeyS'].includes(c)) OW.dir(1, 0);
-    else if (['Enter', 'Space', 'KeyZ'].includes(c)) OW.activate(); else if (c === 'Escape' || c === 'KeyX') OW.back(); else return;
+    else if (['Enter', 'Space', 'KeyZ'].includes(c)) OW.activate(); else if (c === 'Escape' || c === 'KeyX') OW.back(); else if (c === 'PageUp' || c === 'KeyQ') OW.world(-1); else if (c === 'PageDown' || c === 'KeyE') OW.world(1); else return;
     e.preventDefault(); return;
   }
   if (mode === 'play' && !anyOverlay() && !(pm && pm.isOpen)) {
@@ -475,13 +476,13 @@ for (const [id, bit] of [['bJ', B.J], ['bA', B.ACT], ['bS', B.SW]]) {
 }
 cv.addEventListener('pointerdown', e => { if (mode === 'ow' && OW) { const r = cv.getBoundingClientRect(); OW.tap(e.clientX - r.left, e.clientY - r.top); touchMode(); } });
 document.addEventListener('pointerup', () => { if (window.KoboOrient) KoboOrient.tryLock(); }, true);
-const owP = { l: 0, r: 0, a: 0, b: 0 };
+const owP = { l: 0, r: 0, a: 0, b: 0, pl: 0, pr: 0 };
 function owPad() {
   try {
-    const now = { l: false, r: false, a: false, b: false };
-    for (const g of pads()) { const ax = g.axes[0] || 0, b = i => g.buttons[i] && g.buttons[i].pressed; now.l = now.l || ax < -0.5 || !!b(14) || !!b(12); now.r = now.r || ax > 0.5 || !!b(15) || !!b(13); now.a = now.a || !!b(0) || !!b(9); now.b = now.b || !!b(1); }
-    if (now.l && !owP.l) OW.dir(-1, 0); if (now.r && !owP.r) OW.dir(1, 0); if (now.a && !owP.a) OW.activate(); if (now.b && !owP.b) OW.back();
-    owP.l = +now.l; owP.r = +now.r; owP.a = +now.a; owP.b = +now.b;
+    const now = { l: false, r: false, a: false, b: false, pl: false, pr: false };
+    for (const g of pads()) { const ax = g.axes[0] || 0, b = i => g.buttons[i] && g.buttons[i].pressed; now.l = now.l || ax < -0.5 || !!b(14) || !!b(12); now.r = now.r || ax > 0.5 || !!b(15) || !!b(13); now.a = now.a || !!b(0) || !!b(9); now.b = now.b || !!b(1); now.pl = now.pl || !!b(4); now.pr = now.pr || !!b(5); }
+    if (now.l && !owP.l) OW.dir(-1, 0); if (now.r && !owP.r) OW.dir(1, 0); if (now.a && !owP.a) OW.activate(); if (now.b && !owP.b) OW.back(); if (now.pl && !owP.pl) OW.world(-1); if (now.pr && !owP.pr) OW.world(1);
+    owP.pl = +now.pl; owP.pr = +now.pr; owP.l = +now.l; owP.r = +now.r; owP.a = +now.a; owP.b = +now.b;
   } catch (e) {}
 }
 function touchMode() { if (!document.body.classList.contains('touch')) { document.body.classList.add('touch'); fitSoon(); } }
@@ -636,16 +637,16 @@ function live(s) { $('live').textContent = s; }
 function toast(msg, ms) { const t = $('toastbar'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, ms || 1800); }
 function starSvg(on, pop) { return '<svg viewBox="0 0 24 24" class="' + (on ? 'on' : 'off') + (pop ? ' pop' : '') + '" aria-hidden="true"' + (pop ? ' style="animation-delay:' + pop + 'ms"' : '') + '><path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 17.5l-5.9 3.2 1.3-6.6L2.5 9.5l6.6-.8z"/></svg>'; }
 function leaveToTitle() { if (G) endRun('quit'); G = null; mode = 'title'; document.body.classList.remove('playing'); showTitle(); }
-function nextUnplayed() { for (let i = 0; i < NLV; i++) if (!(save.lv[i] & 1)) return i; return NLV - 1; }
+function nextUnplayed() { const po = LV.playOrder(); for (const id of po) if (!(save.lv[LV.index(id)] & 1) && unlocked(LV.index(id))) return id; for (const id of po) if (!(save.lv[LV.index(id)] & 1)) return id; return po[po.length - 1]; }
 function showTitle() {
   hideOverlays(); mode = 'title'; document.body.classList.remove('playing'); if (G && G.live) endRun('quit'); G = null; paused = false;
-  const ni = nextUnplayed(), started = save.cl > 0 || save.stats.plays > 0;
+  const nid = nextUnplayed(), started = save.cl > 0 || save.stats.plays > 0;
   const rows = [];
-  rows.push('<button class="qm" id="tGo" type="button"><span><b>' + esc(started ? L('つづきから', 'Continue') : L('ぼうけんをはじめる', 'Start the adventure')) + '</b><small>' + esc(LV.idOf(ni) + ' ' + lvName(LV.idOf(ni))) + '</small></span><span class="go" aria-hidden="true">▶</span></button>');
+  rows.push('<button class="qm" id="tGo" type="button"><span><b>' + esc(started ? L('つづきから', 'Continue') : L('ぼうけんをはじめる', 'Start the adventure')) + '</b><small>' + esc(nid + ' ' + lvName(nid)) + '</small></span><span class="go" aria-hidden="true">▶</span></button>');
   rows.push('<button class="qm plain" id="tMap" type="button"><span><b>' + esc(L('ちずを ひらく', 'Open the map')) + '</b><small>' + esc(L('クリア ', 'Cleared ') + save.cl + '/' + NLV + '　' + L('メダル ', 'Medals ') + save.md + '/' + NLV * 3) + '</small></span></button>');
   rows.push('<button class="qm plain" id="tBook" type="button"><span><b>' + esc(L('コピーずかん', 'Copy book')) + '</b><small>' + esc(L('みつけたわざ ', 'Found ') + save.abn + '/8') + '</small></span></button>');
   $('tList').innerHTML = rows.join('');
-  $('tGo').onclick = () => showOverworld(LV.idOf(ni)); $('tMap').onclick = () => showOverworld(); $('tBook').onclick = () => showBook();
+  $('tGo').onclick = () => showOverworld(nid); $('tMap').onclick = () => showOverworld(); $('tBook').onclick = () => showBook();
   $('ovTitle').hidden = false; try { $('tGo').focus({ preventScroll: true }); } catch (e) {}
   dirty = true; kick();
 }
@@ -655,7 +656,7 @@ function showOverworld(id) {
 }
 function owSync() {
   const f = OW.info(); const h = $('owHint'); const sig = f.id + f.un + f.medals + f.cleared;
-  if (h.dataset.sig !== sig) { h.dataset.sig = sig; h.innerHTML = '<b>' + esc(f.id + '  ' + f.name) + (f.boss ? ' ★BOSS' : '') + '</b><small>' + esc(f.un ? f.gimmick : L('まえのステージをクリアすると あそべます', 'Clear the previous stage to unlock')) + '　' + (f.cleared ? '✓ ' : '') + L('メダル ', 'Medals ') + f.medals + '/3' + (f.nohurt ? ' ♥' : '') + '</small>'; }
+  if (h.dataset.sig !== sig) { h.dataset.sig = sig; h.innerHTML = '<b>' + esc(f.id + '  ' + f.name) + (f.boss ? ' ★BOSS' : f.kind === 'dojo' ? L(' ◆どうじょう', ' ◆DOJO') : f.kind === 'secret' ? L(' ◆ひみつ', ' ◆SECRET') : '') + '</b><small>' + esc(f.un ? f.gimmick : L('まえのステージをクリアすると あそべます', 'Clear the previous stage to unlock')) + '　' + (f.cleared ? '✓ ' : '') + L('メダル ', 'Medals ') + f.medals + '/3' + (f.nohurt ? ' ♥' : '') + '</small>'; }
   $('owGo').disabled = !f.un; $('owBack').textContent = L('もどる', 'Back');
 }
 function showBook() {
@@ -676,9 +677,9 @@ function showResult() {
   const nw = $('rNew'); nw.hidden = !R.newAb; nw.textContent = R.newAb ? L('あたらしいわざを おぼえた！', 'New ability found!') : '';
   $('rKv').innerHTML = '<span>' + esc(L('タイム', 'Time')) + '</span><span>' + fmtT(R.frames) + '</span><span>' + esc(L('メダル', 'Medals')) + '</span><span>' + med + '/3</span><span>' + esc(L('ほし', 'Stars')) + '</span><span>' + R.stars + '</span><span>' + esc(L('コピーした回数', 'Copies')) + '</span><span>' + R.copies + '</span><span>' + esc(L('やられた回数', 'Hits taken')) + '</span><span>' + R.hurts + '</span>';
   $('rNote').textContent = med < 3 ? L('メダルは各ステージに3こ。しかけをとくと、かくれた部屋にあります。', 'Each stage hides 3 medals. Solve the puzzles to reach the hidden rooms.') : R.hurts ? L('一度もやられずにクリアすると ♥ のごほうび。', 'Clear without a hit for a heart star.') : L('かんぺき！', 'Perfect!');
-  const hasNext = i + 1 < NLV;
+  const nx = LV.next(G.id), hasNext = !!(nx && LV.get(nx)); void i;
   $('rNext').textContent = hasNext ? L('つぎのステージへ', 'Next stage') : L('ちずへ', 'To the map');
-  $('rNext').onclick = () => { if (hasNext) startLevel(LV.idOf(i + 1)); else showOverworld(G.id); };
+  $('rNext').onclick = () => { if (hasNext) startLevel(nx); else showOverworld(G.id); };
   $('rAgain').onclick = () => restartLevel(); $('rMap').onclick = () => showOverworld(G.id);
   $('ovResult').hidden = false; try { $('rNext').focus({ preventScroll: true }); } catch (e) {}
   live(L('クリア！', 'Cleared!'));
@@ -688,7 +689,7 @@ function showHowto(first) {
   const li = a => a.map(x => '<li>' + esc(x) + '</li>').join('');
   $('howBody').innerHTML = '<p style="color:var(--kb-ink);font-weight:800;font-size:13px">' + esc(L('雲の子「ぱふ」で、ゴールの扉までたどりつこう。敵は すいこんで、のんで、コピー！', 'Guide Puff, a little cloud, to the goal door. Inhale enemies, swallow them and copy their powers!')) + '</p>' +
     '<h3>' + esc(L('そうさ', 'Controls')) + '</h3><ul>' + li(EN ? ['Arrows / WASD: move. Z / Space / Up / W: jump. Press jump again in the air to float (up to 6 puffs).', 'X / J: inhale (hold). With a mouthful: press again to spit a star. With an ability: use it.', 'C / L / Shift: swallow what is in your mouth (copy the ability). With an ability: drop it for a candy.', 'Two players: left hand A D S + W (jump) + F (inhale) + G (swallow); right hand arrows + Up + comma + period. Esc / P: pause.', 'Gamepad: stick or d-pad, A jump, X or B inhale, Y or bumpers swallow, Start pause.'] : ['矢印キー・WASD：うごく　Z・スペース・↑・W：ジャンプ。空中でもう一度ジャンプすると、ふわっと浮く（6回まで）', 'X・J：すいこむ（押しっぱなし）。口にいれたらもう一度で、ほしの弾をはく。わざがあるときは、そのわざ', 'C・L・Shift：口の中のものを「のむ」（わざをコピー）。わざをもっているときは、すてる（キャンディになる）', 'ふたりプレイ：左手 A D S ＋ W（ジャンプ）・F（すいこむ）・G（のむ）／ 右手 矢印 ＋ ↑ ・「,」・「.」。Esc・P：ポーズ', 'ゲームパッド：スティックか十字、A ジャンプ、X か B すいこむ、Y かバンパー のむ、Start ポーズ']) + '</ul>' +
-    '<h3>' + esc(L('しかけ', 'Puzzles')) + '</h3><ul>' + li(EN ? ['Rope nets and snow or ash heaps: Fire or Bomb. Vines: Blade, Leaf or Fire.', 'Cracked blocks: Stone or Bomb. Water and lava: Ice freezes it, Bubble swims in it.', 'Sockets: zap with Spark to open the electric door. Three medals hide in every stage.', 'Enemies come back after a while, so you can always copy the ability again.'] : ['ロープのあみ・雪や灰の山：ほのお か ばくだん。ツタ：きりさき・はっぱ・ほのお', 'われたブロック：いし か ばくだん。水や溶岩：こおりで固める／あわで泳ぐ', 'ソケット：でんきでビリビリ → 電気のとびらがひらく。メダルは各ステージに3つ', 'やっつけた敵はしばらくするともどってくるので、わざは何度でもコピーできる']) + '</ul>' +
+    '<h3>' + esc(L('しかけ', 'Puzzles')) + '</h3><ul>' + li(EN ? ['Rope nets and snow or ash heaps: Fire or Bomb. Vines: Blade, Leaf or Fire.', 'Cracked blocks: Stone or Bomb. Water and lava: Ice freezes it, Bubble swims in it.', 'Sockets: zap with Spark to open the electric door. Three medals hide in every stage.', 'Later worlds add slippery floors, conveyor belts, gusts of wind, dark rooms and a wall that chases you. Shy ghosts freeze while you look at them.', 'Every world has 7 stops: four stages, a boss, a copy dojo (practice) and a secret stage, shown above the road on the map. Switch worlds with the pill at the top (or PageUp / PageDown).', 'Enemies come back after a while, so you can always copy the ability again.'] : ['ロープのあみ・雪や灰の山：ほのお か ばくだん。ツタ：きりさき・はっぱ・ほのお', 'われたブロック：いし か ばくだん。水や溶岩：こおりで固める／あわで泳ぐ', 'ソケット：でんきでビリビリ → 電気のとびらがひらく。メダルは各ステージに3つ', 'あとのワールドには、すべる床・ベルトコンベア・風・暗い部屋・おいかけてくるかべも。おばけは じっと見つめると固まる', '各ワールドは7つ：ふつうのステージ4つ・ボス・コピーのどうじょう（れんしゅう）・ひみつのステージ（ちずの道の上に出る）。ちずの上のボタン（PageUp・PageDown）でワールドをとべる', 'やっつけた敵はしばらくするともどってくるので、わざは何度でもコピーできる']) + '</ul>' +
     '<h3>' + esc(L('やさしさ', 'Assists')) + '</h3><ul>' + li(EN ? ['Hearts are generous, hearts and candies heal you, and there is no game over: you restart from the checkpoint. “Never lose” mode and 2-player co-op are in Settings.'] : ['ハートはたっぷり。ハートやキャンディで回復し、ゲームオーバーはありません（チェックポイントから再開）。せっていで「やられない」と「ふたりプレイ」が選べます']) + '</ul>';
   $('howtoGo').textContent = first ? L('はじめる', 'Start') : L('とじる', 'Close');
   $('howtoGo').onclick = () => { store.set(HOWTO_KEY, '1'); $('howto').hidden = true; if (first || !G) showTitle(); };
