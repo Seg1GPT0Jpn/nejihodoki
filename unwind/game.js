@@ -30,9 +30,10 @@
 
   // ---------- 設定・購入・セーブ ----------
   const SAVE_KEY = 'unwind_save_v1', SET_KEY = 'unwind_settings_v1', BUY_KEY = 'unwind_purchases_v1';
-  const SET = Object.assign({ sound: true, sens: 1, assist: false, skin: 'default' }, JSON.parse(localStorage.getItem(SET_KEY) || '{}'));
-  const saveSet = () => localStorage.setItem(SET_KEY, JSON.stringify(SET));
-  let OWNED = new Set(JSON.parse(localStorage.getItem(BUY_KEY) || '[]'));
+  const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 保存できない環境 */ } } };
+  const SET = Object.assign({ sound: true, sens: 1, assist: false, skin: 'default' }, JSON.parse(LS.get(SET_KEY) || '{}'));
+  const saveSet = () => LS.set(SET_KEY, JSON.stringify(SET));
+  let OWNED = new Set(JSON.parse(LS.get(BUY_KEY) || '[]'));
   const owns = (id) => OWNED.has(id);
   const SKINS = {
     default: { name: 'ふつう', cross: '#f4efe2', soul: '#ff8a3d', need: null },
@@ -47,16 +48,25 @@
     mode: 'test',
     buy(p) {
       return new Promise((res) => {
-        const ok = confirm(`【テスト購入】\n${p.name}（${p.price}）\n\nいまはテストモードです。実際の お金は かかりません。\n購入したことに しますか？`);
-        res(ok);
+        ask(`【テスト購入】\n${p.name}（${p.price}）\n\nいまはテストモードです。実際の お金は かかりません。\n購入したことに しますか？`).then(res);
       });
     },
   };
   function grant(p) {
     OWNED.add(p.id); (p.grants || []).forEach((g) => OWNED.add(g));
-    localStorage.setItem(BUY_KEY, JSON.stringify([...OWNED]));
+    LS.set(BUY_KEY, JSON.stringify([...OWNED]));
   }
 
+  // ページの中の 確認ダイアログ（confirm/alert が使えない環境でも動くように）
+  function ask(msg, okOnly) {
+    return new Promise((res) => {
+      const ov = $('ov-ask'); $('ask-msg').textContent = msg;
+      $('ask-no').style.display = okOnly ? 'none' : '';
+      ov.classList.add('on');
+      const done = (v) => { ov.classList.remove('on'); $('ask-yes').onclick = $('ask-no').onclick = null; res(v); };
+      $('ask-yes').onclick = () => done(true); $('ask-no').onclick = () => done(false);
+    });
+  }
   const NEW_STATE = () => ({
     floor: 0, x: 1.5, y: 1.5, a: 0, hp: 20, mhp: 20, lv: 1, exp: 0, atk: 4, def: 0, bolts: 0,
     kizuna: 0, kills: 0, freed: 0, items: [], weapon: 'rusty', armor: null, weapons: ['rusty'], armors: [],
@@ -66,11 +76,11 @@
   const EXP = [0, 8, 20, 40, 70, 110, 160, 230, 320, 450, 600];
   const atkTotal = () => S.atk + D.WEAPONS[S.weapon].atk;
   const defTotal = () => S.def + (S.armor ? D.ARMORS[S.armor].def : 0);
-  const hasSave = () => !!localStorage.getItem(SAVE_KEY);
-  function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* 容量いっぱい */ } }
+  const hasSave = () => !!LS.get(SAVE_KEY);
+  function saveGame() { try { LS.set(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* 容量いっぱい */ } }
   function loadGame() {
     try {
-      const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (!s) return false;
+      const s = JSON.parse(LS.get(SAVE_KEY)); if (!s) return false;
       S = Object.assign(NEW_STATE(), s); CUR = buildFloor(S.floor); return true;
     } catch (e) { return false; }
   }
@@ -1251,7 +1261,7 @@
   }
 
   // ---------- オーバーレイ（DOM） ----------
-  const ovs = ['ov-title', 'ov-menu', 'ov-shop', 'ov-store', 'ov-pay', 'ov-over', 'ov-end', 'ov-help'];
+  const ovs = ['ov-ask', 'ov-title', 'ov-menu', 'ov-shop', 'ov-store', 'ov-pay', 'ov-over', 'ov-end', 'ov-help'];
   function overlayOpen() { return ovs.some((id) => $(id).classList.contains('on')); }
   function show(id, on = true) { $(id).classList.toggle('on', on); if (on && locked()) document.exitPointerLock(); for (const k in keys) keys[k] = false; pressed.clear(); clicks = []; }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1266,7 +1276,7 @@
     S = NEW_STATE(); enterFloor(0, true); show('ov-title', false); mode = 'explore';
     say(D.INTRO, null, () => { banner = 3; });
   }
-  $('btn-new').onclick = () => { auInit(); if (hasSave() && !confirm('きろくを けして はじめから あそびますか？')) return; newGame(); };
+  $('btn-new').onclick = async () => { auInit(); if (hasSave() && !(await ask('きろくを けして はじめから あそびますか？'))) return; newGame(); };
   $('btn-continue').onclick = () => { auInit(); if (!loadGame()) return; show('ov-title', false); mode = 'explore'; banner = 3; playSong(CUR.F.bgm); };
   $('btn-store').onclick = () => openStore();
   $('btn-help').onclick = () => show('ov-help');
@@ -1308,7 +1318,7 @@
     $('sel-skin').onchange = (e) => { SET.skin = e.target.value; saveSet(); };
     $('m-close').onclick = closeMenu;
     $('m-store').onclick = () => openStore();
-    $('m-title').onclick = () => { if (confirm('タイトルに もどりますか？（さいごに きろくした ところから つづけられます）')) showTitle(); };
+    $('m-title').onclick = async () => { if (await ask('タイトルに もどりますか？\n（さいごに きろくした ところから つづけられます）')) showTitle(); };
   }
 
   // ショップ（ゲーム内のボルト）
@@ -1350,7 +1360,7 @@
       const p = D.PRODUCTS.find((x) => x.id === b.dataset.buy);
       if (await Billing.buy(p)) { grant(p); SFX.free(); renderStore(); if (mode === 'menu' && $('ov-menu').classList.contains('on')) renderMenu(); }
     });
-    $('store-restore').onclick = () => { OWNED = new Set(JSON.parse(localStorage.getItem(BUY_KEY) || '[]')); alert('この端末の 購入を 復元しました。（本番では 決済サービスの 購入きろくから 復元します）'); renderStore(); };
+    $('store-restore').onclick = () => { OWNED = new Set(JSON.parse(LS.get(BUY_KEY) || '[]')); renderStore(); ask('この端末の 購入を 復元しました。\n（本番では 決済サービスの 購入きろくから 復元します）', true); };
     $('store-close').onclick = () => { show('ov-store', false); if (storeReturn) show(storeReturn); if (storeReturn === 'ov-pay') renderPay(); };
   }
   function showPaywall() { mode = 'menu'; renderPay(); show('ov-pay'); }
