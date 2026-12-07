@@ -112,8 +112,8 @@ node tools/tests/unit/manabi-gen.test.js      # 自動でつくる問題と特�
 node tools/tests/unit/manabi-build.test.js    # manabi/data の検査（全問に答え・型ごとの形・図の SVG が安全・index と chunk が合う・容量。`MANABI_SRC` があれば同じ入力から同じ出力）
 node tools/tests/studyguard-play.js           # 勉強ガードの通し（本物のクリック・入力で：オフでは何も読まない・ハブの「使いますか？」・設定・クイズ・お休み・PIN・テスト期間・隠れているあいだは数えない・画面サイズ・キー）
 node tools/tests/unit/studyguard.test.js      # 勉強ガードの純粋な部分（時計・二重に数えない・問題が増える・お休み・テスト期間・PIN・壊れた保存・platform.js のオプトイン）
-node tools/tests/agegate-play.js              # 学年の自己申告（はじめに1回・閉じられない・未成年はオン固定・大人はオプトイン・大人への変更の24時間と計算・対戦中はお休みを出さない・ja/en・320px）
-node tools/tests/unit/agegate.test.js         # 学年のルール（純粋な部分：未成年のオン固定・間かくの範囲・変更の待ち時間と計算・platform.js・登録簿）
+node tools/tests/agegate-play.js              # 学年の申告（はじめに1回・閉じられない・何も強制しない）とテスト期間（学生に「おしえてね」・期間の中はガードが外せない・カウントダウン・ゆるめる変更は24時間＋計算・きびしくする変更はすぐ・対戦中はお休みを出さない・前の版の保存・ja/en・320px）
+node tools/tests/unit/agegate.test.js         # 学年と、テスト期間の外せない日の判定（例 2/25〜3/3・7日前から＝2/18〜3/3・土日・年またぎ・夏時間・複数期間・不正な入力）・ゆるめ/きびしいの判定・24時間の変更ゲート・履歴・登録簿
 node tools/tests/manabi-answers-play.js       # まなび：型×教科の問題を開いて、ヒントと「わからない」→ 答えが見える・TeX の $ や [object Object] が残らない・KaTeX・XP の規則・320/390px・ja/en
 node tools/tests/unit/manabi-answers.test.js  # まなび：全13,810問＋自動でつくる問題の答え・選択肢・数式（KaTeX で全部読む）・欠けた資料の検査
 node tools/tests/unit/manabi-hints.test.js    # まなび：ヒントのカバー率・答えを言っていないこと・自動でつくった問題の途中の数の計算し直し・手書きヒント

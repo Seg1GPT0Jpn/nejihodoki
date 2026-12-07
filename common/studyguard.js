@@ -8,9 +8,9 @@
 //   kobo.sg       設定 { v, on, ask, min, q, lv, sub, ex, thr, win, lock, until, pin, note }
 //   kobo.sg.run   進み具合 { v, acc（たまった時間 ms）, last, lockUntil, misses[], retryAt }
 //   kobo.sg.skew  （?debug のときだけ）テスト用の時計のずれ
-//   kobo.age      自己申告の学年 { v, s:'e'小学生以下|'j'中学生|'h'高校生|'a'大学生・社会人|'n'こたえたくない, t, p:{to,at,w}（大人への変更のねがい）, c }。この端末だけ（同期しない・どこにも送らない）
-//                 e・j・h・n のときは、勉強ガードが「オン固定」になる（オフにできない・間かくや休みの下限／上限あり）。a のときは今までどおりオプトイン。
-//                 e・j・h・n → a へ変えるには、24時間のまちと、保護者の計算かくにんが要る。これは自己申告の設定で、データを消せばもどる（改ざん防止ではない）。
+//   kobo.age      自己申告の学年 { v, s:'e'小学生以下|'j'中学生|'h'高校生|'a'大学生・社会人|'n'こたえたくない, t, c }。クイズのむずかしさだけを決める（何も強制しない）。この端末だけ（同期しない・どこにも送らない）
+//   kobo.sg.tp    テスト期間 { v, list:[{ id, n, s, e, lead, wk, we }], hist, req }。期間の中と、その前の lead 日は、ガードがオフにできない（間かくはきびしい方にだけ変えられる）。
+//                 ゆるめる変更は、24時間のまち＋保護者の計算のかくにん。きびしくする変更はすぐ。この端末だけ。自己申告なので、データを消せばもどる（改ざん防止ではない）
 // ほんとうのところ：サイトのデータを消せば、設定も止まっている時間も消える。PIN はこの端末の中の「うっかり防止」で、
 // 改ざん防止ではない。
 //
@@ -137,11 +137,12 @@
     var store = env.store, now = env.now;
     var api = {
       // env.age()：いまの申告の学年（なければ ''）。未成年（e・j・h・n）なら、学年のルールを重ねる（保存された設定が「オフ」でも、読むときにオンにする）
-      settings: function () { var raw = store.get(KEY), st = env.age ? env.age() : ''; return applyPolicy(normSettings(raw), st, isObj(raw) && raw.min != null); },
+      // env.tp()：テスト期間のデータ。外せない期間なら、設定にその決まりを重ねる（保存された設定が「オフ」でも、読むときにオンにする）
+      settings: function () { var raw = store.get(KEY), s = normSettings(raw); return api.forced() ? applyMandatory(s, isObj(raw) && raw.min != null) : s; },
       saveSettings: function (s) { store.set(KEY, normSettings(s)); },
       patch: function (p) { var s = api.settings(); Object.keys(p).forEach(function (k) { s[k] = p[k]; }); api.saveSettings(s); return api.settings(); },
       stage: function () { return env.age ? env.age() : ''; },
-      forced: function () { return isMinorStage(api.stage()); },
+      forced: function () { return !!env.tp && isMandatory(localDayKey(now()), env.tp().list); },
       run: function () { return normRun(store.get(RUN)); },
       saveRun: function (r) { store.set(RUN, r); },
       // 1秒ごとに呼ぶ。見えていて操作がある（env.active()）ときだけ、前の記録からの時間を足す
@@ -181,11 +182,11 @@
   }
 
 
-  // ================================================================= 学年（自己申告）とそのルール（純粋な部分）
-  // e 小学生以下・j 中学生・h 高校生・n こたえたくない → 勉強ガード「オン固定」。a 大学生・社会人 → オプトイン。
-  var isMinorStage = function (st) { return st === 'e' || st === 'j' || st === 'h' || st === 'n'; };
-  var MIN_MINOR = [3, 5, 10, 15], Q_MINOR = [2, 3, 4, 5], THR_MINOR = [3, 5, 8, 10];
-  // 学年ごとの問題のはんい：JH＝中学の問題、HS＝高校の問題。maxDf＝むずかしさ（1〜5）の上限、grades＝使う学年
+  // ================================================================= 学年（自己申告）：クイズのむずかしさだけを決める（何も強制しない）
+  // e 小学生以下・j 中学生・h 高校生・a 大学生・社会人・n こたえたくない
+  var isStudentStage = function (st) { return st === 'e' || st === 'j' || st === 'h'; };
+  var MIN_MAND = [3, 5, 10, 15], Q_MAND = [2, 3, 4, 5], THR_MAND = [3, 5, 8, 10]; // テスト期間（ガードが外せない間）に選べる範囲＝きびしい方だけ
+  // 学年ごとの問題のはんい：lv＝中学JH／高校HS、maxDf＝むずかしさ（1〜5）の上限、grades＝使う学年
   var AGE_POLICY = {
     e: { lv: ['JH'], maxDf: 2, grades: ['JH1'] },
     j: { lv: ['JH'], maxDf: 3, grades: ['JH1', 'JH2', 'JH3'] },
@@ -193,55 +194,125 @@
     h: { lv: ['JH', 'HS'], maxDf: 4, grades: null },
   };
   function normAge(raw) {
-    var a = { v: 1, s: '', t: 0, p: null, c: 0 };
+    var a = { v: 1, s: '', t: 0, c: 0 };
     if (!isObj(raw)) return a;
-    a.s = AGE_STAGES.indexOf(raw.s) >= 0 ? raw.s : '';
+    a.s = AGE_STAGES.indexOf(raw.s) >= 0 ? raw.s : ''; // 古い版の p（大人への変更のねがい）は読み捨てる：学年はもう何も強制しない
     a.t = isFinite(Number(raw.t)) ? Math.max(0, Number(raw.t)) : 0;
     a.c = Math.max(0, Math.min(999, Math.floor(Number(raw.c) || 0)));
-    if (a.s && isMinorStage(a.s) && isObj(raw.p) && raw.p.to === 'a' && isFinite(Number(raw.p.at)) && Number(raw.p.at) > 0) a.p = { to: 'a', at: Number(raw.p.at), w: Math.max(0, Math.min(CHECK_TRIES, Math.floor(Number(raw.p.w) || 0))) };
     return a;
   }
-  // 学年のルールを設定に重ねる。minor のとき：オン固定・テスト期間でのオフなし・間かく 3〜15 分・1回 2〜5 問・お休みなしにはできない・問題は学年のはんい
-  // hasMin：保存された設定に「間かく」があるか（なければ、未成年の初期値は 10 分）
-  function applyPolicy(s, stage, hasMin) {
-    if (!isMinorStage(stage)) return s;
-    var P = AGE_POLICY[stage], x = {};
-    for (var k in s) x[k] = s[k];
+  function changeStage(age, to, now) {
+    var a = normAge(age);
+    if (AGE_STAGES.indexOf(to) < 0) return { age: a, status: 'bad' };
+    if (a.s === to) return { age: a, status: 'same' };
+    a.s = to; a.t = now; a.c++; return { age: a, status: 'set' };
+  }
+
+  // ================================================================= テスト期間（端末だけ。kobo.sg.tp）と、「外せない期間」の判定（純粋な部分）
+  // 期間 p：{ id, n 名前, s 開始 YYYYMMDD, e 終了 YYYYMMDD, lead 何日前から(0〜21), wk テストの日は土日をふくまない(既定 true), we 土日はお休み(既定 false) }
+  //   テストの日 ＝ s〜e（wk なら土日を除く）。外せない期間 ＝ (s − lead)〜e の毎日。ただし テストの日でない土日は、we なら外せない日にしない。
+  //   日づけは「その端末の暦の日」。日数の計算は UTC の通し日数で行う＝夏時間・うるう年に影響されない
+  var LEAD_MAX = 21, LEAD_DEF = 7, MAX_PERIODS = 12, MAX_SPAN = 62, HIST_DAYS = 30, MAX_HIST = 20;
+  var dayNumOf = function (k) { k = validDateKey(k); return k ? Math.round(Date.UTC(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100) / DAY) : 0; };
+  var keyOfDay = function (n) { var d = new Date(n * DAY); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
+  var weekdayOfDay = function (n) { return new Date(n * DAY).getUTCDay(); }; // 0 日 … 6 土
+  var isWeekendDay = function (n) { var w = weekdayOfDay(n); return w === 0 || w === 6; };
+  function addDays(k, n) { var d = dayNumOf(k); return d ? keyOfDay(d + n) : 0; }
+  function localDayKey(ms) { var d = new Date(ms); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); } // 端末の暦の日（夏時間でも、その日の日づけ）
+  function normPeriod(raw, i) {
+    if (!isObj(raw)) return null;
+    var s = validDateKey(raw.s), e = validDateKey(raw.e); if (!s || !e || e < s) return null;
+    if (dayNumOf(e) - dayNumOf(s) + 1 > MAX_SPAN) return null;
+    var lead = Math.floor(Number(raw.lead)); if (!isFinite(lead)) lead = LEAD_DEF; lead = Math.max(0, Math.min(LEAD_MAX, lead));
+    return { id: String(raw.id == null || raw.id === '' ? 'p' + (i || 0) : raw.id).slice(0, 24), n: String(raw.n == null ? '' : raw.n).slice(0, 16), s: s, e: e, lead: lead, wk: raw.wk !== false, we: raw.we === true };
+  }
+  function normTP(raw) {
+    var t = { v: 1, list: [], hist: [], req: null };
+    if (!isObj(raw)) return t;
+    if (Array.isArray(raw.list)) raw.list.forEach(function (x, i) { var p = normPeriod(x, i); if (p && t.list.length < MAX_PERIODS) t.list.push(p); });
+    if (Array.isArray(raw.hist)) raw.hist.forEach(function (x, i) { var p = normPeriod(x, i); if (p && isObj(x) && validDateKey(x.a)) { p.a = validDateKey(x.a); t.hist.push(p); } });
+    t.hist = t.hist.slice(-MAX_HIST);
+    if (isObj(raw.req) && isFinite(Number(raw.req.at)) && Number(raw.req.at) > 0 && Array.isArray(raw.req.next)) {
+      var nx = []; raw.req.next.forEach(function (x, i) { var p = normPeriod(x, i); if (p && nx.length < MAX_PERIODS) nx.push(p); });
+      t.req = { at: Number(raw.req.at), w: Math.max(0, Math.min(CHECK_TRIES, Math.floor(Number(raw.req.w) || 0))), next: nx };
+    }
+    return t;
+  }
+  // その日（通し日数 dn）は、この期間で「外せない日」か。'exam'（テストの日）／'prep'（前の準備の日・土日の間）／''
+  function dayKind(p, dn) {
+    var s = dayNumOf(p.s), e = dayNumOf(p.e), lo = s - p.lead;
+    if (dn < lo || dn > e) return '';
+    var wkend = isWeekendDay(dn);
+    if (dn >= s && (!p.wk || !wkend)) return 'exam';
+    if (p.we && wkend) return '';
+    return 'prep';
+  }
+  function isMandatoryDay(dn, list) { for (var i = 0; i < list.length; i++) if (dayKind(list[i], dn)) return true; return false; }
+  // todayKey（YYYYMMDD。端末の暦の日）が、外せない期間か
+  function isMandatory(todayKey, periods) { var dn = dayNumOf(todayKey); if (!dn) return false; var l = Array.isArray(periods) ? periods : normTP(periods).list; return isMandatoryDay(dn, l.map(function (x, i) { return normPeriod(x, i); }).filter(Boolean)); }
+  // どの期間のせいで外せないか（なければ null）
+  function mandatoryBy(todayKey, periods) { var dn = dayNumOf(todayKey); if (!dn) return null; var l = periods.map(function (x, i) { return normPeriod(x, i); }).filter(Boolean); for (var i = 0; i < l.length; i++) if (dayKind(l[i], dn)) return { p: l[i], kind: dayKind(l[i], dn) }; return null; }
+  // いまの日以降の「外せない日」の集まり
+  function coverage(list, fromDn) { var set = {}; list.forEach(function (p) { var s = dayNumOf(p.s) - p.lead, e = dayNumOf(p.e); for (var d = Math.max(s, fromDn); d <= e; d++) if (dayKind(p, d)) set[d] = 1; }); return set; }
+  // 今日以降で、前は外せなかった日が外せなくなる＝ゆるめる変更（消す・あとへずらす・みじかくする・前の日数をへらす・土日お休みにする）
+  function isLoosening(oldList, newList, todayKey) {
+    var t = dayNumOf(todayKey); if (!t) return false;
+    var a = coverage(oldList, t), b = coverage(newList, t);
+    for (var d in a) if (!b[d]) return true;
+    return false;
+  }
+  // 終わった期間を、履歴にうつす。履歴は終わってから30日だけ
+  function rollTP(tp, todayKey) {
+    var t = normTP(tp), dn = dayNumOf(todayKey), changed = false; if (!dn) return { tp: t, changed: false };
+    var keep = [];
+    t.list.forEach(function (p) { if (dayNumOf(p.e) < dn) { var h = {}; for (var k in p) h[k] = p[k]; h.a = todayKey; t.hist.push(h); changed = true; } else keep.push(p); });
+    t.list = keep;
+    var h2 = t.hist.filter(function (h) { return dayNumOf(h.e) + HIST_DAYS >= dn; }); if (h2.length !== t.hist.length) changed = true;
+    t.hist = h2.slice(-MAX_HIST);
+    return { tp: t, changed: changed };
+  }
+  // 次の期間までのようす：{ p, from（ガードがつく日 YYYYMMDD）, days（そこまであと何日。0なら今日から）, now（もう外せない期間の中） }
+  function nextPeriod(list, todayKey) {
+    var dn = dayNumOf(todayKey), best = null; if (!dn) return null;
+    list.forEach(function (p) { var from = dayNumOf(p.s) - p.lead, e = dayNumOf(p.e); if (e < dn) return; var st = Math.max(from, dn); if (!best || st < best.st) best = { p: p, st: st, from: from }; });
+    return best ? { p: best.p, from: keyOfDay(best.from), days: Math.max(0, best.from - dn), now: best.from <= dn } : null;
+  }
+  function applyMandatory(s, hasMin) { // 外せない期間：オン固定・テスト期間でのオフなし・間かく 3〜15 分（保存がなければ 10）・1回 2問以上・お休みなしにはできない
+    var x = {}; for (var k in s) x[k] = s[k];
     x.on = true; x.until = 0; x.note = '';
-    x.min = hasMin ? (MIN_MINOR.indexOf(x.min) >= 0 ? x.min : 15) : 10;
+    x.min = hasMin ? (MIN_MAND.indexOf(x.min) >= 0 ? x.min : 15) : 10;
     x.q = Math.max(2, x.q);
-    x.thr = THR_MINOR.indexOf(x.thr) >= 0 ? x.thr : 5;
-    var lv = (x.lv || []).filter(function (l) { return P.lv.indexOf(l) >= 0; }); x.lv = lv.length ? lv : P.lv.slice();
+    x.thr = THR_MAND.indexOf(x.thr) >= 0 ? x.thr : 5;
     x.ask = { s: 'yes', n: x.ask ? x.ask.n : 0, t: x.ask ? x.ask.t : 0 };
     return x;
   }
-  // 大人（a）への変更のかくにん問題。ねがいを出した時刻から決まる（同じねがいなら同じ問題）
+  // ---- ゆるめる変更のかくにん：ねがい → 24時間まつ → 保護者の計算（2けた×2けた。3回まちがえたら、まち直し）→ 変更がかくていする
   function parentCheck(at) {
     var h = sha256('pc:' + Math.floor(at));
     var x = 13 + (parseInt(h.slice(0, 4), 16) % 17), y = 12 + (parseInt(h.slice(4, 8), 16) % 18);
     return { q: x + ' × ' + y, a: x * y };
   }
-  // 学年を変える。to：'e'|'j'|'h'|'a'|'n'。ans：かくにん問題の答え（数）。
-  // status：set（変えた）／same／requested（ねがいを受けつけた。24時間あとに）／wait（まだ待つ。left ms）／check（かくにん問題を出す）／wrong／reset（まちがいが多いので、ねがいをやり直し）／bad
-  function changeStage(age, to, now, ans) {
-    var a = normAge(age);
-    if (AGE_STAGES.indexOf(to) < 0) return { age: a, status: 'bad' };
-    if (a.s === to) return { age: a, status: 'same' };
-    if (!a.s || !isMinorStage(a.s) || isMinorStage(to)) { a.s = to; a.t = now; a.p = null; a.c++; return { age: a, status: 'set' }; }
-    var p = a.p;
-    if (!p || now - p.at > REQ_TTL || p.at > now) { a.p = { to: 'a', at: now, w: 0 }; return { age: a, status: 'requested', left: COOLDOWN }; }
-    if (now - p.at < COOLDOWN) return { age: a, status: 'wait', left: p.at + COOLDOWN - now };
-    var ck = parentCheck(p.at);
-    if (ans == null || ans === '') return { age: a, status: 'check', q: ck.q };
+  // 返り値の status：requested（受けつけた）／wait（まだ。left ms）／check（計算を出す）／wrong／reset（まちがえすぎ。まち直し）／set（かくてい。tp.list が next になる）／none
+  function confirmLoosen(tp, now, ans) {
+    var t = normTP(tp), r = t.req; if (!r) return { tp: t, status: 'none' };
+    if (r.at > now || now - r.at > REQ_TTL) { t.req = null; return { tp: t, status: 'none' }; }
+    if (now - r.at < COOLDOWN) return { tp: t, status: 'wait', left: r.at + COOLDOWN - now };
+    var ck = parentCheck(r.at);
+    if (ans == null || ans === '') return { tp: t, status: 'check', q: ck.q };
     if (Number(String(ans).replace(/[,\s]/g, '')) !== ck.a) {
-      p.w++;
-      if (p.w >= CHECK_TRIES) { a.p = { to: 'a', at: now, w: 0 }; return { age: a, status: 'reset', left: COOLDOWN }; }
-      return { age: a, status: 'wrong', q: ck.q, tries: CHECK_TRIES - p.w };
+      r.w++;
+      if (r.w >= CHECK_TRIES) { t.req = { at: now, w: 0, next: r.next }; return { tp: t, status: 'reset', left: COOLDOWN }; }
+      return { tp: t, status: 'wrong', q: ck.q, tries: CHECK_TRIES - r.w };
     }
-    a.s = 'a'; a.t = now; a.p = null; a.c++;
-    return { age: a, status: 'set' };
+    t.list = r.next; t.req = null; return { tp: t, status: 'set' };
   }
-  function cancelRequest(age) { var a = normAge(age); a.p = null; return a; }
+  // 期間のリストを変える。ゆるめる変更はねがいにして待たせ、きびしくする変更はすぐ。next：新しいリスト
+  function editPeriods(tp, next, now, todayKey) {
+    var t = normTP(tp), nx = normTP({ list: next }).list;
+    if (isLoosening(t.list, nx, todayKey)) { t.req = { at: now, w: 0, next: nx }; return { tp: t, status: 'requested', left: COOLDOWN }; }
+    t.list = nx; t.req = null; return { tp: t, status: 'set' };
+  }
+  function cancelRequest(tp) { var t = normTP(tp); t.req = null; return t; }
 
   // ---- 設定のまとまりの小さな部品（画面なし）
   function shouldAsk(s, ms) { // 「勉強ガードを使いますか？」を出してよいか（ハブだけで出す）
@@ -257,8 +328,10 @@
     defaults: defaults, normSettings: normSettings, normRun: normRun, jstDateKey: jstDateKey, validDateKey: validDateKey, untilPassed: untilPassed, untilLabel: untilLabel,
     sha256: sha256, hashPin: hashPin, makePin: makePin, checkPin: checkPin, validPin: validPin,
     createSession: createSession, createEngine: createEngine, shouldAsk: shouldAsk,
-    AGE_KEY: AGE_KEY, AGE_STAGES: AGE_STAGES, AGE_POLICY: AGE_POLICY, COOLDOWN: COOLDOWN, REQ_TTL: REQ_TTL, MIN_MINOR: MIN_MINOR, Q_MINOR: Q_MINOR, THR_MINOR: THR_MINOR,
-    isMinorStage: isMinorStage, normAge: normAge, applyPolicy: applyPolicy, parentCheck: parentCheck, changeStage: changeStage, cancelRequest: cancelRequest,
+    AGE_KEY: AGE_KEY, TP_KEY: 'kobo.sg.tp', AGE_STAGES: AGE_STAGES, AGE_POLICY: AGE_POLICY, COOLDOWN: COOLDOWN, REQ_TTL: REQ_TTL, MIN_MAND: MIN_MAND, Q_MAND: Q_MAND, THR_MAND: THR_MAND,
+    LEAD_MAX: LEAD_MAX, LEAD_DEF: LEAD_DEF, MAX_PERIODS: MAX_PERIODS, HIST_DAYS: HIST_DAYS, isStudentStage: isStudentStage, normAge: normAge, changeStage: changeStage, parentCheck: parentCheck,
+    dayNumOf: dayNumOf, keyOfDay: keyOfDay, addDays: addDays, localDayKey: localDayKey, normPeriod: normPeriod, normTP: normTP, dayKind: dayKind, isMandatory: isMandatory, mandatoryBy: mandatoryBy,
+    isLoosening: isLoosening, rollTP: rollTP, nextPeriod: nextPeriod, applyMandatory: applyMandatory, confirmLoosen: confirmLoosen, editPeriods: editPeriods, cancelRequest: cancelRequest,
   };
   if (typeof module === 'object' && module && module.exports) module.exports = { core: core };
   if (typeof document === 'undefined' || !root.document || typeof root.document.createElement !== 'function') return; // node：純粋な部分だけ
@@ -293,6 +366,23 @@
     'いまはお休み中': 'Taking a break', 'あと {t}': '{t} left', 'まちがいが続いたので、ゲームを少しお休みします。': 'Lots of misses, so the games rest for a bit.', 'まなびの工房で勉強する': 'Study in Manabi workshop', 'ホームへ': 'Go home', 'かくしています': 'Hidden', 'スクショは完全には防げません': 'Screenshots cannot be fully blocked', 'スマホでは、問題の画面で文字のコピーをさせず、画面が隠れたときは黒く隠します。': 'On phones, copying text is switched off on the quiz screen and the screen is blacked out when hidden.', 'お休みが終わりました': 'Break is over',
     '放送文': 'Listening script', '音声はありません。放送文を読んで答えよう。': 'No audio. Read the script and answer.',
     '問題の文': 'Question text', '選択肢': 'Choices',
+    'テスト期間': 'Test period', 'いまはテスト期間のため、ガードはオフにできません。': 'It is a test period, so the guard cannot be turned off.', '{m}まで': 'until {m}',
+    'テスト期間まで あと {n}日（{m}からガードがつきます）': '{n} days until the test period (the guard starts on {m})', 'テスト期間は まだ とうろくされていません。': 'No test period registered yet.',
+    'テスト期間を とうろくすると、その期間と、その前の何日か だけは、ガードをオフにできなくなります。ふだんは、自分で入れたり切ったりできます。': 'Once you register a test period, the guard cannot be turned off during it and for a few days before it. Otherwise you can turn it on and off yourself.',
+    'ゆるめる変更なので、24時間あとに「変更をかくてい」できます（そのとき計算のかくにんがあります）。それまでは、いまのままです。': 'This loosens the rules, so you can confirm it after 24 hours (with a math check). Until then nothing changes.',
+    'へんしゅう': 'Edit', 'さくじょ': 'Delete', 'へんこうする': 'Save changes', 'へんこうしました': 'Changed', 'とうろくしました': 'Registered', 'テスト期間をついか': 'Add a test period',
+    '変更のねがいを受けつけています。あと約{h}時間で かくてい できます。': 'Change requested. You can confirm it in about {h} h.', '変更を かくてい できます。保護者のかくにんの計算に答えてください。': 'You can confirm the change now. Please answer the parent check.',
+    '変更をかくていしました': 'Change confirmed', 'まちがいが続いたので、まち直しです。24時間あとにもう一度。': 'Too many wrong answers, so the wait starts over. Try again after 24 hours.', '変更をとりけす': 'Cancel the change',
+    'おわったテスト期間（30日まで）': 'Finished test periods (kept 30 days)',
+    'ゆるめる変更（さくじょ・あとへずらす・みじかくする・日数をへらす）は、24時間のまちと計算のかくにんがあります。きびしくする変更は、すぐできます。': 'Loosening changes (delete, move later, shorten, fewer lead days) need a 24-hour wait and a math check. Tightening changes are instant.',
+    'なまえ（例：期末）': 'Name (e.g. finals)', 'はじまる日': 'Start date', 'おわる日': 'End date', 'つくのは何日前から': 'Guard starts how many days before', 'どようびと にちようびは テストなし': 'No tests on Saturdays and Sundays', 'しゅうまつはお休み（ガードをつけない）': 'Weekends off (no guard)',
+    'とうろく': 'Register', '日づけを見直してね（おわる日は、はじまる日と同じか、あと。2か月まで）': 'Please check the dates (the end is the same day or later; up to 2 months)', '{n}日前から': 'from {n} days before',
+    '学年は、出る問題のむずかしさを決めるだけです。ガードをつかうかどうかは、下の「テスト期間」と、上のスイッチで決まります。': 'Your stage only sets the difficulty of the questions. Whether the guard is on depends on the switch and the test periods.',
+    'これは自分で決める設定です（あなたの助けになるためのもの）。この端末のブラウザの中にだけ保存して、どこにも送りません。ブラウザのデータを消すと、もとにもどります。': 'This is a self-declared setting meant to help you. It is saved only in this browser and never sent anywhere. Clearing browser data resets it.',
+    'えらぶと、勉強ガードのクイズのむずかしさを、あなたに合わせます。勉強ガードを使うかどうかは、自分で決められます。（テスト期間をとうろくした間だけは、オフにできなくなります。）': 'Your choice sets how hard the study-guard questions are. You decide whether to use the guard (only during a test period you registered, it cannot be turned off).',
+    'テスト期間をおしえてね': 'Tell us your test period', '学校のテストの日をおしえてくれたら、その前の何日かと、テストの間は、勉強ガードで勉強の時間をつくります。（例：2/25〜3/3、7日前から）': 'If you tell us your school test days, the guard makes study time for a few days before and during them. (e.g. 2/25–3/3, from 7 days before)',
+    'あとから「設定 → 勉強ガード → テスト期間」でも、とうろくできます。': 'You can also register later in Settings → Study guard → Test period.',
+    'いまはテスト期間のため、ガードはオフにできません。間かくや問題数は、きびしい方にだけ変えられます。': 'It is a test period, so the guard cannot be turned off. You can only make the interval and number of questions stricter.',
     '学年の設定': 'School stage', 'いまの設定：{s}': 'Current: {s}', 'まだ決めていません': 'Not set yet', '小学生以下': 'Elementary school or younger', '中学生': 'Junior high', '高校生': 'High school', '大学生・社会人': 'University / working adult', 'こたえたくない': 'Prefer not to say',
     '大学生・社会人への変更は、あと約{h}時間あとにできます。': 'You can switch to “University / working adult” in about {h} h.', '変更できます。もう一度「大学生・社会人」を押してください。': 'You can switch now. Tap “University / working adult” again.', '変更をとりけす': 'Cancel the change',
     'これは自分で決める設定です（あなたの助けになるためのもの）。この端末のブラウザの中にだけ保存して、どこにも送りません。ブラウザのデータを消すと、もう一度聞かれます。': 'This is a self-declared setting meant to help you. It is saved only in this browser and never sent anywhere. If you clear browser data, you will be asked again.',
@@ -339,7 +429,15 @@
   // ---- 学年（自己申告。この端末だけ。同期しない・送らない）
   function readAge() { return normAge(store.get(AGE_KEY)); }
   function writeAge(a) { store.set(AGE_KEY, a); }
-  var eng = createEngine({ store: store, now: clock, age: function () { return readAge().s; }, active: function () { return PAGE.game && visible() && inputOk() && !overlayOpen(); } });
+  // ---- テスト期間（kobo.sg.tp。端末だけ）。読むたびに、終わった期間を履歴にうつす
+  var TP_KEY = 'kobo.sg.tp';
+  function readTP() {
+    var raw = store.get(TP_KEY), r = rollTP(raw, localDayKey(clock()));
+    if (r.changed) store.set(TP_KEY, r.tp);
+    return r.tp;
+  }
+  function writeTP(t) { store.set(TP_KEY, t); }
+  var eng = createEngine({ store: store, now: clock, age: function () { return readAge().s; }, tp: readTP, active: function () { return PAGE.game && visible() && inputOk() && !overlayOpen(); } });
 
   // ---- DOM の小さな部品
   function h(tag, attrs, kids) {
@@ -543,8 +641,9 @@
     return engineP;
   }
   function fetchQuestions(s, n) {
-    var st = eng.stage(), P = isMinorStage(st) ? AGE_POLICY[st] : null; // 学年に合わせて、むずかしさと学年を絞る（大人は絞らない）
-    var opt = { n: n, subjects: s.sub.length ? s.sub : null, levels: s.lv, maxDf: P ? P.maxDf : null, grades: P ? P.grades : null };
+    var st = eng.stage(), P = AGE_POLICY[st] || null; // 申告した学年に合わせて、むずかしさと学年を絞る（大人は絞らない）
+    var lv = P ? s.lv.filter(function (l) { return P.lv.indexOf(l) >= 0; }) : s.lv; if (P && !lv.length) lv = P.lv.slice();
+    var opt = { n: n, subjects: s.sub.length ? s.sub : null, levels: lv, maxDf: P ? P.maxDf : null, grades: P ? P.grades : null };
     return loadEngine().then(function () { return root.KoboManabi.getQuiz(opt); }).catch(function (e) {
       // 通信がなくて読めないとき：先に保存しておいた中学1年の単元だけで出す（index.json が写しにあれば）
       return fetch(siteUrl('manabi/data/index.json')).then(function (r) { return r.json(); }).then(function (ix) {
@@ -836,7 +935,7 @@
     layer.panel.append(h('div', { class: 'sg-hd' }, h('h2', { id: 'sg-sett', text: T('勉強ガード') })), body, foot);
     settingsUi = { layer: layer };
     function save(p) { if (!unlocked && eng.settings().pin) return; var n = eng.patch(p); s = n; refresh(); return n; }
-    function draw() {
+    function draw(note) {
       s = eng.settings(); var els = [];
       els.push(h('p', { class: 'sg-note', style: 'margin:0 0 12px', text: T('遊んでいる間だけ数えます。この端末の中だけで動き、サイトのデータを消すと設定も消えます。') + ' ' + T('スマホでは、問題の画面で文字のコピーをさせず、画面が隠れたときは黒く隠します。') + T('スクショは完全には防げません') + '。' }));
       if (s.pin && !unlocked) {
@@ -851,24 +950,25 @@
         els.push(h('div', { class: 'sg-sec' }, [h('span', { class: 'sg-k', text: T('PINを入れると、設定を変えられます') }), h('div', { class: 'sg-row' }, [pin, h('button', { class: 'sg-btn sg-btn--p', type: 'button', id: 'sg-pinok', onclick: go }, T('PINをひらく'))]), msg]));
       }
       var dis = !unlocked;
-      var stage = eng.stage(), forced = eng.forced();
+      var forced = eng.forced(), by = forced ? mandatoryBy(localDayKey(clock()), readTP().list) : null;
       var on = h('button', { class: 'sg-sw', type: 'button', role: 'switch', id: 'sg-on', 'aria-checked': String(s.on), disabled: dis || forced ? true : null, onclick: function () {
         var v = !(on.getAttribute('aria-checked') === 'true'); on.setAttribute('aria-checked', String(v)); on.querySelector('.pill').textContent = v ? T('オン') : T('オフ');
         save({ on: v, note: '', ask: { s: v ? 'yes' : s.ask.s || 'no', n: s.ask.n, t: clock() } });
       } }, [h('span', { text: T('勉強ガードをつかう') }), h('span', { class: 'pill', text: s.on ? T('オン') : T('オフ') })]);
-      els.push(h('div', { class: 'sg-sec' }, forced ? [on, h('small', { id: 'sg-forced', text: T('学年の設定により、勉強ガードはオフにできません。間かくや問題数は、決まったはんいの中で変えられます。') })] : on));
+      els.push(h('div', { class: 'sg-sec' }, forced ? [on, h('small', { id: 'sg-forced', text: T('いまはテスト期間のため、ガードはオフにできません。間かくや問題数は、きびしい方にだけ変えられます。') })] : on));
+      els.push(periodSection(dis, draw));
       els.push(ageSection(dis, draw));
       var secs = [];
-      secs.push(sec(T('問題を出す間かく'), seg(T('問題を出す間かく'), (forced ? MIN_MINOR : MIN_CHOICES).map(function (n) { return { v: n, t: T('{n}分', { n: n }) }; }), s.min, function (v) { save({ min: v }); }, 'sg-min'), T('{n}分ごとに、ゲームのページで遊んだ時間を数えます（ページを閉じていた時間や、ほかのタブを見ていた時間は数えません）。', { n: s.min })));
-      secs.push(sec(T('1回の問題数'), seg(T('1回の問題数'), (forced ? Q_MINOR : [1, 2, 3, 4, 5]).map(function (n) { return { v: n, t: T('{n}問', { n: n }) }; }), s.q, function (v) { save({ q: v }); }, 'sg-q')));
-      var lvBox = h('div', { class: 'sg-grid' }, (forced ? AGE_POLICY[stage].lv : LEVELS).map(function (l) { return chk(T(l === 'JH' ? '中学' : '高校'), s.lv.indexOf(l) >= 0, 'sg-lv-' + l, function (c, cb) { var cur = eng.settings().lv.slice(); var n = c ? cur.concat(l) : cur.filter(function (x) { return x !== l; }); if (!n.length) { cb.checked = true; return; } save({ lv: n }); }); }));
+      secs.push(sec(T('問題を出す間かく'), seg(T('問題を出す間かく'), (forced ? MIN_MAND : MIN_CHOICES).map(function (n) { return { v: n, t: T('{n}分', { n: n }) }; }), s.min, function (v) { save({ min: v }); }, 'sg-min'), T('{n}分ごとに、ゲームのページで遊んだ時間を数えます（ページを閉じていた時間や、ほかのタブを見ていた時間は数えません）。', { n: s.min })));
+      secs.push(sec(T('1回の問題数'), seg(T('1回の問題数'), (forced ? Q_MAND : [1, 2, 3, 4, 5]).map(function (n) { return { v: n, t: T('{n}問', { n: n }) }; }), s.q, function (v) { save({ q: v }); }, 'sg-q')));
+      var lvBox = h('div', { class: 'sg-grid' }, LEVELS.map(function (l) { return chk(T(l === 'JH' ? '中学' : '高校'), s.lv.indexOf(l) >= 0, 'sg-lv-' + l, function (c, cb) { var cur = eng.settings().lv.slice(); var n = c ? cur.concat(l) : cur.filter(function (x) { return x !== l; }); if (!n.length) { cb.checked = true; return; } save({ lv: n }); }); }));
       secs.push(sec(T('学校'), lvBox));
       var NAMES = { english: '英語', math: '数学', japanese: '国語', science: '理科', social: '社会', information: '情報' };
       var cur = s.sub.length ? s.sub : SUBJECTS.slice();
       var subBox = h('div', { class: 'sg-grid', role: 'group', 'aria-label': T('教科') }, SUBJECTS.map(function (k) { return chk(T(NAMES[k]), cur.indexOf(k) >= 0, 'sg-sub-' + k, function (c, cb) { var cs = eng.settings(); var now = (cs.sub.length ? cs.sub : SUBJECTS.slice()); var n = c ? now.concat(k) : now.filter(function (x) { return x !== k; }); if (!n.length) { cb.checked = true; return; } save({ sub: n }); }); }));
       secs.push(sec(T('教科'), subBox, T('すべての教科')));
       secs.push(sec(T('まちがえたときに増える問題'), seg(T('まちがえたときに増える問題'), EX_CHOICES.map(function (n) { return { v: n, t: T('{n}問ずつ', { n: n }) }; }), s.ex, function (v) { save({ ex: v }); }, 'sg-ex'), T('まちがえるたびに、正解しないといけない問題が増えます（いちばん多くて10問ぶん）。')));
-      secs.push(sec(T('お休みになる、まちがいの数'), seg(T('お休みになる、まちがいの数'), (forced ? THR_MINOR : THR_CHOICES).map(function (n) { return { v: n, t: n ? T('{n}回', { n: n }) : T('お休みなし') }; }), s.thr, function (v) { save({ thr: v }); }, 'sg-thr')));
+      secs.push(sec(T('お休みになる、まちがいの数'), seg(T('お休みになる、まちがいの数'), (forced ? THR_MAND : THR_CHOICES).map(function (n) { return { v: n, t: n ? T('{n}回', { n: n }) : T('お休みなし') }; }), s.thr, function (v) { save({ thr: v }); }, 'sg-thr')));
       secs.push(sec(T('まちがいを数える時間'), seg(T('まちがいを数える時間'), WIN_CHOICES.map(function (n) { return { v: n, t: T('{n}分', { n: n }) }; }), s.win, function (v) { save({ win: v }); }, 'sg-win')));
       secs.push(sec(T('お休みの長さ'), seg(T('お休みの長さ'), LOCK_CHOICES.map(function (n) { return { v: n, t: T('{n}分', { n: n }) }; }), s.lock, function (v) { save({ lock: v }); }, 'sg-lock')));
       // テスト期間
@@ -891,6 +991,7 @@
       secs.forEach(function (x) { Array.prototype.forEach.call(x.querySelectorAll('button,input'), function (c) { if (dis) c.disabled = true; }); });
       els = els.concat(secs);
       body.replaceChildren.apply(body, els);
+      if (note) { var nm = doc.getElementById('sg-tpmsg'); if (nm) nm.textContent = note; }
     }
     function sec(label, ctl, note, extra) { return h('div', { class: 'sg-sec' }, [h('span', { class: 'sg-k', text: label }), ctl, note ? h('small', { text: note }) : null, extra || null]); }
     function chk(label, checked, id, f) { var cb = h('input', { type: 'checkbox', id: id }); cb.checked = checked; cb.addEventListener('change', function () { f(cb.checked, cb); }); return h('label', { class: 'sg-chk' }, [cb, h('span', { text: label })]); }
@@ -904,44 +1005,99 @@
   var STAGE_NAME = { e: '小学生以下', j: '中学生', h: '高校生', a: '大学生・社会人', n: 'こたえたくない' };
   var stageName = function (st) { return STAGE_NAME[st] ? T(STAGE_NAME[st]) : T('まだ決めていません'); };
   function hoursLeft(ms) { return Math.max(1, Math.ceil(ms / 3600000)); }
-  // 設定の中の「学年」の部分。dis：PIN でロック中。redraw：画面を描き直す関数
+  var md = function (k) { return Math.floor(k / 100) % 100 + '/' + k % 100; };
+  var dashDate = function (k) { return k ? String(k).replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') : ''; };
+  var HONEST = function () { return T('これは自分で決める設定です（あなたの助けになるためのもの）。この端末のブラウザの中にだけ保存して、どこにも送りません。ブラウザのデータを消すと、もとにもどります。'); };
+
+  // 設定の中の「学年」。学年はクイズのむずかしさを決めるだけ（何も強制しない）。いつでも変えられる
   function ageSection(dis, redraw) {
-    var a = readAge(), box = h('div', { class: 'sg-sec', id: 'sg-age' }), msg = h('p', { class: 'sg-msg', id: 'sg-agemsg', role: 'status', 'aria-live': 'polite' });
+    var a = readAge(), box = h('div', { class: 'sg-sec', id: 'sg-age' });
     box.append(h('span', { class: 'sg-k', text: T('学年の設定') }));
     box.append(h('p', { class: 'sg-note', id: 'sg-agecur', style: 'margin:0 0 6px', text: T('いまの設定：{s}', { s: stageName(a.s) }) }));
-    var opts = ['e', 'j', 'h', 'a', 'n'].map(function (k) { return { v: k, t: stageName(k) }; });
-    var g = seg(T('学年の設定'), opts, a.s, function (v) { act(v); }, 'sg-agepick');
+    var g = seg(T('学年の設定'), ['e', 'j', 'h', 'a', 'n'].map(function (k) { return { v: k, t: stageName(k) }; }), a.s, function (v) { writeAge(changeStage(readAge(), v, clock()).age); redraw(); }, 'sg-agepick');
     if (dis) Array.prototype.forEach.call(g.children, function (b) { b.disabled = true; });
-    box.append(g);
-    var chk = h('div', { class: 'sg-row', style: 'margin-top:8px', hidden: true, id: 'sg-agecheck' });
-    box.append(chk, msg);
-    if (a.p && isMinorStage(a.s)) {
-      var left = a.p.at + COOLDOWN - clock();
-      msg.textContent = left > 0 ? T('大学生・社会人への変更は、あと約{h}時間あとにできます。', { h: hoursLeft(left) }) : T('変更できます。もう一度「大学生・社会人」を押してください。');
-      box.append(h('button', { class: 'sg-btn sg-btn--g', type: 'button', id: 'sg-agecancel', disabled: dis ? true : null, onclick: function () { writeAge(cancelRequest(readAge())); redraw(); } }, T('変更をとりけす')));
+    box.append(g, h('small', { text: T('学年は、出る問題のむずかしさを決めるだけです。ガードをつかうかどうかは、下の「テスト期間」と、上のスイッチで決まります。') }));
+    return box;
+  }
+
+  // ---- テスト期間の入力フォーム（設定と「テスト期間をおしえてね」で同じものを使う）
+  function periodForm(o) { // o: { init:{...}|null, onSubmit(p)→エラー文字 or '', submitLabel, idp }
+    var init = o.init || { n: '', s: 0, e: 0, lead: LEAD_DEF, wk: true, we: false }, idp = o.idp || 'sg-tp';
+    var nm = h('input', { class: 'sg-in', id: idp + 'name', type: 'text', maxlength: '16', value: init.n, placeholder: T('なまえ（例：期末）'), 'aria-label': T('なまえ（例：期末）') });
+    var ds = h('input', { class: 'sg-in', id: idp + 's', type: 'date', value: dashDate(init.s), 'aria-label': T('はじまる日') });
+    var de = h('input', { class: 'sg-in', id: idp + 'e', type: 'date', value: dashDate(init.e), 'aria-label': T('おわる日') });
+    var ld = h('input', { class: 'sg-in', id: idp + 'lead', type: 'number', inputmode: 'numeric', min: '0', max: String(LEAD_MAX), value: String(init.lead), 'aria-label': T('つくのは何日前から') });
+    var cwk = h('input', { type: 'checkbox', id: idp + 'wk' }); cwk.checked = init.wk !== false;
+    var cwe = h('input', { type: 'checkbox', id: idp + 'we' }); cwe.checked = init.we === true;
+    var msg = h('p', { class: 'sg-msg', id: idp + 'msg', role: 'status', 'aria-live': 'polite' });
+    var go = h('button', { class: 'sg-btn sg-btn--p', type: 'button', id: idp + 'save', onclick: function () {
+      var p = normPeriod({ id: init.id || 'p' + Math.floor(clock() / 1000).toString(36), n: nm.value.trim(), s: ds.value.replace(/-/g, ''), e: de.value.replace(/-/g, ''), lead: ld.value, wk: cwk.checked, we: cwe.checked }, 0);
+      if (!p) { msg.textContent = T('日づけを見直してね（おわる日は、はじまる日と同じか、あと。2か月まで）'); return; }
+      var err = o.onSubmit(p); msg.textContent = err || '';
+    } }, o.submitLabel || T('とうろく'));
+    var lab = function (t, el) { return h('label', { class: 'sg-note', style: 'display:block;margin:6px 0 0' }, [t, el]); };
+    return h('div', { class: 'sg-tpform', id: idp + 'form' }, [
+      lab(T('なまえ（例：期末）'), nm), lab(T('はじまる日'), ds), lab(T('おわる日'), de), lab(T('つくのは何日前から'), ld),
+      h('label', { class: 'sg-chk' }, [cwk, h('span', { text: T('どようびと にちようびは テストなし') })]),
+      h('label', { class: 'sg-chk' }, [cwe, h('span', { text: T('しゅうまつはお休み（ガードをつけない）') })]),
+      h('div', { class: 'sg-row', style: 'margin-top:8px' }, [go]), msg,
+    ]);
+  }
+  var periodText = function (p) { return (p.n ? p.n + '：' : '') + md(p.s) + '〜' + md(p.e) + ' ・ ' + T('{n}日前から', { n: p.lead }); };
+
+  // 設定の中の「テスト期間」
+  function periodSection(dis, redraw) {
+    var tp = readTP(), today = localDayKey(clock()), box = h('div', { class: 'sg-sec', id: 'sg-tp' });
+    box.append(h('span', { class: 'sg-k', text: T('テスト期間') }));
+    var by = mandatoryBy(today, tp.list), nx = nextPeriod(tp.list, today), stat;
+    if (by) stat = T('いまはテスト期間のため、ガードはオフにできません。') + '（' + (by.p.n || md(by.p.s) + '〜' + md(by.p.e)) + '・' + T('{m}まで', { m: md(by.p.e) }) + '）';
+    else if (nx) stat = T('テスト期間まで あと {n}日（{m}からガードがつきます）', { n: nx.days, m: md(nx.from) });
+    else stat = T('テスト期間は まだ とうろくされていません。');
+    box.append(h('p', { class: 'sg-note', id: 'sg-tpstat', style: 'margin:0 0 6px;font-weight:700', text: stat }));
+    box.append(h('small', { text: T('テスト期間を とうろくすると、その期間と、その前の何日か だけは、ガードをオフにできなくなります。ふだんは、自分で入れたり切ったりできます。') }));
+    var list = h('div', { id: 'sg-tplist' });
+    var msg = h('p', { class: 'sg-msg', id: 'sg-tpmsg', role: 'status', 'aria-live': 'polite' });
+    var formBox = h('div', { id: 'sg-tpformbox' });
+    function change(next, okText) { // 期間のリストを変える（ゆるめる変更は、ねがいにして待たせる）
+      var r = editPeriods(readTP(), next, clock(), localDayKey(clock())); writeTP(r.tp); refresh();
+      if (r.status === 'requested') { redraw(T('ゆるめる変更なので、24時間あとに「変更をかくてい」できます（そのとき計算のかくにんがあります）。それまでは、いまのままです。')); return ''; }
+      redraw(okText || ''); return '';
     }
-    box.append(h('small', { text: T('これは自分で決める設定です（あなたの助けになるためのもの）。この端末のブラウザの中にだけ保存して、どこにも送りません。ブラウザのデータを消すと、もう一度聞かれます。') }));
-    if (isMinorStage(a.s)) box.append(h('small', { id: 'sg-parentnote', text: T('保護者のかたへ：お子さんの端末では、ときどき中学・高校の問題が出て、まちがいが続くとゲームが少しお休みになります。「大学生・社会人」への変更には、24時間のまちと計算のかくにんがあります。自己申告のしくみなので、ブラウザのデータを消すと元にもどります（強制ではありません）。') }));
-    function act(to) {
-      var cur = readAge(), r = changeStage(cur, to, clock());
-      handle(r, to);
-    }
-    function handle(r, to) {
-      writeAge(r.age);
-      if (r.status === 'set') { refresh(); redraw(); return; }
-      if (r.status === 'requested') { msg.textContent = T('受けつけました。24時間たったら、もう一度「大学生・社会人」を押してください（そのとき計算のかくにんがあります）。それまでは勉強ガードはそのままです。'); redraw0(); return; }
-      if (r.status === 'wait') { msg.textContent = T('あと約{h}時間あとにできます。', { h: hoursLeft(r.left) }); return; }
-      if (r.status === 'reset') { msg.textContent = T('まちがいが続いたので、ねがいをやり直します。24時間あとにもう一度。'); redraw0(); return; }
-      if (r.status === 'check' || r.status === 'wrong') {
-        var inp = h('input', { class: 'sg-in', id: 'sg-ageans', type: 'text', inputmode: 'numeric', autocomplete: 'off', 'aria-label': T('保護者のかくにん：{q} ＝ ？', { q: r.q }), placeholder: r.q + ' ＝ ?' });
-        var go = function () { handle(changeStage(readAge(), 'a', clock(), inp.value), 'a'); };
+    tp.list.forEach(function (p) {
+      list.append(h('div', { class: 'sg-row sg-tprow', 'data-id': p.id, style: 'margin:0 0 4px' }, [
+        h('span', { class: 'sg-note', style: 'flex:1 1 140px;margin:0', text: periodText(p) }),
+        h('button', { class: 'sg-btn sg-btn--g', type: 'button', 'data-act': 'edit', disabled: dis ? true : null, onclick: function () {
+          formBox.replaceChildren(periodForm({ init: p, idp: 'sg-tp', submitLabel: T('へんこうする'), onSubmit: function (np) { return change(readTP().list.map(function (x) { return x.id === p.id ? np : x; }), T('へんこうしました')); } }));
+        } }, T('へんしゅう')),
+        h('button', { class: 'sg-btn sg-btn--g', type: 'button', 'data-act': 'del', disabled: dis ? true : null, onclick: function () { change(readTP().list.filter(function (x) { return x.id !== p.id; })); } }, T('さくじょ')),
+      ]));
+    });
+    box.append(list);
+    box.append(h('button', { class: 'sg-btn', type: 'button', id: 'sg-tpadd', disabled: dis || tp.list.length >= MAX_PERIODS ? true : null, onclick: function () {
+      formBox.replaceChildren(periodForm({ idp: 'sg-tp', onSubmit: function (np) { np.id = 'p' + Math.floor(clock() / 1000).toString(36) + tp.list.length; return change(readTP().list.concat(np), T('とうろくしました')); } }));
+    } }, T('テスト期間をついか')), formBox, msg);
+    // ゆるめる変更のねがい
+    var rq = tp.req;
+    if (rq) {
+      var left = rq.at + COOLDOWN - clock(), rb = h('div', { id: 'sg-tpreq', class: 'sg-sec', style: 'margin-top:8px' });
+      rb.append(h('p', { class: 'sg-note', id: 'sg-tpreqmsg', text: left > 0 ? T('変更のねがいを受けつけています。あと約{h}時間で かくてい できます。', { h: hoursLeft(left) }) : T('変更を かくてい できます。保護者のかくにんの計算に答えてください。') }));
+      if (left <= 0) {
+        var ck = parentCheck(rq.at), inp = h('input', { class: 'sg-in', id: 'sg-tpans', type: 'text', inputmode: 'numeric', autocomplete: 'off', 'aria-label': T('保護者のかくにん：{q} ＝ ？', { q: ck.q }), placeholder: ck.q + ' ＝ ?' });
+        var go = function () {
+          var r = confirmLoosen(readTP(), clock(), inp.value); writeTP(r.tp);
+          if (r.status === 'set') { refresh(); redraw(T('変更をかくていしました')); }
+          else if (r.status === 'wrong') { redraw(T('ちがいます（あと{n}回）', { n: r.tries })); }
+          else if (r.status === 'reset') { redraw(T('まちがいが続いたので、まち直しです。24時間あとにもう一度。')); }
+          else redraw();
+        };
         inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-        chk.hidden = false; chk.replaceChildren(h('span', { class: 'sg-note', text: T('保護者のかくにん：{q} ＝ ？', { q: r.q }) }), inp, h('button', { class: 'sg-btn sg-btn--p', type: 'button', id: 'sg-ageok', onclick: go }, T('かくにん')));
-        msg.textContent = r.status === 'wrong' ? T('ちがいます（あと{n}回）', { n: r.tries }) : T('おうちの人に、この計算をしてもらってください。');
-        if (settingsUi) focusIn(settingsUi.layer, '#sg-ageans');
+        rb.append(h('div', { class: 'sg-row' }, [h('span', { class: 'sg-note', text: T('保護者のかくにん：{q} ＝ ？', { q: ck.q }) }), inp, h('button', { class: 'sg-btn sg-btn--p', type: 'button', id: 'sg-tpok', disabled: dis ? true : null, onclick: go }, T('かくにん'))]));
       }
+      rb.append(h('button', { class: 'sg-btn sg-btn--g', type: 'button', id: 'sg-tpcancel', disabled: dis ? true : null, onclick: function () { writeTP(cancelRequest(readTP())); redraw(); } }, T('変更をとりけす')));
+      box.append(rb);
     }
-    function redraw0() { var m = msg.textContent; redraw(); var n = doc.getElementById('sg-agemsg'); if (n) n.textContent = m; }
+    if (tp.hist.length) box.append(h('details', { id: 'sg-tphist', style: 'margin-top:8px' }, [h('summary', { text: T('おわったテスト期間（30日まで）') })].concat(tp.hist.map(function (p) { return h('div', { class: 'sg-note', text: periodText(p) }); }))));
+    box.append(h('small', { id: 'sg-tphonest', text: T('ゆるめる変更（さくじょ・あとへずらす・みじかくする・日数をへらす）は、24時間のまちと計算のかくにんがあります。きびしくする変更は、すぐできます。') + ' ' + HONEST() }));
     return box;
   }
 
@@ -960,26 +1116,45 @@
     });
     ok.addEventListener('click', function () {
       if (!picked || fin) return; fin = true;
-      var r = changeStage(readAge(), picked, clock()); writeAge(r.age);
+      writeAge(changeStage(readAge(), picked, clock()).age);
       layer.close(); refresh();
-      if (done) done(picked);
+      if (isStudentStage(picked) && !readTP().list.length) showPeriodStep(done); else if (done) done(picked);
     });
     var body = h('div', { class: 'sg-bd' }, [
       h('p', { style: 'margin:0 0 10px', text: T('あなたは どれ？ 1つえらんで、「きめる」を押してね。') }), list,
-      h('p', { class: 'sg-note', id: 'sg-age-note1', text: T('小学生・中学生・高校生と「こたえたくない」をえらぶと、勉強ガード（ときどき問題が出る）が自動でオンになって、オフにはできません。大学生・社会人は、使うかどうかを自分で決められます。') }),
-      h('p', { class: 'sg-note', id: 'sg-age-note2', text: T('これは自分で決める設定で、あなたの助けになるためのものです。こたえは、この端末のブラウザの中にだけ保存して、どこにも送りません。ブラウザのデータを消すと、もう一度聞きます。') }),
+      h('p', { class: 'sg-note', id: 'sg-age-note1', text: T('えらぶと、勉強ガードのクイズのむずかしさを、あなたに合わせます。勉強ガードを使うかどうかは、自分で決められます。（テスト期間をとうろくした間だけは、オフにできなくなります。）') }),
+      h('p', { class: 'sg-note', id: 'sg-age-note2', text: HONEST() }),
     ]);
     layer.panel.append(h('div', { class: 'sg-hd' }, h('h2', { id: 'sg-aget', text: T('はじめに、おしえてね') })), body, h('div', { class: 'sg-ft' }, ok));
     ageUi = { layer: layer };
     focusIn(layer, '.sg-ch');
     return ageUi;
   }
+  // 学生には、つづけて「テスト期間をおしえてね」（あとで、でもよい。設定からいつでも）
+  var tpStepUi = null;
+  function showPeriodStep(done) {
+    if (tpStepUi) return tpStepUi;
+    var layer = mountOverlay({ kind: 'tpstep', fix: false, label: T('テスト期間をおしえてね'), labelledby: 'sg-tpst', dismiss: function () { layer.close(); if (done) done(); }, onClose: function () { tpStepUi = null; resumeGame(); } });
+    pauseGame();
+    var form = periodForm({ idp: 'sg-ts', onSubmit: function (p) {
+      p.id = 'p' + Math.floor(clock() / 1000).toString(36);
+      var r = editPeriods(readTP(), readTP().list.concat(p), clock(), localDayKey(clock())); writeTP(r.tp); layer.close(); refresh(); if (done) done(); return '';
+    } });
+    var later = h('button', { class: 'sg-btn sg-btn--g', type: 'button', id: 'sg-tslater', onclick: function () { layer.close(); if (done) done(); } }, T('あとで'));
+    layer.panel.append(h('div', { class: 'sg-hd' }, h('h2', { id: 'sg-tpst', text: T('テスト期間をおしえてね') })),
+      h('div', { class: 'sg-bd' }, [h('p', { class: 'sg-note', style: 'margin:0 0 6px', text: T('学校のテストの日をおしえてくれたら、その前の何日かと、テストの間は、勉強ガードで勉強の時間をつくります。（例：2/25〜3/3、7日前から）') }), form, h('p', { class: 'sg-note', text: T('あとから「設定 → 勉強ガード → テスト期間」でも、とうろくできます。') + ' ' + HONEST() })]),
+      h('div', { class: 'sg-ft' }, later));
+    tpStepUi = { layer: layer };
+    focusIn(layer, '#sg-tsname');
+    return tpStepUi;
+  }
   var ageGateOk = function () { try { return root.top === root && !root.KOBO_NO_AGE; } catch (e) { return false; } };
 
-  // 未成年のとき、通信なしでも問題が出せるように、少しだけ先に保存しておく（index.json と中学1年の4単元。使った分は sw.js が写しを持つ）
+  // 学生のとき、通信なしでもクイズが出せるように、少しだけ先に保存しておく（index.json と中学1年の4単元。使った分は sw.js が写しを持つ）
   function prefetchQuiz() {
     try {
-      if (!isMinorStage(eng.stage()) || !root.fetch || (root.navigator && root.navigator.onLine === false)) return;
+      var tp = readTP(); if (!tp.list.length && !eng.settings().on) return;
+      if (!root.fetch || (root.navigator && root.navigator.onLine === false)) return;
       var base = siteUrl('manabi/data/');
       var go = function () { loadEngine().then(function () { return fetch(base + 'index.json'); }).then(function (r) { return r.json(); }).then(function (ix) {
         root.KoboManabi.offlineUnits(ix).forEach(function (u) { u.f.forEach(function (f) { fetch(base + f).catch(function () {}); }); });
@@ -1044,7 +1219,7 @@
     maybeAsk(); prefetchQuiz();
   }
   function boot() {
-    root.addEventListener('storage', function (e) { if (e.key === AGE_KEY) refresh(); });
+    root.addEventListener('storage', function (e) { if (e.key === AGE_KEY || e.key === TP_KEY) refresh(); });
     if (!readAge().s && ageGateOk()) { showAgeGate(function () { afterAge(); }); return; }
     afterAge();
   }

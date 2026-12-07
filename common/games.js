@@ -2087,8 +2087,9 @@
   // プラットフォーム（platform.js・studyguard.js）が、どのページでも使う端末だけのキー。同期しない・ランキングに入らない・どこにも送らない
   // どのゲームの keys にも、同じ説明を入れてある（ゲームのページはどれも platform.js を読むため。trade は同じ読み込みを自分のページに持つ）
   var PLATFORM_KEYS = {
-    'kobo.age': '自己申告の学年 { v:1, s:"e"小学生以下|"j"中学生|"h"高校生|"a"大学生・社会人|"n"こたえたくない, t:決めた時刻, p:{to:"a",at,w}（大人への変更のねがい）, c:変えた回数 }。端末だけ・同期しない・送らない。e・j・h・n は勉強ガードがオン固定（オフにできない）。a はオプトイン。未成年→a の変更は24時間のまち＋計算のかくにん。データを消すと、もう一度聞く',
-    'kobo.sg': '勉強ガードの設定 { v, on, ask, min, q, lv, sub, ex, thr, win, lock, until, pin, note }。端末だけ・同期しない。未成年の学年のときは読むたびに学年のルール（オン固定・間かくの上限など）を重ねる',
+    'kobo.age': '自己申告の学年 { v:1, s:"e"小学生以下|"j"中学生|"h"高校生|"a"大学生・社会人|"n"こたえたくない, t:決めた時刻, c:変えた回数 }。端末だけ・同期しない・送らない。勉強ガードのクイズのむずかしさを決めるだけで、何も強制しない。データを消すと、もう一度聞く',
+    'kobo.sg.tp': '勉強ガードのテスト期間 { v:1, list:[{ id, n 名前, s 開始YYYYMMDD, e 終了, lead 何日前から0〜21, wk テストの日は土日を含まない, we 土日はお休み }], hist:[終わって30日まで], req:{ at, w, next }（ゆるめる変更のねがい：24時間まち＋計算のかくにん）}。端末だけ・同期しない・送らない。期間の中と前の lead 日は、ガードをオフにできない（自己申告：データを消すと戻る）',
+    'kobo.sg': '勉強ガードの設定 { v, on, ask, min, q, lv, sub, ex, thr, win, lock, until, pin, note }。端末だけ・同期しない。テスト期間の中は読むたびに決まり（オン固定・間かくの上限など）を重ねる',
     'kobo.sg.run': '勉強ガードの進み具合 { v, acc, last, lockUntil, misses, retryAt }。端末だけ・同期しない',
   };
   for (var pk = 0; pk < GAMES.length; pk++) for (var pn in PLATFORM_KEYS) if (!(pn in GAMES[pk].keys)) GAMES[pk].keys[pn] = PLATFORM_KEYS[pn];
