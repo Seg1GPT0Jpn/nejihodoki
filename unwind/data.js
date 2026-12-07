@@ -31,6 +31,7 @@ window.UNW_DATA = (function () {
       gate: 'g',
       gateMsg: ['エレベーターの レバーが うごかない。', '……ばんけんが レバーの くさりを くわえている。'],
     },
+    /*@FULL-ONLY*/
     {
       id: 'b2', name: 'B2 じょうき工場', bgm: 'b2', startA: 0,
       ceil: [30, 34, 40], ceilLine: [18, 20, 26], floorA: [52, 56, 60], floorB: [44, 48, 52], floorLine: [26, 28, 32], fog: [22, 24, 28], fogDist: 8,
@@ -81,6 +82,7 @@ window.UNW_DATA = (function () {
       },
       enterLines: ['カチ……コチ……カチ……コチ……', '大きな 時計の 音が、むねの おくまで ひびいてくる。'],
     },
+    /*@FULL-END*/
   ];
 
   // ---------- 敵 ----------
@@ -135,6 +137,7 @@ window.UNW_DATA = (function () {
       afterKill: ['ガラクタ丸の くさりが、カラン と おちた。', 'エレベーターの レバーが うごくように なった。'],
       friendLine: ['ガラクタ丸：ワン！（ボルトを なげてほしそうだ）'],
     },
+    /*@FULL-ONLY*/
     kettle: {
       name: 'ケトルン', hp: 30, atk: 7, def: 1, exp: 12, bolts: 12, tension: 4, shield: 2, power: 1.0,
       screws: [[-0.45, 0.1], [0.45, 0.1], [0, -0.55]], core: [0, 0.2], coreR: 0.15,
@@ -230,6 +233,7 @@ window.UNW_DATA = (function () {
       freeLine: '……ああ。ネジが、ほどけていく。いたく……ない。',
       friendLine: ['ギリム：……ありがとう、ほどきや。'],
     },
+    /*@FULL-END*/
   };
 
   // ---------- アイテム・そうび ----------
@@ -287,6 +291,7 @@ window.UNW_DATA = (function () {
         'ネジが かたければ、時計は とまらん。とまらなければ、わすれられん。……そう しんじたんじゃろう。',
       ]),
     }),
+    /*@FULL-ONLY*/
     pump: (S) => ({
       name: 'ポンプじい', lines: S.flags.pump1 ? ['シュコ……シュコ……。ポッポ卿は エレベーターの 前じゃ。'] : (S.flags.pump1 = 1, [
         'シュコ……シュコ……。おや、ほどきやか。',
@@ -310,6 +315,7 @@ window.UNW_DATA = (function () {
       }
       return { name: 'はりの子 チクタ', lines: [S.kills === 0 ? 'ほどきやは だれも こわしてない。王さまにも、きっと とどくよ。' : '……王さまを、どうするの？'] };
     },
+    /*@FULL-END*/
   };
 
   const INTRO = [
@@ -321,6 +327,7 @@ window.UNW_DATA = (function () {
   ];
 
   const ENDINGS = {
+    /*@FULL-ONLY*/
     unwind: {
       title: 'ほどきエンド ─ 夜明けの時計 ─',
       lines: [
@@ -354,6 +361,7 @@ window.UNW_DATA = (function () {
         '……ほんとうに、これで よかったのだろうか。',
       ],
     },
+    /*@FULL-END*/
   };
 
   // ---------- 課金商品（テスト購入モード） ----------

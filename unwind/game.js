@@ -33,7 +33,9 @@
   const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 保存できない環境 */ } } };
   const SET = Object.assign({ sound: true, sens: 1, assist: false, skin: 'default' }, JSON.parse(LS.get(SET_KEY) || '{}'));
   const saveSet = () => LS.set(SET_KEY, JSON.stringify(SET));
-  let OWNED = new Set(JSON.parse(LS.get(BUY_KEY) || '[]'));
+  // 版：test＝テスト購入（開発用） / demo＝itch.io のブラウザ体験版 / full＝itch.io の有料ダウンロード版（edition.js で切りかえ）
+  const ED = Object.assign({ mode: 'test', itchUrl: '', price: '¥480' }, window.UNWIND_EDITION || {});
+  let OWNED = ED.mode === 'full' ? new Set(D.PRODUCTS.map((p) => p.id)) : ED.mode === 'demo' ? new Set() : new Set(JSON.parse(LS.get(BUY_KEY) || '[]'));
   const owns = (id) => OWNED.has(id);
   const SKINS = {
     default: { name: 'ふつう', cross: '#f4efe2', soul: '#ff8a3d', need: null },
@@ -42,11 +44,17 @@
   };
   const skin = () => SKINS[SET.skin] && (!SKINS[SET.skin].need || owns(SKINS[SET.skin].need)) ? SKINS[SET.skin] : SKINS.default;
 
-  // 決済アダプター：いまは「テスト購入」。公開するときは buy() の中を
-  // Stripe Checkout / Steam / itch.io / アプリストアの課金に置きかえる（README 参照）。
+  // 決済アダプター。demo 版は itch.io の購入ページを ひらく（購入は itch.io が あつかう）。
+  function openItch() {
+    if (!ED.itchUrl) { ask('購入ページの URL が まだ 設定されていません（edition.js の itchUrl）。', true); return; }
+    let w = null; try { w = window.open(ED.itchUrl, '_blank'); if (w) w.opener = null; } catch (e) { /* ブロック */ }
+    if (!w) ask('購入ページ：\n' + ED.itchUrl, true);
+  }
   const Billing = {
-    mode: 'test',
+    mode: ED.mode,
     buy(p) {
+      if (ED.mode === 'demo') { openItch(); return Promise.resolve(false); }
+      if (ED.mode === 'full') return Promise.resolve(true);
       return new Promise((res) => {
         ask(`【テスト購入】\n${p.name}（${p.price}）\n\nいまはテストモードです。実際の お金は かかりません。\n購入したことに しますか？`).then(res);
       });
@@ -54,7 +62,7 @@
   };
   function grant(p) {
     OWNED.add(p.id); (p.grants || []).forEach((g) => OWNED.add(g));
-    LS.set(BUY_KEY, JSON.stringify([...OWNED]));
+    if (ED.mode === 'test') LS.set(BUY_KEY, JSON.stringify([...OWNED]));
   }
 
   // ページの中の 確認ダイアログ（confirm/alert が使えない環境でも動くように）
@@ -81,6 +89,7 @@
   function loadGame() {
     try {
       const s = JSON.parse(LS.get(SAVE_KEY)); if (!s) return false;
+      if (!(s.floor < D.FLOORS.length)) return false; // 体験版に 入っていない フロアの きろく
       S = Object.assign(NEW_STATE(), s); CUR = buildFloor(S.floor); return true;
     } catch (e) { return false; }
   }
@@ -1364,6 +1373,7 @@
   let storeReturn = null;
   function openStore() { storeReturn = ovs.find((id) => id !== 'ov-store' && $(id).classList.contains('on')) || null; renderStore(); show('ov-store'); musicOverlay(true); }
   function renderStore() {
+    if (ED.mode !== 'test') { renderItchStore(); return; }
     let h = `<h2>ストア</h2><p class="note">テスト購入モード：いまは 実際の お金は かかりません。<br>ガチャ・ランダム報酬は ありません。強さを お金で 買う商品も ありません。</p>`;
     h += D.PRODUCTS.map((p) => {
       const have = owns(p.id) || (p.grants && p.grants.every(owns));
@@ -1378,6 +1388,27 @@
     $('store-restore').onclick = () => { OWNED = new Set(JSON.parse(LS.get(BUY_KEY) || '[]')); renderStore(); ask('この端末の 購入を 復元しました。\n（本番では 決済サービスの 購入きろくから 復元します）', true); };
     $('store-close').onclick = () => { show('ov-store', false); if (storeReturn) show(storeReturn); if (storeReturn === 'ov-pay') renderPay(); if (!['ov-pay', 'ov-shop'].includes(storeReturn)) musicOverlay(false); };
   }
+  function storeCloseBtn() {
+    $('store-close').onclick = () => { show('ov-store', false); if (storeReturn) show(storeReturn); if (storeReturn === 'ov-pay') renderPay(); if (!['ov-pay', 'ov-shop'].includes(storeReturn)) musicOverlay(false); };
+  }
+  function renderItchStore() {
+    let h;
+    if (ED.mode === 'full') {
+      h = `<h2>完全版</h2><p>ご購入 ありがとうございます！ この版には すべてが 入っています。</p>
+        <ul><li>B1〜B3 の 全フロアと 3つの エンディング</li><li>ゴールド照準・ネオン照準（メニューで えらべます）</li><li>エンディング後の「開発室」メッセージ</li></ul>
+        <p class="note">ガチャ・ランダム報酬・追加課金は ありません。</p>`;
+      if (ED.itchUrl) h += `<p class="dim">気に入ったら、itch.io での レビューや 応援が はげみに なります。</p>`;
+      h += '<div class="btns">' + (ED.itchUrl ? '<button id="store-itch">itch.io の ページ</button>' : '') + '<button id="store-close" class="main">とじる</button></div>';
+    } else {
+      h = `<h2>完全版（itch.io）</h2><p>この ブラウザ版は 体験版（B1 まで）です。完全版は itch.io で 買い切りの ダウンロード版として 販売しています。</p>
+        <div class="prod main"><div><b>ほどきや 完全版</b> <span class="price">${esc(ED.price)}</span><br><small>B2・B3・3つの エンディング・照準セット2種・開発室メッセージ。買い切り・広告なし・追加の請求なし。</small></div><button id="store-itch">itch.io で 購入</button></div>
+        <p class="note">購入は itch.io の ページで おこないます（このゲームの 中では お金の やりとりは しません）。<br>ダウンロードした フォルダの index.html を ひらくと 遊べます。</p>
+        <div class="btns"><button id="store-close" class="main">とじる</button></div>`;
+    }
+    $('store-body').innerHTML = h;
+    if ($('store-itch')) $('store-itch').onclick = openItch;
+    storeCloseBtn();
+  }
   function showPaywall() { mode = 'menu'; renderPay(); show('ov-pay'); musicOverlay(true); }
   function renderPay() {
     const ok = owns('full');
@@ -1385,7 +1416,7 @@
       ? `<h2>本編アンロック ずみ！</h2><p>ありがとうございます！ エレベーターで B2 へ すすめます。</p><div class="btns"><button id="pay-go" class="main">B2へ</button></div>`
       : `<h2>体験版は ここまで！</h2><p>ガラクタ丸の むこうには、まだ ふたつの フロアと 3つの けつまつが まっています。</p>
         <ul><li>B2 じょうき工場（新しい敵3種・騎士ボス）</li><li>B3 時計の心臓（王との さいごの たたかい）</li><li>あなたの えらび方で かわる 3つの エンディング</li></ul>
-        <div class="prod main"><div><b>本編アンロック</b> <span class="price">¥480</span><br><small>買い切り・広告なし・追加の請求なし</small></div><button id="pay-buy">購入</button></div>
+        <div class="prod main"><div><b>${ED.mode === 'demo' ? 'ほどきや 完全版' : '本編アンロック'}</b> <span class="price">${esc(ED.mode === 'demo' ? ED.price : '¥480')}</span><br><small>買い切り・広告なし・追加の請求なし${ED.mode === 'demo' ? '<br>itch.io で ダウンロード版を 購入できます' : ''}</small></div><button id="pay-buy">${ED.mode === 'demo' ? 'itch.io で 購入' : '購入'}</button></div>
         <div class="btns"><button id="pay-store">ストアを 見る</button><button id="pay-later">あとで</button></div>`;
     if (ok) { $('pay-go').onclick = () => { show('ov-pay', false); mode = 'explore'; musicOverlay(false); useElevator(); }; return; }
     $('pay-buy').onclick = async () => { const p = D.PRODUCTS.find((x) => x.id === 'full'); if (await Billing.buy(p)) { grant(p); SFX.free(); renderPay(); } };
@@ -1407,8 +1438,8 @@
     const mins = Math.round(S.time / 60);
     let h = `<h2>${esc(EN.title)}</h2>` + EN.lines.map((l) => `<p>${esc(l)}</p>`).join('');
     h += `<div class="stats"><div>解放した：${S.freed}</div><div>こわした：${S.kills}</div><div>LV：${S.lv}</div><div>プレイ時間：${mins}分</div></div>`;
-    if (owns('supporter')) h += `<div class="dev"><b>開発室より</b><p>サポーターパックを ありがとうございます！ あなたの おかげで、つぎの ほどきやの 物語を つくれます。</p></div>`;
-    else h += `<p class="dim">この ゲームが すきだったら、ストアの サポーターパックで 開発を 応援できます。</p>`;
+    if (owns('supporter')) h += `<div class="dev"><b>開発室より</b><p>${ED.mode === 'full' ? '完全版を' : 'サポーターパックを'} ありがとうございます！ あなたの おかげで、つぎの ほどきやの 物語を つくれます。</p></div>`;
+    else if (ED.mode === 'test') h += `<p class="dim">この ゲームが すきだったら、ストアの サポーターパックで 開発を 応援できます。</p>`;
     h += `<div class="btns"><button id="end-title" class="main">タイトルへ</button><button id="end-store">ストア</button></div>`;
     $('end-body').innerHTML = h; show('ov-end');
     $('end-title').onclick = () => showTitle();
@@ -1440,7 +1471,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'explore' && !dlgActive()) openMenu(); });
 
   // テスト用（コンソールから状態を見る）
-  window.__UNW = { get dlg() { return dlgActive(); }, get S() { return S; }, get B() { return B; }, get mode() { return mode; }, get CUR() { return CUR; }, startBattle, D, gotoFloor: (i) => enterFloor(i, true), owns };
+  window.__UNW = { get dlg() { return dlgActive(); }, get S() { return S; }, get B() { return B; }, get mode() { return mode; }, get CUR() { return CUR; }, startBattle, D, gotoFloor: (i) => enterFloor(i, true), owns, ED, showPaywall };
 
   showTitle();
   requestAnimationFrame(frame);
