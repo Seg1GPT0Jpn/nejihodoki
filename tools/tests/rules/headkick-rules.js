@@ -130,6 +130,10 @@ async function runHeadkickCases(T, opt = {}) {
     await check(g, 'loadout: six super ids', 'allow', () => put(`hk/rooms/${id}/seats/1`, Object.assign(seat(B), { ld: ['frost', 'giant', 'bomb', 'decoy', 'keeper', 'wall'] }), B));
     await check(g, 'loadout: seven super ids', 'deny', () => put(`hk/rooms/${id}/seats/1`, Object.assign(seat(B), { ld: ['a1', 'b1', 'c1', 'd1', 'e1', 'f1', 'g1'].map(x => x.replace(/\d/, 'x')) }), B));
     await check(g, 'loadout: id that is not a name shape', 'deny', () => put(`hk/rooms/${id}/seats/1`, Object.assign(seat(B), { ld: ['FROST!'] }), B));
+    await check(g, 'costume look cs: five set numbers (-1..4)', 'allow', () => put(`hk/rooms/${id}/seats/1`, Object.assign(seat(B), { cs: [-1, 0, 4, 2, -1] }), B));
+    await check(g, 'costume look cs: set number 5', 'deny', () => put(`hk/rooms/${id}/seats/1`, Object.assign(seat(B), { cs: [5, 0, 0, 0, 0] }), B));
+    await check(g, 'costume look cs: six entries', 'deny', () => put(`hk/rooms/${id}/seats/1`, Object.assign(seat(B), { cs: [0, 0, 0, 0, 0, 0] }), B));
+    await check(g, 'costume look cs: a string', 'deny', () => put(`hk/rooms/${id}/seats/1`, Object.assign(seat(B), { cs: ['sun', 0, 0, 0, 0] }), B));
     await check(g, 'the old tap-jump flag is no longer a field', 'deny', () => put(`hk/rooms/${id}/seats/1`, Object.assign(seat(B), { tj: 1 }), B));
     await check(g, 'unknown seat field', 'deny', () => put(`hk/rooms/${id}/seats/1`, Object.assign(seat(B), { evil: 1 }), B));
     await check(g, 'stranger removes the guest', 'deny', () => del(`hk/rooms/${id}/seats/1`, C));
@@ -181,7 +185,7 @@ async function runHeadkickCases(T, opt = {}) {
   // ================================================================ go (start of a game)
   { const g = 'hk:go';
     const id = await mk2(A, B);
-    const go = (o) => Object.assign({ g: 1, sd: 1234567, st: TS, pl: [A.uid, B.uid], c: ['ponta', 'mimi'], ld: [['frost', 'giant'], ['bomb']], sg: 3, l: 1, p: 1, k: 2 }, o || {});
+    const go = (o) => Object.assign({ g: 1, sd: 1234567, st: TS, pl: [A.uid, B.uid], c: ['ponta', 'mimi'], ld: [['frost', 'giant'], ['bomb']], cs: [[-1, 0, 2, -1, 4], [1, 1, 1, 1, 1]], sg: 3, l: 1, p: 1, k: 2 }, o || {});
     await check(g, 'guest cannot start the game', 'deny', () => put(`hk/rooms/${id}/go`, go(), B));
     await check(g, 'stranger cannot start the game', 'deny', () => put(`hk/rooms/${id}/go`, go(), C));
     await check(g, 'first game must be g = 1 (g = 2)', 'deny', () => put(`hk/rooms/${id}/go`, go({ g: 2 }), A));
@@ -194,6 +198,8 @@ async function runHeadkickCases(T, opt = {}) {
     await check(g, 'loadout for a third player', 'deny', () => put(`hk/rooms/${id}/go`, go({ ld: [['frost'], ['giant'], ['bomb']] }), A));
     await check(g, 'length option 7', 'deny', () => put(`hk/rooms/${id}/go`, go({ l: 7 }), A));
     await check(g, 'slots 9', 'deny', () => put(`hk/rooms/${id}/go`, go({ k: 9 }), A));
+    await check(g, 'costume looks in go: two players x five slots', 'deny', () => put(`hk/rooms/${id}/go`, go({ cs: [[0, 0, 0, 0, 5], [0, 0, 0, 0, 0]] }), A));
+    await check(g, 'costume looks in go: a third player', 'deny', () => put(`hk/rooms/${id}/go`, go({ cs: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]] }), A));
     await check(g, 'the old preset field p = 2', 'deny', () => put(`hk/rooms/${id}/go`, go({ p: 2 }), A));
     await check(g, 'unknown field', 'deny', () => put(`hk/rooms/${id}/go`, go({ evil: 1 }), A));
     await check(g, 'five players in pl', 'deny', () => put(`hk/rooms/${id}/go`, go({ pl: [A.uid, B.uid, C.uid, D.uid, 'x'] }), A));

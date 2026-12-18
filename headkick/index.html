@@ -37,6 +37,7 @@ body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; b
 :focus-visible { outline: calc(2px * var(--cs)) solid var(--kb-accent); outline-offset: calc(2px * var(--cs)); }
 :root { --cs: 1.25; --tb: clamp(44px, calc(var(--cs) * 62px), min(15vw, 20vh)); --tbb: clamp(52px, calc(var(--cs) * 76px), min(18vw, 24vh)); --tbm: clamp(48px, calc(var(--cs) * 70px), min(17vw, 22vh)); --tbs: clamp(44px, calc(var(--cs) * 46px), min(13vw, 14vh)); }   /* カーソルの大きさ：せっていの「ふつう／大きい／とても大きい」で --cs がかわる（大きい＝既定） */
 :root[data-cur="0"] { --cs: 1; } :root[data-cur="1"] { --cs: 1.25; } :root[data-cur="2"] { --cs: 1.5; }
+.padfocus { outline: calc(3px * var(--cs)) solid var(--kb-accent) !important; outline-offset: calc(2px * var(--cs)); background-image: linear-gradient(var(--kb-accent-soft), var(--kb-accent-soft)); }
 .opt:focus-visible, .btn:focus-visible, .qm:focus-visible, .ch:focus-visible { outline-width: calc(3px * var(--cs)); }
 header { flex: none; display: flex; align-items: center; gap: 4px; padding: 4px 6px 0; }
 h1 { flex: 1 1 auto; min-width: 0; margin: 0; font: 400 17px var(--kb-font-display); background: var(--hk-title); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -132,6 +133,19 @@ body.two .tb { font-size: 11px; } body.two .pad .grp { gap: 4px; } body.two .pad
 @media (max-width: 379px) { h1 { font-size: 15px; } .chars { grid-template-columns: repeat(5, 1fr); } }
 
 @media (max-height: 560px) { .panel { padding: 10px 10px 8px; } .panel h2.logo { font-size: 24px; } .qm { min-height: 48px; } }
+/* ---- M4：アニメーション（動きをへらす設定では止まる） */
+@keyframes popin { from { transform: translateY(10px) scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes flipc { 0% { transform: rotateY(90deg) scale(.9); } 100% { transform: none; } }
+@keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 210, 90, .0); } 50% { box-shadow: 0 0 14px 4px rgba(255, 210, 90, .85); } }
+@keyframes bounce { 0% { transform: scale(.6); opacity: 0; } 55% { transform: scale(1.12); opacity: 1; } 100% { transform: none; } }
+@keyframes shimmer { from { background-position: 0 0; } to { background-position: 200% 0; } }
+.drops li { animation: popin .35s ease both; } .drops li:nth-child(2) { animation-delay: .08s; } .drops li:nth-child(3) { animation-delay: .16s; } .drops li:nth-child(4) { animation-delay: .24s; } .drops li:nth-child(5) { animation-delay: .32s; } .drops li:nth-child(n+6) { animation-delay: .4s; }
+.drops li.rare { animation: popin .35s ease both, glow 1.4s ease .4s 3; border-radius: 10px; padding: 0 8px; background: linear-gradient(90deg, transparent, rgba(255, 210, 90, .35), transparent); background-size: 200% 100%; }
+.promo { animation: bounce .6s ease both; background: linear-gradient(90deg, var(--kb-accent-text), #ffd36b, var(--kb-accent-text)); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pc.win, .pc.red { animation: flipc .35s ease both; } .pc.win { animation: flipc .35s ease both, glow 1s ease .35s 2; }
+.tile:active, .row .btn:active { transform: scale(.96); }
+@media (prefers-reduced-motion: reduce) { .drops li, .promo, .pc, .drops li.rare { animation: none !important; } }
+#tutSkip { position: absolute; left: 8px; top: 8px; z-index: 6; width: auto; min-height: 36px; margin: 0; padding: 4px 12px; border-radius: 12px; font-size: 12.5px; display: inline-flex; }
 /* ---- M3 */
 .curbar { display: flex; justify-content: center; gap: 12px; font: 800 13px var(--kb-font-body); margin: 2px 0 4px; } .curbar span { padding: 2px 10px; border-radius: 999px; background: var(--hk-panel); border: 1px solid var(--kb-line); font-variant-numeric: tabular-nums; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; } .tile { position: relative; display: grid; place-items: center; gap: 2px; min-height: 64px; padding: 6px 2px; border-radius: 14px; border: 1px solid var(--kb-line); background: var(--hk-panel); color: var(--kb-ink); font: 800 12.5px var(--kb-font-body); cursor: pointer; } .tile .ti { font-size: 22px; }
@@ -154,7 +168,7 @@ body.thumb header, body.thumb #ctl, body.thumb #pauseFab, body.thumb #hint { dis
     <button class="icon" id="sndBtn" type="button" aria-label="サウンド" data-i18n-attr="aria-label" aria-pressed="true"></button>
     <button class="icon" id="menuBtn" type="button" aria-label="メニュー" data-i18n-attr="aria-label" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
   </header>
-  <div id="stage"><div id="cvw"><canvas id="cv" tabindex="0" role="application" aria-label="ゲーム画面" data-i18n-attr="aria-label"></canvas><div id="hint" hidden aria-live="polite"></div></div></div>
+  <div id="stage"><div id="cvw"><button class="btn sub tiny" id="tutSkip" type="button" hidden></button><canvas id="cv" tabindex="0" role="application" aria-label="ゲーム画面" data-i18n-attr="aria-label"></canvas><div id="hint" hidden aria-live="polite"></div></div></div>
   <div id="ctl"></div>
 </div>
 <button class="icon" id="pauseFab" type="button" aria-label="ポーズ" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
@@ -237,6 +251,14 @@ const SND = {
   whistle() { if (!A) return; A.tone(1760, 0.18, { type: 'sine', vol: 0.06 }); A.tone(1760, 0.3, { type: 'sine', vol: 0.06, delay: 0.22 }); },
   end() { if (!A) return; A.tone(1760, 0.2, { type: 'sine', vol: 0.06 }); A.tone(1760, 0.2, { type: 'sine', vol: 0.06, delay: 0.26 }); A.tone(1760, 0.5, { type: 'sine', vol: 0.06, delay: 0.52 }); },
   ready() { A && A.tone(660, 0.1, { type: 'triangle', vol: 0.06 }); },
+  coin() { if (!A) return; A.tone(988, 0.07, { type: 'square', vol: 0.04 }); A.tone(1319, 0.14, { type: 'square', vol: 0.04, delay: 0.07 }); },
+  pack() { if (!A) return; [392, 523, 659, 784].forEach((f, i) => A.tone(f, 0.12, { type: 'triangle', vol: 0.07, delay: i * 0.07 })); },
+  rare() { if (!A) return; [1175, 1568, 2093].forEach((f, i) => A.tone(f, 0.22, { type: 'sine', vol: 0.06, delay: i * 0.09 })); },
+  promo() { if (!A) return; [523, 659, 784, 659, 784, 1046].forEach((f, i) => A.tone(f, 0.18, { type: 'triangle', vol: 0.08, delay: i * 0.1 })); A.noise(0.5, { vol: 0.05, freq: 3500, delay: 0.1 }); },
+  up() { if (!A) return; A.tone(440, 0.3, { type: 'sawtooth', vol: 0.05, slide: 1320 }); A.tone(1320, 0.18, { type: 'triangle', vol: 0.06, delay: 0.28 }); },
+  flip() { A && A.tone(700, 0.05, { type: 'square', vol: 0.04, slide: 1200 }); },
+  red() { if (!A) return; A.tone(180, 0.35, { type: 'sawtooth', vol: 0.07, slide: 70 }); },
+  stepok() { if (!A) return; A.tone(784, 0.08, { type: 'triangle', vol: 0.06 }); A.tone(1175, 0.14, { type: 'triangle', vol: 0.06, delay: 0.08 }); },
   tick() { A && A.tone(1000, 0.04, { type: 'square', vol: 0.03 }); },
 };
 
@@ -312,7 +334,8 @@ function startMatch(o) {
   const secs = kind === 'practice' || kind === 'tutorial' ? 3600 : (o.len || set.len);
   const st = E.create({ seed, secs, fighters: f, supers: load.length > 0 });
   const chIds = [null, null]; chIds[side] = ch1; chIds[1 - side] = ch2;
-  M = { chIds, kind, st, side, lv, ai: [null, null], stageIdx, o, rec: [], particles: [], trail: [], shake: 0, msgs: [], flash: 0, paused: false, finished: false, ex: [0, 0], t0: Date.now(), f0: 0, goalLag: 0, texts: [], tut: null, sc: [0, 0], lead: 0, minLead: 0, secsLeft: -1, names: [], stats0: null, supUse: [0, 0] };
+  const cosv = [null, null]; cosv[side] = o.cos1 || null; cosv[1 - side] = o.cos2 || null;
+  M = { cos: cosv, chIds, kind, st, side, lv, ai: [null, null], stageIdx, o, rec: [], particles: [], trail: [], shake: 0, msgs: [], flash: 0, paused: false, finished: false, ex: [0, 0], t0: Date.now(), f0: 0, goalLag: 0, texts: [], tut: null, sc: [0, 0], lead: 0, minLead: 0, secsLeft: -1, names: [], stats0: null, supUse: [0, 0] };
   mode2p = kind === '2p';
   if (kind === 'cpu') M.ai[1 - side] = AI.create(lv, 1 - side, seed);
   else if ((kind === 'practice' || kind === 'tutorial') && (o.foe || set.foe) === 'cpu') M.ai[1 - side] = AI.create(lv, 1 - side, seed);
@@ -326,7 +349,7 @@ function startMatch(o) {
   if (kind !== 'demo') { try { cv.focus({ preventScroll: true }); } catch (e) {} }
   return M;
 }
-function stopMatch() { if (M && !M.finished && M.kind !== 'demo') { /* 途中でやめた */ } M = null; document.body.classList.remove('playing'); document.body.classList.remove('two'); live(false); showTouch(); fit(); }
+function stopMatch() { $('tutSkip').hidden = true; if (M && !M.finished && M.kind !== 'demo') { /* 途中でやめた */ } M = null; document.body.classList.remove('playing'); document.body.classList.remove('two'); live(false); showTouch(); fit(); }
 function live(on) { $('live').textContent = on ? '' : ''; }
 const isLive = () => !!(M && !M.finished && !M.paused && M.kind !== 'demo' && !ovOpen());
 
@@ -434,12 +457,14 @@ const TUT = [
   { id: 'sup', ja: 'ひっさつ！ 下のボタン（キー 1）で つかってみよう。1しあいに 1かいずつ', en: 'Super power! Press the button (key 1). One use each per match', ok: (S, M) => S.p[M.side].ms !== 0 },
   { id: 'end', ja: 'できた！ あとは れんしゅうで じゆうに あそぼう', en: 'Done! Keep practicing freely', ok: () => false },
 ];
-function startTutorial() { const S = M.st; M.tut = { i: 0, x0: S.p[M.side].x, k1: false, k2: false, done: 0 }; hint(L(TUT[0].ja, TUT[0].en)); if (M.st.sup === 0) M.st.sup = 1; }
+function tutText(i) { return '(' + (i + 1) + '/' + (TUT.length - 1) + ') ' + L(TUT[i].ja, TUT[i].en); }
+function startTutorial() { const S = M.st; M.tut = { i: 0, x0: S.p[M.side].x, k1: false, k2: false, done: 0 }; $('tutSkip').hidden = false; $('tutSkip').textContent = L('スキップ', 'Skip'); hint(tutText(0)); if (M.st.sup === 0) M.st.sup = 1; }
 function tutCheck() {
   const S = M.st, t = M.tut; if (!t) return;
   const me = S.p[M.side]; if (me.kk === 1) t.k1 = true; if (me.kk === 2) t.k2 = true;
   const step = TUT[t.i]; if (!step) return;
-  if (step.ok(S, M)) { t.i++; SND.ready(); if (t.i >= TUT.length - 1) { save.tut = 1; save.stats.tut = 1; writeSave(); } hint(L(TUT[t.i].ja, TUT[t.i].en), t.i >= TUT.length - 1 ? 5000 : 0); t.x0 = me.x; }
+  if (step.ok(S, M)) { t.i++; SND.stepok(); addText(L('できた！', 'Nice!'), me.x, G - 190, '#8aff9a', 40, 30); burst(me.x, G - 100, 14, '#8aff9a', 240);
+    if (t.i >= TUT.length - 1) { const first = !save.stats.tut; save.tut = 1; save.stats.tut = 1; $('tutSkip').hidden = true; if (first) { save.m.coin += 300; HM.addChest(save.m, 'small', nowMs()); } writeSave(); hint(L('できた！ ' + (first ? 'ごほうび：ぽんコイン300 と ちいさなパック。' : '') + 'あとは れんしゅうで じゆうに あそぼう', 'Done! ' + (first ? 'Reward: 300 Pon Coins and a Small Pack. ' : '') + 'Keep practicing freely'), 6000); } else hint(tutText(t.i)); t.x0 = me.x; }
   if (S.ph === 2 && S.pt === 1 && TUT[t.i] && TUT[t.i].id === 'goal') { /* 続ける */ }
 }
 let hintT = 0;
@@ -466,7 +491,7 @@ function drawScene(c, st, v, hist) {
     const p = v.p[i], real = st.p[i], sc = real.siz * (p.big > 0 ? 1.65 : 1) * (p.mini > 0 ? 0.6 : 1);
     const ex = p.fz > 0 ? 2 : (M && M.st.ph === 2 && M.goalSide === i ? 1 : (M && M.st.ph === 2 ? 3 : 0));
     const pp = hist ? Object.assign({}, real, { x: p.x, h: p.h, kk: p.kk, kt: p.kt, big: p.big, mini: p.mini, leg: p.leg, seat: p.seat }) : real;
-    ART.drawChar(c, M.o && M.names ? chOf(i) : 'ponta', p.x, G, { h: p.h, sc, d: i === 0 ? 1 : -1, vx: p.vx, ex, t: t, p: pp, kk: p.kk });
+    ART.drawChar(c, M.o && M.names ? chOf(i) : 'ponta', p.x, G, { cos: M.cos && M.cos[i], h: p.h, sc, d: i === 0 ? 1 : -1, vx: p.vx, ex, t: t, p: pp, kk: p.kk });
     if (p.flash > 0) { c.save(); c.globalAlpha = p.flash / 24; c.strokeStyle = '#ffd36b'; c.lineWidth = 4; c.beginPath(); c.arc(p.x, G - 70 - p.h, 50 + (24 - p.flash) * 3, 0, Math.PI * 2); c.stroke(); c.restore(); }
   }
   // ボールのしっぽ
@@ -536,9 +561,11 @@ function render() {
 }
 
 // ---------------------------------------------------------------- ループ
-function frame(now) {
+function frame(now) { const t0 = DEBUG ? performance.now() : 0; frameBody(now); if (DEBUG) { const w = (window.__fw = window.__fw || []); w.push(performance.now() - t0); if (w.length > 1500) w.shift(); } }
+function frameBody(now) {
   raf = requestAnimationFrame(frame);
   let dt = now - last; last = now; if (dt > 100) dt = 100;
+  padPoll(now);
   if (M && M.kind === 'online') { if (M.net && !M.finished) { M.net.update(dt / 1000); if (!M.net.disposed) M.st = M.net.st(); } render(); return; }
   if (M && !M.paused && !ovOpen()) {
     acc += dt; let n = 0;
@@ -717,6 +744,7 @@ function setupSync(root) {
   root.querySelectorAll('.lvg .opt').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.act.split(':')[1] === save.set.lv)));
   root.querySelectorAll('.seg[data-k]').forEach(sg2 => sg2.querySelectorAll('.opt').forEach(o => o.setAttribute('aria-pressed', String(String(save.set[sg2.dataset.k]) === o.dataset.v))));
 }
+$('tutSkip').addEventListener('click', () => { if (M && M.tut) { M.kind = 'practice'; M.tut = null; $('tutSkip').hidden = true; hint(''); save.tut = 1; writeSave(); } });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || !$('panel').contains(b)) { const o = e.target.closest('#panel .seg .opt[data-v]'); if (o) { const k = o.parentNode.dataset.k; if (k && ovName.indexOf('setup') === 0) { save.set[k] = k === 'foe' ? o.dataset.v : Number(o.dataset.v); writeSave(); setupSync($('panel')); } } return; }
   const act = b.dataset.act, p = act.split(':'), k = p[0];
@@ -800,14 +828,14 @@ const onlineHost = {
   toMenu() { clearInterval(onlineResult.poll); if (ovOpen() && ovName === 'result') hideOv(); stopMatch(); if (!DEMO) startDemo(); },
   chars: () => CH.map(c => c.id), charName: id => nm(CH[chIdx(id)]), rarity: id => CH[chIdx(id)].rar,
   portrait: (c, id) => ART.portrait(c, id),
-  myChar: () => save.set.ch, setMyChar(id) { save.set.ch = id; writeSave(); },
+  myChar: () => save.set.ch, setMyChar(id) { save.set.ch = id; writeSave(); }, cos: () => HM.cosArray(save.m, save.set.ch),
   load: () => save.set.load.slice(), setLoad(l) { if (l && l.length) { save.set.load = l.slice(0, C.SUP.slotsMax); writeSave(); } },
   playCpu(o) { startMatch({ kind: 'cpu', ch: save.set.ch, lv: o.lv, stage: o.stage, len: o.len, sup: o.sup, slots: o.slots, load: save.set.load }); },
   bits: () => (DEBUG && window.__hkBot ? (window.__hkBot(M.st, M.net.me) | 0) : humanBits(0)),
   beginMatch(m) {
     stopMatch(); if (ovOpen()) hideOv();
     const st = m.st(), chIds = m.create.fighters.map(f => f.ch);
-    M = { chIds, kind: 'online', net: m, st, side: m.me, lv: 0, ai: [null, null], stageIdx: m.stage | 0, o: {}, rec: [], particles: [], trail: [], shake: 0, msgs: [], flash: 0, paused: false, finished: false, ex: [0, 0], goalLag: 0, texts: [], tut: null, sc: [0, 0], minLead: 0, secsLeft: -1, names: m.names.slice(), supUse: [0, 0], count: 3 };
+    M = { cos: (m.go.cs || []).map(a => (Array.isArray(a) ? a : null)), chIds, kind: 'online', net: m, st, side: m.me, lv: 0, ai: [null, null], stageIdx: m.stage | 0, o: {}, rec: [], particles: [], trail: [], shake: 0, msgs: [], flash: 0, paused: false, finished: false, ex: [0, 0], goalLag: 0, texts: [], tut: null, sc: [0, 0], minLead: 0, secsLeft: -1, names: m.names.slice(), supUse: [0, 0], count: 3 };
     mode2p = false; document.body.classList.add('playing'); document.body.classList.remove('two'); buildPads(); showTouch(); fit();
     emit('play_start', { mode: 'versus' }); keys.clear(); try { cv.focus({ preventScroll: true }); } catch (e) {}
     if (DEBUG) window.__hkM = M;
@@ -831,14 +859,15 @@ const MM = () => save.m;
 const cur = k => MC.CUR[k];
 const fmtT = ms => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h > 0 ? h + L('時間', 'h ') + m + L('分', 'm') : m > 0 ? m + L('分', 'm') + (s % 60) + L('秒', 's') : s + L('秒', 's'); };
 function metaTick() { const m = MM(); HM.ensureMissions(m, dayKey()); HM.ensureWeek(m, weekKey()); HM.tixNow(m, nowMs()); }
-function curBar() { const m = MM(); return `<div class="curbar"><span>${cur('coin').ic} ${m.coin}</span><span>${cur('gem').ic} ${m.gem}</span><span>${cur('tix').ic} ${HM.tixNow(m, nowMs())}/${MC.TICKET.max}</span></div>`; }
+function curBar() { const m = MM(); return `<div class="curbar"><span>${cur('coin').ic} ${m.coin}</span><span>${cur('gem').ic} ${m.gem}</span><span>${cur('tix').ic} ${HM.tixNow(m, nowMs())}/${MC.TICKET.max}</span><span>${cur('emer').ic} ${m.emer}</span></div>`; }
 function dropText(d) {
   if (d.k === 'coin') return cur('coin').ic + ' ' + d.n + ' ' + nm(cur('coin')); if (d.k === 'gem') return cur('gem').ic + ' ' + d.n + ' ' + nm(cur('gem')); if (d.k === 'tix') return cur('tix').ic + ' ' + d.n;
   if (d.k === 'card') return '🃏 ' + nm(CH[chIdx(d.id)]) + ' ' + L('カード', 'card'); if (d.k === 'skill') return '✦ ' + L('スキルカード', 'Skill') + ' ' + nm({ ja: MC.SKILL.names[d.t][0], en: MC.SKILL.names[d.t][1] }) + ' ★' + d.s;
   if (d.k === 'cos') { const it = HM.cosInfo(d.id), sl = MC.COS.slots.find(x => x.id === it.slot); return sl.ic + ' ' + nm(MC.COS.sets[it.si]) + nm(sl); } if (d.k === 'sup') return E.SUPERS[E.SUP_IDX[d.id]].ic + ' ' + nm(E.SUPERS[E.SUP_IDX[d.id]]);
   return '';
 }
-const dropsHtml = ds => '<ul class="drops">' + ds.map(d => '<li>' + esc(dropText(d)) + '</li>').join('') + '</ul>';
+const isRare = d => (d.k === 'card' && CH[chIdx(d.id)].rar >= 2) || (d.k === 'skill' && d.s >= 2) || d.k === 'sup' || d.k === 'cos';
+const dropsHtml = ds => '<ul class="drops">' + ds.map(d => '<li' + (isRare(d) ? ' class="rare"' : '') + '>' + esc(dropText(d)) + '</li>').join('') + '</ul>';
 const hbtn = (act, label, cls, extra) => bt('hub:' + act, label, cls || 'sub', extra);
 const chipBadge = n => n ? '<i class="bdg">' + n + '</i>' : '';
 function leagueLine() { const m = MM(), need = HM.lpNeed(m.lg, m.br); return nm(MC.LEAGUES[m.lg]) + ' ' + (m.br + 1) + '/' + MC.BRACKETS + ' · LP ' + m.lp + '/' + need; }
@@ -867,7 +896,7 @@ const HUB = {
     const b = (act, ic, label, n) => `<button class="tile" type="button" data-act="hub:${act}"><span class="ti">${ic}</span><span>${esc(label)}</span>${chipBadge(n)}</button>`;
     return `<h2 id="ovTitle">${esc(L('リーグ・そだてる', 'League & Team'))}</h2>${curBar()}
     <div class="scroll"><div class="lgbox"><b>${esc(leagueLine())}</b>${barHtml(m.lp, HM.lpNeed(m.lg, m.br))}<small>${esc(L('ファン', 'Fans'))} ${m.fans}${nextSt ? ' / ' + nextSt.fans + ' → ' + esc(nm(nextSt)) : ' · ' + esc(L('スタジアムぜんぶひらいた！', 'All stadiums open!'))} · ${esc(L('スタジアム', 'Stadiums'))} ${op}/10 · ${esc(L('ひっさつスロット', 'Super slots'))} ${HM.slotsOf(m)} · ${esc(L('チームパワー', 'Team power'))} ${HM.teamPower(m)}</small></div>
-    <div class="tiles">${b('league', '🏆', L('リーグ戦', 'League match'))}${b('career', '🗺', L('キャリア', 'Career'), c.career)}${b('packs', '🎁', L('パック', 'Packs'), c.packs)}${b('chars', '🧒', L('キャラ', 'Characters'))}${b('sups', '✨', L('ひっさつ', 'Supers'))}${b('missions', '📋', L('ミッション', 'Missions'), c.missions)}${b('calendar', '📅', L('ログイン', 'Login'), c.calendar)}${b('events', '🎯', L('イベント', 'Events'), c.events)}${b('potm', '🃏', L('MVPカード', 'MVP cards'), c.potm)}${b('stadiums', '🏟', L('スタジアム', 'Stadiums'))}</div></div>${bt('title', L('タイトルへ', 'Title'), 'link')}`;
+    <div class="tiles">${b('league', '🏆', L('リーグ戦', 'League match'))}${b('career', '🗺', L('キャリア', 'Career'), c.career)}${b('packs', '🎁', L('パック', 'Packs'), c.packs)}${b('chars', '🧒', L('キャラ', 'Characters'))}${b('sups', '✨', L('ひっさつ', 'Supers'))}${b('missions', '📋', L('ミッション', 'Missions'), c.missions)}${b('calendar', '📅', L('ログイン', 'Login'), c.calendar)}${b('events', '🎯', L('イベント', 'Events'), c.events)}${b('potm', '🃏', L('MVPカード', 'MVP cards'), c.potm)}${b('stadiums', '🏟', L('スタジアム', 'Stadiums'))}${b('shop', '🛍', L('おみせ', 'Shop'))}</div></div>${bt('title', L('タイトルへ', 'Title'), 'link')}`;
   },
   league(msg) {
     const m = MM(), now = nowMs(), mine = m.own[save.set.mch] ? save.set.mch : Object.keys(m.own)[0], slots = HM.slotsOf(m), owned = HM.supsOwned(m);
@@ -905,7 +934,7 @@ const HUB = {
     for (let i = m.ch.length; i < MC.CHEST_SLOTS; i++) rows.push(`<div class="row dim"><span class="ri">▫</span><span class="rt"><b>${esc(L('あき', 'Empty'))}</b><small>${esc(L('しあいで パックがもらえる', 'Win matches to earn packs'))}</small></span></div>`);
     return `<h2 id="ovTitle">${esc(L('パック', 'Packs'))}</h2>${curBar()}<div class="scroll"><div class="rows"><div class="row"><span class="ri">🎁</span><span class="rt"><b>${esc(nm(MC.CHESTS.free))}</b><small>${fr ? esc(L('4時間ごとに もらえる', 'Every 4 hours')) : esc(fmtT(HM.freePackIn(m, now)))}</small></span><span class="rr">${fr ? hbtn('free', L('もらう', 'Claim'), 'tiny', 'data-focus') : ''}</span></div>${rows.join('')}<div class="row"><span class="ri">👕</span><span class="rt"><b>${esc(L('コスチュームをさがす', 'Find a costume'))}</b><small>${esc(L('ランダムに 1つ', 'One random piece'))}</small></span><span class="rr">${m.coin >= MC.COS.shopCoin ? hbtn('shop', cur('coin').ic + ' ' + MC.COS.shopCoin, 'tiny') : cur('coin').ic + ' ' + MC.COS.shopCoin}</span></div></div></div>${back()}`;
   },
-  reveal(r) { return `<h2 id="ovTitle">${esc(nm(MC.CHESTS[r.type]))}</h2><div class="scroll">${dropsHtml(r.drops)}${r.notes.map(n => '<p><b>' + esc(n.k === 'newchar' ? L('あたらしいキャラ！ ', 'New character! ') + nm(CH[chIdx(n.id)]) : L('あたらしいひっさつ！ ', 'New super! ') + nm(E.SUPERS[E.SUP_IDX[n.id]])) + '</b></p>').join('')}</div>${hbtn('packs', 'OK', '', 'data-focus')}`; },
+  reveal(r) { SND.pack(); if (r.drops.some(d => d.k === 'card' && CH[chIdx(d.id)].rar >= 2) || (r.notes || []).length) setTimeout(SND.rare, 350); return `<h2 id="ovTitle">${esc(nm(MC.CHESTS[r.type]))}</h2><div class="scroll">${dropsHtml(r.drops)}${r.notes.map(n => '<p><b>' + esc(n.k === 'newchar' ? L('あたらしいキャラ！ ', 'New character! ') + nm(CH[chIdx(n.id)]) : L('あたらしいひっさつ！ ', 'New super! ') + nm(E.SUPERS[E.SUP_IDX[n.id]])) + '</b></p>').join('')}</div>${hbtn('packs', 'OK', '', 'data-focus')}`; },
   missions() {
     const m = MM();
     return `<h2 id="ovTitle">${esc(L('まいにちミッション', 'Daily missions'))}</h2>${curBar()}<p>${esc(L('夜12時（日本時間）でかわるよ', 'Resets at midnight JST'))}</p><div class="scroll"><div class="rows">${m.ms.l.map((x, i) => { const q = HM.missionDef(x.id), done = x.n >= q.goal; return `<div class="row"><span class="ri">${done ? '✅' : '📋'}</span><span class="rt"><b>${esc(nm(q))}</b><small>${x.n}/${q.goal} · ${HM.rewardDrops(q.r).map(dropText).join(' ')}</small>${barHtml(x.n, q.goal)}</span><span class="rr">${x.got ? '✔' : done ? hbtn('mclaim:' + i, L('うけとる', 'Claim'), 'tiny', 'data-focus') : ''}</span></div>`; }).join('')}<div class="row"><span class="ri">🎉</span><span class="rt"><b>${esc(L('ぜんぶできたら ボーナス', 'All three: bonus'))}</b><small>${cur('gem').ic} ${MC.MISSION_BONUS.gem} + ${esc(nm(MC.CHESTS[MC.MISSION_BONUS.chest]))}</small></span><span class="rr">${m.ms.b ? '✔' : HM.missionsAllDone(m) ? hbtn('mbonus', L('うけとる', 'Claim'), 'tiny') : ''}</span></div></div></div>${back()}`;
@@ -924,6 +953,12 @@ const HUB = {
     return `<h2 id="ovTitle">${esc(L('キャリア', 'Career'))}</h2>${curBar()}<p>${esc(L('ボットのチームと30ステージ。しあい券を1まい つかう。', '30 stages vs bot teams. Costs 1 match ticket.'))}</p><div class="scroll"><div class="lvg" style="grid-template-columns:repeat(6,1fr)">${Array.from({ length: MC.CAREER.stages }, (_, i) => `<button class="opt" type="button" data-act="hub:cgo:${i}" aria-pressed="${i === n}" ${i > n ? 'disabled' : ''}>${i < n ? '✔' : i + 1}</button>`).join('')}</div>
     <h3 style="margin:10px 0 4px">${esc(L('チームパワー', 'Team power'))} ${tp}</h3><div class="rows">${MC.CAREER.milestones.map((v, i) => `<div class="row"><span class="ri">⭐</span><span class="rt"><b>${v}</b><small>${[MC.CAREER.msReward[i].coin ? dropText({ k: 'coin', n: MC.CAREER.msReward[i].coin }) : '', MC.CAREER.msReward[i].gem ? dropText({ k: 'gem', n: MC.CAREER.msReward[i].gem }) : '', MC.CAREER.msReward[i].tix ? dropText({ k: 'tix', n: MC.CAREER.msReward[i].tix }) : '', MC.CAREER.msReward[i].chest ? '🎁 ' + nm(MC.CHESTS[MC.CAREER.msReward[i].chest]) : ''].join(' ')}</small></span><span class="rr">${(m.cr.ms >> i) & 1 ? '✔' : tp >= v ? hbtn('mclaim2:' + i, L('うけとる', 'Claim'), 'tiny') : ''}</span></div>`).join('')}</div></div>${n < MC.CAREER.stages ? (tix >= 1 ? hbtn('cgo:' + n, L('つぎのステージ ', 'Next stage ') + (n + 1), '', 'data-focus') : '<p>' + esc(L('しあい券がありません（30分で1まい）', 'No tickets (1 per 30 min)')) + '</p>') : ''}${back()}`;
   },
+  shop() {
+    const m = MM(), sets = MC.COS.sets;
+    const price = it => (it.emer ? cur('emer').ic + ' ' + it.emer : cur('coin').ic + ' ' + it.coin), can = it => (it.emer ? m.emer >= it.emer : m.coin >= it.coin);
+    return `<h2 id="ovTitle">${esc(L('おみせ', 'Shop'))}</h2>${curBar()}<p>${esc(L('みどり石とぽんコインだけで買えるよ（みどり石は ログイン・ミッション・キャリア・MVPなどで もらえる）。', 'Buy with Green Stones and Pon Coins only (earned from login, missions, career, MVP cards and events).'))}</p><div class="scroll"><div class="rows">${MC.SHOP.items.map(it => `<div class="row"><span class="ri">${it.ic}</span><span class="rt"><b>${esc(nm(it))}</b><small>${esc(nm(it.d))}</small></span><span class="rr">${can(it) ? hbtn('buy:' + it.id, price(it), 'tiny') : price(it)}</span></div>`).join('')}</div>
+    <h3 style="margin:10px 0 4px">${esc(L('コスチューム（えらべる）', 'Costumes (your pick)'))}</h3>${sets.map((st, si) => `<div class="og"><div class="ol">${esc(nm(st))} · ${cur('emer').ic} ${MC.SHOP.cosEmer[si]}</div><div class="seg">${MC.COS.slots.map(sl => { const id = st.id + '_' + sl.id; return `<button class="opt" type="button" data-act="hub:buycos:${id}" ${m.emer >= MC.SHOP.cosEmer[si] ? '' : 'disabled'}>${sl.ic}${m.cos[id] ? ' ×' + m.cos[id] : ''}</button>`; }).join('')}</div></div>`).join('')}</div>${back()}`;
+  },
   stadiums() {
     const m = MM(); return `<h2 id="ovTitle">${esc(L('スタジアム', 'Stadiums'))}</h2><p>${esc(L('ファン', 'Fans'))} ${m.fans}</p><div class="scroll"><div class="rows">${C.STAGES.map((g, i) => `<div class="row ${HM.stageOpen(m, i) ? '' : 'dim'}"><span class="ri">${HM.stageOpen(m, i) ? '🏟' : '🔒'}</span><span class="rt"><b>${esc(nm(g))}</b><small>${g.fans} ${esc(L('ファン', 'fans'))}${MC.STAGE_SUP[i] ? ' · ' + esc(nm(E.SUPERS[E.SUP_IDX[MC.STAGE_SUP[i]]])) : ''}${MC.SLOT_AT.includes(i) ? ' · ' + esc(L('スロット+1', 'slot +1')) : ''}</small></span></div>`).join('')}</div></div>${back()}`;
   },
@@ -940,6 +975,9 @@ function hubAct(p) {
   const m = MM(), now = nowMs(), op = p[0], a = p[1];
   const again = (name, arg) => hubShow(name, arg);
   if (op === 'home' || op === 'league' || op === 'chars' || op === 'sups' || op === 'packs' || op === 'missions' || op === 'calendar' || op === 'events' || op === 'career' || op === 'stadiums') return again(op);
+  if (op === 'shop') return again('shop');
+  if (op === 'buy') { const r = HM.buyShop(m, a, now, mrng()); writeSave(); if (r && r.k === 'pack') return showOv('hub:reveal', HUB.reveal({ type: r.type, drops: r.drops, notes: r.notes })); SND.coin && SND.coin(); return again('shop'); }
+  if (op === 'buycos') { HM.buyCos(m, a); writeSave(); SND.coin && SND.coin(); return again('shop'); }
   if (op === 'char') return again('char', a);
   if (op === 'potm') return again('potm');
   if (op === 'lpick') { save.set.mch = a; writeSave(); return again('league'); }
@@ -947,7 +985,7 @@ function hubAct(p) {
   if (op === 'lrefill') { HM.refillEnergy(m, m.own[save.set.mch] ? save.set.mch : Object.keys(m.own)[0], now); writeSave(); return again('league'); }
   if (op === 'lgo') return metaStart('league');
   if (op === 'cgo') return metaStart('career', +a);
-  if (op === 'up') { HM.upgradeChar(m, a); writeSave(); return again('char', a); }
+  if (op === 'up') { if (HM.upgradeChar(m, a)) SND.up(); writeSave(); return again('char', a); }
   if (op === 'sup') { HM.upgradeSup(m, a); writeSave(); return again('sups'); }
   if (op === 'cos') { HM.equipCos(m, a, p[2], p[3] === '-' ? null : p[3]); writeSave(); return again('char', a); }
   if (op === 'sk') { const i = +p[2]; if (p[3] === '-') HM.equipSkill(m, a, i, null, 0); else HM.equipSkill(m, a, i, p[3], +p[4]); writeSave(); return again('char', a); }
@@ -961,7 +999,7 @@ function hubAct(p) {
   if (op === 'dclaim') { HM.claimDream(m, +a, weekKey(), now); writeSave(); return again('events'); }
   if (op === 'mclaim2') { HM.claimMilestone(m, +a, now); writeSave(); return again('career'); }
   if (op === 'pstart') { potmS = HM.potmStart(m, dayKey(), true); if (potmS) HM.potmNext(potmS, mrng()); writeSave(); return again('potm'); }
-  if (op === 'ppick') { if (potmS) HM.potmPick(potmS, +a); return again('potm'); }
+  if (op === 'ppick') { if (potmS) { const r = HM.potmPick(potmS, +a); if (r && r.red) SND.red(); else { SND.flip(); SND.coin(); } } return again('potm'); }
   if (op === 'pnext') { if (potmS) { if (!HM.potmNext(potmS, mrng())) { HM.potmCash(m, potmS); } } writeSave(); return again('potm'); }
   if (op === 'pcash') { if (potmS) { const r = HM.potmCash(m, potmS); writeSave(); showOv('hub:reveal', HUB.reveal({ type: 'free', drops: r.got, notes: r.notes })); potmS = null; return; } }
   if (op === 'psave') { if (potmS) HM.potmSave(m, potmS); writeSave(); return again('potm'); }
@@ -975,7 +1013,7 @@ function metaStart(kind, stageNo) {
   if (kind === 'league') { if (!HM.spendEnergy(m, mine, now)) { writeSave(); return hubShow('league', L('げんきが たりません', 'Not enough pep')); } opp = HM.leagueOpp(m, rng); }
   else { if (stageNo !== m.cr.n || !HM.spendTix(m, now)) { writeSave(); return hubShow('career'); } opp = HM.careerBot(stageNo, rng); info.stageNo = stageNo; }
   info.oppLv = opp.lv; info.stage = opp.stage; info.ch = mine; writeSave();
-  startMatch({ kind: 'cpu', meta: info, ch: mine, ch2: opp.ch, lv: opp.lv, stage: opp.stage, len: C.MATCH_SECS, sup: load.length > 0, slots, load, st1: HM.charStats(m, mine), st2: opp.st, lv1: load.map(id => HM.supLv(m, id, mine)) });
+  startMatch({ kind: 'cpu', meta: info, ch: mine, ch2: opp.ch, lv: opp.lv, stage: opp.stage, len: C.MATCH_SECS, sup: load.length > 0, slots, load, st1: HM.charStats(m, mine), st2: opp.st, cos1: HM.cosArray(m, mine), cos2: opp.cos, lv1: load.map(id => HM.supLv(m, id, mine)) });
 }
 // ---- 試合のあと：ミッション・イベント・リーグ／キャリアのごほうび
 function recordMatch(won, my, foe, kicks, supers, isMeta) {
@@ -996,10 +1034,59 @@ function showMetaResult(info) {
   const ceremony = o.promo.map(p => p.k === 'league' ? '<p class="promo">🎉 ' + esc(L('リーグ しょうかく！ ', 'League promotion! ') + nm(MC.LEAGUES[p.lg])) + '</p>' : '<p class="promo">⬆ ' + esc(L('ブロック しょうかく！ ', 'Bracket up! ') + (p.br + 1) + '/' + MC.BRACKETS) + '</p>').join('');
   const unl = o.unlocked.map(u => '<p class="promo">🏟 ' + esc(L('あたらしいスタジアム！ ', 'New stadium! ') + nm(C.STAGES[u.i]) + (u.sup ? ' + ' + nm(E.SUPERS[E.SUP_IDX[u.sup]]) : '')) + '</p>').join('') + (o.slots > 0 ? '<p class="promo">✨ ' + esc(L('ひっさつスロットが ふえた！', 'A new super slot!')) + '</p>' : '');
   const lines = [cur('coin').ic + ' +' + o.coin].concat(mt.kind === 'league' ? ['👥 ' + (o.fans >= 0 ? '+' : '') + o.fans + ' ' + L('ファン', 'fans'), '🏆 LP ' + (o.lp >= 0 ? '+' : '') + o.lp] : []).concat(o.chests.map(c => '🎁 ' + nm(MC.CHESTS[c]))).concat(info.drops.map(dropText));
+  if (o.promo.length || o.unlocked.length) SND.promo(); else if (won) SND.coin();
   const free = won && HM.potmFree(MM(), dayKey());
   showOv('result', `<h2 id="ovTitle">${esc(title)}</h2><div class="big">${st.sc[0]} - ${st.sc[1]}</div><p>${esc(M.names[0])} / ${esc(M.names[1])}</p>${ceremony}${unl}<div class="scroll"><ul class="drops">${lines.map(l => '<li>' + esc(l) + '</li>').join('')}</ul><p>${esc(leagueLine())}</p></div>
   ${free ? hbtn('potm', L('MVPカードを ひく！', 'Draw MVP cards!'), '', 'data-focus') : ''}${mt.kind === 'league' ? hbtn('league', L('もういちど リーグ戦', 'League again'), free ? 'sub' : '', free ? '' : 'data-focus') : hbtn('career', L('キャリアにもどる', 'Back to career'), free ? 'sub' : '', free ? '' : 'data-focus')}<div class="row2">${hbtn('home', L('ホーム', 'Home'), 'sub')}${bt('title', L('タイトル', 'Title'), 'sub')}</div>`);
 }
+
+// ---------------------------------------------------------------- ゲームパッドだけでメニュー（十字キー／左スティックでうごかす・A＝きめる・B＝もどる・Start＝ポーズ）。ぜんぶの画面（このページ・オンライン・ポーズ）で
+const PADN = { prev: {}, next: {}, on: false };
+function padRoot() {
+  const k = document.querySelector('.kb-layer'); if (k && k.getClientRects().length) return k;
+  const ask = document.getElementById('olAsk'); if (ask) return ask;
+  const o = document.getElementById('ovOnline'); if (o && !o.hidden) return o;
+  if (ovOpen()) return $('panel'); return null;
+}
+function padList(root) {
+  return [...root.querySelectorAll('button, input, select, a[href], [tabindex]')].filter(e => !e.disabled && e.tabIndex >= 0 && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[hidden]'));
+}
+function padMark(el) { document.querySelectorAll('.padfocus').forEach(x => x.classList.remove('padfocus')); if (el) { el.classList.add('padfocus'); try { el.focus({ preventScroll: true }); } catch (e) {} try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {} } }
+function padMove(dir) {
+  const root = padRoot(); if (!root) return false; const list = padList(root); if (!list.length) return false;
+  const cur = list.includes(document.activeElement) ? document.activeElement : null;
+  if (!cur) { padMark(root.querySelector('[data-focus]') && list.includes(root.querySelector('[data-focus]')) ? root.querySelector('[data-focus]') : list[0]); return true; }
+  const r0 = cur.getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2, vx = dir === 'right' ? 1 : dir === 'left' ? -1 : 0, vy = dir === 'down' ? 1 : dir === 'up' ? -1 : 0;
+  let best = null, bs = 1e18;
+  for (const e of list) {
+    if (e === cur) continue; const r = e.getBoundingClientRect(), dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy, along = dx * vx + dy * vy, across = Math.abs(dx * vy) + Math.abs(dy * vx);
+    if (along < 4) continue; const sc = along + across * 2.5; if (sc < bs) { bs = sc; best = e; }
+  }
+  if (!best && vy) { // ふちまできたら はんたいのはしへ（上下だけ まわる）：いちばん上（下）で、よこがいちばん近いもの
+    let bd = 1e18; for (const e of list) { if (e === cur) continue; const r = e.getBoundingClientRect(), dx = r.left + r.width / 2 - cx, y = r.top + r.height / 2, sc = (vy > 0 ? y : -y) * 4 + Math.abs(dx); if (sc < bd) { bd = sc; best = e; } }
+  }
+  if (best) padMark(best); return true;
+}
+function padBack() {
+  const root = padRoot(); if (!root) return false;
+  const sel = ['[data-q="keep"]', '.kb-btn--primary', '[data-act="setClose"]', '[data-act="hub:home"]', '[data-act="title"]', '[data-a="back"]', '[data-a="cancel"]', '[data-a="leave"]', '.btn.link'];
+  for (const q of sel) { const b = [...root.querySelectorAll(q)].filter(e => !e.disabled && e.getClientRects().length).pop(); if (b) { b.click(); return true; } }
+  document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); return true;
+}
+function padPoll(now) {
+  let gp = null; try { const g = navigator.getGamepads ? navigator.getGamepads() : []; for (const x of g) if (x && x.connected) { gp = x; break; } } catch (e) {}
+  if (!gp) { PADN.prev = {}; return; }
+  const bt = n => !!(gp.buttons[n] && gp.buttons[n].pressed), ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+  const st = { up: bt(12) || ay < -0.55, down: bt(13) || ay > 0.55, left: bt(14) || ax < -0.55, right: bt(15) || ax > 0.55, a: bt(0), b: bt(1), start: bt(9) };
+  const root = padRoot();
+  if (root) {
+    for (const k of ['up', 'down', 'left', 'right']) { if (st[k]) { if (!PADN.prev[k] || now >= (PADN.next[k] || 0)) { padMove(k); PADN.next[k] = now + (PADN.prev[k] ? 140 : 380); } } else PADN.next[k] = 0; }
+    if (st.a && !PADN.prev.a) { const f = document.activeElement; if (f && root.contains(f) && f.tagName !== 'BODY') { if (f.tagName === 'INPUT' || f.tagName === 'SELECT') f.focus(); else f.click(); } else padMove('down'); }
+    if (st.b && !PADN.prev.b) padBack();
+  } else if (M && !M.finished && st.start && !PADN.prev.start) openPause();
+  PADN.prev = st;
+}
+document.addEventListener('pointerdown', () => { document.querySelectorAll('.padfocus').forEach(x => x.classList.remove('padfocus')); }, true);
 
 // ---------------------------------------------------------------- 起動
 window.addEventListener('resize', () => setTimeout(fit, 30)); window.addEventListener('orientationchange', () => setTimeout(fit, 150));

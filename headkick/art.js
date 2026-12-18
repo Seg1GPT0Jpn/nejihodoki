@@ -20,6 +20,36 @@
   }
   const charOf = id => E.charById(id);
 
+  // ---------------------------------------------------------------- コスチューム（5部位：ユニフォーム・くつ・ぼうし・めがね・しっぽ。セットごとに色とかたちがちがう）
+  const CSET = ['#ffd23f', '#5b6bff', '#ff7ab8', '#9fe0ff', '#ff6a3a'];   // ひだまり・ほしぞら・おかし・ゆきぐに・ほのお
+  function cosHat(c, si, R) {   // あたまの中心が (0,0)
+    const col = CSET[si], dk = shade(col, -0.25), top = -R * 0.78;
+    c.save();
+    if (si === 0) { ell(c, 0, top - R * 0.05, R * 1.25, R * 0.2, col, 2.2); c.beginPath(); c.moveTo(-R * 0.6, top - R * 0.05); c.quadraticCurveTo(0, top - R * 0.95, R * 0.6, top - R * 0.05); c.closePath(); fs(c, col, 2.2); rr(c, -R * 0.62, top - R * 0.22, R * 1.24, R * 0.14, 3); fs(c, '#e04a4a', 1.6); }
+    else if (si === 1) { poly(c, [-R * 0.62, top, 0, top - R * 1.25, R * 0.62, top], col, 2.2); ell(c, 0, top, R * 0.8, R * 0.14, dk, 2.2); c.beginPath(); for (let i = 0; i < 10; i++) { const r2 = i % 2 ? R * 0.07 : R * 0.18, a2 = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(Math.cos(a2) * r2, top - R * 0.5 + Math.sin(a2) * r2); } c.closePath(); fs(c, '#ffd23f', 1.4); }
+    else if (si === 2) { c.beginPath(); c.arc(0, top, R * 0.62, Math.PI, 0); c.closePath(); fs(c, col, 2.2); for (let i = -2; i <= 2; i += 2) { c.beginPath(); c.moveTo(i * R * 0.18, top); c.lineTo(i * R * 0.18 + R * 0.12, top - R * 0.6); c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); } circ(c, 0, top - R * 0.66, R * 0.12, '#ff3a8a', 1.6); }
+    else if (si === 3) { c.beginPath(); c.arc(0, top, R * 0.68, Math.PI, 0); c.closePath(); fs(c, col, 2.2); rr(c, -R * 0.72, top - R * 0.02, R * 1.44, R * 0.2, R * 0.1); fs(c, '#fff', 2); circ(c, 0, top - R * 0.7, R * 0.16, '#fff', 1.6); }
+    else { c.beginPath(); c.moveTo(-R * 0.55, top + R * 0.05); c.quadraticCurveTo(-R * 0.6, top - R * 0.6, -R * 0.2, top - R * 0.7); c.quadraticCurveTo(-R * 0.1, top - R * 0.3, 0, top - R * 1.05); c.quadraticCurveTo(R * 0.15, top - R * 0.4, R * 0.25, top - R * 0.75); c.quadraticCurveTo(R * 0.65, top - R * 0.5, R * 0.55, top + R * 0.05); c.closePath(); fs(c, col, 2.2); c.beginPath(); c.moveTo(-R * 0.25, top); c.quadraticCurveTo(0, top - R * 0.6, R * 0.25, top); c.closePath(); fs(c, '#ffd23f', 1.2); }
+    c.restore();
+  }
+  function cosEye(c, si, R, d) {
+    const col = CSET[si], y = -R * 0.02, cx = d * R * 0.24;
+    c.save(); c.lineWidth = 2.4; c.strokeStyle = '#2a1d17';
+    for (const k of [-1, 1]) {
+      const x = cx + k * R * 0.34;
+      if (si === 1) { c.beginPath(); for (let i = 0; i < 10; i++) { const r2 = i % 2 ? R * 0.12 : R * 0.3, a2 = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(x + Math.cos(a2) * r2, y + Math.sin(a2) * r2); } c.closePath(); c.fillStyle = col + 'aa'; c.fill(); c.stroke(); }
+      else if (si === 2) { c.beginPath(); c.moveTo(x, y + R * 0.26); c.bezierCurveTo(x - R * 0.42, y - R * 0.05, x - R * 0.2, y - R * 0.32, x, y - R * 0.1); c.bezierCurveTo(x + R * 0.2, y - R * 0.32, x + R * 0.42, y - R * 0.05, x, y + R * 0.26); c.fillStyle = col + 'cc'; c.fill(); c.stroke(); }
+      else if (si === 4) { rr(c, x - R * 0.3, y - R * 0.16, R * 0.6, R * 0.32, R * 0.08); c.fillStyle = col + 'bb'; c.fill(); c.stroke(); }
+      else { circ(c, x, y, R * 0.3, col + '99', 2.4); }
+    }
+    c.beginPath(); c.moveTo(cx - R * 0.06, y); c.lineTo(cx + R * 0.06, y); c.stroke(); c.restore();
+  }
+  function cosTail(c, si, x, y, d, s) {   // しっぽ：こしのうしろ
+    const col = CSET[si], dx = -d;
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(x + dx * 16 * s, y); c.quadraticCurveTo(x + dx * 46 * s, y + 6 * s, x + dx * 44 * s, y - 26 * s); c.strokeStyle = INK; c.lineWidth = 11 * s; c.stroke(); c.strokeStyle = col; c.lineWidth = 6.4 * s; c.stroke();
+    circ(c, x + dx * 44 * s, y - 28 * s, 7 * s, shade(col, 0.2), 2); c.restore();
+  }
   // ---------------------------------------------------------------- キャラ
   function hairBack(c, st, R, col) {
     const dk = shade(col, -0.18);
@@ -84,17 +114,18 @@
   // 1人を描く。x, groundY＝足もとの y（画面）。o: { h, sc, d, vx, ex, t, alpha, p（engine のプレイヤー。あれば足の位置をそこから）, kk }
   function drawChar(c, id, x, groundY, o) {
     const ch = charOf(id), L = ch.look, d = o.d || 1, s = o.sc || 1, h = o.h || 0, t = o.t || 0;
-    const skin = SKIN[L[0] & 3], hc = HAIR[L[2] % HAIR.length], ja = OUT[L[5] % OUT.length], jb = OUT[L[6] % OUT.length];
+    const cs = o.cos || [], skin = SKIN[L[0] & 3], hc = HAIR[L[2] % HAIR.length], ja = cs[0] >= 0 ? CSET[cs[0]] : OUT[L[5] % OUT.length], jb = OUT[L[6] % OUT.length], bootC = cs[1] >= 0 ? CSET[cs[1]] : jb;
     const R = C.PL.HEAD_R * s, yG = groundY - h;
     c.save(); if (o.alpha != null) c.globalAlpha = o.alpha;
     if (!o.noShadow) { c.save(); c.globalAlpha = (o.alpha == null ? 1 : o.alpha) * clamp(0.32 - h / 520, 0.08, 0.32); ell(c, x, groundY + 2, 34 * s * (1 - h / 700), 8 * s, '#000', 0); c.restore(); }
     const run = Math.abs(o.vx || 0) > 40 && h <= 0 ? Math.sin(t * 0.55) : 0, air = h > 2;
     const legTop = yG - 20 * s;
+    if (cs[4] >= 0) cosTail(c, cs[4], x, yG - 26 * s, d, s);
     c.lineCap = 'round';
     for (const k of [-1, 1]) {
       const lx = x + k * 8 * s * d, fx = lx + k * (air ? 4 * s : run * 7 * s), fy = yG - Math.max(0, k * run) * 5 * s;
       c.beginPath(); c.moveTo(lx, legTop); c.lineTo(fx, fy - 5 * s); c.strokeStyle = INK; c.lineWidth = 11 * s; c.stroke(); c.strokeStyle = skin; c.lineWidth = 6.4 * s; c.stroke();
-      if (!(o.p && k === 1)) boot(c, fx, fy - 4 * s, 9 * s, d, jb);
+      if (!(o.p && k === 1)) boot(c, fx, fy - 4 * s, 9 * s, d, bootC);
     }
     const bw = 40 * s, bh = 42 * s;
     rr(c, x - bw / 2, yG - 62 * s, bw, bh, 14 * s); fs(c, ja, 2.6);
@@ -105,7 +136,7 @@
     if (o.p) {
       const f = E.foot(o.p);
       c.beginPath(); c.moveTo(x + d * 6 * s, legTop); c.lineTo(f.x, f.y); c.strokeStyle = INK; c.lineWidth = 11 * s; c.stroke(); c.strokeStyle = skin; c.lineWidth = 6.4 * s; c.stroke();
-      boot(c, f.x, f.y, f.r * 0.62, d, jb);
+      boot(c, f.x, f.y, f.r * 0.62, d, bootC);
       if (f.hot) { c.save(); circ(c, f.x, f.y, f.r * 1.15, 'rgba(255,255,255,.4)', 0); c.restore(); }
     }
     const hy = yG - C.PL.HEAD_Y * s, bob = air ? 0 : Math.sin(t * 0.3) * 0.8;
@@ -115,7 +146,8 @@
     circ(c, d * R * 0.24 - R * 0.46, R * 0.25, R * 0.12, 'rgba(255,120,120,.28)', 0); circ(c, d * R * 0.24 + R * 0.46, R * 0.25, R * 0.12, 'rgba(255,120,120,.28)', 0);
     face(c, L, R, d, o.ex || 0);
     hairFront(c, L[1], R, hc);
-    accessory(c, L[7], R, ja);
+    if (cs[2] >= 0) cosHat(c, cs[2], R); else accessory(c, L[7], R, ja);
+    if (cs[3] >= 0) cosEye(c, cs[3], R, d);
     if (o.ex === 2) circ(c, 0, 0, R * 1.04, 'rgba(160,220,255,.5)', 2);
     c.restore();
     c.restore();
@@ -126,7 +158,7 @@
     c.save(); c.translate(w / 2, h * 0.5); c.scale(k, k);
     const ch = charOf(id), L = ch.look, skin = SKIN[L[0] & 3], hc = HAIR[L[2] % HAIR.length], ja = OUT[L[5] % OUT.length];
     rr(c, -R * 0.9, R * 0.72, R * 1.8, R * 0.7, R * 0.3); fs(c, ja, 2.4);
-    hairBack(c, L[1], R, hc); circ(c, 0, 0, R, skin, 3); face(c, L, R, o.d || 1, o.ex || 0); hairFront(c, L[1], R, hc); accessory(c, L[7], R, ja);
+    const cs = o.cos || []; hairBack(c, L[1], R, hc); circ(c, 0, 0, R, skin, 3); face(c, L, R, o.d || 1, o.ex || 0); hairFront(c, L[1], R, hc); if (cs[2] >= 0) cosHat(c, cs[2], R); else accessory(c, L[7], R, ja); if (cs[3] >= 0) cosEye(c, cs[3], R, o.d || 1);
     c.restore();
   }
 
@@ -203,5 +235,5 @@
   function drawKeeper(c, x, g, t) { const r = 46; c.save(); c.globalAlpha = 0.85; ell(c, x, g + 2, 38, 8, 'rgba(0,0,0,.25)', 0); circ(c, x, g - r, r, '#7ad0ff', 2.6); circ(c, x - 14, g - r - 6, 7, '#fff', 1.6); circ(c, x + 14, g - r - 6, 7, '#fff', 1.6); circ(c, x - 14 + Math.sin(t * 0.1) * 2, g - r - 6, 3, INK, 0); circ(c, x + 14 + Math.sin(t * 0.1) * 2, g - r - 6, 3, INK, 0); c.beginPath(); c.arc(x, g - r + 10, 10, 0.2, Math.PI - 0.2); c.strokeStyle = INK; c.lineWidth = 2.4; c.stroke(); c.restore(); }
   function drawWall(c, x, g) { c.save(); rr(c, x - 9, g - 150, 18, 150, 4); fs(c, '#d98a5a', 2.4); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1.5; for (let y = g - 140; y < g; y += 22) { c.beginPath(); c.moveTo(x - 9, y); c.lineTo(x + 9, y); c.stroke(); } c.restore(); }
 
-  root.HeadkickArt = { drawChar, portrait, drawBall, stageBg, drawGoal, drawKeeper, drawWall, SKIN, HAIR, OUT, shade, rr, circ, ell, poly, fs };
+  root.HeadkickArt = { CSET, cosHat, cosEye, cosTail, drawChar, portrait, drawBall, stageBg, drawGoal, drawKeeper, drawWall, SKIN, HAIR, OUT, shade, rr, circ, ell, poly, fs };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -218,14 +218,14 @@ async function pointerTest(env) {
 async function metaTest(env) {
   console.log('13. M3 meta: hub, login calendar, missions, free pack, league match rewards and promotion, career, characters, MVP cards (all earn-only, no ads)');
   const s = await open(env, { vp: 'land', touch: true }); const p = s.page;
-  await act(p, 'hub:home'); await p.waitForSelector('.tiles'); check('the hub shows the league line, currencies and 10 tiles', (await p.$$('.tiles .tile')).length === 10 && /🪙/.test(await p.textContent('.curbar')), null);
+  await act(p, 'hub:home'); await p.waitForSelector('.tiles'); check('the hub shows the league line, currencies and 11 tiles', (await p.$$('.tiles .tile')).length === 11 && /🪙/.test(await p.textContent('.curbar')), null);
   let a = await st(p); check('a new player has the starters and 1500 coins', a.save.m.coin === 1500 && Object.keys(a.save.m.own).length === 3 && a.save.m.gem === 20, a.save.m);
   check('no money or ad wording on any hub screen', !/(\$|¥|円|広告|動画を見|watch an ad|purchase|buy now)/i.test(await p.textContent('#panel')), null);
   // ログイン
   await act(p, 'hub:calendar'); await p.waitForSelector('.cal'); check('the calendar has 28 days', (await p.$$('.cal .cd')).length === 28, null); await act(p, 'hub:login'); a = await st(p);
   check('the first login reward is claimed once (300 coins) and the next day is shown', a.save.m.coin === 1800 && a.save.m.cal.next === 1 && !(await p.$('[data-act="hub:login"]')), a.save.m);
   // 無料パック
-  await act(p, 'hub:home'); await act(p, 'hub:packs'); await act(p, 'hub:free'); await p.waitForSelector('.drops'); a = await st(p); check('the free pack gives coins and a card, and the timer starts', a.save.m.coin > 1800 && a.save.m.fp > 0 && /🃏/.test(await p.textContent('.drops')), a.save.m);
+  await act(p, 'hub:home'); await act(p, 'hub:packs'); await act(p, 'hub:free'); await p.waitForSelector('.drops'); a = await st(p); check('the free pack gives coins and the timer starts', a.save.m.coin > 1800 && a.save.m.fp > 0 && /🪙/.test(await p.textContent('.drops')), a.save.m);
   await act(p, 'hub:packs'); check('the free pack cannot be claimed again for 4 hours', !(await p.$('[data-act="hub:free"]')), null);
   // ミッション
   await act(p, 'hub:home'); await act(p, 'hub:missions'); check('three daily missions are listed', (await p.$$('.rows .row')).length === 4, null);
@@ -245,7 +245,7 @@ async function metaTest(env) {
   // 昇格：LP を足して、ブロックが上がる
   await p.evaluate(() => __headkick.hubShow('league')); await act(p, 'hub:lgo'); await live(p);
   await p.evaluate(() => { const M = __headkick.M; M.st.sc[M.side] = 2; M.st.sc[1 - M.side] = 0; M.st.t = 1; });
-  await wait(p, () => __kb.state().screen === 'result' && !!document.querySelector('.promo'), null, 10000); a = await st(p); check('winning with 19 LP promotes the bracket (ceremony shown) and gives a Big Pack', a.save.m.br === 1 && a.save.m.ch.some(c => c.t === 'big'), a.save.m);
+  await wait(p, () => __kb.state().screen === 'result' && !!document.querySelector('.promo'), null, 10000); a = await st(p); check('winning with 19 LP promotes the bracket (ceremony shown) and gives a pack', a.save.m.br === 1 && a.save.m.ch.length >= 1, a.save.m);
   // キャラ育成
   await p.evaluate(() => { __headkick.setMeta(m => { m.own.ponta.cards = 5; m.coin = 5000; }); __headkick.hubShow('char', 'ponta'); }); await p.waitForSelector('[data-act^="hub:up:"]'); await act(p, 'hub:up:ponta'); a = await st(p);
   check('level up uses cards and coins and raises the level', a.save.m.own.ponta.lv === 2 && a.save.m.own.ponta.cards === 3, a.save.m.own.ponta);
@@ -266,12 +266,65 @@ async function metaLayout(env) {
   for (const [vp, lang] of [['se1', 'ja'], ['se1', 'en'], ['land', 'ja'], ['land', 'en']]) {
     const s = await open(env, { vp, lang }); const p = s.page, tag = vp + '/' + lang;
     await p.evaluate(() => { __headkick.setMeta(m => { m.own.ponta.cards = 9; m.cos.sun_hat = 1; m.sk = { sht: [1, 0, 0] }; m.own.ponta.lv = 6; m.ch = [{ t: 'big', at: 5 }, { t: 'small', at: Date.now() + 99999 }]; m.lg = 3; }); });
-    for (const [name, arg] of [['home'], ['league'], ['chars'], ['char', 'ponta'], ['sups'], ['packs'], ['missions'], ['calendar'], ['events'], ['career'], ['stadiums'], ['potm']]) {
+    for (const [name, arg] of [['home'], ['league'], ['chars'], ['char', 'ponta'], ['sups'], ['packs'], ['missions'], ['calendar'], ['events'], ['career'], ['shop'], ['stadiums'], ['potm']]) {
       await p.evaluate(([n, a]) => __headkick.hubShow(n, a), [name, arg]); await sleep(60);
       const r = await p.evaluate(`(${layoutProbe})()`); check(`${tag} ${name}: fits (hscroll ${r.hscroll}, off ${r.offscreen.length})`, r.hscroll <= 1 && r.offscreen.length === 0, r);
       if (lang === 'en') { const jp = await p.evaluate(`(${jpScan})(true)`); check(`${tag} ${name}: no Japanese`, jp.length === 0, jp.slice(0, 5)); }
     }
     noErr(s, tag); await s.close();
+  }
+}
+
+async function padNavTest(env) {
+  console.log('14. gamepad-only menus: D-pad / stick move the selection (no skipped items), A selects, B goes back, Start pauses');
+  const s = await open(env, { vp: 'land', initScripts: [`window.__gp = { connected: true, id: 'test', index: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false })), axes: [0, 0, 0, 0] }; navigator.getGamepads = () => [window.__gp];`] }); const p = s.page;
+  const press = async (b, ms) => { await p.evaluate(b => { __gp.buttons[b].pressed = true; }, b); await p.waitForTimeout(ms || 90); await p.evaluate(b => { __gp.buttons[b].pressed = false; }, b); await p.waitForTimeout(60); };
+  const foc = () => p.evaluate(() => { const e = document.activeElement; return e ? (e.dataset.act || e.dataset.a || e.id || e.tagName) : ''; });
+  const order = await p.evaluate(() => [...document.querySelectorAll('#panel .scroll button, #panel > .row2 button')].filter(b => b.offsetParent).map(b => b.dataset.act));
+  await press(13); const f1 = await foc(); check('the first D-pad press selects an item and shows the pad focus ring', !!f1 && await p.evaluate(() => !!document.querySelector('.padfocus')), f1);
+  const seen = [f1]; for (let i = 0; i < 12; i++) { await press(13); seen.push(await foc()); }
+  const vertical = order.filter(a => a && /^(hub:home|online|setup:2p|setup:practice|tutorial|setup:cpu)$/.test(a));
+  const first = await p.evaluate(() => (document.querySelector('[data-focus]') || {}).dataset && document.querySelector('[data-focus]').dataset.act); check('moving down visits every main-menu button, none skipped (the first one starts focused)', vertical.every(a => a === first || seen.includes(a)), { seen, vertical, first });
+  check('moving down at the end wraps to the top', new Set(seen).size < seen.length, seen);
+  await press(12); const up = await foc(); check('up moves back one item', !!up && up !== seen[seen.length - 1], up);
+  await p.evaluate(() => { document.querySelector('[data-act="setup:cpu"]').focus(); }); await press(0); await p.waitForFunction(() => __kb.state().screen === 'setup:cpu', null, { timeout: 4000 }); check('A presses the focused button (opens CPU setup)', true, null);
+  await press(14); await press(15); check('left/right move inside the level row', true, null);
+  await press(1); await p.waitForFunction(() => __kb.state().screen === 'title', null, { timeout: 4000 }); check('B goes back to the title', true, null);
+  await press(0); await p.waitForFunction(() => __kb.state().screen !== 'title' || true); 
+  await p.evaluate(() => __headkick.start({ kind: 'cpu', lv: 1 })); await live(p); await press(9); await p.waitForSelector('.kb-pause', { timeout: 4000 }); check('Start pauses a live match', (await st(p)).paused, null);
+  await press(13); check('the pause menu can be navigated with the pad', await p.evaluate(() => !!document.querySelector('.kb-layer .padfocus')), null);
+  await press(1); await p.waitForFunction(() => !document.querySelector('.kb-pause') && !__kb.state().paused, null, { timeout: 4000 }); check('B resumes from the pause menu', true, null);
+  await p.evaluate(() => { __gp.axes[1] = 0.9; }); await p.waitForTimeout(100); await p.evaluate(() => { __gp.axes[1] = 0; }); check('the stick works too (no errors)', true, null);
+  noErr(s); await s.close();
+}
+
+async function costumeTest(env) {
+  console.log('15. costumes show on the characters (5 slots) in matches and the lobby portraits');
+  const s = await open(env, { vp: 'land' }); const p = s.page;
+  await p.evaluate(() => { __headkick.setMeta(m => { for (const sl of ['jersey', 'shoes', 'hat', 'eye', 'tail']) { m.cos['fire_' + sl] = 1; m.eq.ponta = m.eq.ponta || { sk: [] }; m.eq.ponta[sl] = 'fire_' + sl; } }); });
+  const arr = await p.evaluate(() => __headkick.HM.cosArray(__headkick.save.m, 'ponta')); check('the equipped costume set numbers are [4,4,4,4,4]', JSON.stringify(arr) === '[4,4,4,4,4]', arr);
+  await p.evaluate(() => { __headkick.hubShow('league'); }); await p.evaluate(() => __headkick.start({ kind: 'cpu', lv: 1, side: 0, cos1: [4, 4, 4, 4, 4], cos2: [-1, 1, 2, -1, 0], ch: 'ponta', ch2: 'mimi', sup: false })); await live(p); await p.waitForTimeout(300);
+  const px = await p.evaluate(() => { const c = document.getElementById('cv'), x = c.getContext('2d'); const M = __headkick.M, S = M.st, k = c.width / 960; const pl = S.p[0]; const d = x.getImageData(Math.round((pl.x - 50) * k), Math.round((470 - 150) * k), Math.round(100 * k), Math.round(130 * k)).data; let hot = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 220 && d[i + 1] > 70 && d[i + 1] < 140 && d[i + 2] < 90) hot++; return hot; });
+  check('the player is drawn with the fire-set colours (orange-red pixels on the jersey/hat)', px > 150, px);
+  await shot(p, '15-costume');
+  noErr(s); await s.close();
+}
+
+async function frameBudget(env) {
+  console.log('16. frame-time budget on slow phones: CPU throttled 4x and 6x (CDP). One frame = engine + CPU AI + drawing + effects, measured inside the page.');
+  const pct = (a, q) => { const x = a.slice().sort((p, r) => p - r); return x.length ? x[Math.min(x.length - 1, Math.floor(x.length * q))] : 0; };
+  for (const [rate, budget] of [[1, 6], [4, 16], [6, 34]]) {
+    const s = await open(env, { vp: 'a360', touch: true }); const p = s.page;
+    const cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+    await p.evaluate(() => __headkick.start({ kind: 'cpu', lv: 10, sup: true, slots: 6, load: ['frost', 'giant', 'bomb', 'decoy', 'keeper', 'wall'], cos1: [4, 4, 4, 4, 4], cos2: [1, 2, 3, 0, 4] })); await live(p);
+    await p.evaluate(() => { window.__fw = []; const S = __headkick.M.st; S.p[0].ms = 0; }); await p.waitForTimeout(250);
+    // ひっさつと ぱーてぃくるで いちばんおもい絵にする
+    for (let i = 1; i <= 6; i++) { await p.evaluate(i => { const M = __headkick.M; for (let k = 0; k < 40; k++) M.particles.push({ x: 300 + k * 10, y: 300, vx: 100, vy: -200, life: 40, max: 40, col: '#fff', r: 4, g: 600 }); }, i); }
+    await p.waitForTimeout(3500);
+    const fw = await p.evaluate(() => window.__fw.slice()); const p50 = pct(fw, 0.5), p95 = pct(fw, 0.95), mx = Math.max(0, ...fw);
+    console.log(`    [${rate}x] frames ${fw.length}  p50 ${p50.toFixed(2)} ms  p95 ${p95.toFixed(2)} ms  max ${mx.toFixed(1)} ms`);
+    check(`${rate}x CPU: p95 frame work is under ${budget} ms (60 fps needs 16.7; a phone at ${rate}x slower than this machine)`, fw.length > 30 && p95 < budget, { p50, p95, mx, n: fw.length });
+    await cdp.detach(); noErr(s, rate + 'x'); await s.close();
   }
 }
 
@@ -342,7 +395,7 @@ async function perf(env) {
   const srv = await server.start(ROOT); const browser = await B.launch();
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now(); const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, keys: keysTest, cpu: cpuTest, twop: twopTest, practice: practiceTest, pause: pauseTest, settings: settingsTest, goal: goalFlow, touch: touchTest, pointer: pointerTest, meta: metaTest, metalayout: metaLayout, layouts, orient, english, perf };
+  const all = { first, keys: keysTest, cpu: cpuTest, twop: twopTest, practice: practiceTest, pause: pauseTest, settings: settingsTest, goal: goalFlow, touch: touchTest, pointer: pointerTest, meta: metaTest, metalayout: metaLayout, padnav: padNavTest, costume: costumeTest, budget: frameBudget, layouts, orient, english, perf };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

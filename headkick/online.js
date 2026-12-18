@@ -70,7 +70,8 @@
   let H = null, ov = null, hudEl = null, askEl = null;
   const sNow = () => Date.now() + S.off;
   const myLoad = () => { const l = (H.load() || []).filter(id => E.SUP_IDX[id] != null); return l.slice(0, C.SUP.slotsMax); };
-  const mySeatDoc = () => ({ u: S.uid, n: S.nick, c: S.myChar(), ld: myLoad(), j: S.TS });
+  const myCos = () => { const a = (H.cos ? H.cos() : []).slice(0, 5); while (a.length < 5) a.push(-1); return a.map(v => (v >= 0 && v <= 4 ? v | 0 : -1)); };
+  const mySeatDoc = () => ({ u: S.uid, n: S.nick, c: S.myChar(), ld: myLoad(), cs: myCos(), j: S.TS });
   S.myChar = () => { const c = H.myChar(); return H.chars().indexOf(c) >= 0 ? c : H.chars()[0]; };
 
   // ---------------------------------------------------------------- Firebase
@@ -311,7 +312,8 @@
     const sg = cfg.s !== 'rnd' && /^[0-9]$/.test(String(cfg.s)) ? +cfg.s : Math.floor(Math.random() * C.STAGES.length);
     const k = clampN(cfg.k, 2, C.SUP.slotsMax);
     const ldOf = u => (Array.isArray(by[u].ld) ? by[u].ld : []).filter(id => E.SUP_IDX[id] != null).slice(0, k);
-    const go = { g, sd: 1 + Math.floor(Math.random() * 2147483000), st: sNow() + START_LEAD, pl, c: pl.map(u => by[u].c), ld: pl.map(ldOf), sg, l: clampN(cfg.l, 0, 3), p: cfg.p ? 1 : 0, k };
+    const csOf = u => (Array.isArray(by[u].cs) && by[u].cs.length === 5 ? by[u].cs.map(v => (v >= 0 && v <= 4 ? v | 0 : -1)) : [-1, -1, -1, -1, -1]);
+    const go = { g, sd: 1 + Math.floor(Math.random() * 2147483000), st: sNow() + START_LEAD, pl, c: pl.map(u => by[u].c), ld: pl.map(ldOf), cs: pl.map(csOf), sg, l: clampN(cfg.l, 0, 3), p: cfg.p ? 1 : 0, k };
     go.ld = go.ld.map(l => (l.length ? l : ['frost']));      // 空の配列は RTDB に残らないので、必ず1つは入れる（ひっさつなしのときは engine が使わない）
     S.starting = true;
     S.rref.child('go').set(go).then(() => { S.starting = false; }, () => { S.starting = false; });
@@ -504,7 +506,7 @@
     else if (a === 'cancel') { resetNet(); S.phase = 'menu'; S.err = null; showOnline(); }
     else if (a === 'ready') { S.ready = S.ready ? 0 : 1; quietly(S.rref.child('rd/' + S.uid).set(S.ready)); S.sig = ''; render(); roomChanged(); }
     else if (a === 'copy') copyLink();
-    else if (a === 'char' && el) { const id = el.dataset.id; H.setMyChar(id); writeSeat({ c: id }); }
+    else if (a === 'char' && el) { const id = el.dataset.id; H.setMyChar(id); writeSeat({ c: id, cs: myCos() }); }
     else if (a === 'sup' && el) { let l = myLoad(); const id = el.dataset.id, i = l.indexOf(id); if (i >= 0) l.splice(i, 1); else { l.push(id); while (l.length > S.cfg.k) l.shift(); } H.setLoad(l); writeSeat({ ld: l.length ? l : null }); }
     else if (a === 'stage' && el && S.host) writeCfg({ s: el.dataset.id });
     else if (a === 'len' && el && S.host) writeCfg({ l: +el.dataset.v });

@@ -42,7 +42,7 @@ test('league: win +4 LP, loss -2 (never below the bracket start), brackets and l
   const r = win(); ok(r.fans > 0 && r.lp === 4 && r.coin > 0, JSON.stringify(r)); eq(m.lp, 4);
   const l = X.applyMatch(m, { kind: 'league', win: false, gf: 0, ga: 2, oppLv: 3, ch: 'ponta', stage: 0, now: T0 }, rng); eq(l.lp, -2); eq(m.lp, 2);
   for (let i = 0; i < 6; i++) X.applyMatch(m, { kind: 'league', win: false, gf: 0, ga: 2, oppLv: 1, ch: 'ponta', stage: 0, now: T0 }, rng); eq(m.lp, 0); eq(m.br, 0);
-  for (let i = 0; i < 40 && m.br === 0; i++) { const x = win(); promos += x.promo.length; } ok(m.br >= 1 && promos >= 1, 'bracket promoted'); ok(m.ch.some(c => c.t === 'big') || m.ch.length === M.CHEST_SLOTS, 'promotion pack');
+  for (let i = 0; i < 40 && m.br === 0; i++) { const x = win(); promos += x.promo.length; } ok(m.br >= 1 && promos >= 1, 'bracket promoted'); ok(m.ch.some(c => c.t === 'small' || c.t === 'mid' || c.t === 'big') || m.ch.length === M.CHEST_SLOTS, 'promotion pack');
   while (!(m.lg === 1)) { m.lp = X.lpNeed(m.lg, m.br); m.br = M.BRACKETS - 1; m.lp = X.lpNeed(m.lg, m.br); const x = win(); if (x.promo.some(p => p.k === 'league')) break; } eq(m.lg, 1); eq(m.br, 0);
   m.fans = 150; const fl = X.fanFloor(m); eq(fl, 100); for (let i = 0; i < 30; i++) X.applyMatch(m, { kind: 'league', win: false, gf: 0, ga: 1, oppLv: 1, ch: 'ponta', stage: 0, now: T0 }, rng); ok(m.fans >= 100, 'fans floor ' + m.fans);
   const top = X.newMeta(T0); top.lg = 4; top.br = 14; top.lp = 1e6; X.applyMatch(top, { kind: 'league', win: true, gf: 1, ga: 0, oppLv: 10, ch: 'ponta', stage: 9, now: T0 }, R(1)); eq(top.lg, 4); eq(top.br, 14); ok(top.lp <= X.lpNeed(4, 14));
@@ -54,11 +54,11 @@ test('stadiums unlock by fans (10), each gives a super; slots grow 2 to 6', () =
 test('packs: contents come from the table, timers count down, gems skip, 4 slots, a full row turns into coins; free pack every 4 hours', () => {
   const m = X.newMeta(T0), rng = R(9);
   ok(X.addChest(m, 'big', T0)); eq(X.chestLeft(m.ch[0], T0), 6 * HOUR); eq(X.skipCost(m.ch[0], T0), 18); eq(X.skipCost(m.ch[0], T0 + 5.5 * HOUR), 3);
-  ok(X.openChest(m, 0, rng, T0, false) === null, 'still locked'); const g = m.gem; const o = X.openChest(m, 0, rng, T0, true); ok(o && o.drops.length >= 7 && m.gem === g - 18, 'skipped with gems');
+  ok(X.openChest(m, 0, rng, T0, false) === null, 'still locked'); const g = m.gem; const o = X.openChest(m, 0, rng, T0, true); ok(o && o.drops.length >= 5 && m.gem === g - 18, 'skipped with gems');
   for (let i = 0; i < 4; i++) ok(X.addChest(m, 'small', T0)); const c = m.coin; ok(!X.addChest(m, 'small', T0) && m.coin > c, 'full row -> coins'); eq(m.ch.length, 4);
   const o2 = X.openChest(m, 0, rng, T0 + HOUR, false); ok(o2 && o2.type === 'small', 'ready after 30 min');
-  const f = X.newMeta(T0); ok(X.freePackReady(f, T0)); const fr = X.claimFreePack(f, rng, T0); ok(fr && fr.type === 'free' && fr.drops.some(d => d.k === 'card')); ok(!X.freePackReady(f, T0 + 3.9 * HOUR) && X.freePackReady(f, T0 + 4 * HOUR)); eq(X.claimFreePack(f, rng, T0 + HOUR), null);
-  let cards = 0, rare = 0; const big = X.newMeta(T0); for (let i = 0; i < 300; i++) for (const d of X.rollChest('big', rng)) if (d.k === 'card') { cards++; if (E.charById(d.id).rar >= 2) rare++; } ok(cards === 1800 && rare > 100 && rare < 700, 'rarity mix ' + rare + '/' + cards); void big;
+  const f = X.newMeta(T0); ok(X.freePackReady(f, T0)); let fr = X.claimFreePack(f, rng, T0); ok(fr && fr.type === 'free' && fr.drops.some(d => d.k === 'coin')); ok(!X.freePackReady(f, T0 + 3.9 * HOUR) && X.freePackReady(f, T0 + 4 * HOUR)); eq(X.claimFreePack(f, rng, T0 + HOUR), null);
+  let cards = 0, rare = 0; const big = X.newMeta(T0); for (let i = 0; i < 300; i++) for (const d of X.rollChest('big', rng)) if (d.k === 'card') { cards++; if (E.charById(d.id).rar >= 2) rare++; } ok(cards === 1200 && rare > 60 && rare < 600, 'rarity mix ' + rare + '/' + cards); void big;
 });
 test('new characters unlock from a first card; duplicates become level-up cards; skill cards and supers duplicate rules', () => {
   const m = X.newMeta(T0); ok(X.addCards(m, 'sora', 1) && m.own.sora.lv === 1 && m.own.sora.cards === 0); ok(!X.addCards(m, 'sora', 3) && m.own.sora.cards === 3);
@@ -114,5 +114,16 @@ test('weekly event and Dream League: weekly counters reset on a new week, reward
 test('there is nothing to buy with money and no ad bonus anywhere in the config (earn-only)', () => {
   const j = JSON.stringify(M).toLowerCase(); ok(!/usd|yen|price|purchase|iap|\bads?\b|video/.test(j), 'no money / ad words in META');
   const fs = require('fs'), path = require('path'); for (const f of ['meta.js', 'config.js']) { const s = fs.readFileSync(path.join(__dirname, '../../../headkick', f), 'utf8'); ok(!/Math\.random|Date\.now|new Date/.test(s.replace(/\/\/.*$/gm, '')), f + ' is deterministic (time and randomness come from outside)'); }
+});
+test('the tuning notes (docs/headkick-tuning.md) match config.js: every number is listed with its current value', () => {
+  const fs = require('fs'), { build, DOC } = require('../../headkick-tuning-doc.js'); const cur = fs.readFileSync(DOC, 'utf8');
+  ok(cur === build(), 'docs/headkick-tuning.md is out of date: run  node tools/headkick-tuning-doc.js'); ok((cur.match(/^\| `/gm) || []).length > 250, 'lists the physics and META numbers');
+});
+test('the Green Stone shop sells only for earned currency; costumes cost by set; every earning source of Green Stones exists', () => {
+  const m = X.newMeta(T0), rng = R(3); m.emer = 100; m.coin = 10000;
+  ok(X.buyCos(m, 'fire_hat') && m.emer === 86 && m.cos.fire_hat === 1); ok(!X.buyCos(X.newMeta(T0), 'sun_hat'), 'no stones, no costume');
+  for (const it of X.shopItems()) { const before = JSON.stringify([m.emer, m.coin]); const r = X.buyShop(m, it.id, T0, rng); ok(r, it.id); ok(JSON.stringify([m.emer, m.coin]) !== before, it.id + ' costs something'); ok(it.emer || it.coin); }
+  const q = X.newMeta(T0); eq(X.buyShop(q, 'bigpack', T0, rng), null, 'cannot afford'); q.emer = 3; const e = X.buyShop(q, 'drink', T0, rng); ok(e.k === 'drink' && q.emer === 0); for (const id of Object.keys(q.own)) eq(X.energyNow(q, id, T0), 6);
+  const src = JSON.stringify([M.CALENDAR, M.MISSIONS, M.EVENT, M.CAREER, M.MISSION_BONUS]); ok(/"emer"/.test(src), 'earned from login / missions / events / career');
 });
 run('headkick-meta');

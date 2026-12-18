@@ -61,6 +61,9 @@
     for (const k of Object.keys(setN)) if (setN[k] === M.COS.slots.length) for (let i = 0; i < 4; i++) b[i] += M.COS.setBonus;
     return b;
   }
+  // 見た目用：5部位ごとの セットの番号（そうびしていなければ -1）
+  function cosArray(m, charId) { const e = m.eq[charId] || {}; return M.COS.slots.map(sl => { const it = e[sl.id] && m.cos[e[sl.id]] ? cosInfo(e[sl.id]) : null; return it ? it.si : -1; }); }
+  function botCos(n, maxSet, rng) { const a = [-1, -1, -1, -1, -1]; let k = 0; while (k < n) { const i = Math.floor(rng() * 5); if (a[i] < 0) { a[i] = Math.floor(rng() * (maxSet + 1)); k++; } } return a; }
   function skillList(m, charId) { return ((m.eq[charId] && m.eq[charId].sk) || []).map(x => { const t = /^([a-z]+)([1-3])$/.exec(x); return t ? [t[1], +t[2]] : null; }).filter(Boolean); }
   function skillBonus(m, charId) {
     const b = { st: [0, 0, 0, 0], coin: 0, fan: 0, dur: 0 }, S = M.SKILL, idx = { spd: 0, jmp: 1, sht: 2, siz: 3 };
@@ -115,7 +118,7 @@
   function rollChest(type, rng) {
     const d = M.CHESTS[type], out = [];
     out.push({ k: 'coin', n: rng.int(d.coin[0], d.coin[1]) });
-    for (let i = 0; i < d.cards; i++) out.push({ k: 'card', id: rollChar(d.rar, rng) });
+    for (let i = 0; i < d.cards; i++) { if (d.cardP != null && rng() >= d.cardP) continue; out.push({ k: 'card', id: rollChar(d.rar, rng) }); }
     if (rng() < d.skill) { const t = M.SKILL.types[Math.floor(rng() * M.SKILL.types.length)]; out.push({ k: 'skill', t, s: type === 'big' || type === 'mega' ? (rng() < 0.3 ? 2 : 1) : 1 }); if (type === 'mega' && rng() < 0.4) out.push({ k: 'skill', t: M.SKILL.types[Math.floor(rng() * M.SKILL.types.length)], s: 2 }); }
     if (rng() < d.cos) { const items = cosItems(); out.push({ k: 'cos', id: items[Math.floor(rng() * items.length)].id }); }
     if (rng() < d.sup) out.push({ k: 'sup', id: SUPERS[Math.floor(rng() * SUPERS.length)].id });
@@ -202,8 +205,8 @@
     if (win && (league || r.kind === 'career')) {
       const D = M.CHEST_DROP.win; let t = null; const x = rng();
       if (x < D.mid) t = 'mid'; else if (x < D.mid + D.small) t = 'small';
-      if (m.win > 0 && m.win % 3 === 0) t = M.CHEST_DROP.streak3;
-      if (out.promo.length) t = M.CHEST_DROP.promo;
+      if (m.win > 0 && m.win % M.CHEST_DROP.streak === 0) t = M.CHEST_DROP.streakChest;
+      if (out.promo.length) t = out.promo.some(q => q.k === 'league') ? M.CHEST_DROP.promoLeague : M.CHEST_DROP.promo;
       if (t) { addChest(m, t, r.now || 0); out.chests.push(t); }
     }
     for (let i = before; i < stadiumsOpen(m); i++) out.unlocked.push({ k: 'stage', i, sup: M.STAGE_SUP[i] || null });
@@ -214,21 +217,35 @@
   // ---------------------------------------------------------------- リーグの相手・キャリアのボット・ゆめリーグ・イベント
   function leagueOpp(m, rng) {
     const lv = clamp(1 + m.lg * 2 + Math.floor(m.br / 8) + rng.int(-1, 1), 1, 10), pool = CH.filter(c => c.rar <= Math.min(4, 1 + m.lg)), c = pool[Math.floor(rng() * pool.length)], boost = Math.floor((m.lg * M.BRACKETS + m.br) / 6);
-    return { lv, ch: c.id, st: c.st.map(v => clamp(v + boost, 1, 100)), stage: stageForMatch(m, rng) };
+    return { lv, ch: c.id, st: c.st.map(v => clamp(v + boost, 1, 100)), stage: stageForMatch(m, rng), cos: botCos(clamp(Math.floor((m.lg * M.BRACKETS + m.br) / 12), 0, 5), Math.min(4, m.lg + 1), rng) };
   }
   function stageForMatch(m, rng) { const open = []; for (let i = 0; i < C.STAGES.length; i++) if (stageOpen(m, i)) open.push(i); return open[Math.floor(rng() * open.length)]; }
-  function careerBot(i, rng) { const lv = clamp(Math.ceil((i + 1) / 3), 1, 10), pool = CH.filter(c => c.rar <= Math.min(4, 1 + Math.floor(i / 8))), c = pool[Math.floor(rng() * pool.length)], boost = Math.floor(i / 2); return { lv, ch: c.id, st: c.st.map(v => clamp(v + boost, 1, 100)), stage: i % C.STAGES.length }; }
+  function careerBot(i, rng) { const lv = clamp(Math.ceil((i + 1) / 3), 1, 10), pool = CH.filter(c => c.rar <= Math.min(4, 1 + Math.floor(i / 8))), c = pool[Math.floor(rng() * pool.length)], boost = Math.floor(i / 2); return { lv, ch: c.id, st: c.st.map(v => clamp(v + boost, 1, 100)), stage: i % C.STAGES.length, cos: botCos(clamp(Math.floor(i / 6), 0, 5), Math.min(4, Math.floor(i / 7)), rng) }; }
   function careerClear(m, i) {
     if (i !== m.cr.n || i >= M.CAREER.stages) return null; m.cr.n++;
-    const d = [{ k: 'coin', n: M.CAREER.firstCoin[0] + M.CAREER.firstCoin[1] * i }]; if ((i + 1) % M.CAREER.gemEvery === 0) d.push({ k: 'gem', n: M.CAREER.gem }); applyDrops(m, d); return d;
+    const d = [{ k: 'coin', n: M.CAREER.firstCoin[0] + M.CAREER.firstCoin[1] * i }]; if ((i + 1) % M.CAREER.gemEvery === 0) d.push({ k: 'gem', n: M.CAREER.gem }); if ((i + 1) % M.CAREER.emerEvery === 0) d.push({ k: 'emer', n: M.CAREER.emer }); applyDrops(m, d); return d;
   }
   function milestoneReady(m) { const tp = teamPower(m), out = []; M.CAREER.milestones.forEach((v, i) => { if (tp >= v && !((m.cr.ms >> i) & 1)) out.push(i); }); return out; }
-  function rewardDrops(r) { const d = []; if (r.coin) d.push({ k: 'coin', n: r.coin }); if (r.gem) d.push({ k: 'gem', n: r.gem }); if (r.tix) d.push({ k: 'tix', n: r.tix }); return d; }
+  function rewardDrops(r) { const d = []; if (r.coin) d.push({ k: 'coin', n: r.coin }); if (r.gem) d.push({ k: 'gem', n: r.gem }); if (r.emer) d.push({ k: 'emer', n: r.emer }); if (r.tix) d.push({ k: 'tix', n: r.tix }); return d; }
   function claimMilestone(m, i, now) { if (!milestoneReady(m).includes(i)) return null; m.cr.ms |= 1 << i; const r = M.CAREER.msReward[i]; applyDrops(m, rewardDrops(r)); if (r.chest) addChest(m, r.chest, now || 0); return r; }
   function ensureWeek(m, wk) { if (m.wk.k !== wk) m.wk = { k: wk, lp: 0, got: 0 }; if (m.ev.k !== wk) m.ev = { k: wk, g: 0, got: 0 }; }
   function eventGoals(m, wk, g) { ensureWeek(m, wk); m.ev.g += clamp(g | 0, 0, M.EVENT.goalCapPerMatch); }
   function claimEvent(m, i, wk, now) { ensureWeek(m, wk); if (i < 0 || i >= M.EVENT.tiers.length || m.ev.g < M.EVENT.tiers[i] || ((m.ev.got >> i) & 1)) return null; m.ev.got |= 1 << i; const r = M.EVENT.rewards[i]; applyDrops(m, rewardDrops(r)); if (r.chest) addChest(m, r.chest, now || 0); return r; }
   function claimDream(m, i, wk, now) { ensureWeek(m, wk); if (m.lg < M.DREAM.unlockLeague || m.wk.lp < M.DREAM.tiers[i] || ((m.wk.got >> i) & 1)) return null; m.wk.got |= 1 << i; addChest(m, M.DREAM.chests[i], now || 0); return M.DREAM.chests[i]; }
+
+  // ---------------------------------------------------------------- みどり石のおみせ（かせいだ通貨だけ）
+  const shopItems = () => M.SHOP.items;
+  const cosCost = id => { const it = cosInfo(id); return it ? M.SHOP.cosEmer[it.si] : null; };
+  function buyCos(m, id) { const c = cosCost(id); if (c == null || m.emer < c) return false; m.emer -= c; addCos(m, id); return true; }
+  function buyShop(m, id, now, rng) {
+    const it = M.SHOP.items.find(x => x.id === id); if (!it) return null;
+    if (it.emer && m.emer < it.emer) return null; if (it.coin && m.coin < it.coin) return null;
+    if (it.emer) m.emer -= it.emer; if (it.coin) m.coin -= it.coin;
+    if (id === 'drink') { for (const cid of Object.keys(m.own)) m.en[cid] = { e: M.ENERGY.max, t: now }; return { k: 'drink' }; }
+    if (id === 'tix3') { m.tix = Math.min(M.TICKET.max + 90, m.tix + 3); return { k: 'tix' }; }
+    if (id === 'coins') { m.coin += it.coinGet; return { k: 'coin' }; }
+    const type = id === 'bigpack' ? 'big' : 'small', drops = rollChest(type, rng), notes = applyDrops(m, drops); m.st.packs++; return { k: 'pack', type, drops, notes };
+  }
 
   // ---------------------------------------------------------------- まいにちミッション・ログインカレンダー
   function ensureMissions(m, dayKey) {
@@ -241,7 +258,7 @@
   function missionEvent(m, ev, n) { for (const x of m.ms.l) { const q = missionDef(x.id); if (q && q.ev === ev && x.n < q.goal) x.n = Math.min(q.goal, x.n + (n == null ? 1 : n)); } }
   function claimMission(m, i, now) { const x = m.ms.l[i]; if (!x || x.got) return null; const q = missionDef(x.id); if (!q || x.n < q.goal) return null; x.got = 1; applyDrops(m, rewardDrops(q.r)); return q.r; }
   const missionsAllDone = m => m.ms.l.length === 3 && m.ms.l.every(x => x.got);
-  function claimMissionBonus(m, now) { if (!missionsAllDone(m) || m.ms.b) return null; m.ms.b = 1; m.gem += M.MISSION_BONUS.gem; addChest(m, M.MISSION_BONUS.chest, now || 0); return M.MISSION_BONUS; }
+  function claimMissionBonus(m, now) { if (!missionsAllDone(m) || m.ms.b) return null; m.ms.b = 1; m.gem += M.MISSION_BONUS.gem; m.emer += M.MISSION_BONUS.emer || 0; addChest(m, M.MISSION_BONUS.chest, now || 0); return M.MISSION_BONUS; }
   const canLogin = (m, dayKey) => m.cal.last !== dayKey;
   function claimLogin(m, dayKey, now) {
     if (!canLogin(m, dayKey)) return null; const r = M.CALENDAR[m.cal.next]; applyDrops(m, rewardDrops(r)); if (r.chest) addChest(m, r.chest, now || 0); if (r.chest2) addChest(m, r.chest2, now || 0);
@@ -256,6 +273,7 @@
   }
   function potmPrize(r, rng) {
     const P = M.POTM;
+    if (r > 0 && r % 10 === 0) return { k: 'emer', n: 1 };
     if (r > 0 && r % P.prizeCardEvery === 0) return { k: 'card', id: rollChar([40, 40, 16, 3.5, 0.5], rng) };
     if (r % P.prizeGemEvery === 0) return { k: 'gem', n: 1 + (r >> 3) };
     return { k: 'coin', n: P.prizeCoin[0] + P.prizeCoin[1] * r + rng.int(0, 30) };
@@ -277,11 +295,11 @@
   function potmCash(m, P) { const notes = applyDrops(m, P.pot); const got = P.pot.slice(); P.pot = []; P.over = true; return { got, notes }; }
 
   const api = {
-    mkRng, newMeta, sanitize, cosItems, cosInfo, cosBonus, skillList, skillBonus, charStats, power, teamPower, energyNow, energyIn, spendEnergy, refillEnergy, tixNow, spendTix,
+    cosArray, mkRng, newMeta, sanitize, cosItems, cosInfo, cosBonus, skillList, skillBonus, charStats, power, teamPower, energyNow, energyIn, spendEnergy, refillEnergy, tixNow, spendTix,
     stadiumsOpen, stageOpen, slotsOf, supsOwned, supLv, addCards, addSkill, addCos, addSup, rollChest, applyDrops, addChest, chestLeft, skipCost, openChest, freePackReady, freePackIn, claimFreePack, buyCosmetic,
     upgradeNeed, upgradeChar, supUpNeed, upgradeSup, equipCos, equipSkill, skillFree, skillSlots, mergeSkill, lpNeed, applyMatch, leagueOpp, stageForMatch, careerBot, careerClear, milestoneReady, claimMilestone,
     ensureWeek, eventGoals, claimEvent, claimDream, ensureMissions, missionDef, missionEvent, claimMission, missionsAllDone, claimMissionBonus, canLogin, claimLogin,
-    potmFree, potmStart, potmNext, potmPick, potmSave, potmCash, rewardDrops, fanFloor, META: M,
+    shopItems, cosCost, buyCos, buyShop, potmFree, potmStart, potmNext, potmPick, potmSave, potmCash, rewardDrops, fanFloor, META: M,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HeadkickMeta = api;
 })(typeof window !== 'undefined' ? window : globalThis);

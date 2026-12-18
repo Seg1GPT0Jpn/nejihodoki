@@ -690,6 +690,11 @@
                 "$j": {
                   ".validate": "$j.matches(/^[0-5]$/) && newData.isString() && newData.val().matches(/^[a-z]{2,12}$/)"
                 }
+              },
+              "cs": {
+                "$j": {
+                  ".validate": "$j.matches(/^[0-4]$/) && newData.isNumber() && newData.val() >= -1 && newData.val() <= 4"
+                }
               }
             }
           },
@@ -768,6 +773,13 @@
               "$i": {
                 "$j": {
                   ".validate": "$i.matches(/^[0-1]$/) && $j.matches(/^[0-5]$/) && newData.isString() && newData.val().matches(/^[a-z]{2,12}$/)"
+                }
+              }
+            },
+            "cs": {
+              "$i": {
+                "$j": {
+                  ".validate": "$i.matches(/^[0-1]$/) && $j.matches(/^[0-4]$/) && newData.isNumber() && newData.val() >= -1 && newData.val() <= 4"
                 }
               }
             }
