@@ -43,8 +43,28 @@
     THROW: { PENALTY: 0.6, ASK_FRAMES: 150 },
     // ---- CPU レベル（1〜10）：t＝(レベル−1)/9 に かけて使う
     AI: { EYE0: 0.5, EYE_K: 0.4, TIMING0: 6.4, TIMING_K: 5.2, CHASE0: 0.1, CHASE_K: 0.08, CHASE2_0: 0.3, CHASE2_K: 0.2, Q0: 0.3, Q_K: 0.58, EDGE0: 0.95, EDGE_K: 0.4 },
+    // ---- カード（ちからで あつめる。お金は つかわない：コインとチケットは あそんで ためる）
+    CARDS: {
+      PACK_SIZE: 5, PACK_COIN: 300, PACK_TICKET: 1,
+      RATE: [0.6, 0.28, 0.1, 0.02],                         // N / R / SR / UR
+      PITY_SR: 10, PITY_UR: 50,                             // 10パックに1回は SR いじょう、50パックに1回は UR
+      HIT: [[36, 52], [50, 66], [64, 80], [78, 94]],        // 打者の能力のはば（レアリティ別）
+      PIT_SPD: [[128, 139], [136, 146], [143, 154], [150, 163]], PIT_CTL: [[30, 50], [44, 62], [58, 78], [74, 94]], PIT_STA: [[30, 55], [45, 70], [60, 85], [75, 95]],
+      ENH_MAX: 5, ENH_COST: 100, ENH_BONUS: 2, SELL: [20, 60, 200, 800],
+      START_COINS: 600, START_TICKETS: 2,
+    },
+    // ---- ミッション・ログイン（あそんでもらえる。すべて ためるだけ）
+    MISSION: { PER_DAY: 3 },
+    LOGIN: { COINS: [100, 150, 200, 250, 300, 400, 700], TICKETS: [0, 0, 1, 0, 0, 1, 3] },
+    GAME_COINS: { WIN: 60, LOSS: 25, DRAW: 40, HR: 10, SHUT: 20, LVL_K: 0.1, CAP: 400 },
+    // ---- 育成
+    CAREER: {
+      TURNS: 12, SCHOOL_YEARS: 3, START_AGE: 15, RETIRE_AGE: 37, HOF_PTS: 150,
+      GAIN: 1.5, COND_COST: 12, COND_REST: 30, COND_TEAM: 6, POT: [0.8, 1.3], EVENT_P: 0.34, INJ_P: 0.06, AGE_DECLINE_FROM: 30,
+    },
     // ---- シーズン
-    SEASON: { GAMES_PER_OPP: [2, 4, 6], PLAYOFF: 3, SIM_LVL: 5, WIN_PT: 2 },
+    SEASON: { GAMES_PER_OPP: [2, 4, 6], GAMES_PER_OPP_12: [1, 2, 3], PLAYOFF: 3, SIM_LVL: 5, WIN_PT: 2,
+      INJ_HIT: 0.012, INJ_PIT: 0.009, INJ_LEN: [1, 5], REST_STARTER: 3, REST_NP_STARTER: 60, REST_RELIEF: 1, REST_NP_RELIEF: 22 },   // ケガ・つかれ：1試合ごとの率、ケガの長さ（ラウンド）、ピッチャーの休み
   };
   root.DiamondConfig = CFG;
   if (typeof module !== 'undefined' && module.exports) module.exports = CFG;

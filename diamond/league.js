@@ -9,6 +9,12 @@
     { id: 'gem', name: { ja: 'こうざんジュエルズ', en: 'Minehill Jewels' }, short: { ja: 'ジュエルズ', en: 'Jewels' }, abbr: 'JWL', col: '#b05cd6', col2: '#341046', r: 50 },
     { id: 'sprout', name: { ja: 'もりのスプラウツ', en: 'Forest Sprouts' }, short: { ja: 'スプラウツ', en: 'Sprouts' }, abbr: 'SPR', col: '#d9534f', col2: '#4a0f0e', r: 48 },
     { id: 'fox', name: { ja: 'ゆきぐにフォクシーズ', en: 'Snowland Foxes' }, short: { ja: 'フォクシーズ', en: 'Foxes' }, abbr: 'FOX', col: '#e8eef4', col2: '#35506b', r: 46 },
+    { id: 'tide', name: { ja: 'みなとタイズ', en: 'Harbor Tides' }, short: { ja: 'タイズ', en: 'Tides' }, abbr: 'TID', col: '#19b5c4', col2: '#063c44', r: 53 },
+    { id: 'peak', name: { ja: 'たかねピークス', en: 'Highpeak Peaks' }, short: { ja: 'ピークス', en: 'Peaks' }, abbr: 'PEK', col: '#b08d57', col2: '#3b2a12', r: 51 },
+    { id: 'comet', name: { ja: 'ほしぞらコメッツ', en: 'Starfield Comets' }, short: { ja: 'コメッツ', en: 'Comets' }, abbr: 'CMT', col: '#6c5ce7', col2: '#1d1650', r: 49 },
+    { id: 'lotus', name: { ja: 'はすいけロータス', en: 'Lotus Pond Blooms' }, short: { ja: 'ロータス', en: 'Blooms' }, abbr: 'LTS', col: '#e84393', col2: '#4d0b2a', r: 47 },
+    { id: 'iron', name: { ja: 'てつおかアイアンズ', en: 'Ironhill Irons' }, short: { ja: 'アイアンズ', en: 'Irons' }, abbr: 'IRN', col: '#95a5a6', col2: '#2d3436', r: 45 },
+    { id: 'mint', name: { ja: 'そよかぜミンツ', en: 'Breezy Mints' }, short: { ja: 'ミンツ', en: 'Mints' }, abbr: 'MNT', col: '#55efc4', col2: '#0c4a3a', r: 44 },
   ];
   const SUR = [['青山', 'Aoyama'], ['石川', 'Ishikawa'], ['上野', 'Ueno'], ['大森', 'Omori'], ['小田', 'Oda'], ['河合', 'Kawai'], ['木下', 'Kinoshita'], ['久保田', 'Kubota'], ['小松', 'Komatsu'], ['榊原', 'Sakakibara'], ['島田', 'Shimada'], ['須藤', 'Sudo'], ['関口', 'Sekiguchi'], ['高梨', 'Takanashi'], ['千葉', 'Chiba'], ['辻', 'Tsuji'], ['寺内', 'Terauchi'], ['富永', 'Tominaga'], ['中谷', 'Nakatani'], ['西村', 'Nishimura'], ['野口', 'Noguchi'], ['橋本', 'Hashimoto'], ['平野', 'Hirano'], ['福田', 'Fukuda'], ['堀', 'Hori'], ['前田', 'Maeda'], ['水野', 'Mizuno'], ['宮崎', 'Miyazaki'], ['森川', 'Morikawa'], ['八木', 'Yagi'], ['山添', 'Yamazoe'], ['吉岡', 'Yoshioka'], ['若林', 'Wakabayashi'], ['浅野', 'Asano'], ['今井', 'Imai'], ['江口', 'Eguchi'], ['岡本', 'Okamoto'], ['梶', 'Kaji'], ['菊地', 'Kikuchi'], ['黒田', 'Kuroda'], ['坂井', 'Sakai'], ['柴崎', 'Shibasaki'], ['杉山', 'Sugiyama'], ['田代', 'Tashiro'], ['内藤', 'Naito'], ['長瀬', 'Nagase'], ['原田', 'Harada'], ['日高', 'Hidaka'], ['松井', 'Matsui'], ['村上', 'Murakami']];
   const GIV = [['海斗', 'Kaito'], ['蓮', 'Ren'], ['陽向', 'Hinata'], ['颯', 'Sou'], ['大和', 'Yamato'], ['健太', 'Kenta'], ['翔', 'Sho'], ['隼人', 'Hayato'], ['悠真', 'Yuma'], ['湊', 'Minato'], ['拓海', 'Takumi'], ['涼', 'Ryo'], ['誠', 'Makoto'], ['光', 'Hikaru'], ['優', 'Yu'], ['凛', 'Rin'], ['朔', 'Saku'], ['岳', 'Gaku'], ['駿', 'Shun'], ['楓', 'Kaede'], ['慎', 'Shin'], ['匠', 'Takumi'], ['琉', 'Ryu'], ['律', 'Ritsu'], ['奏', 'Kanade'], ['剛', 'Go'], ['瑛太', 'Eita'], ['智', 'Satoru'], ['零', 'Rei'], ['修', 'Osamu']];
@@ -48,7 +54,7 @@
     void byV;
     return { id: T.id, idx, name: T.name, short: T.short, abbr: T.abbr, col: T.col, col2: T.col2, lu: order, bench, sp: sps, bp: rps, rating: base };
   }
-  function makeLeague(seed) { return TEAMS.map((_, i) => makeTeam(i, seed)); }
+  function makeLeague(seed, n) { return TEAMS.slice(0, n || 6).map((_, i) => makeTeam(i, seed)); }
   root.DiamondLeague = { TEAMS, makeTeam, makeLeague, HPOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.DiamondLeague;
 })(typeof window !== 'undefined' ? window : globalThis);

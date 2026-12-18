@@ -120,6 +120,9 @@ body.thumb header, body.thumb #ctl, body.thumb #pauseFab, body.thumb #hint { dis
 <script src="engine.js"></script>
 <script src="ai.js"></script>
 <script src="season.js"></script>
+<script src="cards.js"></script>
+<script src="meta.js"></script>
+<script src="career.js"></script>
 <script src="art.js"></script>
 <script src="../common/game.js"></script>
 <script>
@@ -130,10 +133,10 @@ const T = KoboI18n.t;
 KoboI18n.add({ en: { 'ダイヤモンドデイズ': 'Diamond Days', 'ゲーム一覧へ戻る': 'Back to games', 'メニュー': 'Menu', 'サウンド': 'Sound', 'サウンド オン': 'Sound on', 'サウンド オフ': 'Sound off', 'ゲーム画面': 'Game screen', 'ポーズ': 'Pause', 'ひとやすみ': 'Paused', '言語 / Language': 'Language' } });
 const EN = KoboI18n.lang === 'en';
 const L = (ja, en) => (EN ? en : ja);
-const CFG = window.DiamondConfig, SE = window.DiamondSeason, E = window.DiamondEngine, AI = window.DiamondAI, LG = window.DiamondLeague, ART = window.DiamondArt;
+const CARDS = window.DiamondCards, META = window.DiamondMeta, CAR = window.DiamondCareer, CFG = window.DiamondConfig, SE = window.DiamondSeason, E = window.DiamondEngine, AI = window.DiamondAI, LG = window.DiamondLeague, ART = window.DiamondArt;
 const PF = window.KoboPlatform || null, A = window.KoboAudio || null, UI = window.KoboUI || null;
 const KG = () => window.KoboGame || null;
-const SEASON_KEY = 'kusoge.diamond.season', GAME = 'diamond', SAVE_KEY = 'kusoge.diamond.save', HOWTO_KEY = 'kusoge.diamond.howto', ORI_KEY = 'kusoge.diamond.ori';
+const META_KEY = 'kusoge.diamond.meta', CAREER_KEY = 'kusoge.diamond.career', SEASON_KEY = 'kusoge.diamond.season', GAME = 'diamond', SAVE_KEY = 'kusoge.diamond.save', HOWTO_KEY = 'kusoge.diamond.howto', ORI_KEY = 'kusoge.diamond.ori';
 const DEBUG = /[?&]debug\b/.test(location.search);
 const $ = id => document.getElementById(id);
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
@@ -143,13 +146,13 @@ const nm = o => (EN ? o.en : o.ja);
 const popc = n => { let c = 0; n = n | 0; while (n) { c += n & 1; n >>>= 1; } return c; };
 const coarse = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })();
 function emit(type, p) { const g = KG(); if (g) g.emit(type, p); }
-const LEAGUE = LG.makeLeague(2026);
+const LEAGUE = LG.makeLeague(2026, 12);
 
 // ---------------------------------------------------------------- save
 function newSave() {
   return { v: 1, rank: 0, best: { runs: 0, hr: 0, hits: 0, ks: 0, streak: 0, lv: 0 }, lw: 0, tm: 0, iw: 0,
-    stats: { games: 0, wins: 0, losses: 0, draws: 0, hr: 0, hits: 0, runs: 0, ks: 0, shut: 0, walkoff: 0, comeback: 0, steals: 0, bunts: 0, dp: 0, perfect: 0, mercy: 0, extra: 0, lvl10: 0, rbi: 0, bb: 0, cycle: 0, swings: 0, secs: 0, seasons: 0, titles: 0, sgames: 0 },
-    set: { inn: 9, lvl: 5, me: 0, opp: 1, dh: 1, mercy: 1, side: 0, autoP: 0, guide: 1, sp: 0, sh: 1, cur: CFG.CURSOR.def, rp: 0, ask: 0, sign: 1, per: 1 }, tut: 0 };
+    stats: { games: 0, wins: 0, losses: 0, draws: 0, hr: 0, hits: 0, runs: 0, ks: 0, shut: 0, walkoff: 0, comeback: 0, steals: 0, bunts: 0, dp: 0, perfect: 0, mercy: 0, extra: 0, lvl10: 0, rbi: 0, bb: 0, cycle: 0, swings: 0, secs: 0, seasons: 0, titles: 0, sgames: 0, packs: 0, urs: 0, enh: 0, careers: 0, hofs: 0, msn: 0, logins: 0, ctrain: 0, cgames: 0 },
+    set: { inn: 9, lvl: 5, me: 0, opp: 1, dh: 1, mercy: 1, side: 0, autoP: 0, guide: 1, sp: 0, sh: 1, cur: CFG.CURSOR.def, rp: 0, ask: 0, sign: 1, per: 1, n: 6 }, tut: 0 };
 }
 function readSave() {
   let o = null; try { o = JSON.parse(store.get(SAVE_KEY) || 'null'); } catch (e) {}
@@ -159,7 +162,7 @@ function readSave() {
   if (o.best) for (const k of Object.keys(s.best)) s.best[k] = num(o.best[k], 0);
   if (o.stats) for (const k of Object.keys(s.stats)) s.stats[k] = num(o.stats[k], s.stats[k]);
   if (o.set) {
-    s.set.inn = [3, 5, 9].includes(o.set.inn) ? o.set.inn : 9; s.set.lvl = clamp(num(o.set.lvl, 5) | 0, 1, 10); s.set.me = clamp(num(o.set.me, 0) | 0, 0, 5); s.set.opp = clamp(num(o.set.opp, 1) | 0, 0, 5);
+    s.set.inn = [3, 5, 9].includes(o.set.inn) ? o.set.inn : 9; s.set.lvl = clamp(num(o.set.lvl, 5) | 0, 1, 10); s.set.me = o.set.me === 99 ? 99 : clamp(num(o.set.me, 0) | 0, 0, 11); s.set.opp = clamp(num(o.set.opp, 1) | 0, 0, 11); s.set.n = o.set.n === 12 ? 12 : 6;
     s.set.dh = o.set.dh === 0 ? 0 : 1; s.set.mercy = o.set.mercy === 0 ? 0 : 1; s.set.side = clamp(num(o.set.side, 0) | 0, 0, 2); s.set.autoP = o.set.autoP ? 1 : 0; s.set.guide = o.set.guide === 0 ? 0 : 1; s.set.sp = clamp(num(o.set.sp, 0) | 0, 0, 4); s.set.sh = o.set.sh === 0 ? 0 : 1; s.set.cur = clamp(num(o.set.cur, CFG.CURSOR.def) | 0, 0, 2); s.set.rp = o.set.rp ? 1 : 0; s.set.ask = o.set.ask ? 1 : 0; s.set.sign = o.set.sign === 0 ? 0 : 1; s.set.per = clamp(num(o.set.per, 1) | 0, 0, 2);
   }
   return s;
@@ -170,6 +173,13 @@ let season = null;
 function readSeason() { try { const o = JSON.parse(store.get(SEASON_KEY) || 'null'); return o && o.v === 1 && Array.isArray(o.sched) && Array.isArray(o.rec) ? o : null; } catch (e) { return null; } }
 function writeSeason() { if (season) store.set(SEASON_KEY, JSON.stringify(season)); else store.del(SEASON_KEY); }
 season = readSeason();
+let meta = null, career = null;
+function readMeta() { try { const o = JSON.parse(store.get(META_KEY) || 'null'); if (o && o.v === 1 && Array.isArray(o.cards) && o.cards.length >= 12 && o.team) return o; } catch (e) {} const m = META.newMeta(1 + Math.floor(Math.random() * 1000000)); store.set(META_KEY, JSON.stringify(m)); return m; }
+function writeMeta() { if (meta) store.set(META_KEY, JSON.stringify(meta)); }
+function readCareer() { try { const o = JSON.parse(store.get(CAREER_KEY) || 'null'); return o && o.v === 1 && o.ab ? o : null; } catch (e) { return null; } }
+function writeCareer() { if (career) store.set(CAREER_KEY, JSON.stringify(career)); else store.del(CAREER_KEY); }
+meta = readMeta(); career = readCareer();
+const dayKey = () => (PF && PF.jstDateKey ? PF.jstDateKey() : (() => { const d = new Date(Date.now() + 9 * 3600000); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); })());
 
 // ---------------------------------------------------------------- canvas
 const cv = $('cv'), cx = cv.getContext('2d');
@@ -212,7 +222,7 @@ const isLive = () => !!(game && !game.S.over && !game.paused);
 const meBats = () => game && game.S.half === game.me;
 const humanPitching = () => game && !meBats() && !game.auto;
 
-function mkTeam(i) { return LEAGUE[i]; }
+function mkTeam(i) { return i === 99 ? CARDS.buildTeam(meta) : LEAGUE[i]; }
 function startGame(o) {
   const ss = o && o.season ? season : null;
   o = Object.assign({ me: save.set.me, opp: save.set.opp, inn: save.set.inn, lvl: save.set.lvl, dh: save.set.dh, mercy: save.set.mercy, side: save.set.side, autoP: save.set.autoP, sp: save.set.sp, seed: 0 }, o || {});
@@ -222,15 +232,20 @@ function startGame(o) {
     side = sg[0] === ss.team ? 0 : 1; o.me = ss.team; o.opp = side === 0 ? sg[1] : sg[0]; o.inn = ss.inn; o.lvl = ss.lvl; o.dh = ss.dh ? 1 : 0; o.mercy = ss.mercy ? 1 : 0; o.seed = SE.gameSeed(ss, 0) + 13;
     teams = [SE.teamFor(LEAGUE, ss, sg[0]), SE.teamFor(LEAGUE, ss, sg[1])];
   } else {
-    if (o.opp === o.me) o.opp = (o.me + 1) % 6;
+    if (o.opp === o.me) o.opp = (o.me + 1) % LEAGUE.length;
     side = o.side === 2 ? (Math.random() < 0.5 ? 0 : 1) : o.side; // 0=先攻（表）, 1=後攻
     teams = side === 0 ? [mkTeam(o.me), mkTeam(o.opp)] : [mkTeam(o.opp), mkTeam(o.me)];
+    if (o.career) { // 育成選手を、じぶんのチームの そのポジション（なければ DH／先発）に入れる
+      const T = JSON.parse(JSON.stringify(teams[side])), pl = o.career;
+      if (pl.role) T.sp[0] = pl; else { let k = T.lu.findIndex(h => h.pos === pl.pos); if (k < 0) k = T.lu.findIndex(h => h.pos === 'DH'); if (k < 0) k = 0; pl.pos = T.lu[k].pos; T.lu[k] = pl; }
+      teams[side] = T;
+    }
   }
   const seed = o.seed || (1 + Math.floor(Math.random() * 2000000000));
   const start = [0, 0]; if (!ss) start[side] = o.sp | 0; // ぼくのチームの先発
   const cur = [1, 1]; cur[side] = CFG.CURSOR.sizes[save.set.cur]; const ask = [false, false]; ask[side] = !!save.set.ask;
   const S = E.newGame({ seed, teams, innings: o.inn, dh: !!o.dh, mercy: !!o.mercy, start, cur, ask });
-  game = { S, me: side, lvl: o.lvl, auto: !!o.autoP, paused: false, t0: Date.now(), opts: o, meTeam: o.me, oppTeam: o.opp, recorded: false, maxLead: 0, minLead: 0, bunts: 0, swings: 0, sg: sg };
+  game = { S, me: side, lvl: o.lvl, auto: !!o.autoP, paused: false, t0: Date.now(), opts: o, meTeam: o.me, oppTeam: o.opp, recorded: false, maxLead: 0, minLead: 0, bunts: 0, swings: 0, sg: sg, career: !!o.career, coins: 0 };
   ui.p = 'intro'; ui.t = 0; ui.intro = 70; ui.steal = 0; ui.cx = 0; ui.cy = 0; ui.tx = 0; ui.ty = 0; ui.sel = 'ff'; ui.anim = null; ui.replay = null;
   view.hud = true; document.body.classList.add('playing'); hideOv();
   setBanner(L('プレイボール！', 'Play ball!'), '', 'rgba(20,70,40,.9)', 70);
@@ -346,6 +361,11 @@ function recordGame() {
     const streak = ((save.streak || 0) + 1); save.best.streak = Math.max(save.best.streak, streak); save.streak = streak;
   } else save.streak = 0;
   save.rank = st.wins;
+  { // ごほうび：コイン・ミッション・育成選手のせいちょう
+    const hrN = hr, sm = { win: won, draw, hr: hrN, shut: won && S.runs[1 - me] === 0 }; game.coins = META.gameCoins(sm, game.lvl); meta.coins += game.coins; meta.earned += game.coins;
+    META.event(meta, dayKey(), { games: 1, wins: won ? 1 : 0, hr: hrN, ks, hits, runs: S.runs[me], steals: sb, sgames: game.sg ? 1 : 0 }); writeMeta();
+    if (game.career && career) { const all = my.lu.concat(my.bench, my.gone || []).concat(my.ps), me2 = all.find(x => x.id === 'career'); if (me2) { CAR.gameBoost(career, { h: me2.st.h || 0, hr: me2.st.hr || 0, k: me2.st ? me2.st.k || 0 : 0, win: won }); save.stats.cgames++; writeCareer(); } }
+  }
   writeSave();
   emit('play_end', { reason: won ? 'clear' : draw ? 'over' : 'over', score: st.wins, durationMs: Date.now() - game.t0 });
   if (won) emit('best', { score: st.wins });
@@ -542,20 +562,23 @@ function showHowto(first) {
   <div class="langrow"><label for="langSel">${L('言語 / Language', 'Language')}</label><span id="langPick"></span></div></div>${bt('howtoGo', first ? L('はじめる', 'Start') : L('とじる', 'Close'), '', 'data-focus')}`);
   const sel = KoboI18n.picker($('langPick')); if (sel) sel.id = 'langSel';
 }
+function missionsReady() { try { META.event(meta, dayKey(), {}); return META.missionsFor(dayKey()).some(m => META.done(meta, m) && !meta.mis.got[m.id]); } catch (e) { return false; } }
 function showTitle() {
   game = null; document.body.classList.remove('playing'); view.hud = true; ctlSig = ''; $('ctl').innerHTML = '';
   const st = save.stats;
-  showOv('title', `<h2 class="logo" id="ovTitle">${L('ダイヤモンドデイズ', 'Diamond Days')}</h2><p>${L('ひまリーグ ・ ほんかくやきゅう', 'The Hima League - full baseball')}</p>
+  showOv('title', `<h2 class="logo" id="ovTitle">${L('ダイヤモンドデイズ', 'Diamond Days')}</h2><p>${L('ひまリーグ ・ ほんかくやきゅう', 'The Hima League - full baseball')}</p><div class="scroll">
   ${bt('season', L('シーズン', 'Season') + `<small style="font-weight:500;opacity:.8"> ${season ? (season.phase === 'done' ? L('おわり', 'Finished') : L('つづき', 'Resume')) : L('はじめる', 'New')}</small>`, '', 'data-focus')}
   ${bt('setup', L('エキシビション', 'Exhibition') + `<small style="font-weight:500;opacity:.8"> ${L('CPUとたいせん', 'vs CPU')}</small>`, 'sub')}
   <div class="kv"><span>${L('戦績', 'Record')}</span><span>${st.wins}${L('勝', 'W')} ${st.losses}${L('敗', 'L')} ${st.draws}${L('分', 'D')}</span><span>${L('ホームラン', 'Home runs')}</span><span>${st.hr}</span></div>
-  <div class="row2">${bt('howto', L('あそびかた', 'How to'), 'sub')}${bt('records', L('きろく', 'Records'), 'sub')}</div>${bt('settings', L('せってい', 'Settings'), 'sub')}`);
+  <div class="row2">${bt('career', L('育成', 'Career') + (career && !career.retired ? '' : ''), 'sub')}${bt('cards', L('カード', 'Cards'), 'sub')}</div>
+  <div class="row2">${bt('missions', L('ミッション', 'Missions') + (missionsReady() ? ' !' : ''), 'sub')}${bt('records', L('きろく', 'Records'), 'sub')}</div>
+  <div class="row2">${bt('howto', L('あそびかた', 'How to'), 'sub')}${bt('settings', L('せってい', 'Settings'), 'sub')}</div></div>`);
 }
-function teamBtns(cur, act, dis) { return `<div class="tm">${LEAGUE.map((t, i) => `<button class="opt" type="button" data-act="${act}:${i}" aria-pressed="${cur === i}" ${dis === i ? 'disabled' : ''}><span class="sw" style="background:${t.col}"></span>${esc(nm(t.short))}</button>`).join('')}</div>`; }
+function teamBtns(cur, act, dis, n, withMy) { const L2 = LEAGUE.slice(0, n || LEAGUE.length); const mine = withMy ? `<button class="opt" type="button" data-act="${act}:99" aria-pressed="${cur === 99}" ${dis === 99 ? 'disabled' : ''}><span class="sw" style="background:#ffd34d"></span>${L('マイチーム', 'My Club')}</button>` : ''; return `<div class="tm">${L2.map((t, i) => `<button class="opt" type="button" data-act="${act}:${i}" aria-pressed="${cur === i}" ${dis === i ? 'disabled' : ''}><span class="sw" style="background:${t.col}"></span>${esc(nm(t.short))}</button>`).join('')}${mine}</div>`; }
 function showSetup() {
-  const s = save.set, my = LEAGUE[s.me];
+  const s = save.set, my = mkTeam(s.me);
   showOv('setup', `<h2 id="ovTitle">${L('エキシビション', 'Exhibition')}</h2><div class="scroll">
-  <div class="og"><div class="ol">${L('じぶんのチーム', 'Your club')}</div>${teamBtns(s.me, 'set:me')}</div>
+  <div class="og"><div class="ol">${L('じぶんのチーム', 'Your club')}</div>${teamBtns(s.me, 'set:me', null, null, true)}</div>
   <div class="og"><div class="ol">${L('あいて', 'Opponent')}</div>${teamBtns(s.opp, 'set:opp', s.me)}</div>
   <div class="og"><div class="ol">${L('先発ピッチャー', 'Starting pitcher')}</div>${seg('sp', my.sp.map((p, i) => [i, esc(nm(p.name).split(' ')[0]), 'ST ' + p.spd]), s.sp)}</div>
   <div class="og"><div class="ol">${L('イニング', 'Innings')}</div>${seg('inn', [[3, L('3回', '3')], [5, L('5回', '5')], [9, L('9回', '9')]], s.inn)}</div>
@@ -578,10 +601,10 @@ function showResult() {
   const how = r.how === 'walkoff' ? L('サヨナラ！', 'Walk-off!') : r.how === 'mercy' ? L('コールドゲーム', 'Called game') : '';
   const my = S.teams[me], star = my.lu.concat(my.bench).slice().sort((a, b) => (b.st.hr * 4 + b.st.h * 2 + b.st.rbi) - (a.st.hr * 4 + a.st.h * 2 + a.st.rbi))[0];
   const box = my.lu.map(h => `<tr><td>${esc(nm(h.name))}</td><td>${h.st.ab}</td><td>${h.st.h}</td><td>${h.st.hr}</td><td>${h.st.rbi}</td><td>${h.st.k}</td></tr>`).join('');
-  showOv('result', `<h2 id="ovTitle">${won ? L('勝利！', 'Victory!') : draw ? L('引き分け', 'Draw') : L('敗戦…', 'Defeat')}</h2><div class="big">${S.runs[0]} - ${S.runs[1]}</div><p>${esc(how)}</p><div class="scroll">${line(S)}
+  showOv('result', `<h2 id="ovTitle">${won ? L('勝利！', 'Victory!') : draw ? L('引き分け', 'Draw') : L('敗戦…', 'Defeat')}</h2><div class="big">${S.runs[0]} - ${S.runs[1]}</div><p>${esc(how)} ${game.coins ? '+' + game.coins + L(' コイン', ' coins') : ''}</p><div class="scroll">${line(S)}
   <p>${L('おもな選手', 'Top performer')}: <b>${esc(nm(star.name))}</b> ${star.st.h}/${star.st.ab}${star.st.hr ? ' HR' + star.st.hr : ''}</p>
   <table class="tbl"><tr><th>${L('打者', 'Batter')}</th><th>AB</th><th>H</th><th>HR</th><th>RBI</th><th>K</th></tr>${box}</table></div>
-  ${game.sg ? bt('seasonHome', L('シーズンへもどる', 'Back to the season'), '', 'data-focus') : `<div class="row2">${bt('again', L('もういちど', 'Again'), '', 'data-focus')}${bt('setup', L('せってい', 'Setup'), 'sub')}</div>`}${bt('title', L('タイトルへ', 'Title'), 'link')}`);
+  ${game.career ? bt('career', L('育成にもどる', 'Back to Career'), '', 'data-focus') : game.sg ? bt('seasonHome', L('シーズンへもどる', 'Back to the season'), '', 'data-focus') : `<div class="row2">${bt('again', L('もういちど', 'Again'), '', 'data-focus')}${bt('setup', L('せってい', 'Setup'), 'sub')}</div>`}${bt('title', L('タイトルへ', 'Title'), 'link')}`);
 }
 function showRecords() {
   const st = save.stats, b = save.best;
@@ -617,12 +640,30 @@ $('panel').addEventListener('click', e => {
   else if (k === 'records') showRecords();
   else if (k === 'settings') showSettings();
   else if (k === 'setClose') { if (game && !game.S.over) { hideOv(); openPause(); } else showTitle(); }
-  else if (k === 'set') { const name = p[1], v = +p[2]; save.set[name] = v; if (name === 'me' && save.set.opp === v) save.set.opp = (v + 1) % 6; if (name === 'me') save.set.sp = 0; writeSave(); if (ovName === 'settings') showSettings(); else if (ovName === 'sseason') showSeasonSetup(); else showSetup(); }
+  else if (k === 'set' && ['ckind', 'ctype', 'chand', 'cpos'].includes(p[1])) { const el = $('cname'); if (el) cdraft.name = el.value; cdraft[{ ckind: 'kind', ctype: 'type', chand: 'hand', cpos: 'pos' }[p[1]]] = p[2]; showCareerNew(); }
+  else if (k === 'set') { const name = p[1], v = +p[2]; save.set[name] = v; if (name === 'me' && save.set.opp === v) save.set.opp = (v + 1) % 6; if (name === 'me') save.set.sp = 0; if (name === 'n' && save.set.me >= v) save.set.me = 0; writeSave(); if (ovName === 'settings') showSettings(); else if (ovName === 'sseason') showSeasonSetup(); else showSetup(); }
   else if (k === 'start') { writeSave(); startGame(); }
   else if (k === 'again') { startGame({ seed: 0 }); }
   else if (k === 'season') showSeason();
+  else if (k === 'career') showCareer();
+  else if (k === 'cnewgo') { career = null; writeCareer(); showCareerNew(); }
+  else if (k === 'cstart') { const el = $('cname'); if (el) cdraft.name = el.value; career = CAR.newCareer(Object.assign({ seed: 1 + Math.floor(Math.random() * 1e9) }, cdraft, { name: cdraft.name || L('ルーキー', 'Rookie') })); writeCareer(); showCareer(); }
+  else if (k === 'ckind' || k === 'ctype' || k === 'chand' || k === 'cpos') { const el = $('cname'); if (el) cdraft.name = el.value; cdraft[k === 'ckind' ? 'kind' : k === 'ctype' ? 'type' : k === 'chand' ? 'hand' : 'pos'] = p[1]; showCareerNew(); }
+  else if (k === 'ctrain') careerTurn(p[1]);
+  else if (k === 'cev') { CAR.choose(career, +p[1]); writeCareer(); showCareer(); }
+  else if (k === 'cgame') careerGame();
+  else if (k === 'missions') showMissions();
+  else if (k === 'mclaim') { if (META.claim(meta, dayKey(), p[1])) { save.stats.msn++; writeMeta(); writeSave(); SND.hit(); } showMissions(); }
+  else if (k === 'cards') showCards(p[1]);
+  else if (k === 'cfilter') { ovCardsFilter = p[1]; showCards('list'); }
+  else if (k === 'pack') doPack(p[1] === 'ticket');
+  else if (k === 'enh') { if (CARDS.enhance(meta, p[1])) { save.stats.enh++; writeMeta(); writeSave(); SND.hit(); } showCards('list'); }
+  else if (k === 'sell') { CARDS.sell(meta, p[1]); writeMeta(); showCards('list'); }
+  else if (k === 'slot') showSlot(p[1], +p[2]);
+  else if (k === 'put') putSlot(p[1], +p[2], p[3]);
+  else if (k === 'autob') { CARDS.autoBuild(meta); writeMeta(); showCards('team'); }
   else if (k === 'seasonHome') showSeason();
-  else if (k === 'sstart') { season = SE.newSeason({ seed: 1 + Math.floor(Math.random() * 1000000), team: save.set.me, per: CFG.SEASON.GAMES_PER_OPP[save.set.per], inn: save.set.inn, lvl: save.set.lvl, dh: !!save.set.dh, mercy: !!save.set.mercy }); writeSeason(); showSeason(); }
+  else if (k === 'sstart') { const nn = save.set.n; season = SE.newSeason({ n: nn, seed: 1 + Math.floor(Math.random() * 1000000), team: save.set.me < nn ? save.set.me : 0, per: perList(nn)[save.set.per], inn: save.set.inn, lvl: save.set.lvl, dh: !!save.set.dh, mercy: !!save.set.mercy }); writeSeason(); showSeason(); }
   else if (k === 'ssetup') showSeasonSetup();
   else if (k === 'splay') { writeSeason(); startGame({ season: true }); }
   else if (k === 'ssim') { SE.simRound(season, LEAGUE, false); SE.advance(season); if (season.phase === 'playoff' && !SE.playoffMine(season)) SE.simAll(season, LEAGUE); seasonDone(); writeSeason(); showSeason(); }
@@ -688,11 +729,13 @@ function afterSeasonGame() {
   if (season.phase === 'playoff' && !SE.playoffMine(season)) SE.simAll(season, LEAGUE);
   seasonDone(); writeSeason(); writeSave();
 }
+const perList = n => (n === 12 ? CFG.SEASON.GAMES_PER_OPP_12 : CFG.SEASON.GAMES_PER_OPP);
 function showSeasonSetup() {
   const s = save.set;
   showOv('sseason', `<h2 id="ovTitle">${L('シーズンをはじめる', 'New season')}</h2><div class="scroll">
-  <div class="og"><div class="ol">${L('じぶんのチーム', 'Your club')}</div>${teamBtns(s.me, 'set:me')}</div>
-  <div class="og"><div class="ol">${L('シーズンの長さ', 'Season length')}</div>${seg('per', CFG.SEASON.GAMES_PER_OPP.map((n, i) => [i, n * 5 + L('試合', ' games'), L('各チームと', 'vs each: ') + n]), s.per)}</div>
+  <div class="og"><div class="ol">${L('リーグの大きさ', 'League size')}</div>${seg('n', [[6, L('6チーム', '6 clubs')], [12, L('12チーム', '12 clubs')]], s.n)}</div>
+  <div class="og"><div class="ol">${L('じぶんのチーム', 'Your club')}</div>${teamBtns(s.me < s.n ? s.me : -1, 'set:me', null, s.n)}</div>
+  <div class="og"><div class="ol">${L('シーズンの長さ', 'Season length')}</div>${seg('per', perList(s.n).map((n, i) => [i, n * (s.n - 1) + L('試合', ' games'), L('各チームと', 'vs each: ') + n]), s.per)}</div>
   <div class="og"><div class="ol">${L('1試合のイニング', 'Innings per game')}</div>${seg('inn', [[3, L('3回', '3')], [5, L('5回', '5')], [9, L('9回', '9')]], s.inn)}</div>
   <div class="og"><div class="ol">${L('CPUのレベル', 'CPU level')}</div>${seg('lvl', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => [n, String(n)]), s.lvl)}</div>
   <label class="chk"><input type="checkbox" data-chk="dh" ${s.dh ? 'checked' : ''}><span>${L('DH制', 'Designated hitter')}</span></label>
@@ -716,6 +759,7 @@ function showSeason() {
     const gm = SE.roundGames(ss).find(g => g[0] === my || g[1] === my), opp = gm ? (gm[0] === my ? gm[1] : gm[0]) : -1;
     const lab = ss.phase === 'regular' ? L('レギュラー ', 'Regular ') + (ss.round + 1) + '/' + ss.sched.length : L('決勝 ', 'Final ') + (ss.po.w[0]) + '-' + (ss.po.w[1]);
     head = `<p><b>${lab}</b></p>`;
+    { const mine = LEAGUE[my].lu.concat(LEAGUE[my].bench, LEAGUE[my].sp, LEAGUE[my].bp); const hurt = mine.filter(q => (ss.inj || {})[q.id]).map(q => esc(nm(q.name)) + '(' + ss.inj[q.id] + ')'), tired = mine.filter(q => (ss.rest || {})[q.id] && !(ss.inj || {})[q.id]).map(q => esc(nm(q.name))); if (hurt.length) head += `<p>${L('ケガ人：', 'Injured: ')}${hurt.join(', ')}</p>`; if (tired.length) head += `<p>${L('つかれ：', 'Resting: ')}${tired.join(', ')}</p>`; }
     if (gm) head += `<p>${L('つぎの試合：', 'Next: ')}${gm[0] === my ? L('先攻 ', 'away ') : L('後攻 ', 'home ')}vs <b>${esc(tName(opp))}</b> / ${L('先発', 'SP')} <b>${esc(nm(T.ps[0].name))}</b></p>`;
     actions = (gm ? bt('splay', L('試合をする', 'Play the game'), '', 'data-focus') : bt('ssim', L('すすめる', 'Continue'), '', 'data-focus')) + `<div class="row2">${bt('lineup', L('オーダー', 'Lineup'), 'sub')}${bt('ld:hr', L('成績', 'Leaders'), 'sub')}</div><div class="row2">${gm ? bt('ssim', L('まかせる', 'Sim this game'), 'sub') : ''}${bt('sfin', L('さいごまで', 'Sim to end'), 'sub')}</div>` + bt('sdel', L('このシーズンをけす', 'Delete this season'), 'link');
   }
@@ -749,6 +793,108 @@ function lineupAct(p) {
   else if (a === 'in') { const T = SE.teamFor(LEAGUE, season, season.team), j = +p[3], oldH = T.lu[i], nwH = T.bench[j]; if (oldH && nwH) { m.pos[nwH.id] = oldH.pos; delete m.pos[oldH.id]; m.lu[i] = nwH.id; m.bench[m.bench.indexOf(nwH.id)] = oldH.id; } }
   else if (a === 'rot') { season.rot = (season.rot + i) % 5; }
   writeSeason(); showLineup();
+}
+
+// ---------------------------------------------------------------- コイン・ミッション・ログイン・カード
+const RCOL = ['#9aa5b5', '#4aa8e8', '#c77dff', '#ffb02e'];
+const rarTag = r => `<b style="color:${RCOL[r]}">${CARDS.RN[r]}</b>`;
+const wallet = () => `<p>${L('コイン', 'Coins')} <b>${meta.coins}</b> ・ ${L('チケット', 'Tickets')} <b>${meta.tickets}</b></p>`;
+function cardLine(c) {
+  const t = CARDS.toPlayer(c), lv = c.lv ? ' +' + c.lv : '';
+  return c.k === 'h' ? `${rarTag(c.r)} ${esc(nm(c.name))}${lv} <small>${c.pos} ${L('ミ', 'C')}${t.con} ${L('パ', 'P')}${t.pow} ${L('走', 'S')}${t.spd} ${L('肩', 'A')}${t.arm} ${L('守', 'F')}${t.fld}</small>`
+    : `${rarTag(c.r)} ${esc(nm(c.name))}${lv} <small>${c.role} ${t.spd}km/h ${L('制球', 'CTL')}${t.ctl} ${L('ス', 'STA')}${t.sta} ${c.pitches.map(p => E.PITCH[p[0]].ab + p[1]).join(' ')}</small>`;
+}
+function showLogin(lr) {
+  const cells = CFG.LOGIN.COINS.map((c, i) => `<div style="padding:6px 2px;border-radius:10px;border:1px solid var(--kb-line);${i + 1 === lr.day ? 'background:var(--kb-accent-soft);box-shadow:inset 0 0 0 2px var(--kb-accent)' : i + 1 < lr.day ? 'opacity:.5' : ''}"><small>${i + 1}${L('日目', 'd')}</small><br><b>${c}</b>${CFG.LOGIN.TICKETS[i] ? '<br><small>+' + CFG.LOGIN.TICKETS[i] + L('チケット', ' tix') + '</small>' : ''}</div>`).join('');
+  showOv('login', `<h2 id="ovTitle">${L('ログインボーナス', 'Login bonus')}</h2><p>${L(lr.streak + '日れんぞく！', lr.streak + '-day streak!')} <b>+${lr.coins}</b> ${L('コイン', 'coins')}${lr.tickets ? ' <b>+' + lr.tickets + '</b> ' + L('チケット', 'tickets') : ''}</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:6px 0;font-size:12px">${cells}</div><p>${L('ぜんぶ あそんで もらえるもの。お金はかかりません。', 'All earned by playing. Nothing to buy.')}</p>${bt('title', L('OK', 'OK'), '', 'data-focus')}`);
+}
+function showMissions() {
+  const dk = dayKey(); META.event(meta, dk, {});
+  const ms = META.missionsFor(dk);
+  const rows = ms.map(m => { const pr = Math.min(m.goal, meta.mis.prog[m.key] || 0), ok = pr >= m.goal, got = meta.mis.got[m.id]; return `<div class="og"><div class="ol">${esc(L(m.ja, m.en))} (${pr}/${m.goal})</div><div style="height:6px;border-radius:3px;background:var(--dm-panel);overflow:hidden"><div style="height:100%;width:${pr / m.goal * 100}%;background:var(--kb-accent)"></div></div><div class="row2">${bt(got ? 'mclaim:' + m.id : 'mclaim:' + m.id, got ? L('うけとりずみ', 'Claimed') : L('うけとる ', 'Claim ') + '+' + m.coins + (m.tickets ? ' +' + m.tickets + L('チケ', 't') : ''), ok && !got ? '' : 'sub', (ok && !got ? '' : 'disabled')) }</div></div>`; }).join('');
+  showOv('missions', `<h2 id="ovTitle">${L('きょうのミッション', "Today's missions")}</h2>${wallet()}<div class="scroll">${rows}<p>${L('毎日あたらしくなる。ログインは ', 'New every day. Login streak: ')}<b>${meta.login.streak}</b>${L('日', ' d')}</p></div>${bt('title', L('もどる', 'Back'), '', 'data-focus')}`);
+}
+function showCards(tab, extra) {
+  tab = tab || ovCardsTab || 'pack'; ovCardsTab = tab;
+  const C = CFG.CARDS, tabs = [['pack', L('パック', 'Packs')], ['list', L('カード', 'Cards')], ['team', L('マイチーム', 'My club')]];
+  const head = `<h2 id="ovTitle">${L('カード', 'Cards')}</h2>${wallet()}<div class="seg" role="group">${tabs.map(t => `<button class="opt" type="button" data-act="cards:${t[0]}" aria-pressed="${tab === t[0]}">${t[1]}</button>`).join('')}</div>`;
+  let body = '';
+  if (tab === 'pack') {
+    body = `<p>${L('パックは5まい。R以上が1まい以上。10パックに1回 SR、50パックに1回 UR が出る。', '5 cards per pack, at least one R or better. An SR every 10 packs, a UR every 50.')}</p>${bt('pack:coin', L('パックをひらく（', 'Open a pack (') + C.PACK_COIN + L('コイン）', ' coins)'), meta.coins >= C.PACK_COIN ? '' : 'sub', meta.coins >= C.PACK_COIN ? '' : 'disabled')}${bt('pack:ticket', L('チケットでひらく（1まい）', 'Open with a ticket'), meta.tickets >= 1 ? '' : 'sub', meta.tickets >= 1 ? '' : 'disabled')}`;
+    if (extra && extra.length) body += `<h3 style="font-size:13px;margin:10px 0 2px">${L('でたカード', 'You got')}</h3>` + extra.map(c => `<p>${cardLine(c)}</p>`).join('');
+    body += `<p>${L('ひらいたパック：', 'Packs opened: ')}${meta.packs}</p>`;
+  } else if (tab === 'list') {
+    const f = ovCardsFilter, list = meta.cards.filter(c => f === 'a' || c.k === f).sort((a, b) => CARDS.overall(b) - CARDS.overall(a));
+    body = `<div class="seg" role="group">${[['a', L('ぜんぶ', 'All')], ['h', L('打者', 'Bat')], ['p', L('投手', 'Pit')]].map(t => `<button class="opt" type="button" data-act="cfilter:${t[0]}" aria-pressed="${f === t[0]}">${t[1]}</button>`).join('')}</div>` + list.map(c => `<div class="og"><div>${cardLine(c)}</div><div class="row2">${bt('enh:' + c.id, L('強化 ', 'Upgrade ') + (c.lv >= C.ENH_MAX ? 'MAX' : CARDS.enhCost(c)), c.lv >= C.ENH_MAX || meta.coins < CARDS.enhCost(c) ? 'sub' : '', c.lv >= C.ENH_MAX || meta.coins < CARDS.enhCost(c) ? 'disabled' : '')}${bt('sell:' + c.id, L('売る +', 'Sell +') + (C.SELL[c.r] + c.lv * 40), 'sub', CARDS.inTeam(meta, c.id) ? 'disabled' : '')}</div></div>`).join('');
+  } else {
+    const t = meta.team, by = id => meta.cards.find(x => x.id === id), row = (kind, i, id) => `<div class="og"><div>${kind === 'lu' ? i + 1 + '. ' : ''}${id && by(id) ? cardLine(by(id)) : '-'}</div>${bt('slot:' + kind + ':' + i, L('かえる', 'Change'), 'sub')}</div>`;
+    body = bt('autob', L('おまかせ編成', 'Auto build'), '') + `<h3 style="font-size:13px;margin:10px 0 2px">${L('スタメン', 'Lineup')}</h3>${t.lu.map((id, i) => row('lu', i, id)).join('')}<h3 style="font-size:13px;margin:10px 0 2px">${L('ベンチ', 'Bench')}</h3>${t.bn.map((id, i) => row('bn', i, id)).join('')}<h3 style="font-size:13px;margin:10px 0 2px">${L('先発', 'Starters')}</h3>${t.sp.map((id, i) => row('sp', i, id)).join('')}<h3 style="font-size:13px;margin:10px 0 2px">${L('リリーフ', 'Bullpen')}</h3>${t.bp.map((id, i) => row('bp', i, id)).join('')}<p>${L('エキシビションで「マイチーム」をえらべる。', 'Pick "My Club" in Exhibition to play with this team.')}</p>`;
+  }
+  showOv('cards', `${head}<div class="scroll">${body}</div>${bt('title', L('もどる', 'Back'), 'link')}`);
+}
+let ovCardsTab = 'pack', ovCardsFilter = 'a';
+function showSlot(kind, i) {
+  const t = meta.team, wantH = kind === 'lu' || kind === 'bn', cur = t[kind][i];
+  const list = meta.cards.filter(c => (c.k === 'h') === wantH).sort((a, b) => CARDS.overall(b) - CARDS.overall(a));
+  showOv('slot', `<h2 id="ovTitle">${L('だれにする？', 'Pick a player')}</h2><div class="scroll">${list.map(c => `<div class="og">${bt('put:' + kind + ':' + i + ':' + c.id, cardLine(c) + (c.id === cur ? ' ✓' : (CARDS.inTeam(meta, c.id) ? ' ⇄' : '')), c.id === cur ? '' : 'sub')}</div>`).join('')}</div>${bt('cards:team', L('もどる', 'Back'), 'link')}`);
+}
+function putSlot(kind, i, id) {
+  const t = meta.team; let other = null;
+  for (const k of ['lu', 'bn', 'sp', 'bp']) { const j = t[k].indexOf(id); if (j >= 0) other = [k, j]; }
+  const old = t[kind][i]; t[kind][i] = id; if (other && !(other[0] === kind && other[1] === i)) t[other[0]][other[1]] = old;
+  if (!CARDS.teamOk(meta)) { CARDS.autoBuild(meta); } writeMeta(); showCards('team');
+}
+function doPack(useTicket) {
+  const res = CARDS.pull(meta, useTicket); if (!res) return; save.stats.packs++; for (const c of res) if (c.r === 3) save.stats.urs++;
+  META.event(meta, dayKey(), { packs: 1 }); writeMeta(); writeSave(); SND.chime(); if (res.some(c => c.r >= 2)) SND.clear(); showCards('pack', res);
+}
+// ---------------------------------------------------------------- 育成
+function showCareer() {
+  if (!career) return showCareerNew();
+  const c = career, ab = c.ab, bat = c.kind === 'bat';
+  if (c.retired) return showCareerEnd();
+  const ev = CAR.eventOf(c);
+  const stat = (n, v) => `<span>${n}</span><span>${Math.round(v)}</span>`;
+  const st = bat ? stat(L('ミート', 'Contact'), ab.con) + stat(L('パワー', 'Power'), ab.pow) + stat(L('走力', 'Speed'), ab.spd) + stat(L('肩', 'Arm'), ab.arm) + stat(L('守備', 'Field'), ab.fld) : stat(L('球速', 'Velocity'), ab.spd) + `<span></span><span>km/h</span>` + stat(L('制球', 'Control'), ab.ctl) + stat(L('スタミナ', 'Stamina'), ab.sta) + `<span>${L('変化球', 'Pitches')}</span><span>${ab.pit.map(p => E.PITCH[p[0]].ab + p[1]).join(' ')}</span>`;
+  const stage = c.stage === 'school' ? L('高校 ', 'School ') + (c.age - CFG.CAREER.START_AGE + 1) + L('年', '') : L('プロ ', 'Pro ') + (c.team >= 0 ? nm(LEAGUE[c.team % LEAGUE.length].short) : '');
+  let main = '';
+  if (ev) main = `<div class="og"><div class="ol">${L('イベント', 'Event')}</div><p><b>${esc(L(ev.ja, ev.en))}</b></p>${ev.ch.map((x, i) => bt('cev:' + i, L(x.ja, x.en), i ? 'sub' : '')).join('')}</div>`;
+  else main = `<div class="og"><div class="ol">${L('練習メニュー', 'Training')}</div><div class="tm" style="grid-template-columns:repeat(2,1fr)">${CAR.menus(c).map(m => `<button class="opt" type="button" data-act="ctrain:${m.id}">${esc(L(m.ja, m.en))}</button>`).join('')}</div></div>${bt('cgame', L('試合に出る（じぶんの選手で）', 'Play a game with your player'), 'sub')}`;
+  const last = c.log.slice(-3).map(x => `<p>${esc(L(x.ja, x.en))}</p>`).join('');
+  showOv('career', `<h2 id="ovTitle">${esc(c.name)} <small>(${c.age}${L('才', '')})</small></h2><p>${stage} ・ ${L('ターン', 'Turn')} ${c.turn + 1}/${CFG.CAREER.TURNS} ・ ${L('総合', 'OVR')} <b>${CAR.overall(c)}</b> ・ ${L('殿堂ポイント', 'HoF pts')} ${c.pts}/${CFG.CAREER.HOF_PTS}</p>
+  <div style="height:8px;border-radius:4px;background:var(--dm-panel);overflow:hidden"><div style="height:100%;width:${c.cond}%;background:${c.cond > 50 ? '#7be07b' : c.cond > 25 ? '#ffd34d' : '#ff6b6b'}"></div></div><p>${L('体力', 'Energy')} ${c.cond}${c.injured ? L('（ケガ中）', ' (injured)') : ''}</p>
+  <div class="scroll"><div class="kv">${st}</div>${main}<div style="margin-top:6px">${last}</div></div>${bt('title', L('タイトルへ', 'Title'), 'link')}`);
+}
+let cdraft = { name: '', kind: 'bat', type: 'contact', hand: 'R', pos: 'CF' };
+function showCareerNew() {
+  const d = cdraft, types = Object.keys(CAR.TYPES).filter(k => (d.kind === 'bat') === ['slugger', 'contact', 'speed', 'glove'].includes(k));
+  if (!types.includes(d.type)) d.type = types[0];
+  showOv('cnew', `<h2 id="ovTitle">${L('育成：新人をつくる', 'Career: create a rookie')}</h2><div class="scroll">
+  <div class="og"><div class="ol">${L('名前（8文字まで）', 'Name (8 chars)')}</div><input id="cname" type="text" maxlength="8" value="${esc(d.name)}" style="width:100%;box-sizing:border-box;min-height:44px;border-radius:10px;border:1px solid var(--kb-line);background:var(--kb-bg);color:var(--kb-ink);font:800 16px var(--kb-font-body);padding:4px 10px" placeholder="${L('ルーキー', 'Rookie')}"></div>
+  <div class="og"><div class="ol">${L('ポジション', 'Role')}</div>${seg('ckind', [['bat', L('打者', 'Batter')], ['pit', L('投手', 'Pitcher')]], d.kind)}</div>
+  <div class="og"><div class="ol">${L('タイプ', 'Type')}</div>${seg('ctype', types.map(k => [k, esc(L(CAR.TYPES[k].ja, CAR.TYPES[k].en))]), d.type)}</div>
+  <div class="og"><div class="ol">${L('うち手・なげ手', 'Handedness')}</div>${seg('chand', [['R', L('右', 'R')], ['L', L('左', 'L')]], d.hand)}</div>
+  ${d.kind === 'bat' ? `<div class="og"><div class="ol">${L('守るところ', 'Position')}</div>${seg('cpos', ['C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF'].map(p => [p, p]), d.pos)}</div>` : ''}
+  <p>${L('学校3年のあと、ドラフトでプロへ。引退したら殿堂入りをめざす。', 'Three school years, then the draft and the pros. Retire as a Hall of Famer.')}</p></div>${bt('cstart', L('はじめる', 'Start'), '', 'data-focus')}${bt('title', L('もどる', 'Back'), 'link')}`);
+}
+function showYear(out) {
+  const r = out.rec, c = career, line = r.line;
+  const txt = c.kind === 'bat' ? `${L('打率', 'AVG')} ${line.avg.toFixed(3).slice(1)} ${L('本塁打', 'HR')} ${line.hr} ${L('盗塁', 'SB')} ${line.sb} ${L('打点', 'RBI')} ${line.rbi}` : `${L('防御率', 'ERA')} ${line.era.toFixed(2)} ${L('勝', 'W')} ${line.w} ${L('奪三振', 'K')} ${line.k}`;
+  showOv('cyear', `<h2 id="ovTitle">${r.age}${L('才のシーズン', ' season')}</h2><p>${txt}</p><p>${L('総合', 'OVR')} ${r.ovr} ・ +${r.pts} ${L('ポイント', 'pts')}${r.award ? ' ★' + L('タイトル！', ' Award!') : ''}</p>${out.draft ? `<p><b>${out.draft.round ? L('ドラフト' + out.draft.round + '位で ', 'Drafted in round ' + out.draft.round + ' by ') : L('育成枠で ', 'Developmental pick by ')}${esc(nm(LEAGUE[out.draft.team % LEAGUE.length].name))}${L(' に入団！', '!')}</b></p>` : ''}${bt('career', L('つぎへ', 'Next'), '', 'data-focus')}`);
+}
+function showCareerEnd() {
+  const c = career, h = CAR.hof(c);
+  showOv('cend', `<h2 id="ovTitle">${esc(c.name)} ${L('の物語', "'s career")}</h2><p><b>${h.in ? L('殿堂入り！', 'Hall of Fame!') : L('引退', 'Retired')}</b> ・ ${L('ポイント', 'Points')} ${h.pts}/${h.need} ・ ${L('タイトル', 'Awards')} ${h.awards}</p><div class="scroll"><table class="tbl"><tr><th>${L('年', 'Age')}</th><th>OVR</th><th>${c.kind === 'bat' ? 'AVG HR' : 'ERA W'}</th></tr>${c.hist.map(r => `<tr><td>${r.age}</td><td>${r.ovr}</td><td>${c.kind === 'bat' ? r.line.avg.toFixed(3).slice(1) + ' ' + r.line.hr : r.line.era.toFixed(2) + ' ' + r.line.w}</td></tr>`).join('')}</table></div>${bt('cnewgo', L('あたらしい新人を育てる', 'Start a new rookie'), '', 'data-focus')}${bt('title', L('タイトルへ', 'Title'), 'link')}`);
+}
+function careerTurn(id) {
+  const c = career; const r = CAR.train(c, id); if (!r) return; save.stats.ctrain++; META.event(meta, dayKey(), { career: 1 }); writeMeta();
+  if (c.turn >= CFG.CAREER.TURNS && !c.ev) { const out = CAR.closeYear(c, LEAGUE); if (c.retired) { save.stats.careers++; if (c.hof) save.stats.hofs++; } writeCareer(); writeSave(); return showYear(out); }
+  writeCareer(); writeSave(); showCareer();
+}
+function careerGame() {
+  const c = career, pl = CAR.toPlayer(c), clubs = LEAGUE.length;
+  const mine = c.stage === 'pro' && c.team >= 0 ? c.team % clubs : (c.year * 3) % clubs, opp = (mine + 1 + (c.year % (clubs - 1))) % clubs;
+  startGame({ career: pl, me: mine, opp, lvl: clamp(1 + Math.round(c.year / 1.5), 2, 8), inn: 5, side: 0, dh: 1, mercy: 0 });
 }
 
 // ---------------------------------------------------------------- ヘッダー・音・ポーズ
@@ -788,7 +934,9 @@ KG() && KG().register({
 });
 {
   const first = store.get(HOWTO_KEY) == null && !save.tut;
+  const lr = META.login(meta, dayKey()); if (lr) { writeMeta(); save.stats.logins = Math.max(save.stats.logins, lr.streak); writeSave(); }
   if (first) { store.set(HOWTO_KEY, '1'); showHowto(true); } else showTitle();
+  if (lr) say(L('ログインボーナス！ +' + lr.coins + ' コイン' + (lr.tickets ? ' +' + lr.tickets + ' チケット' : '') + '（' + lr.streak + '日れんぞく）', 'Login bonus! +' + lr.coins + ' coins' + (lr.tickets ? ' +' + lr.tickets + ' tickets' : '') + ' (' + lr.streak + '-day streak)'));
 }
 last = performance.now(); raf = requestAnimationFrame(frame);
 
@@ -804,7 +952,7 @@ if (DEBUG) {
   window.__kb = Object.assign(window.__kb || {}, { ready: () => true, state });
   window.__diamond = {
     E, AI, LG, ART, LEAGUE, state, get game() { return game; }, get ui() { return ui; }, get save() { return save; }, get view() { return view; },
-    start(o) { hideOv(); startGame(o); }, get season() { return season; }, SE, CFG, newSeason(o) { season = SE.newSeason(o || { seed: 7, team: 0, per: 2, inn: 3 }); writeSeason(); }, showSeason, showLineup, showLeaders, showSubs, showTitle, showSetup, showHowto, showRecords, showSettings, showResult, skip: skipAnim, fit,
+    start(o) { hideOv(); startGame(o); }, get meta() { return meta; }, get career() { return career; }, dayKey, CARDS, META, CAR, showCards, showMissions, showCareer, showLogin, get season() { return season; }, SE, CFG, newSeason(o) { season = SE.newSeason(o || { seed: 7, team: 0, per: 2, inn: 3 }); writeSeason(); }, showSeason, showLineup, showLeaders, showSubs, showTitle, showSetup, showHowto, showRecords, showSettings, showResult, skip: skipAnim, fit,
     resetSave() { store.del(SAVE_KEY); save = readSave(); },
     // 画面を飛ばして1球ぶんをすすめる（テスト用）
     manual(on) { MANUAL = !!on; },

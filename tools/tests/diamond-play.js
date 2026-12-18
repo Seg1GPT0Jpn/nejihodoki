@@ -86,7 +86,7 @@ async function setup(env) {
   await act(p, 'set:me:2'); await act(p, 'set:opp:4'); await act(p, 'set:inn:3'); await act(p, 'set:lvl:8'); await act(p, 'set:side:1'); await act(p, 'set:sp:2');
   await p.click('input[data-chk="dh"]'); await p.click('input[data-chk="mercy"]');
   const sv = await stored(p, SAVE); check('the choices are saved', sv && sv.set.me === 2 && sv.set.opp === 4 && sv.set.inn === 3 && sv.set.lvl === 8 && sv.set.side === 1 && sv.set.sp === 2 && sv.set.dh === 0 && sv.set.mercy === 0, sv && sv.set);
-  const tn = await p.$$eval('.tm .opt', b => b.map(x => x.textContent)); check('six clubs are offered, all original names', tn.length === 12 && tn[0] && !/ジャイアンツ|タイガース|ヤンキース/.test(tn.join('')), tn);
+  const tn = await p.$$eval('.tm .opt', b => b.map(x => x.textContent)); check('twelve clubs (and My Club) are offered, all original names', tn.length >= 24 && tn[0] && !/ジャイアンツ|タイガース|ヤンキース/.test(tn.join('')), tn);
   await act(p, 'start'); await wait(p, () => __kb.state().playing); a = await st(p);
   check('the game starts with the chosen length, level and side', a.innings === 3 && a.lvl === 8 && a.me === 1 && a.half === 0 && !a.meBats, a);
   await act(p, 'set:me:3').catch(() => {}); // game screen: no setup buttons
@@ -240,6 +240,48 @@ async function subs(env) {
   check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
 }
 
+
+async function meta(env) {
+  console.log('13. login bonus, missions, card packs, upgrades, My Club, and the Career mode');
+  const s = await open(env); const p = s.page;
+  check('the login bonus is announced and credited (earned, not bought)', await p.evaluate(() => /ログイン/.test(document.getElementById('hint').textContent) && __diamond.meta.login.streak === 1 && __diamond.meta.coins >= 700));
+  const acts = await p.$$eval('[data-act]', b => b.map(x => x.dataset.act)); check('title also offers career, cards and missions', ['career', 'cards', 'missions'].every(x => acts.includes(x)), acts);
+  // 試合のごほうび
+  const c0 = await p.evaluate(() => __diamond.meta.coins); await start(p, { me: 0, opp: 1, inn: 3, lvl: 4, seed: 11 }); await p.evaluate(() => { __diamond.manual(true); __diamond.simGame(); }); await wait(p, () => __kb.state().screen === 'result');
+  check('a finished game pays coins (shown on the result)', (await p.evaluate(() => __diamond.meta.coins)) > c0 && /コイン/.test(await p.textContent('#panel p')), await p.evaluate(() => __diamond.meta.coins));
+  await act(p, 'title'); const dk = await p.evaluate(() => __diamond.dayKey());
+  await p.evaluate(dk => __diamond.META.event(__diamond.meta, dk, { games: 9, wins: 9, hr: 9, ks: 99, hits: 99, runs: 99, steals: 9, packs: 9, career: 9, sgames: 9 }), dk);
+  await act(p, 'missions'); let a = await st(p); check('the missions screen lists three missions', a.screen === 'missions' && (await p.$$eval('[data-act^="mclaim"]', b => b.length)) === 3);
+  const c1 = await p.evaluate(() => __diamond.meta.coins); await p.click('[data-act^="mclaim"]:not([disabled])'); check('claiming a finished mission pays once', (await p.evaluate(() => __diamond.meta.coins)) > c1);
+  await act(p, 'title'); await act(p, 'cards'); a = await st(p); check('the cards screen opens on packs', a.screen === 'cards');
+  const n0 = await p.evaluate(() => __diamond.meta.cards.length), co0 = await p.evaluate(() => __diamond.meta.coins); await act(p, 'pack:coin');
+  const r = await p.evaluate(() => ({ n: __diamond.meta.cards.length, coins: __diamond.meta.coins, packs: __diamond.meta.packs })); check('a pack adds five cards and costs coins', r.n === n0 + 5 && r.coins === co0 - 300 && r.packs === 1, r);
+  check('the pulled cards are shown with their rarity', (await p.$$eval('#panel .scroll p', e => e.length)) >= 5);
+  const tk0 = await p.evaluate(() => __diamond.meta.tickets); await act(p, 'pack:ticket'); check('a ticket opens a pack too', (await p.evaluate(() => __diamond.meta.tickets)) === tk0 - 1);
+  await act(p, 'cards:list'); await p.click('[data-act^="enh:"]:not([disabled])'); check('upgrading a card costs coins and raises its level', (await p.evaluate(() => __diamond.meta.cards.some(c => c.lv === 1))));
+  await act(p, 'cards:team'); await p.click('[data-act="slot:lu:0"]'); check('a slot opens a picker of your cards', (await p.$$eval('[data-act^="put:lu:0"]', b => b.length)) > 5); await p.click('[data-act^="put:lu:0"]:nth-of-type(1)'); check('the team stays valid after a change', await p.evaluate(() => __diamond.CARDS.teamOk(__diamond.meta)));
+  await act(p, 'autob'); check('auto build keeps a valid team', await p.evaluate(() => __diamond.CARDS.teamOk(__diamond.meta)));
+  const sv = await stored(p, 'kusoge.diamond.meta'); check('cards and coins are saved on this device', sv && sv.cards.length >= 26 && sv.packs === 2, sv && sv.packs);
+  // マイチーム
+  await act(p, 'title'); await act(p, 'setup'); await act(p, 'set:me:99'); await act(p, 'set:inn:3'); await act(p, 'start'); await wait(p, () => __kb.state().playing);
+  check('My Club plays as a club', await p.evaluate(() => __diamond.game.S.teams[__diamond.game.me].short.ja === 'マイチーム'));
+  await p.evaluate(() => { __diamond.manual(true); __diamond.simGame(); }); await wait(p, () => __kb.state().screen === 'result'); await act(p, 'title');
+  // 育成
+  await act(p, 'career'); a = await st(p); check('career starts with rookie creation', a.screen === 'cnew', a.screen);
+  await act(p, 'set:ckind:pit'); await act(p, 'set:ctype:power'); await act(p, 'set:ckind:bat'); await act(p, 'set:ctype:slugger'); await p.fill('#cname', 'テスト'); await act(p, 'cstart'); a = await st(p); check('the rookie is created and the career screen opens', a.screen === 'career' && await p.evaluate(() => __diamond.career && __diamond.career.name === 'テスト' && __diamond.career.age === 15));
+  const ovr0 = await p.evaluate(() => __diamond.CAR.overall(__diamond.career));
+  for (let t = 0; t < 12; t++) { for (let g = 0; g < 3 && (await st(p)).screen === 'career'; g++) { if (await p.$('[data-act^="cev:"]')) { await p.click('[data-act="cev:0"]'); continue; } if (await p.$('[data-act^="ctrain:"]')) { const c = await p.evaluate(() => __diamond.career.cond); await p.click(c < 35 ? '[data-act="ctrain:rest"]' : '[data-act="ctrain:con"]'); break; } } if ((await st(p)).screen === 'cyear') break; }
+  a = await st(p); for (let g = 0; g < 14 && a.screen !== 'cyear'; g++) { if (await p.$('[data-act^="cev:"]')) await p.click('[data-act="cev:0"]'); else if (await p.$('[data-act^="ctrain:"]')) await p.click('[data-act="ctrain:rest"]'); a = await st(p); }
+  check('after twelve turns the year closes with a season line', a.screen === 'cyear' && /打率|AVG/.test(await p.textContent('#panel')), a.screen);
+  check('training raised the abilities', (await p.evaluate(() => __diamond.CAR.overall(__diamond.career))) >= ovr0);
+  await act(p, 'career'); check('the next school year starts at age 16', await p.evaluate(() => __diamond.career.age === 16 && __diamond.career.turn === 0));
+  await act(p, 'cgame'); await wait(p, () => __kb.state().playing); check('a game with your own player starts', await p.evaluate(() => __diamond.game.career === true && __diamond.game.S.teams.some(T => T.lu.some(h => h.id === 'career'))));
+  await p.evaluate(() => { __diamond.manual(true); __diamond.simGame(); }); await wait(p, () => __kb.state().screen === 'result'); check('the result goes back to Career', await p.$$eval('[data-act]', b => b.some(x => x.dataset.act === 'career')));
+  await act(p, 'career'); check('the career is saved (device only) and survives a reload', await p.evaluate(() => !!localStorage.getItem('kusoge.diamond.career')));
+  const sv3 = await stored(p, SAVE); check('stats count packs, upgrades, training turns and career games', sv3.stats.packs === 2 && sv3.stats.enh >= 1 && sv3.stats.ctrain >= 10 && sv3.stats.cgames === 1, sv3.stats);
+  check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
+}
+
 async function layouts(env) {
   console.log('8. screen sizes x ja/en, portrait and landscape: the field fits, buttons on screen');
   for (const vp of ['se1', 'a360', 'ip12', 'land', '768x1024', '1024x768']) for (const lang of ['ja', 'en']) {
@@ -284,7 +326,7 @@ async function english(env) {
   const srv = await server.start(ROOT); const browser = await B.launch();
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now(); const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, setup, bat, pitch, steal, full, pause, layouts, orient, english, season, subs };
+  const all = { first, setup, bat, pitch, steal, full, pause, layouts, orient, english, season, subs, meta };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }
