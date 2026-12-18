@@ -1323,15 +1323,16 @@
       icon: 'img/icons/headkick.svg', iconSvg: '<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" fill="#4aa8e8"/><path d="M0 50h72v22H0z" fill="#3f9a4a"/><path d="M0 50h72v3H0z" fill="#fff" opacity=".7"/><circle cx="60" cy="12" r="6" fill="#ffe9a8"/><circle cx="26" cy="32" r="17" fill="#f6c9a4" stroke="#2a1d17" stroke-width="2.6"/><path d="M9 29q1-16 17-16t17 16q-9-8-17-8t-17 8z" fill="#6b4226" stroke="#2a1d17" stroke-width="2.2" stroke-linejoin="round"/><circle cx="20" cy="33" r="3.2" fill="#fff" stroke="#2a1d17" stroke-width="1.4"/><circle cx="32" cy="33" r="3.2" fill="#fff" stroke="#2a1d17" stroke-width="1.4"/><circle cx="21" cy="33.6" r="1.6" fill="#2a1d17"/><circle cx="33" cy="33.6" r="1.6" fill="#2a1d17"/><path d="M21 41q5 4 10 0" fill="none" stroke="#2a1d17" stroke-width="2" stroke-linecap="round"/><rect x="14" y="48" width="24" height="12" rx="5" fill="#e04a4a" stroke="#2a1d17" stroke-width="2.4"/><circle cx="55" cy="46" r="10" fill="#fff" stroke="#2a1d17" stroke-width="2.6"/><path d="M55 40l5 4-2 6h-6l-2-6z" fill="#2a2a34"/></svg>',
       thumb: 'img/thumbs/headkick.webp', thumb2x: 'img/thumbs/headkick@2x.webp',
       tech: '2d',
-      // real time (60 Hz): hiding the page pauses the match. Ranking = sum over the 10 CPU levels of min(wins, 10) x level (max 550); only vs-CPU wins count (two-player and practice never feed it). No online play yet (M1)
-      flags: { ranking: true, achievements: true, daily: false, versus: false, pause: true, stages: false },
-      versus: null,
+      // real time (60 Hz): hiding the page pauses the match. Ranking = sum over the 10 CPU levels of min(wins, 10) x level (max 550); only vs-CPU wins count (two-player and practice never feed it). Online 1v1 (room code / quick match, rollback netcode) runs on RTDB hk/* through headkick/netcode.js + headkick/online.js (database.rules.json); its results never feed the ranking (the stats op/ow are counters only)
+      flags: { ranking: true, achievements: true, daily: false, versus: true, pause: true, stages: false },
+      versus: 'own',
       score: { unit: { ja: '点', en: 'pts' }, fmt: { ja: '{n} 点', en: '{n} pts' }, order: 'desc', cap: 550, maxRate: null },
       rankSource: { key: 'kusoge.headkick.save', paths: ['pts'], agg: 'first', offset: 0 },
       record: { key: 'kusoge.headkick.save', paths: ['pts'], agg: 'first', min: 1, num: true, tpl: { ja: '{n} 点（CPU戦）', en: '{n} pts (vs CPU)' } },
       keys: {
         'kusoge.headkick.save': '{ v:1, pts（CPUレベルごとの勝ち（10回まで）×レベル の合計。0〜550＝ランキング。cw から毎回計算し直す）, cw:[10レベルの勝ち数], cp:[10レベルの試合数], stats:{ plays, wins, draws, losses, goals, conceded, supers, kicks, twop, practice, clean, big, comeback, streak, maxStreak, frozen, booms, bars, closeWins, secs, tut ほか（数字だけ）}, used:{ <ひっさつ>:使った回数 }, set:{ ch, ch2, lv, stage, len, sup, slots, load[], replay, shake, tc, foe（最後のせってい）}, tut }',
         'kusoge.headkick.howto': 'あそびかたを見た（\'1\'）。この端末だけ（同期しない）',
+        'kusoge.headkick.olroom': 'オンラインの部屋をつくったまま閉じたときの目印 { rid（部屋の id）, host: 1, code（6けたのコード）}、なければ \'null\'。次に開いたときに部屋をかたづける。この端末だけ（同期しない）',
         'kusoge.headkick.ori': '画面のむき（\'auto\'|\'land\'|\'port\'）。この端末だけ（同期しない）',
       },
       // counters and per-level wins only grow (max); the last setup is a whole value (newest)
@@ -2109,6 +2110,9 @@
       { id: 'invade.zen', tier: 3, icon: 'trophy', title: { ja: 'のんびり30ウェーブ', en: 'Chill to Wave 30' }, desc: { ja: 'のんびりモードでウェーブ30にとどく', en: 'Reach wave 30 in Endless Chill' }, when: { rec: { key: 'kusoge.invade.save', path: 'bw.endless' }, gte: 30 }, hidden: true },
     ],
     headkick: [
+      { id: 'headkick.online1', tier: 1, icon: 'check', title: { ja: 'オンラインデビュー', en: 'Online Debut' }, desc: { ja: 'オンラインで1しあい遊ぶ', en: 'Play an online match' }, when: { rec: { key: 'kusoge.headkick.save', path: 'stats.op' }, gte: 1 } },
+      { id: 'headkick.onlinewin1', tier: 2, icon: 'star', title: { ja: 'オンラインで勝った', en: 'Online Win' }, desc: { ja: 'オンラインで勝つ', en: 'Win an online match' }, when: { rec: { key: 'kusoge.headkick.save', path: 'stats.ow' }, gte: 1 } },
+      { id: 'headkick.onlinewin10', tier: 3, icon: 'trophy', title: { ja: 'オンラインの強者', en: 'Online Ace' }, desc: { ja: 'オンラインで10勝する', en: 'Win 10 online matches' }, when: { rec: { key: 'kusoge.headkick.save', path: 'stats.ow' }, gte: 10 } },
       { id: 'headkick.first', tier: 1, icon: 'check', title: { ja: 'はじめの一勝', en: 'First Win' }, desc: { ja: 'CPUに勝つ', en: 'Beat a CPU' }, when: { rec: { key: 'kusoge.headkick.save', path: 'stats.wins' }, gte: 1 } },
       { id: 'headkick.wins10', tier: 2, icon: 'check', title: { ja: '勝ち10', en: 'Ten Wins' }, desc: { ja: 'CPUに合わせて10回勝つ', en: 'Win 10 matches against the CPU' }, when: { rec: { key: 'kusoge.headkick.save', path: 'stats.wins' }, gte: 10 } },
       { id: 'headkick.wins50', tier: 3, icon: 'trophy', title: { ja: '勝ち50', en: 'Fifty Wins' }, desc: { ja: 'CPUに合わせて50回勝つ', en: 'Win 50 matches against the CPU' }, when: { rec: { key: 'kusoge.headkick.save', path: 'stats.wins' }, gte: 50 } },

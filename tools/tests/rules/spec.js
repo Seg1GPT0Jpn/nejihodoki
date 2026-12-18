@@ -52,6 +52,16 @@ function checkSpec() {
   add('brawl page loads brawl/netcode.js and brawl/online.js', /brawl\/netcode\.js/.test(bwHtml) || /netcode\.js/.test(bwHtml), 'index.html');
   add('brawl/online.js only uses bw/ paths that the rules define', [...new Set([...bwOnline.matchAll(/'bw\/(\w+)/g)].map(m => m[1]))].every(k => bw[k]), [...new Set([...bwOnline.matchAll(/'bw\/(\w+)/g)].map(m => m[1]))].join(','));
   add('brawl is registered with versus: own', (REG.games.find(g => g.id === 'brawl') || {}).versus === 'own');
+  // ずつきサッカーのオンライン対戦（hk/）：bw/ と同じ形。パスが headkick/online.js の使うものとそろっている
+  const hk = db.rules.hk || {};
+  add('database.rules.json has hk/{queue,codes,rooms}', !!(hk.queue && hk.codes && hk.rooms && hk.rooms.$room), Object.keys(hk).join(','));
+  const hkRoom = (hk.rooms && hk.rooms.$room) || {};
+  add('database.rules.json hk/rooms/$room has meta,cfg,seats,on,rd,pg,go,in,h,res', ['meta', 'cfg', 'seats', 'on', 'rd', 'pg', 'go', 'in', 'h', 'res'].every(k => hkRoom[k]), Object.keys(hkRoom).join(','));
+  let hkHtml = '', hkOnline = '';
+  try { hkHtml = fs.readFileSync(path.join(ROOT, 'headkick/index.html'), 'utf8'); hkOnline = fs.readFileSync(path.join(ROOT, 'headkick/online.js'), 'utf8'); } catch (e) { /* reported below */ }
+  add('headkick page loads headkick/netcode.js and headkick/online.js', /netcode\.js/.test(hkHtml) && /online\.js/.test(hkHtml), 'index.html');
+  add('headkick/online.js only uses hk/ paths that the rules define', [...new Set([...hkOnline.matchAll(/'hk\/(\w+)/g)].map(m => m[1]))].every(k => hk[k]), [...new Set([...hkOnline.matchAll(/'hk\/(\w+)/g)].map(m => m[1]))].join(','));
+  add('headkick is registered with versus: own', (REG.games.find(g => g.id === 'headkick') || {}).versus === 'own');
   const all = JSON.stringify(db);
   const alts = all.match(/\^\((?:neji|blocks)[^)]*\)\$/g) || [];
   add('database.rules.json uses one game list everywhere', new Set(alts).size === 1, [...new Set(alts)].join(' / '));

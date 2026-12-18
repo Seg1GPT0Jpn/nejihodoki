@@ -146,6 +146,8 @@ body.thumb header, body.thumb #ctl, body.thumb #pauseFab, body.thumb #hint { dis
 <script src="engine.js"></script>
 <script src="ai.js"></script>
 <script src="art.js"></script>
+<script src="netcode.js"></script>
+<script src="online.js"></script>
 <script src="../common/game.js"></script>
 <script>
 (() => {
@@ -173,7 +175,7 @@ const CH = C.CHARS, SUPERS = E.SUPERS;
 const chIdx = id => Math.max(0, CH.findIndex(c => c.id === id));
 
 // ---------------------------------------------------------------- 保存
-const ST0 = { plays: 0, wins: 0, draws: 0, losses: 0, goals: 0, conceded: 0, supers: 0, kicks: 0, heads: 0, twop: 0, practice: 0, clean: 0, big: 0, comeback: 0, streak: 0, maxStreak: 0, frozen: 0, booms: 0, bars: 0, hat: 0, closeWins: 0, secs: 0, lastWin: 0, tut: 0 };
+const ST0 = { plays: 0, wins: 0, draws: 0, losses: 0, goals: 0, conceded: 0, supers: 0, kicks: 0, heads: 0, twop: 0, practice: 0, clean: 0, big: 0, comeback: 0, streak: 0, maxStreak: 0, frozen: 0, booms: 0, bars: 0, hat: 0, closeWins: 0, secs: 0, lastWin: 0, tut: 0, op: 0, ow: 0 };
 function newSave() {
   return { v: 1, pts: 0, cw: new Array(10).fill(0), cp: new Array(10).fill(0), stats: Object.assign({}, ST0), used: {},
     set: { ch: 'ponta', ch2: 'mimi', lv: 3, stage: -1, len: C.MATCH_SECS, sup: 1, slots: C.SUP.slotsDefault, load: ['frost', 'giant', 'power', 'keeper', 'wide', 'warp'], replay: 1, shake: reduceMq ? 0 : 1, tc: 'auto', foe: 'idle' }, tut: 0 };
@@ -340,31 +342,31 @@ function burst(x, y, n, col, sp, up) {
   for (let i = 0; i < n; i++) { const a = rnd01() * Math.PI * 2, v = (0.3 + rnd01()) * (sp || 200); M.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (up || 0), life: 24 + rnd01() * 22, max: 46, col, r: 2 + rnd01() * 3, g: 600 }); }
 }
 function handleEvents(ev) {
-  const st = M.st;
+  const st = M.st, sv = M.kind === 'online' ? { stats: {}, used: {} } : save;   // オンラインは、ふだんの記録に混ぜない（勝ち数と試合数だけ別）
   for (const e of ev) {
     switch (e.t) {
-      case 'kick': SND.kick(e.d); burst(st.b.x, st.b.y, 8, '#fff6c8', 260); M.shake = Math.max(M.shake, 3); if (e.i === M.side || M.kind === '2p') save.stats.kicks++; break;
+      case 'kick': SND.kick(e.d); burst(st.b.x, st.b.y, 8, '#fff6c8', 260); M.shake = Math.max(M.shake, 3); if (e.i === M.side || M.kind === '2p') sv.stats.kicks++; break;
       case 'head': SND.head(e.d); burst(st.b.x, st.b.y, 5, '#ffffff', 180); if (e.d >= 6) M.shake = Math.max(M.shake, 3); break;
       case 'bounce': if (e.d >= 2) { SND.bounce(e.d); burst(st.b.x, G - 2, 3, '#e8e8d0', 90); } break;
-      case 'bar': SND.bar(); burst(st.b.x, st.b.y, 10, '#ffe27a', 240); addText(L('ガーン！', 'Clang!'), st.b.x, st.b.y - 30, '#ffe27a', 36, 28); M.shake = Math.max(M.shake, 6); if (e.i !== -1) save.stats.bars++; break;
+      case 'bar': SND.bar(); burst(st.b.x, st.b.y, 10, '#ffe27a', 240); addText(L('ガーン！', 'Clang!'), st.b.x, st.b.y - 30, '#ffe27a', 36, 28); M.shake = Math.max(M.shake, 6); if (e.i !== -1) sv.stats.bars++; break;
       case 'wall': case 'kp': SND.wall(); break;
       case 'sup': {
         SND.sup(); const sp = SUPERS[e.d]; addText(nm({ ja: sp.ja, en: sp.en }) + '!', st.p[e.i].x, st.p[e.i].h > 0 ? G - 170 : G - 190, '#ffd36b', 70, 30);
         burst(st.p[e.i].x, G - 80, 22, '#ffd36b', 300); M.shake = Math.max(M.shake, 5); M.supUse[e.i]++;
-        if (e.i === M.side || M.kind === '2p') { save.stats.supers++; save.used[sp.id] = (save.used[sp.id] || 0) + 1; }
-        if (sp.id === 'frost') { const q = 1 - e.i; if (q !== M.side) save.stats.frozen++; }
+        if (e.i === M.side || M.kind === '2p') { sv.stats.supers++; sv.used[sp.id] = (sv.used[sp.id] || 0) + 1; }
+        if (sp.id === 'frost') { const q = 1 - e.i; if (q !== M.side) sv.stats.frozen++; }
         refreshSupBtns(); break;
       }
-      case 'boom': SND.boom(); burst(st.b.x, st.b.y, 36, '#ff9a3a', 480); M.shake = 14; M.flash = 8; addText('BOOM!', st.p[e.i].x, G - 190, '#ff7a3a', 60, 38); if (e.i !== M.side && M.kind !== '2p') save.stats.booms++; break;
+      case 'boom': SND.boom(); burst(st.b.x, st.b.y, 36, '#ff9a3a', 480); M.shake = 14; M.flash = 8; addText('BOOM!', st.p[e.i].x, G - 190, '#ff7a3a', 60, 38); if (e.i !== M.side && M.kind !== '2p') sv.stats.booms++; break;
       case 'goal': {
         SND.goal(); M.shake = M.kind === 'demo' ? 0 : 10; M.goalLag = 0;
         const gx = e.i === 0 ? W - 60 : 60; for (let i = 0; i < 70; i++) M.particles.push({ x: gx + (rnd01() - 0.5) * 40, y: G - 60 - rnd01() * 80, vx: (e.i === 0 ? -1 : 1) * rnd01() * 300 + (rnd01() - 0.5) * 200, vy: -rnd01() * 700, life: 60 + rnd01() * 40, max: 100, col: ['#ffd36b', '#ff7a9c', '#6bdcff', '#8aff9a', '#fff'][i % 5], r: 3 + rnd01() * 3, g: 700 });
         addText('GOAL!', W / 2, 150, '#ffe27a', 90, 76);
         M.goalAt = st.f; M.goalSide = e.i;
         const mine = M.kind === '2p' ? -1 : M.side;
-        if (e.i === mine) { save.stats.goals++; } else if (mine >= 0) save.stats.conceded++; else save.stats.goals++;
+        if (e.i === mine) { sv.stats.goals++; } else if (mine >= 0) sv.stats.conceded++; else sv.stats.goals++;
         const lead = st.sc[M.kind === '2p' ? 0 : M.side] - st.sc[M.kind === '2p' ? 1 : 1 - M.side]; if (lead < M.minLead) M.minLead = lead;
-        if (M.kind !== 'demo' && M.kind !== 'practice' && M.kind !== 'tutorial' && C.GOAL_FRAMES > 0 && save.set.replay && M.hist.length > 40) M.wantReplay = true;
+        if (M.kind !== 'demo' && M.kind !== 'practice' && M.kind !== 'tutorial' && M.kind !== 'online' && C.GOAL_FRAMES > 0 && save.set.replay && M.hist.length > 40) M.wantReplay = true;
         break;
       }
       case 'whistle': SND.whistle(); addText(L('スタート！', 'GO!'), W / 2, 200, '#fff', 40, 54); break;
@@ -502,7 +504,8 @@ function render() {
   if (M.flash > 0) { c.fillStyle = 'rgba(255,230,160,' + (M.flash / 12) + ')'; c.fillRect(0, 0, W, H); }
   c.restore();
   // よーい
-  if (st.ph === 0 && st.f < C.START_FRAMES + 2 && M.kind !== 'demo') { c.save(); c.font = '400 64px "Dela Gothic One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.strokeStyle = '#2a1d17'; const n = Math.ceil(st.pt / 20); const txt = n > 0 ? String(n) : ''; c.strokeText(txt, W / 2, 200); c.fillStyle = '#fff'; c.fillText(txt, W / 2, 200); c.restore(); }
+  if (M.kind === 'online' && M.count != null && M.count >= 0 && !st.over) { c.save(); c.font = '400 80px "Dela Gothic One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 9; c.strokeStyle = '#2a1d17'; const tx = M.count > 0 ? String(M.count) : 'GO!'; c.strokeText(tx, W / 2, 200); c.fillStyle = '#fff'; c.fillText(tx, W / 2, 200); c.restore(); }
+  if (st.ph === 0 && st.f < C.START_FRAMES + 2 && M.kind !== 'demo' && M.kind !== 'online') { c.save(); c.font = '400 64px "Dela Gothic One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.strokeStyle = '#2a1d17'; const n = Math.ceil(st.pt / 20); const txt = n > 0 ? String(n) : ''; c.strokeText(txt, W / 2, 200); c.fillStyle = '#fff'; c.fillText(txt, W / 2, 200); c.restore(); }
   if (st.over) { c.save(); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, 0, W, H); c.font = '400 70px "Dela Gothic One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.strokeStyle = '#2a1d17'; c.strokeText(L('タイムアップ！', 'Time!'), W / 2, H / 2 - 30); c.fillStyle = '#ffe27a'; c.fillText(L('タイムアップ！', 'Time!'), W / 2, H / 2 - 30); c.restore(); }
 }
 
@@ -510,6 +513,7 @@ function render() {
 function frame(now) {
   raf = requestAnimationFrame(frame);
   let dt = now - last; last = now; if (dt > 100) dt = 100;
+  if (M && M.kind === 'online') { if (M.net && !M.finished) { M.net.update(dt / 1000); if (!M.net.disposed) M.st = M.net.st(); } render(); return; }
   if (M && !M.paused && !ovOpen()) {
     if (M.replay) { M.replay.i += 0.5; if (M.replay.i >= M.hist.length - 1) endReplay(); }
     else {
@@ -623,6 +627,7 @@ function showTitle() {
   const rec = save.stats.wins ? L('CPUに ' + save.stats.wins + ' 勝', save.stats.wins + ' wins vs CPU') : '';
   showOv('title', `<h2 class="logo" id="ovTitle">${esc(L('ずつきサッカー', 'Big-Head Soccer'))}</h2><p>${esc(L('あたまの大きなキャラで 90秒の1対1。ジャンプとキックと ひっさつで ゴールをねらおう！', 'A 90-second 1v1 with big heads. Jump, kick and use super powers to score!'))}</p>${rec ? '<p><b>' + esc(rec) + '</b></p>' : ''}
   <div class="scroll"><button class="qm" type="button" data-act="setup:cpu" data-focus><span><b>${esc(L('CPUとたいせん', 'Vs CPU'))}</b><small>${esc(L('レベル1〜10をえらんで 1しあい（90秒）', 'Pick level 1-10, 90 s match'))}</small></span><span class="go">▶</span></button>
+  ${ON ? `<button class="qm" type="button" data-act="online"><span><b>${esc(L('オンライン対戦', 'Online match'))}</b><small>${esc(L('へやをつくって友だちと・クイックマッチ', 'Room code with a friend, or quick match'))}</small></span><span class="go">▶</span></button>` : ''}
   <button class="qm plain" type="button" data-act="setup:2p"><span><b>${esc(L('ふたりで（1台）', 'Two players (one device)'))}</b><small>${esc(L('1台の画面を はんぶんずつ つかう', 'Share one screen'))}</small></span><span class="go">▶</span></button>
   <button class="qm plain" type="button" data-act="setup:practice"><span><b>${esc(L('れんしゅう', 'Practice'))}</b><small>${esc(L('じかんなし。ボールをなんどでも', 'No timer, endless'))}</small></span><span class="go">▶</span></button>
   <button class="qm plain" type="button" data-act="tutorial"><span><b>${esc(L('チュートリアル', 'Tutorial'))}</b><small>${esc(L('うごき・キック・ひっさつを やりながら', 'Learn by doing'))}</small></span><span class="go">▶</span></button>
@@ -712,6 +717,10 @@ document.addEventListener('click', e => {
   else if (k === 'sup') { const l = save.set.load, i = l.indexOf(p[1]); if (i >= 0) { if (l.length > 1) l.splice(i, 1); } else { l.push(p[1]); while (l.length > save.set.slots) l.shift(); } writeSave(); setupSync($('panel')); }
   else if (k === 'go') { hideOv(); const kind = p[1]; startMatch({ kind, ch: save.set.ch, ch2: kind === '2p' ? save.set.ch2 : undefined, lv: save.set.lv, stage: save.set.stage, len: save.set.len, sup: !!save.set.sup, slots: save.set.slots, load: save.set.load }); }
   else if (k === 'tutorial') { hideOv(); startMatch({ kind: 'tutorial', ch: save.set.ch, ch2: 'mimi', lv: 1, stage: 0, sup: true, slots: 2, load: ['giant', 'frost'], foe: 'idle' }); }
+  else if (k === 'online') { if (ON) ON.open(); }
+  else if (k === 'olrematch') { if (ON && ON.rematch()) { b.disabled = true; b.textContent = L('あいてを待っています…', 'Waiting for the opponent…'); } }
+  else if (k === 'olroom') { hideOv(); if (ON) ON.toRoom(); }
+  else if (k === 'olquit') { if (ON) ON.leave(); showTitle(); }
   else if (k === 'records') showRecords();
   else if (k === 'settings') showSettings(false);
   else if (k === 'setClose') { if (M && !M.finished && !M.replay && M.paused) { hideOv(); openPause(); } else showTitle(); }
@@ -727,6 +736,7 @@ $('sndBtn').addEventListener('click', () => { if (!A) return; A.toggleMute(); if
 if (A) A.onChange(renderSound);
 let pm = null;
 function openPause() {
+  if (M && M.kind === 'online' && !M.finished) { if (ON) ON.askLeave(document.body); return; }
   if (!M || M.finished || M.paused || M.kind === 'demo') return;
   if (pm && pm.isOpen) return;
   M.paused = true; releaseAll();
@@ -742,6 +752,61 @@ function openPause() {
   pm.open();
 }
 
+// ---------------------------------------------------------------- オンライン（netcode.js＝ロールバック、online.js＝ロビーと RTDB。このページは「絵と入力」の係）
+const ON = window.HeadkickOnline || null;
+function onlineResult(out) {
+  M.finished = true; document.body.classList.remove('playing'); showTouch(); fit();
+  const valid = out.why !== 'desync' && out.why !== 'abort' && out.why !== 'lost';
+  const S = save.stats; if (valid) { S.op = (S.op | 0) + 1; if (out.won) S.ow = (S.ow | 0) + 1; writeSave(); }
+  const st = out.st, opp = out.names[1 - out.me] || '';
+  let title, sub = '';
+  if (out.why === 'desync' || out.why === 'abort') title = L('ふたりの試合がずれたので、この試合は無効です。', 'The two games drifted apart, so this match does not count.');
+  else if (out.why === 'lost') title = L('あなたの通信が切れました。', 'You lost your connection.');
+  else if (out.why === 'forfeit') { title = out.won ? L('かち！', 'You win!') : L('まけ…', 'You lose'); sub = out.won ? L('相手の通信が切れました。あなたの勝ちです。', 'Your opponent disconnected. You win.') : ''; }
+  else title = out.won ? L('かち！', 'You win!') : out.win < 0 ? L('ひきわけ', 'Draw') : L('まけ…', 'You lose');
+  const mine = st.sc[out.me], foe = st.sc[1 - out.me];
+  sub = (sub ? sub + ' ' : '') + (opp ? 'vs ' + opp + ' · ' : '') + L('オンライン ' + (S.ow | 0) + '勝 / ' + (S.op | 0) + '戦', 'Online: ' + (S.ow | 0) + ' wins / ' + (S.op | 0) + ' matches');
+  showOv('result', `<h2 id="ovTitle">${esc(title)}</h2><div class="big">${st.sc[0]} - ${st.sc[1]}</div><p>${esc(out.names[0])} / ${esc(out.names[1])}</p><p>${esc(sub)}</p><p>${esc(L('勝ち数・試合数だけ記録します（ランキングや点にはなりません）', 'Only wins and matches are recorded (no ranking or points)'))}</p>
+  <div class="scroll"><div class="kv"><span>${esc(L('キック', 'Kicks'))}</span><span>${st.st[0]} - ${st.st[1]}</span><span>${esc(L('ゴール', 'Goals'))}</span><span>${mine} - ${foe}</span></div></div>
+  ${bt('olrematch', L('もう一度（左右をいれかえ）', 'Rematch (swap sides)'), '', 'data-focus' + (out.why === 'lost' ? ' disabled' : ''))}<div class="row2">${bt('olroom', L('ロビーにもどる', 'Back to the room'), 'sub')}${bt('olquit', L('やめる', 'Leave'), 'sub')}</div>`);
+  if (A) A.sfx(out.won ? 'win' : 'over');
+  clearInterval(onlineResult.poll);
+  onlineResult.poll = setInterval(() => {
+    if (!ovOpen() || ovName !== 'result' || !ON) { clearInterval(onlineResult.poll); return; }
+    const rb = $('panel').querySelector('[data-act="olrematch"]'); if (!rb) return;
+    const s2 = ON.state(), peer = out.peer;
+    if (peer && !s2.on[peer] && !rb.disabled) { rb.disabled = true; rb.textContent = L('相手が出ました', 'Your opponent left'); }
+  }, 500);
+}
+const onlineHost = {
+  hideAll() { if (ovOpen()) hideOv(); },
+  sfx(n) { if (A) A.sfx(n === 'tap' ? 'tap' : n); },
+  toTitle() { showTitle(); },
+  toMenu() { clearInterval(onlineResult.poll); if (ovOpen() && ovName === 'result') hideOv(); stopMatch(); if (!DEMO) startDemo(); },
+  chars: () => CH.map(c => c.id), charName: id => nm(CH[chIdx(id)]), rarity: id => CH[chIdx(id)].rar,
+  portrait: (c, id) => ART.portrait(c, id),
+  myChar: () => save.set.ch, setMyChar(id) { save.set.ch = id; writeSave(); },
+  load: () => save.set.load.slice(), setLoad(l) { if (l && l.length) { save.set.load = l.slice(0, C.SUP.slotsMax); writeSave(); } },
+  playCpu(o) { startMatch({ kind: 'cpu', ch: save.set.ch, lv: o.lv, stage: o.stage, len: o.len, sup: o.sup, slots: o.slots, load: save.set.load }); },
+  bits: () => (DEBUG && window.__hkBot ? (window.__hkBot(M.st, M.net.me) | 0) : humanBits(0)),
+  beginMatch(m) {
+    stopMatch(); if (ovOpen()) hideOv();
+    const st = m.st(), chIds = m.create.fighters.map(f => f.ch);
+    M = { chIds, kind: 'online', net: m, st, side: m.me, lv: 0, ai: [null, null], stageIdx: m.stage | 0, o: {}, rec: [], hist: [], particles: [], trail: [], shake: 0, msgs: [], flash: 0, paused: false, finished: false, replay: null, ex: [0, 0], goalLag: 0, texts: [], tut: null, sc: [0, 0], minLead: 0, secsLeft: -1, names: m.names.slice(), supUse: [0, 0], count: 3 };
+    mode2p = false; document.body.classList.add('playing'); document.body.classList.remove('two'); buildPads(); showTouch(); fit();
+    emit('play_start', { mode: 'versus' }); keys.clear(); try { cv.focus({ preventScroll: true }); } catch (e) {}
+    if (DEBUG) window.__hkM = M;
+    ON.showHud($('stage'));
+  },
+  matchPhase() {}, hud: i => ON.setHud(i), bannerDone: () => true,
+  count(n) { if (!M) return; M.count = n; if (n > 0) SND.ready(); else if (n === 0) SND.whistle(); if (n < 0) { setTimeout(() => { if (M && M.kind === 'online') M.count = null; }, 600); } },
+  events(evs) { if (M && M.kind === 'online') handleEvents(evs); },
+  step(st) { if (!M || M.kind !== 'online') return; M.st = st; fxUpdate(); if (st.f % 20 === 0) refreshSupBtns(); },
+  end(out) { if (!M) return; ON.hideHud(); ON.hideAsk(); SND.end(); emit('play_end', { reason: 'clear', score: save.pts, won: !!out.won }); setTimeout(() => { if (M && M.kind === 'online') onlineResult(out); }, 700); },
+  confirmedLeave() { if (ON) ON.leave(); emit('play_end', { reason: 'quit', score: save.pts }); showTitle(); },
+};
+if (ON) ON.init(onlineHost);
+
 // ---------------------------------------------------------------- 起動
 window.addEventListener('resize', () => setTimeout(fit, 30)); window.addEventListener('orientationchange', () => setTimeout(fit, 150));
 if (window.ResizeObserver) new ResizeObserver(() => fit()).observe($('stage'));
@@ -749,7 +814,7 @@ document.addEventListener('pointerup', () => { if (window.KoboOrient) KoboOrient
 renderSound(); showTouch(); fit();
 KG() && KG().register({
   id: GAME,
-  pause() { if (M && !M.finished && !M.paused && !M.replay) openPause(); },
+  pause() { if (M && M.kind !== 'online' && !M.finished && !M.paused && !M.replay) openPause(); },
   resume() {},
   save() { writeSave(); },
   isIdle: () => !(M && !M.finished && M.kind !== 'demo'),
@@ -758,7 +823,9 @@ KG() && KG().register({
 startDemo();
 {
   const first = store.get(HOWTO_KEY) == null && !save.tut;
-  if (first) { store.set(HOWTO_KEY, '1'); showHowto(true); } else showTitle();
+  const rm = (/[?&]room=(\d{6})\b/.exec(location.search) || [])[1];
+  if (rm && ON) { store.set(HOWTO_KEY, '1'); showTitle(); ON.open({ code: rm }); }
+  else if (first) { store.set(HOWTO_KEY, '1'); showHowto(true); } else showTitle();
 }
 last = performance.now(); raf = requestAnimationFrame(frame);
 
@@ -767,7 +834,7 @@ if (DEBUG) {
   const state = () => { const S = M ? M.st : null; return { ready: true, screen: ovName || (M ? M.kind : 'none'), ov: ovOpen(), playing: isLive(), paused: !!(M && M.paused), finished: !!(M && M.finished), kind: M ? M.kind : '', f: S ? S.f : 0, ph: S ? S.ph : -1, sc: S ? S.sc.slice() : [0, 0], t: S ? S.t : 0, side: M ? M.side : 0, lv: M ? M.lv : 0, replay: !!(M && M.replay), save: JSON.parse(JSON.stringify(save)), tut: M && M.tut ? M.tut.i : -1, touch: document.body.classList.contains('touch'), hint: $('hint').hidden ? '' : $('hint').textContent, p: S ? S.p.map(p => ({ x: p.x, h: p.h, kk: p.kk, ms: p.ms, fz: p.fz })) : [], b: S ? { x: S.b.x, y: S.b.y } : null }; };
   window.__kb = Object.assign(window.__kb || {}, { ready: () => true, state });
   window.__headkick = {
-    E, AI, ART, C, state, get M() { return M; }, get save() { return save; },
+    E, AI, ART, C, ON, state, get M() { return M; }, get save() { return save; },
     start(o) { startMatch(o || {}); }, showTitle, showSetup, showResult, openPause, startMatch,
     hideOv, resetSave() { store.del(SAVE_KEY); save = readSave(); },
     step(n) { for (let i = 0; i < (n || 1); i++) { if (!M || M.finished) break; if (M.replay) endReplay(); M.wantReplay = false; stepOnce(); } },
@@ -779,5 +846,8 @@ if (DEBUG) {
 }
 })();
 </script>
+<script src="../firebase-config.js"></script>
+<script src="../common/cloud.js"></script>
+<script>KoboCloud.sync({ 'kusoge.headkick.save': 'newest' }, { reloadOnNewer: true });</script>
 </body>
 </html>
