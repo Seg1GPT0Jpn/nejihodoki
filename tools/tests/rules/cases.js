@@ -873,6 +873,46 @@ async function runCases(T, opt = {}) {
     await check(g, 'queue: own remove', 'allow', () => rtdb(T, 'DELETE', `${P}/queue/${A.uid}`, undefined, A));
   }
 
+  // ================================================================ RTDB: tr/diamond（2人だけ。隠す情報はない。pd は sd・ta・tb・in・dh・mc・lv・cb・n（数）と、la〜lz（手のログ：99この数の配列）。手は { t: 'pt'|'sw'|'cm', k, w, c, r }）
+  {
+    const g = 'rtdb:tr-diamond';
+    const P = `tr/diamond`, room = rid('-dmtest'), code = String(100000 + Math.floor(Math.random() * 900000));
+    cleanup.push(() => rtdb(T, 'DELETE', `${P}/queue/${A.uid}`, undefined, A), () => rtdb(T, 'DELETE', `${P}/rooms/${room}`, undefined, A), () => rtdb(T, 'DELETE', `${P}/codes/${code}`, undefined, A));
+    await check(g, 'queue: own set (2 players)', 'allow', () => rtdb(T, 'PUT', `${P}/queue/${A.uid}`, { n: 'Aoi', t: TS, k: 2, f: 1 }, A));
+    await check(g, 'queue: someone else\'s entry', 'deny', () => rtdb(T, 'PATCH', `${P}/queue/${A.uid}`, { n: 'evil' }, B));
+    await check(g, 'queue: a game that is not in the list', 'deny', () => rtdb(T, 'PUT', `tr/diamondd/queue/${A.uid}`, { n: 'Aoi', t: TS, k: 2 }, A));
+    const meta = { at: TS, h: A.uid, n: 2, k: 'c', cp: 2, tm: 30, fl: 1 };
+    await check(g, 'room: create (2 seats, 30 s per action)', 'allow', () => rtdb(T, 'PUT', `${P}/rooms/${room}`, { meta, seats: { 0: { u: A.uid, n: 'Aoi', j: TS } } }, A));
+    await check(g, 'code: create (host)', 'allow', () => rtdb(T, 'PUT', `${P}/codes/${code}`, { h: A.uid, r: room, t: TS }, A));
+    await check(g, 'seat: guest takes seat 1', 'allow', () => rtdb(T, 'PUT', `${P}/rooms/${room}/seats/1`, { u: B.uid, n: 'Ben', j: TS }, B));
+    await check(g, 'seat: a third person (2 seats)', 'deny', () => rtdb(T, 'PUT', `${P}/rooms/${room}/seats/2`, { u: C.uid, n: 'Cy', j: TS }, C));
+    await check(g, 'on: the host is here', 'allow', () => rtdb(T, 'PUT', `${P}/rooms/${room}/on/${A.uid}`, 1, A));
+    const log = n => Array.from({ length: n }, (_, i) => (i % 3 === 0 ? (i / 3) % 6 : i % 3 === 1 ? 4096 + i : 12345));
+    const pub = (v, o) => Object.assign({ v, g: 1, ph: 'play', tn: 1, dl: 0, sl: 'pp', pu: [0, 1], pd: { sd: 123456, ta: 0, tb: 7, in: 5, dh: 1, mc: 0, lv: 5, cb: 0, n: 3, la: log(9) }, ev: [{ i: 1, t: 'pt', s: 1, c: 1 }] }, o || {});
+    await check(g, 'pub: a guest writes it', 'deny', () => rtdb(T, 'PUT', `${P}/rooms/${room}/pub`, pub(1), B));
+    await check(g, 'pub: the host publishes the seed, the clubs and the action log', 'allow', () => rtdb(T, 'PUT', `${P}/rooms/${room}/pub`, pub(1), A));
+    await check(g, 'pub: a full log chunk (99 numbers) and a second chunk', 'allow', () => rtdb(T, 'PUT', `${P}/rooms/${room}/pub`, pub(2, { pd: { sd: 1, ta: 0, tb: 1, in: 9, dh: 1, mc: 1, lv: 9, cb: 2, n: 66, la: log(99), lb: log(99) } }), A));
+    await check(g, 'pub: 26 log keys (la to lz, the most a game uses)', 'allow', () => rtdb(T, 'PUT', `${P}/rooms/${room}/pub`, pub(3, { pd: Object.assign({ sd: 1, ta: 0, tb: 1, in: 9, dh: 1, mc: 0, lv: 9, cb: 0, n: 858 }, Object.fromEntries(Array.from({ length: 26 }, (_, k) => ['l' + String.fromCharCode(97 + k), log(99)]))) }), A));
+    await check(g, 'pub: a log chunk of 101 (index over 99)', 'deny', () => rtdb(T, 'PUT', `${P}/rooms/${room}/pub`, pub(4, { pd: { sd: 1, ta: 0, tb: 1, la: log(101) } }), A));
+    await check(g, 'pub: a log number over 1,000,000', 'deny', () => rtdb(T, 'PUT', `${P}/rooms/${room}/pub`, pub(4, { pd: { sd: 1, ta: 0, tb: 1, la: [0, 1000001, 5] } }), A));
+    await check(g, 'pub: a pd key in capitals', 'deny', () => rtdb(T, 'PUT', `${P}/rooms/${room}/pub`, pub(4, { pd: { SD: 1, ta: 0 } }), A));
+    await check(g, 'pub: a text in the log', 'deny', () => rtdb(T, 'PUT', `${P}/rooms/${room}/pub`, pub(4, { pd: { sd: 1, la: ['a very long text over twenty-four characters'] } }), A));
+    await check(g, 'pub: an event with a hidden field', 'deny', () => rtdb(T, 'PUT', `${P}/rooms/${room}/pub`, pub(4, { ev: [{ i: 4, t: 'pt', s: 1, c: 1, hand: [1] }] }), A));
+    await check(g, 'pub: the host publishes the result', 'allow', () => rtdb(T, 'PUT', `${P}/rooms/${room}/pub`, pub(5, { ph: 'over', tn: -1, ev: [{ i: 5, t: 'sw', s: 0, c: 9 }], rs: { r: [1, 2], w: 0, y: 'w' } }), A));
+    await check(g, 'act: a guest pitches { t: pt, k, w, c, r: [y] }', 'allow', () => rtdb(T, 'PUT', `${P}/rooms/${room}/act/${B.uid}`, { q: 1, v: 5, a: { t: 'pt', k: 2, w: 6, c: 140, r: [90] } }, B));
+    await check(g, 'act: a swing { t: sw, k, c: frame, r: [x, y] }', 'allow', () => rtdb(T, 'PUT', `${P}/rooms/${room}/act/${B.uid}`, { q: 2, v: 5, a: { t: 'sw', k: 2, c: 52, r: [120, 130] } }, B));
+    await check(g, 'act: a command { t: cm, k, c, w } (a substitution)', 'allow', () => rtdb(T, 'PUT', `${P}/rooms/${room}/act/${B.uid}`, { q: 3, v: 5, a: { t: 'cm', k: 5, c: 19, w: 1 } }, B));
+    await check(g, 'act: an action on someone else\'s account', 'deny', () => rtdb(T, 'PUT', `${P}/rooms/${room}/act/${A.uid}`, { q: 1, v: 5, a: { t: 'pt', k: 2, w: 6, c: 140, r: [90] } }, B));
+    await check(g, 'act: a value over 255', 'deny', () => rtdb(T, 'PUT', `${P}/rooms/${room}/act/${B.uid}`, { q: 4, v: 5, a: { t: 'pt', k: 2, w: 6, c: 999, r: [90] } }, B));
+    await check(g, 'act: a "k" over 7', 'deny', () => rtdb(T, 'PUT', `${P}/rooms/${room}/act/${B.uid}`, { q: 5, v: 5, a: { t: 'pt', k: 9, w: 6, c: 140, r: [90] } }, B));
+    await check(g, 'priv: the host writes the (empty) private part', 'allow', () => rtdb(T, 'PUT', `${P}/rooms/${room}/priv/${B.uid}`, { v: 5 }, A));
+    await check(g, 'priv: another guest reads it', 'deny', () => rtdb(T, 'GET', `${P}/rooms/${room}/priv/${B.uid}`, undefined, C));
+    await check(g, 'room: list all rooms', 'deny', () => rtdb(T, 'GET', `${P}/rooms`, undefined, B));
+    await check(g, 'room: delete by the host', 'allow', () => rtdb(T, 'DELETE', `${P}/rooms/${room}`, undefined, A));
+    await check(g, 'code: the host removes it', 'allow', () => rtdb(T, 'DELETE', `${P}/codes/${code}`, undefined, A));
+    await check(g, 'queue: own remove', 'allow', () => rtdb(T, 'DELETE', `${P}/queue/${A.uid}`, undefined, A));
+  }
+
   // ================================================================ RTDB: tr/mahjong（4席。みんなが見る状態 pd は数・短い文字列・数の配列だけ、手牌は priv/{uid} にだけ、手は { t: 'discard', c: 牌の id, k: 0|1 } など）
   {
     const g = 'rtdb:tr-mahjong';

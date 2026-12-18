@@ -282,6 +282,35 @@ async function meta(env) {
   check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
 }
 
+
+async function polish(env) {
+  console.log('14. polish: the guided practice game, gamepad-only menus, the frame budget, stadium and player variety');
+  const PAD = `(() => { window.__pad = { id: 'test pad', index: 0, connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; navigator.getGamepads = () => [window.__pad]; })();`;
+  const s = await open(env, { initScripts: [PAD] }); const p = s.page;
+  const press = async i => { await p.evaluate(i => { window.__pad.buttons[i].pressed = true; }, i); await p.waitForTimeout(90); await p.evaluate(i => { window.__pad.buttons[i].pressed = false; }, i); await p.waitForTimeout(90); };
+  const focusAct = () => p.evaluate(() => (document.activeElement && document.activeElement.dataset && document.activeElement.dataset.act) || '');
+  await p.waitForSelector('#panel [data-act="season"]'); const f0 = await focusAct();
+  await press(13); const f1 = await focusAct(); await press(13); const f2 = await focusAct();
+  check('gamepad: the D-pad moves the focus between the title buttons', f1 !== f2 && f1 && f2, [f0, f1, f2]);
+  await press(12); check('gamepad: up moves it back', (await focusAct()) === f1, await focusAct());
+  await p.evaluate(() => document.querySelector('[data-act="howto"]').focus()); await press(0); await p.waitForTimeout(150); check('gamepad: A presses the focused button (rules open)', (await st(p)).screen === 'howto', (await st(p)).screen);
+  await press(1); await p.waitForTimeout(150); check('gamepad: B goes back (to the title)', (await st(p)).screen === 'title', (await st(p)).screen);
+  await p.evaluate(() => document.querySelector('[data-act="setup"]').focus()); await press(0); await p.waitForTimeout(150); check('gamepad: the setup screen is reachable and its options can be chosen', (await st(p)).screen === 'setup' && (await p.$$eval('#panel [data-act^="set:inn"]', b => b.length)) === 3);
+  await p.evaluate(() => document.querySelector('[data-act="start"]').focus()); await press(0); await wait(p, () => __kb.state().playing); check('gamepad: a game can be started with the pad alone', true);
+  // 練習試合
+  await p.evaluate(() => __diamond.manual(false)); await p.evaluate(() => __diamond.showHowto(false)); await act(p, 'tutorial'); await wait(p, () => __kb.state().playing);
+  const a = await st(p); check('the practice game is a gentle 3-inning game (CPU level 1)', a.innings === 3 && a.lvl === 1, a);
+  await p.waitForFunction(() => /カーソル/.test(__kb.state().banner), null, { timeout: 8000 }); check('the first tip asks you to move the contact cursor', true);
+  await p.evaluate(() => { __diamond.manual(true); __diamond.simGame(); }); await wait(p, () => __kb.state().screen === 'result'); const sv = await stored(p, SAVE); check('finishing the practice game marks the tutorial in the save', (sv.tut & 1) === 1, sv.tut);
+  // フレームの予算
+  await act(p, 'title'); const ms = await p.evaluate(() => __diamond.bench(60)); check('the title scene draws within the frame budget (' + ms.toFixed(1) + ' ms per frame, headless software rendering)', ms < 25, ms);
+  await start(p, { me: 0, opp: 1, inn: 3, lvl: 3, seed: 3 }); await p.evaluate(() => { __diamond.manual(true); __diamond.fastForward(200); }); const ms2 = await p.evaluate(() => __diamond.bench(60)); check('a game scene draws within the budget (' + ms2.toFixed(1) + ' ms)', ms2 < 25, ms2);
+  // 球場と選手のバリエーション
+  const v = await p.evaluate(() => { const A = __diamond.ART; const themes = new Set(A.THEMES.map(t => t.sky.join())), looks = new Set(); for (let i = 0; i < 40; i++) { const l = A.look('p' + i); looks.add(l.skin + l.hair + l.beard); } return { themes: themes.size, looks: looks.size, night: A.THEMES.some(t => t.night), day: A.THEMES.some(t => !t.night) }; });
+  check('there are several stadium themes (day and night) and many player looks', v.themes >= 5 && v.looks >= 10 && v.night && v.day, v);
+  check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
+}
+
 async function layouts(env) {
   console.log('8. screen sizes x ja/en, portrait and landscape: the field fits, buttons on screen');
   for (const vp of ['se1', 'a360', 'ip12', 'land', '768x1024', '1024x768']) for (const lang of ['ja', 'en']) {
@@ -326,7 +355,7 @@ async function english(env) {
   const srv = await server.start(ROOT); const browser = await B.launch();
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now(); const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, setup, bat, pitch, steal, full, pause, layouts, orient, english, season, subs, meta };
+  const all = { first, setup, bat, pitch, steal, full, pause, layouts, orient, english, season, subs, meta, polish };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

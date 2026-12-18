@@ -151,10 +151,13 @@ node tools/tests/unit/headkick-meta.test.js  # ずつきサッカーの育成・
 node tools/tests/headkick-online-play.js [lobby,room,quick,link,cpu,forfeit,desync,keys]  # ずつきサッカーのオンライン通し（本物のブラウザ2ページ＋エミュレーター＋hk/のルール：コードと招待リンク・クイックマッチ・ホストの設定・じゅんびOK・もう一度（左右いれかえ）・指紋の一致・切断の不戦勝・desync・CPUで遊ぶ・キー）
 node tools/tests/unit/headkick-netcode.test.js  # ずつきサッカーのロールバック（仮想の回線：遅れ・ゆれ・取りこぼし・順番ちがい・重複・時計のずれ・切断・desync。両方の最後の指紋＝ロールバックなしの結果）
 node tools/tests/rules/headkick-rules.js  # hk/ のルールの許可・拒否だけ（エミュレーターが要る。run.js --only hk と同じ）
-node tools/tests/diamond-play.js [first,setup,bat,pitch,steal,full,pause,layouts,orient,english,season,subs,meta]  # ダイヤモンドデイズの通し（本物のキー・ドラッグ・ボタンでの打撃と投球、CPUレベル、最後までの1試合、保存、レイアウト320px〜タブレット、画面のむき、English）
+node tools/tests/diamond-play.js [first,setup,bat,pitch,steal,full,pause,layouts,orient,english,season,subs,meta,polish]  # ダイヤモンドデイズの通し（本物のキー・ドラッグ・ボタンでの打撃と投球、CPUレベル、最後までの1試合、保存、レイアウト320px〜タブレット、画面のむき、English）
 node tools/tests/unit/diamond-engine.test.js  # ダイヤモンドデイズの中身（同じ種＝同じ結果・状態のコピー・カウント/アウト/イニング/サヨナラ/延長/コールド/DH・スイングのタイミング・成績が野球らしい範囲・CPUレベルのはしご・ぜんぶの設定で最後まで進むボット）
 node tools/tests/unit/diamond-season.test.js  # ダイヤモンドデイズのシーズン（総あたりの組みあわせ・順位・決勝・成績リーダー・オーダー編集・同じ種＝同じシーズン）
 node tools/tests/unit/diamond-meta.test.js  # ダイヤモンドデイズのカード・ミッション・ログイン・育成（12チーム・ケガと疲労・パックの確率とピティ・強化と売却・マイチーム・7日カレンダー・育成の一生と殿堂入りの率）
+node tools/tests/unit/diamond-online.test.js  # ダイヤモンドデイズのオンライン対戦のアダプター（ネットなし。ホストと再生側が1球ごとに同じ状態・できない手はことわる・pd がデータベースのルールの形・ホストの再起動・CPUの席・席のいれかえ・ログの上限）
+node tools/tests/unit/diamond-perf.test.js  # ダイヤモンドデイズの処理時間の予算（弾道・1球・1試合・シーズン・オンラインのログ再生）
+node tools/tests/diamond-online-play.js [lobby,room,quick,real,cpu,layout]  # オンライン対戦の通し（Playwright 2ページ＋エミュレーター。コードで入る・クイックマッチ・最後に同じ試合・もう一度で席とクラブのいれかえ・本物のキーで1球・CPUでうめる・320px〜）
 ```
 
 ほかのオプション：`--jobs N`（並列の数。既定は CPU の数か4の小さいほう）、`--dpr 1`（速くしたいとき）、`--timeout 秒`、`--headed`、`--out <dir>`。

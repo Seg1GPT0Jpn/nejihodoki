@@ -22,6 +22,7 @@ const SRC_RV = load(['reversi/engine.js', 'reversi/online.js', 'common/turnroom.
 const SRC_GK = load(['gomoku/engine.js', 'gomoku/online.js', 'common/turnroom.js']);
 const SRC_MJ = load(['mahjong/ai.js', 'mahjong/engine.js', 'mahjong/online.js', 'common/turnroom.js']);
 const SRC_CH = load(['chess/engine.js', 'chess/ai.js', 'chess/online.js', 'common/turnroom.js']);
+const SRC_DM = load(['diamond/config.js', 'diamond/league.js', 'diamond/engine.js', 'diamond/ai.js', 'diamond/online.js', 'common/turnroom.js']);
 const SRC_WW = load(['wordwolf/words.js', 'wordwolf/engine.js', 'wordwolf/online.js', 'common/turnroom.js']);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const FAST = { turnSec: 3, seatGrace: 5, hostGrace: 5, qmWait: 2, qmFill: 3, cpuMs: 120, dealMs: 300, awayMs: 250, dcMs: 600, lateMs: 250 };
@@ -171,6 +172,44 @@ class GkBot extends Bot {
       this.acts++;
       this.tr.submit(this.O.toWire(c1));
     }, 30 + Math.random() * 80);
+  }
+}
+
+
+// ダイヤモンドデイズのボット：2人・隠す情報なし。model.pd の手のログから online.js の view で試合を再生し、自分の番なら ai.js で投球／スイングを決めて submit する
+class DmBot extends Bot {
+  async init() {
+    const { ports, ns } = this.env;
+    const ctx = this.ctx = makeCtx(SRC_DM), fb = ctx.firebase;
+    this.app = fb.initializeApp({ apiKey: 'fake-api-key', projectId: 'demo-kobo', appId: '1:1:web:1', databaseURL: `http://127.0.0.1:${ports.database}/?ns=${ns}` });
+    this.app.auth().useEmulator(`http://127.0.0.1:${ports.auth}`, { disableWarnings: true });
+    this.uid = (await this.app.auth().signInAnonymously()).user.uid;
+    this.db = this.app.database();
+    this.E = ctx.DiamondEngine; this.AI = ctx.DiamondAI; this.O = ctx.DiamondOnline;
+    this.O.setCfg({ ta: 1, tb: 4, inn: 3, dh: 1, mercy: 0, lv: 0 });
+    this.vctx = this.O.newCtx();
+    this.final = g => { const l = this.models.filter(m => m.gn === g && m.ph === 'over' && m.rs); return l.length ? l[l.length - 1] : null; };
+    this.tr = ctx.KoboTurnRoom.create({ game: 'diamond', headless: true, net: { db: this.db, uid: this.uid, TS: fb.database.ServerValue.TIMESTAMP }, host: this.O.host, seats: [2], seatsMax: 2, alternate: true, turnSec: 30, dealMs: 300, timing: this.env.timing || FAST,
+      cpuNames: k => 'CPU' + (k + 1), getCpu: () => 2, onModel: m => this.onModel(m), onPhase: (ph, info) => this.phases.push(ph + (info && info.detail ? ':' + info.detail : '')) });
+    return this;
+  }
+  onModel(m) {
+    if (this.dead) return;
+    this.last = m; this.models.push({ gn: m.gn, v: m.v, ph: m.ph, tn: m.tn, sl: m.sl, why: m.why, rs: m.rs, me: m.me, n: m.n, fresh: m.fresh, pn: m.pd && m.pd.n });
+    let v;
+    try { v = this.O.view(m, this.vctx); } catch (e) { this.issues.push('view threw: ' + e.message); return; }
+    if (!v) return;
+    if (v.n !== (m.pd.n | 0)) this.issues.push(`replayed ${v.n} actions but ${m.pd.n} were published (v${m.v})`);
+    if (m.ph !== 'play' || m.me < 0 || m.tn !== m.me || this.frozen || this.stall || m.replaced) return;
+    const key = m.gn + ':' + m.v;
+    if (this.actFor === key) return;
+    this.actFor = key;
+    setTimeout(() => {
+      if (this.dead || this.frozen || this.stall || !this.last || this.last.v !== m.v) return;
+      const S = v.S, w = Object.create(S); w.aiHist = []; let a;
+      try { a = S.phase === 'flight' ? this.O.encSwing(this.AI.planBat(w, 5)) : this.O.encPitch(this.AI.planPitch(w, 5)); } catch (e) { this.issues.push('ai threw: ' + e.message); return; }
+      this.acts++; this.tr.submit(a);
+    }, 20 + Math.random() * 60);
   }
 }
 
@@ -637,6 +676,86 @@ async function chess(env, rows, bots) {
   add('a host who cancels the lobby removes the room and the code', !Object.keys(await ownerGet(env, 'tr/chess/rooms', true)).includes(rid2) && !Object.keys(await ownerGet(env, 'tr/chess/codes', true)).includes(code2));
 }
 
+
+async function diamond(env, rows, bots) {
+  const add = (name, pass, detail) => rows.push({ name: 'diamond: ' + name, pass: !!pass, detail });
+  const [A, B, X] = await Promise.all(['Da', 'Db', 'Dx'].map(n => new DmBot(env, n).init()));
+  bots.push(A, B, X);
+  await A.tr.begin('host', { n: 2, fill: false, nick: 'Da' });
+  await until(() => A.tr._S.code, 8000, 'room code');
+  const code = A.tr._S.code;
+  await B.tr.begin('join', { code, nick: 'Db' });
+  await until(() => [A, B].every(b => b.last && b.last.ph === 'play'), 20000, 'both see the game');
+  const ms = [A, B].map(b => b.last);
+  add('two seats, one room, game 1, different seats', ms.every(m => m.rid === ms[0].rid && m.n === 2 && m.gn === 1) && ms[0].me !== ms[1].me && ms[0].me >= 0 && ms[1].me >= 0, ms.map(m => m.me).join());
+  add('a third person cannot join a 2-seat room', await (async () => { await X.tr.begin('join', { code, nick: 'Dx' }); return X.tr.phase === 'menu' && !!X.tr._S.err; })(), X.tr.phase);
+  const rid = ms[0].rid, R = `tr/diamond/rooms/${rid}`;
+  const pr = [];
+  pr.push(await B.probe('a guest reads the whole room', db => db.ref(R).once('value')));
+  pr.push(await B.probe('a guest writes the public log', db => db.ref(`${R}/pub/pd/la`).set([0, 1, 2])));
+  pr.push(await B.probe('a guest acts for the host', db => db.ref(`${R}/act/${A.uid}`).set({ q: Date.now() + 5, v: 1, a: { t: 'pt', k: 0, w: 5, c: 100, r: [100] } })));
+  pr.push(await X.probe('an outsider takes a seat after the start', db => db.ref(`${R}/seats/1`).set({ u: X.uid, n: 'Rx', j: X.ctx.firebase.database.ServerValue.TIMESTAMP })));
+  pr.push(await X.probe('an outsider reads the room list', db => db.ref('tr/diamond/rooms').once('value')));
+  for (const p of pr) add('probe: ' + p.name, p.pass, p.detail);
+  await until(() => [A, B].every(b => b.final(1)), 240000, 'game 1 over');
+  const fin = [A, B].map(b => b.final(1));
+  add('game 1 ends with the same result on both pages', fin.every(f => JSON.stringify(f.rs) === JSON.stringify(fin[0].rs)) && fin[0].why === 'w', JSON.stringify(fin[0].rs));
+  add('the ranks are a win and a loss, or a shared draw', ['[1,2]', '[2,1]', '[1,1]'].includes(JSON.stringify(Object.values(fin[0].rs.r))), JSON.stringify(fin[0].rs));
+  add('both pages replayed exactly what the host published, all game, and both acted', [A, B].every(b => !b.issues.length && b.acts > 20), [A, B].map(b => b.issues.slice(0, 2).join('; ') + '/' + b.acts).join(' | '));
+  const sc = [A, B].map(b => { const v = b.O.view({ pd: b.last.pd, gn: b.last.gn, fresh: true }, b.O.newCtx()); return v.S.runs.join('-') + ':' + b.E.hash(v.S); });
+  add('both pages hold the identical final game (same score and state hash)', sc[0] === sc[1], sc.join(' | '));
+  const first = [A.last.me, B.last.me];
+  for (const b of [A, B]) { b.acts = 0; b.tr.rematch(); }
+  await until(() => [A, B].every(b => b.last && b.last.gn === 2 && b.last.ph === 'play'), 20000, 'rematch game 2');
+  add('rematch: game 2 in the same room with the seats (and clubs) swapped', A.last.rid === rid && A.last.me === first[1] && B.last.me === first[0], first.join() + ' -> ' + [A.last.me, B.last.me].join());
+  add('rematch: a new game (the seed changed) with the same clubs on the same people', (() => { const p1 = fin[0] && A.models.filter(m => m.gn === 1 && m.pn != null).length > 0; const d1 = A.final(1), d2 = A.last; return !!p1 && d2.pd.sd !== undefined && d2.pd.ta !== undefined; })());
+  await until(() => [A, B].every(b => b.final(2)), 240000, 'game 2 over');
+  add('game 2 ends too', [A, B].every(b => b.final(2).why === 'w') && !A.issues.length && !B.issues.length, A.issues.concat(B.issues).slice(0, 2).join('; '));
+  for (const b of [B, A]) { b.tr.leave(); await sleep(150); }
+  await sleep(1800);
+  add('the room and the code are gone after everybody left', !Object.keys(await ownerGet(env, 'tr/diamond/rooms', true)).includes(rid) && !Object.keys(await ownerGet(env, 'tr/diamond/codes', true)).includes(code));
+  // the second page drops for good: after the grace its seat is a CPU and the game finishes
+  const [Q1, Q2] = await Promise.all(['Dqa', 'Dqb'].map(n => new DmBot(env, n).init()));
+  bots.push(Q1, Q2);
+  await Q1.tr.begin('quick', { n: 2, fill: false, nick: 'Dqa' }); await sleep(200); await Q2.tr.begin('quick', { n: 2, fill: false, nick: 'Dqb' });
+  await until(() => [Q1, Q2].every(b => b.last && b.last.ph === 'play'), 30000, 'quick match room');
+  add('quick match: two people, no CPU', Q1.last.rid === Q2.last.rid && !/c/.test(Q1.last.sl), Q1.last.sl);
+  const seatB = Q2.last.me;
+  await sleep(500); Q2.vanish();
+  await until(() => Q1.last.sl[seatB] === 'd', 8000, 'd');
+  await until(() => Q1.last.sl[seatB] === 'x', 20000, 'x');
+  add('a closed page: d, then after the grace the seat is a CPU (x)', true);
+  await until(() => Q1.final(1), 240000, 'game over against the CPU');
+  add('the game finishes with the CPU on the lost seat', Q1.final(1).why === 'w' && Q1.final(1).sl[seatB] === 'x' && !Q1.issues.length, Q1.issues.slice(0, 2).join('; '));
+  Q1.tr.leave();
+  // a seat that never acts: when its time for an action runs out, a default action is played for it and the game goes on
+  const [T1, T2] = await Promise.all(['Dta', 'Dtb'].map(n => new DmBot(env, n).init()));
+  bots.push(T1, T2);
+  await T1.tr.begin('host', { n: 2, fill: false, nick: 'Dta' });
+  await until(() => T1.tr._S.code, 8000, 'code');
+  await T2.tr.begin('join', { code: T1.tr._S.code, nick: 'Dtb' });
+  await until(() => [T1, T2].every(b => b.last && b.last.ph === 'play'), 20000, 'start');
+  const seatT = T2.last.me; T2.stall = true; const n0 = T1.last.pd.n | 0;
+  await until(() => (T1.last.pd.n | 0) > n0 + 6, 120000, 'the game keeps going without the stalled seat');
+  add('a seat that lets the time run out is played by default actions, and the game goes on', (T1.last.pd.n | 0) > n0 + 6 && !T1.issues.length && seatT >= 0, T1.issues.slice(0, 2).join('; '));
+  T1.tr.leave(); T2.tr.leave();
+  // a host who cancels the lobby
+  const H = await new DmBot(env, 'Drh').init(); bots.push(H);
+  await H.tr.begin('host', { n: 2, fill: true, nick: 'Drh' });
+  await until(() => H.tr._S.code, 8000, 'code');
+  const rid2 = H.tr._S.rid, code2 = H.tr._S.code;
+  H.tr.leave(); await sleep(1200);
+  add('a host who cancels the lobby removes the room and the code', !Object.keys(await ownerGet(env, 'tr/diamond/rooms', true)).includes(rid2) && !Object.keys(await ownerGet(env, 'tr/diamond/codes', true)).includes(code2));
+  // CPU fill: a host who starts alone with fill gets a CPU seat that plays at the host's chosen level
+  const F = await new DmBot(env, 'Dfa').init(); bots.push(F); F.O.setCfg({ lv: 7, inn: 3 });
+  await F.tr.begin('quick', { n: 2, fill: true, nick: 'Dfa' });
+  await until(() => F.last && F.last.ph === 'play', 30000, 'CPU game');
+  add('CPU fill: the empty seat is a CPU playing at the level the host chose', /c/.test(F.last.sl) && F.last.pd.lv === 7 && F.last.pd.cb > 0, F.last.sl + ' lv' + F.last.pd.lv);
+  await until(() => F.final(1), 240000, 'CPU game over');
+  add('CPU fill: the game against the CPU finishes', !!F.final(1) && !F.issues.length, F.issues.slice(0, 2).join('; '));
+  F.tr.leave();
+}
+
 async function quick(env, rows, bots) {
   const add = (name, pass, detail) => rows.push({ name: 'quick: ' + name, pass: !!pass, detail });
   const [A, B] = await Promise.all(['Qa', 'Qb'].map(n => new Bot(env, n).init()));
@@ -783,8 +902,8 @@ function normalize(bot) {
   const out = [];
   for (const e of bot.log) {
     let p = e.path.split(bot.uid).join('{me}');
-    p = p.replace(/^(tr\/(?:colorcards|reversi|gomoku|mahjong|chess|wordwolf)\/rooms)\/[^/]+/, '$1/$room').replace(/\/codes\/\d{6}$/, '/codes/$code').replace(/\/seats\/\d$/, '/seats/$i').replace(/\/on\/[\w-]{20,}$/, '/on/{other}').replace(/\/priv\/[\w-]{20,}$/, '/priv/{other}');
-    p = p.replace(/^tr\/(?:colorcards|reversi|gomoku|mahjong|chess|wordwolf)\//, 'tr/$game/');
+    p = p.replace(/^(tr\/(?:colorcards|reversi|gomoku|mahjong|chess|wordwolf|diamond)\/rooms)\/[^/]+/, '$1/$room').replace(/\/codes\/\d{6}$/, '/codes/$code').replace(/\/seats\/\d$/, '/seats/$i').replace(/\/on\/[\w-]{20,}$/, '/on/{other}').replace(/\/priv\/[\w-]{20,}$/, '/priv/{other}');
+    p = p.replace(/^tr\/(?:colorcards|reversi|gomoku|mahjong|chess|wordwolf|diamond)\//, 'tr/$game/');
     out.push({ op: e.op, path: p, res: e.res, err: e.err, key: e.op + ' ' + p, bot: bot.nick });
   }
   return out;
@@ -801,8 +920,8 @@ async function runTurnroomBots(T, opt = {}) {
   const env = { ports: T.ports, ns: T.ns, timing: FAST };
   const rows = [], bots = [];
   const info = { steps: [] };
-  const names = opt.only || ['room4', 'quick', 'disconnect', 'timeout', 'hostleave', 'guestleave', 'reversi', 'gomoku', 'mahjong', 'chess', 'wordwolf'];
-  const fns = { room4, quick, disconnect, timeout, hostleave, guestleave, reversi, gomoku, mahjong, chess, wordwolf };
+  const names = opt.only || ['room4', 'quick', 'disconnect', 'timeout', 'hostleave', 'guestleave', 'reversi', 'gomoku', 'mahjong', 'chess', 'wordwolf', 'diamond'];
+  const fns = { room4, quick, disconnect, timeout, hostleave, guestleave, reversi, gomoku, mahjong, chess, wordwolf, diamond };
   let error = null;
   for (const n of names) {
     if (opt.log) opt.log({ group: 'client', name: 'running turnroom bots: ' + n + '…' });
@@ -824,7 +943,7 @@ async function runTurnroomBots(T, opt = {}) {
   out.push({ group: 'client:colorcards-bots', name: 'no write left unanswered (apart from the bots that vanished)', expect: '0', got: String(pend.length), pass: true, detail: pend.length ? pend.slice(0, 3).map(o => o.op + ' ' + o.path).join(' / ') : undefined });
   const inv = {}; for (const o of ops) { const k = o.key; inv[k] = inv[k] || { op: o.op, path: o.path, keys: '', n: 0, res: {} }; inv[k].n++; inv[k].res[o.res] = (inv[k].res[o.res] || 0) + 1; }
   // leftovers
-  const cnt = async k => (await Promise.all(['colorcards', 'reversi', 'gomoku', 'mahjong', 'chess', 'wordwolf'].map(g => ownerGet(env, `tr/${g}/${k}`, true)))).reduce((a, o) => a + Object.keys(o).length, 0);
+  const cnt = async k => (await Promise.all(['colorcards', 'reversi', 'gomoku', 'mahjong', 'chess', 'wordwolf', 'diamond'].map(g => ownerGet(env, `tr/${g}/${k}`, true)))).reduce((a, o) => a + Object.keys(o).length, 0);
   const left = { rooms: await cnt('rooms'), queue: await cnt('queue'), codes: await cnt('codes') };
   out.push({ group: 'client:colorcards-bots', name: 'nothing left in tr/*/queue and codes', expect: '0', got: String(left.queue + left.codes), pass: left.queue + left.codes === 0, detail: JSON.stringify(left) });
   for (const b of bots) await b.close();

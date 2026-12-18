@@ -123,6 +123,8 @@ body.thumb header, body.thumb #ctl, body.thumb #pauseFab, body.thumb #hint { dis
 <script src="cards.js"></script>
 <script src="meta.js"></script>
 <script src="career.js"></script>
+<script src="online.js"></script>
+<script src="../common/turnroom.js"></script>
 <script src="art.js"></script>
 <script src="../common/game.js"></script>
 <script>
@@ -133,7 +135,7 @@ const T = KoboI18n.t;
 KoboI18n.add({ en: { 'ダイヤモンドデイズ': 'Diamond Days', 'ゲーム一覧へ戻る': 'Back to games', 'メニュー': 'Menu', 'サウンド': 'Sound', 'サウンド オン': 'Sound on', 'サウンド オフ': 'Sound off', 'ゲーム画面': 'Game screen', 'ポーズ': 'Pause', 'ひとやすみ': 'Paused', '言語 / Language': 'Language' } });
 const EN = KoboI18n.lang === 'en';
 const L = (ja, en) => (EN ? en : ja);
-const CARDS = window.DiamondCards, META = window.DiamondMeta, CAR = window.DiamondCareer, CFG = window.DiamondConfig, SE = window.DiamondSeason, E = window.DiamondEngine, AI = window.DiamondAI, LG = window.DiamondLeague, ART = window.DiamondArt;
+const DO = window.DiamondOnline, CARDS = window.DiamondCards, META = window.DiamondMeta, CAR = window.DiamondCareer, CFG = window.DiamondConfig, SE = window.DiamondSeason, E = window.DiamondEngine, AI = window.DiamondAI, LG = window.DiamondLeague, ART = window.DiamondArt;
 const PF = window.KoboPlatform || null, A = window.KoboAudio || null, UI = window.KoboUI || null;
 const KG = () => window.KoboGame || null;
 const META_KEY = 'kusoge.diamond.meta', CAREER_KEY = 'kusoge.diamond.career', SEASON_KEY = 'kusoge.diamond.season', GAME = 'diamond', SAVE_KEY = 'kusoge.diamond.save', HOWTO_KEY = 'kusoge.diamond.howto', ORI_KEY = 'kusoge.diamond.ori';
@@ -151,7 +153,7 @@ const LEAGUE = LG.makeLeague(2026, 12);
 // ---------------------------------------------------------------- save
 function newSave() {
   return { v: 1, rank: 0, best: { runs: 0, hr: 0, hits: 0, ks: 0, streak: 0, lv: 0 }, lw: 0, tm: 0, iw: 0,
-    stats: { games: 0, wins: 0, losses: 0, draws: 0, hr: 0, hits: 0, runs: 0, ks: 0, shut: 0, walkoff: 0, comeback: 0, steals: 0, bunts: 0, dp: 0, perfect: 0, mercy: 0, extra: 0, lvl10: 0, rbi: 0, bb: 0, cycle: 0, swings: 0, secs: 0, seasons: 0, titles: 0, sgames: 0, packs: 0, urs: 0, enh: 0, careers: 0, hofs: 0, msn: 0, logins: 0, ctrain: 0, cgames: 0 },
+    stats: { games: 0, wins: 0, losses: 0, draws: 0, hr: 0, hits: 0, runs: 0, ks: 0, shut: 0, walkoff: 0, comeback: 0, steals: 0, bunts: 0, dp: 0, perfect: 0, mercy: 0, extra: 0, lvl10: 0, rbi: 0, bb: 0, cycle: 0, swings: 0, secs: 0, seasons: 0, titles: 0, sgames: 0, online: 0, owins: 0, packs: 0, urs: 0, enh: 0, careers: 0, hofs: 0, msn: 0, logins: 0, ctrain: 0, cgames: 0 },
     set: { inn: 9, lvl: 5, me: 0, opp: 1, dh: 1, mercy: 1, side: 0, autoP: 0, guide: 1, sp: 0, sh: 1, cur: CFG.CURSOR.def, rp: 0, ask: 0, sign: 1, per: 1, n: 6 }, tut: 0 };
 }
 function readSave() {
@@ -219,7 +221,7 @@ const view = { mode: 'plate', ui: 'idle', t: 0, hud: false, guide: true, cx: 0, 
 const keys = new Set(); let gpad = { a: 0, b: 0, x: 0, y: 0, st: 0 };
 let demoS = null;
 const isLive = () => !!(game && !game.S.over && !game.paused);
-const meBats = () => game && game.S.half === game.me;
+const meBats = () => (game && game.online && ui.p === 'flight' && ol.curBat != null ? ol.curBat : game && game.S.half === game.me);
 const humanPitching = () => game && !meBats() && !game.auto;
 
 function mkTeam(i) { return i === 99 ? CARDS.buildTeam(meta) : LEAGUE[i]; }
@@ -276,6 +278,7 @@ function readyNext() {
   buildCtl();
 }
 function throwPitch(pi) {
+  if (game.online) return olSendPitch(pi);
   const S = game.S;
   if (!E.startPitch(S, pi)) return;
   SND.whoosh();
@@ -295,7 +298,7 @@ function stepFlight() {
 }
 const KINDCOL = { hr: 'rgba(150,100,0,.94)', hit: 'rgba(25,100,55,.94)', out: 'rgba(30,38,70,.92)', k: 'rgba(120,40,40,.92)', bb: 'rgba(30,80,110,.92)', error: 'rgba(120,70,20,.92)', strike: 'rgba(30,38,70,.9)', ball: 'rgba(30,70,100,.9)', foul: 'rgba(40,60,80,.9)', swing: 'rgba(40,40,80,.9)', hbp: 'rgba(30,80,110,.92)', play: 'rgba(30,38,70,.92)' };
 function enterResult() {
-  const S = game.S, l = S.last; ui.p = 'result'; ui.t = 0;
+  const S = game.S, l = ui.olLast || S.last; ui.p = 'result'; ui.t = 0;
   if (!l) { ui.anim = { t: 0, dur: 20 }; return; }
   const hit = l.hit && l.hit.path && l.hit.path.length > 6 && ['play', 'out', 'hit', 'hr', 'error'].includes(l.k);
   const n = hit ? l.hit.path.length / 3 : 0;
@@ -360,7 +363,7 @@ function recordGame() {
     if (S.runs[1 - me] === 0 && op.ps.reduce((a, p) => a + p.st.h, 0) === 0 && my.ps.every(p => true) ) st.perfect++;
     const streak = ((save.streak || 0) + 1); save.best.streak = Math.max(save.best.streak, streak); save.streak = streak;
   } else save.streak = 0;
-  save.rank = st.wins;
+  save.rank = st.wins; if (game.tutorial) save.tut |= 1;
   { // ごほうび：コイン・ミッション・育成選手のせいちょう
     const hrN = hr, sm = { win: won, draw, hr: hrN, shut: won && S.runs[1 - me] === 0 }; game.coins = META.gameCoins(sm, game.lvl); meta.coins += game.coins; meta.earned += game.coins;
     META.event(meta, dayKey(), { games: 1, wins: won ? 1 : 0, hr: hrN, ks, hits, runs: S.runs[me], steals: sb, sgames: game.sg ? 1 : 0 }); writeMeta();
@@ -394,6 +397,7 @@ function setAim(x, y) {
 }
 function skipAnim() { if (ui.p === 'result' || ui.p === 'replay') { if (ui.anim) ui.anim.t = ui.anim.dur; ui.banner = null; } else if (ui.p === 'intro') { ui.intro = 0; ui.banner = null; } }
 function doSwing(kind) {
+  if (isLive() && game.online) return olSwing(kind);
   if (!isLive()) return; if (A && A.unlocked === false) { try { A.ctx(); } catch (x) {} }
   if (ui.p === 'flight' && meBats() && !game.S.sw) ui.swingReq = kind; else skipAnim();
 }
@@ -408,13 +412,18 @@ function releasePitch() {
   const f = ui.rf, len = ringLen(), best = Math.round(len * 0.8), q = clamp(1 - Math.abs(f - best) / (len === 40 ? 17 : CFG.PITCHER.RING_TOL), 0, 1);
   throwPitch({ type: ui.sel, tx: ui.tx, ty: ui.ty, q: f >= len ? 0.05 : q });
 }
-function toggleSteal() { if (!isLive() || !meBats() || ui.p !== 'aim') return; if (!game.S.bases.some(Boolean)) return; ui.steal = ui.steal ? 0 : 1; E.setSteal(game.S, !!ui.steal); buildCtl(); say(ui.steal ? L('盗塁をしかける', 'Steal on') : L('盗塁なし', 'Steal off')); }
+function toggleSteal() { if (!isLive() || !meBats() || ui.p !== 'aim') return; if (!game.S.bases.some(Boolean)) return;
+  if (game.online) { ui.steal = ui.steal ? 0 : 1; olCmd(0, ui.steal); buildCtl(true); say(ui.steal ? L('盗塁をしかける', 'Steal on') : L('盗塁なし', 'Steal off')); return; } ui.steal = ui.steal ? 0 : 1; E.setSteal(game.S, !!ui.steal); buildCtl(); say(ui.steal ? L('盗塁をしかける', 'Steal on') : L('盗塁なし', 'Steal off')); }
 function selPitch(t) { const p = E.curPitcher(game.S); if (t === 'ff' || p.pitches.find(a => a[0] === t)) { ui.sel = t; buildCtl(); SND.tick(); } }
-function doPick(base) { if (!isLive() || !humanPitching() || ui.p !== 'aim') return; const S = game.S; if (!S.bases.some(Boolean)) return; const empty = !S.bases[base - 1]; E.pickoff(S, base); if (S.phase === 'result') { enterResult(); if (empty) say(L('ボーク！', 'Balk!')); } else say(L('けんせい（' + base + '塁）', 'Pickoff throw (' + base + ')')); }
-function doQuick() { if (!isLive() || !humanPitching() || ui.p !== 'aim') return; E.setQuick(game.S, !game.S.quick); say(game.S.quick ? L('クイック投球：はやいが ばらつく', 'Quick pitch: faster but wilder') : L('ふつうの投球', 'Normal windup')); buildCtl(true); }
+function doPick(base) { if (!isLive() || !humanPitching() || ui.p !== 'aim') return; const S = game.S; if (!S.bases.some(Boolean)) return;
+  if (game.online) { olCmd(3, base); return; } const empty = !S.bases[base - 1]; E.pickoff(S, base); if (S.phase === 'result') { enterResult(); if (empty) say(L('ボーク！', 'Balk!')); } else say(L('けんせい（' + base + '塁）', 'Pickoff throw (' + base + ')')); }
+function doQuick() { if (!isLive() || !humanPitching() || ui.p !== 'aim') return;
+  if (game.online) { olCmd(2, game.S.quick ? 0 : 1); return; } E.setQuick(game.S, !game.S.quick); say(game.S.quick ? L('クイック投球：はやいが ばらつく', 'Quick pitch: faster but wilder') : L('ふつうの投球', 'Normal windup')); buildCtl(true); }
 function answerThrow(n) { if (!game || ui.p !== 'ask') return; const S = game.S; ui.banner = null; ui.p = 'flight'; E.answer(S, n); if (S.phase !== 'flight') enterResult(); buildCtl(true); }
-function doIbb() { if (!isLive() || !humanPitching() || ui.p !== 'aim') return; E.ibb(game.S); enterResult(); }
-function doShift() { if (!isLive() || !humanPitching() || ui.p !== 'aim') return; ui.shift = ((ui.shift | 0) + 1) % 3; E.setShift(game.S, ui.shift); say([L('通常守備', 'Normal depth'), L('前進守備', 'Infield in'), L('深め守備', 'Outfield deep')][ui.shift]); buildCtl(); }
+function doIbb() { if (!isLive() || !humanPitching() || ui.p !== 'aim') return;
+  if (game.online) { olCmd(4, 0); return; } E.ibb(game.S); enterResult(); }
+function doShift() { if (!isLive() || !humanPitching() || ui.p !== 'aim') return;
+  if (game.online) { ui.shift = ((ui.shift | 0) + 1) % 3; olCmd(1, ui.shift); say([L('通常守備', 'Normal depth'), L('前進守備', 'Infield in'), L('深め守備', 'Outfield deep')][ui.shift]); return; } ui.shift = ((ui.shift | 0) + 1) % 3; E.setShift(game.S, ui.shift); say([L('通常守備', 'Normal depth'), L('前進守備', 'Infield in'), L('深め守備', 'Outfield deep')][ui.shift]); buildCtl(); }
 let sayT = 0;
 function say(t) { const h = $('hint'); h.textContent = t; h.hidden = false; sayT = 120; }
 window.addEventListener('keydown', e => {
@@ -488,30 +497,48 @@ function tick() {
   pollInput();
   const S = game.S;
   switch (ui.p) {
-    case 'intro': if (--ui.intro <= 0) { ui.banner = null; readyNext(); } break;
+    case 'intro': if (--ui.intro <= 0) { ui.banner = null; if (game.online) { ui.p = 'olwait'; olIdle(); } else readyNext(); } break;
     case 'aim':
+      if (game.online) break;
       if (meBats()) { if (ui.wait > 0) { ui.wait--; view.wind = 1 - ui.wait / 70; if (ui.wait === 0) { const pi = AI.planPitch(S, game.lvl); throwPitch(pi); } } }
       else if (game.auto) { if (--ui.wait <= 0) { const pi = AI.planPitch(S, 6); throwPitch(pi); } }
       break;
     case 'ring': ui.rf++; ui.ring = 1 - ui.rf / ringLen(); view.wind = Math.min(1, ui.rf / (ringLen() - 12)); if (ui.rf >= ringLen()) releasePitch(); break;
     case 'ask': if (--ui.askT <= 0) answerThrow(0); break;
-    case 'flight': stepFlight(); break;
-    case 'result': case 'replay': if (ui.anim) { ui.anim.t++; if (ui.anim.t >= ui.anim.dur) { if (ui.p === 'replay') { view.replay = null; ui.p = 'result'; ui.replayed = true; } afterResult(); } } break;
+    case 'flight': if (game.online) olFlight(); else stepFlight(); break;
+    case 'result': case 'replay': if (ui.anim) { ui.anim.t++; if (ui.anim.t >= ui.anim.dur) { if (ui.p === 'replay') { view.replay = null; ui.p = 'result'; ui.replayed = true; } if (game.online) olAfterResult(); else afterResult(); } } break;
   }
+  if (game.online && OLAUTO) olAutoStep();
+  if (game.tutorial) { if (meBats()) { if (ui.p === 'aim') tutTip('cur'); if (ui.p === 'flight') tutTip('swing'); if (ui.p === 'result') tutTip('res'); } else { if (ui.p === 'aim') tutTip('pit'); if (ui.p === 'ring') tutTip('ring'); } }
   // 見た目
-  view.ui = ui.p === 'intro' ? 'wait' : ui.p; view.cx = ui.cx; view.cy = ui.cy; view.tx = ui.tx; view.ty = ui.ty; view.ring = ui.ring; view.banner = ui.banner && !(ui.banner.delay > 0) ? ui.banner : null; view.anim = ui.anim && (ui.p === 'result' || ui.p === 'replay') ? ui.anim : null;
+  view.ui = (ui.p === 'intro' || ui.p === 'olwait') ? 'wait' : ui.p; view.last = ui.olLast || null; view.pitch = game.online ? ui.olPitch || null : null; view.cx = ui.cx; view.cy = ui.cy; view.tx = ui.tx; view.ty = ui.ty; view.ring = ui.ring; view.banner = ui.banner && !(ui.banner.delay > 0) ? ui.banner : null; view.anim = ui.anim && (ui.p === 'result' || ui.p === 'replay') ? ui.anim : null;
   view.sign = ui.sign && save.set.sign ? ui.sign : null; view.curScale = CFG.CURSOR.sizes[save.set.cur]; view.humanBat = !!game && meBats(); view.humanPitch = !!game && humanPitching(); view.guide = !!save.set.guide;
   if (ui.p === 'result' && view.mode === 'plate' && view.swingT != null) view.swingT = Math.min(1, view.swingT + 1 / 12);
   if (ui.p === 'flight' || ui.p === 'result' || ui.p === 'replay') { /* ctl は変えない */ } else buildCtl();
   if (ui.p === 'result' && ctlSig.indexOf('skip') !== 0) buildCtl(); if (ui.p === 'flight' && ctlSig.indexOf('skip') === 0) buildCtl();
 }
 // replay のあいだ S.last は直前の打球のままなので、そのまま使えばよい
-let acc = 0, last = performance.now(), raf = 0, MANUAL = false;
+let acc = 0, last = performance.now(), raf = 0, MANUAL = false, SPEED = 1;
+// ゲームパッドだけでメニューを操作する：十字キー/スティックで ボタンをうつり、A で押す、B で「もどる」
+const padM = { u: 0, d: 0, l: 0, r: 0, a: 0, b: 0 };
+function padMenu() {
+  let gp = null; try { gp = (navigator.getGamepads ? navigator.getGamepads() : [])[0]; } catch (e) {} if (!gp) return;
+  const box = document.querySelector('.kb-layer:not([hidden]) .kb-pause, .kb-layer:not([hidden])') || (ovOpen() ? $('panel') : null); if (!box) { padM.a = padM.b = 1; return; }
+  const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed), ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+  const now = { u: b(12) || ay < -0.6, d: b(13) || ay > 0.6, l: b(14) || ax < -0.6, r: b(15) || ax > 0.6, a: b(0), b: b(1) };
+  const els = [...box.querySelectorAll('button:not([disabled]), select, input[type="checkbox"]')].filter(e => e.offsetParent !== null || e.getClientRects().length);
+  const move = d => { if (!els.length) return; let i = els.indexOf(document.activeElement); i = i < 0 ? 0 : (i + d + els.length) % els.length; els[i].focus({ preventScroll: false }); try { els[i].scrollIntoView({ block: 'nearest' }); } catch (e) {} };
+  if ((now.d || now.r) && !(padM.d || padM.r)) move(1); if ((now.u || now.l) && !(padM.u || padM.l)) move(-1);
+  if (now.a && !padM.a) { const el = document.activeElement; if (el && box.contains(el)) el.click(); else if (els[0]) els[0].click(); }
+  if (now.b && !padM.b) { const back = [...box.querySelectorAll('button')].reverse().find(e => /link/.test(e.className) || /^(title|season|cards|setClose|subsClose|olleave|howtoGo|career)/.test(e.dataset.act || '')); if (back) back.click(); }
+  Object.assign(padM, { u: now.u ? 1 : 0, d: now.d ? 1 : 0, l: now.l ? 1 : 0, r: now.r ? 1 : 0, a: now.a ? 1 : 0, b: now.b ? 1 : 0 });
+}
 function frame(now) {
   raf = requestAnimationFrame(frame);
-  const dt = Math.min(100, now - last); last = now; acc += dt;
+  padMenu();
+  const dt = Math.min(100, now - last); last = now; acc += dt * SPEED;
   if (MANUAL) acc = 0;
-  let n = 0; while (acc >= 1000 / 60 && n < 6) { tick(); acc -= 1000 / 60; n++; } if (n >= 6) acc = 0;
+  let n = 0; while (acc >= 1000 / 60 && n < 6 * SPEED) { tick(); acc -= 1000 / 60; n++; } if (n >= 6 * SPEED) acc = 0;
   render();
 }
 function render() {
@@ -538,6 +565,16 @@ function showOv(name, html) {
 const bt = (act, label, cls, extra) => `<button class="btn ${cls || ''}" type="button" data-act="${act}" ${extra || ''}>${label}</button>`;
 function seg(name, items, cur) { return `<div class="seg" role="group">${items.map(([v, label, sm]) => `<button class="opt" type="button" data-act="set:${name}:${v}" aria-pressed="${String(cur) === String(v)}">${label}${sm ? `<small>${sm}</small>` : ''}</button>`).join('')}</div>`; }
 
+// はじめての練習：やさしいCPU（レベル1）と3回。やることを、その場で画面に出す（カーソル → タイミング → 投球）
+const TUT = [
+  { id: 'cur', ja: 'ドラッグで「ミートカーソル」を動かそう。ボールが来そうなところへ', en: 'Drag to move the contact cursor to where the ball will cross' },
+  { id: 'swing', ja: 'ボールがホームベースに近づいたら「ミート」ボタン！（輪が小さくなる合図）', en: 'Press Contact as the ball nears the plate (watch the shrinking ring)' },
+  { id: 'res', ja: 'はやいと引っぱり、おそいと流し打ち。むずかしければ カーソルを大きくできます', en: 'Early pulls the ball, late pushes it. You can enlarge the cursor in Settings' },
+  { id: 'pit', ja: 'つぎは投げる番。球種をえらび、ゾーンをタッチして ねらいを決めて「なげる」', en: 'Now you pitch: pick a type, touch the zone to aim, then press Pitch' },
+  { id: 'ring', ja: '輪が内がわの円に重なった瞬間に もういちど押す。ここがいちばん正確', en: 'Press again when the ring meets the inner circle for the best accuracy' },
+];
+function tutTip(id) { if (!game || !game.tutorial || game.tutSeen[id]) return; const t = TUT.find(x => x.id === id); if (!t) return; game.tutSeen[id] = 1; setBanner(nm(t), '', 'rgba(8,60,110,.92)', 200); ui.banner.delay = 0; }
+function startTutorial() { save.set.lvl = Math.min(save.set.lvl, 5); startGame({ me: 0, opp: 1, inn: 3, lvl: 1, side: 0, dh: 1, mercy: 0, autoP: 0, sp: 0, tutorial: true }); if (game) { game.tutorial = true; game.tutSeen = {}; } }
 function showHowto(first) {
   showOv('howto', `<h2 id="ovTitle">${L('あそびかた', 'How to play')}</h2><div class="scroll howto">
   <p>${L('ひまリーグの6チームから好きなチームを選んで、CPUと1試合。ピッチングもバッティングも、自分で動かす本格やきゅうです。', 'Pick one of the six Hima League clubs and play a full game against the CPU. You pitch and bat yourself.')}</p>
@@ -559,7 +596,7 @@ function showHowto(first) {
   <li><b>${L('キーボード', 'Keyboard')}</b>: ${L('矢印/WASD＝カーソル、Space＝ミート/なげる、Shift＝パワー、B＝バント、S＝盗塁/守備位置、1〜5＝球種、P＝ポーズ', 'Arrows/WASD move, Space = contact/pitch, Shift = power, B = bunt, S = steal/shift, 1-5 = pitch type, P = pause')}</li>
   <li><b>${L('ゲームパッド', 'Gamepad')}</b>: ${L('スティック＝カーソル、A＝ミート/なげる、B＝パワー、X＝バント、Y＝盗塁、Start＝ポーズ', 'Stick moves, A = contact/pitch, B = power, X = bunt, Y = steal, Start = pause')}</li></ul>
   <p>${L('チームも選手もすべてオリジナルの「ひまリーグ」です。実在の球団や選手とは関係ありません。音楽なし、広告なし。', 'The Hima League, its clubs and players are all original and unrelated to any real teams. No music, no ads.')}</p>
-  <div class="langrow"><label for="langSel">${L('言語 / Language', 'Language')}</label><span id="langPick"></span></div></div>${bt('howtoGo', first ? L('はじめる', 'Start') : L('とじる', 'Close'), '', 'data-focus')}`);
+  <div class="langrow"><label for="langSel">${L('言語 / Language', 'Language')}</label><span id="langPick"></span></div></div>${bt('tutorial', L('れんしゅうしてみる（やさしいCPU）', 'Try a guided practice game'), 'sub')}${bt('howtoGo', first ? L('はじめる', 'Start') : L('とじる', 'Close'), '', 'data-focus')}`);
   const sel = KoboI18n.picker($('langPick')); if (sel) sel.id = 'langSel';
 }
 function missionsReady() { try { META.event(meta, dayKey(), {}); return META.missionsFor(dayKey()).some(m => META.done(meta, m) && !meta.mis.got[m.id]); } catch (e) { return false; } }
@@ -572,6 +609,7 @@ function showTitle() {
   <div class="kv"><span>${L('戦績', 'Record')}</span><span>${st.wins}${L('勝', 'W')} ${st.losses}${L('敗', 'L')} ${st.draws}${L('分', 'D')}</span><span>${L('ホームラン', 'Home runs')}</span><span>${st.hr}</span></div>
   <div class="row2">${bt('career', L('育成', 'Career') + (career && !career.retired ? '' : ''), 'sub')}${bt('cards', L('カード', 'Cards'), 'sub')}</div>
   <div class="row2">${bt('missions', L('ミッション', 'Missions') + (missionsReady() ? ' !' : ''), 'sub')}${bt('records', L('きろく', 'Records'), 'sub')}</div>
+  ${bt('olsetup', L('オンライン対戦', 'Online match'), 'sub')}
   <div class="row2">${bt('howto', L('あそびかた', 'How to'), 'sub')}${bt('settings', L('せってい', 'Settings'), 'sub')}</div></div>`);
 }
 function teamBtns(cur, act, dis, n, withMy) { const L2 = LEAGUE.slice(0, n || LEAGUE.length); const mine = withMy ? `<button class="opt" type="button" data-act="${act}:99" aria-pressed="${cur === 99}" ${dis === 99 ? 'disabled' : ''}><span class="sw" style="background:#ffd34d"></span>${L('マイチーム', 'My Club')}</button>` : ''; return `<div class="tm">${L2.map((t, i) => `<button class="opt" type="button" data-act="${act}:${i}" aria-pressed="${cur === i}" ${dis === i ? 'disabled' : ''}><span class="sw" style="background:${t.col}"></span>${esc(nm(t.short))}</button>`).join('')}${mine}</div>`; }
@@ -641,9 +679,14 @@ $('panel').addEventListener('click', e => {
   else if (k === 'settings') showSettings();
   else if (k === 'setClose') { if (game && !game.S.over) { hideOv(); openPause(); } else showTitle(); }
   else if (k === 'set' && ['ckind', 'ctype', 'chand', 'cpos'].includes(p[1])) { const el = $('cname'); if (el) cdraft.name = el.value; cdraft[{ ckind: 'kind', ctype: 'type', chand: 'hand', cpos: 'pos' }[p[1]]] = p[2]; showCareerNew(); }
-  else if (k === 'set') { const name = p[1], v = +p[2]; save.set[name] = v; if (name === 'me' && save.set.opp === v) save.set.opp = (v + 1) % 6; if (name === 'me') save.set.sp = 0; if (name === 'n' && save.set.me >= v) save.set.me = 0; writeSave(); if (ovName === 'settings') showSettings(); else if (ovName === 'sseason') showSeasonSetup(); else showSetup(); }
+  else if (k === 'set') { const name = p[1], v = +p[2]; save.set[name] = v; if (name === 'me' && save.set.opp === v) save.set.opp = (v + 1) % 6; if (name === 'me') save.set.sp = 0; if (name === 'n' && save.set.me >= v) save.set.me = 0; writeSave(); if (ovName === 'settings') showSettings(); else if (ovName === 'sseason') showSeasonSetup(); else if (ovName === 'olsetup') showOnlineSetup(); else showSetup(); }
   else if (k === 'start') { writeSave(); startGame(); }
   else if (k === 'again') { startGame({ seed: 0 }); }
+  else if (k === 'tutorial') startTutorial();
+  else if (k === 'olsetup') showOnlineSetup();
+  else if (k === 'olgo') openOnline();
+  else if (k === 'olagain') onlineAgain();
+  else if (k === 'olleave') leaveOnline();
   else if (k === 'season') showSeason();
   else if (k === 'career') showCareer();
   else if (k === 'cnewgo') { career = null; writeCareer(); showCareerNew(); }
@@ -710,6 +753,7 @@ function showSubs(step, arg) {
 function closeSubs() { hideOv(); if (game) { game.paused = false; acc = 0; } buildCtl(true); }
 function doSub(p) {
   const S = game.S, ti = game.me; let ok = false;
+  if (game.online) { if (p[1] === 'ph') olCmd(5, +p[2], 0); else if (p[1] === 'pr') olCmd(5, (+p[2] << 3) | +p[3], 1); else if (p[1] === 'pit') olCmd(5, +p[2], 2); else if (p[1] === 'def') olCmd(5, (+p[2] << 3) | +p[3], 3); closeSubs(); return; }
   if (p[1] === 'ph') ok = E.pinchHit(S, ti, +p[2]); else if (p[1] === 'pr') ok = E.pinchRun(S, ti, +p[2], +p[3]);
   else if (p[1] === 'pit') ok = E.changePitcher(S, ti, +p[2]); else if (p[1] === 'def') ok = E.defSwap(S, ti, +p[2], +p[3]);
   closeSubs(); say(ok ? L('選手交代しました', 'Substitution made') : L('交代できません', 'Cannot substitute here'));
@@ -897,6 +941,140 @@ function careerGame() {
   startGame({ career: pl, me: mine, opp, lvl: clamp(1 + Math.round(c.year / 1.5), 2, 8), inn: 5, side: 0, dh: 1, mercy: 0 });
 }
 
+// ---------------------------------------------------------------- オンライン対戦（common/turnroom.js ＋ online.js）
+// ホストのページが手をたしかめて「手のログ」を出し、全員（ホストも）が同じログを engine で再生する。投球は投げる席が、スイングは打つ席が送る。
+let TR = null, octx = null; const ol = { q: [], sent: false, res: null, cur: null, over: null, n: 0, gn: -1 };
+const CPU_NAMES = [L('モカ', 'Mocha'), L('ココ', 'Coco')];
+function ensureTR() {
+  if (TR || !window.KoboTurnRoom || !DO) return TR;
+  TR = KoboTurnRoom.create({
+    game: GAME, host: DO.host, turnSec: 30, seats: [2], seatsMax: 2, alternate: true, dealMs: 500,
+    cpuNames: k => CPU_NAMES[k % 2], getOpts: () => ({ n: 2 }), getCpu: () => (save.set.lvl >= 8 ? 3 : save.set.lvl >= 4 ? 2 : 1),
+    cpuLabel: lv => L(['', 'よわい', 'ふつう', 'つよい'][lv] || 'ふつう', ['', 'Easy', 'Normal', 'Strong'][lv] || 'Normal'),
+    onModel: onOnlineModel, onClose: () => showTitle(),
+    onIdleClose: () => { if (game && game.online) { game = null; document.body.classList.remove('playing'); } showTitle(); },
+  });
+  return TR;
+}
+function showOnlineSetup() {
+  const s = save.set;
+  showOv('olsetup', `<h2 id="ovTitle">${L('オンライン対戦', 'Online match')}</h2><div class="scroll">
+  <p>${L('部屋をつくって（コードや リンクを友だちに伝える）、または クイックマッチ。足りない席は CPU が入ります。部屋をつくる人の設定で あそびます。', 'Make a room (share the code or link) or use Quick Match. Empty seats are filled by a CPU. The host\'s options apply.')}</p>
+  <div class="og"><div class="ol">${L('先攻のクラブ（ホストのとき）', 'Top club (host)')}</div>${teamBtns(s.me < 12 ? s.me : 0, 'set:me', null, 12)}</div>
+  <div class="og"><div class="ol">${L('後攻のクラブ', 'Bottom club')}</div>${teamBtns(s.opp, 'set:opp', s.me < 12 ? s.me : 0, 12)}</div>
+  <div class="og"><div class="ol">${L('イニング', 'Innings')}</div>${seg('inn', [[3, L('3回', '3')], [5, L('5回', '5')], [9, L('9回', '9')]], s.inn)}</div>
+  <div class="og"><div class="ol">${L('CPUがうめる席の強さ', 'CPU level for empty seats')}</div>${seg('lvl', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => [n, String(n)]), s.lvl)}</div>
+  <label class="chk"><input type="checkbox" data-chk="dh" ${s.dh ? 'checked' : ''}><span>${L('DH制', 'Designated hitter')}</span></label>
+  <label class="chk"><input type="checkbox" data-chk="mercy" ${s.mercy ? 'checked' : ''}><span>${L('コールドゲームあり', 'Mercy rule')}</span></label></div>
+  ${bt('olgo', L('つぎへ（部屋・クイック）', 'Next (room / quick match)'), '', 'data-focus')}${bt('title', L('もどる', 'Back'), 'link')}`);
+}
+function openOnline() {
+  if (!ensureTR()) { if (UI) UI.toast(L('オンラインがつかえません', 'Online play is unavailable'), { type: 'danger' }); return; }
+  DO.setCfg({ ta: save.set.me < 12 ? save.set.me : 0, tb: save.set.opp === save.set.me ? (save.set.me + 1) % 12 : save.set.opp, inn: save.set.inn, dh: save.set.dh, mercy: save.set.mercy, lv: save.set.lvl });
+  hideOv(); document.body.classList.remove('playing'); game = null; TR.open({ n: 2 });
+}
+function leaveOnline() { if (TR) { try { TR.leave(); } catch (e) {} } game = null; document.body.classList.remove('playing'); ctlSig = ''; $('ctl').innerHTML = ''; showTitle(); }
+async function askLeaveOnline() {
+  const ok = UI ? await UI.confirm({ title: T('出ると、CPUが代わりに続けます。出ますか？'), ok: T('出る'), cancel: T('やめる'), danger: true }) : true;
+  if (ok) leaveOnline();
+}
+function onlineAgain() { if (!TR) return; const m = TR.model(); if (!m || (m.why && m.why !== 'w')) { leaveOnline(); return; } if (TR.rematch()) { const b = document.querySelector('#panel [data-act="olagain"]'); if (b) { b.disabled = true; b.textContent = L('あいてを待っています…', 'Waiting for the others…'); } SND.tick(); } }
+function startOnline(m, v) {
+  hideOv(); octx = octx || DO.newCtx(); ol.q = []; ol.sent = false; ol.res = null; ol.over = null; ol.gn = m.gn; ol.n = v.n; ui.olLast = null; ui.olPitch = null;
+  game = { S: v.S, me: m.me, lvl: v.S.opts.lv, auto: false, paused: false, t0: Date.now(), opts: { inn: v.S.opts.innings }, recorded: false, maxLead: 0, minLead: 0, bunts: 0, swings: 0, sg: null, career: false, coins: 0, online: true, gn: m.gn };
+  ui.p = 'intro'; ui.t = 0; ui.intro = 70; ui.steal = 0; ui.cx = 0; ui.cy = 0; ui.tx = 0; ui.ty = 0; ui.sel = 'ff'; ui.anim = null; ui.shift = 0;
+  view.hud = true; view.mode = 'plate'; document.body.classList.add('playing');
+  const names = (m.names || []).slice(), me = m.me, opp = names[1 - me] || '';
+  setBanner(L('プレイボール！', 'Play ball!'), L(opp + ' と対戦', 'vs ' + opp), 'rgba(20,70,40,.9)', 70); SND.chime(); buildCtl(true);
+  if (v.over) { game.over0 = true; }
+}
+function onOnlineModel(m) {
+  if (!ensureTR()) return;
+  if (m.me < 0 || (m.replaced && !(game && game.online))) { if (UI) UI.toast(m.me < 0 ? T('ゲームに入れませんでした') : T('席がCPUに交代しました'), { type: 'danger' }); try { TR.leave(); } catch (e) {} game = null; document.body.classList.remove('playing'); showTitle(); return; }
+  if (m.fresh || !octx) octx = DO.newCtx();
+  const v = DO.view(m, octx); if (!v) return;
+  if (!game || !game.online || game.gn !== m.gn || m.fresh) { startOnline(m, v); }
+  else { game.S = v.S; for (const e of v.added) ol.q.push(e); ol.n = v.n; }
+  game.model = m; ol.over = v.over ? m : null;
+  if (m.replaced && !game.S.over) { if (UI) UI.toast(T('席がCPUに交代しました'), { type: 'danger' }); }
+  olDrain();
+}
+const olBusy = () => ['flight', 'result', 'intro', 'ring'].includes(ui.p);
+function olDrain() {
+  if (!game || !game.online) return;
+  while (ol.q.length) {
+    const e = ol.q[0];
+    if (e.a.t === 'cm') { ol.q.shift(); olNote(e); continue; }
+    if (e.a.t === 'pt') { if (olBusy() && ui.p !== 'ring') return; ol.q.shift(); olStartFlight(e); return; }
+    if (e.a.t === 'sw') {
+      if (ui.p === 'flight') { ol.res = e; ol.q.shift(); return; }
+      if (olBusy()) return; ol.q.shift(); ol.res = e; ui.olPitch = null; olShowResult(); return;
+    }
+    ol.q.shift();
+  }
+  if (!olBusy()) olIdle();
+}
+function olNote(e) { const a = e.a; if (e.last && (e.last.k === 'balk' || e.last.k === 'out') && a.k === 3) { ol.res = e; olShowResult(); return; } if (a.k === 4) { ol.res = e; olShowResult(); return; } const names = ['', '', '', '', '', L('選手交代', 'Substitution')]; if (a.k === 5) say(names[5]); else if (a.k === 0) say(a.c ? L('盗塁をしかけた', 'Steal call') : L('盗塁なし', 'Steal off')); else if (a.k === 2) say(a.c ? L('クイック投球', 'Quick pitch') : L('ふつうの投球', 'Normal windup')); buildCtl(true); }
+function olStartFlight(e) {
+  ol.plan = null; ol.auto = 0; ol.curBat = e.seat !== game.me;
+  ui.p = 'flight'; ui.f = 0; ol.sent = false; ol.res = null; ol.cur = e; ui.olPitch = Object.assign({}, e.pitch || {}, { f: 0 }); view.swung = false; view.swingT = null; view.mode = 'plate'; ui.olLast = null; ui.banner = null; ui.anim = null;
+  SND.whoosh(); buildCtl(true);
+}
+function olFlight() {
+  const S = game.S, pt = ui.olPitch; if (!pt || !pt.N) { ui.p = 'olwait'; return; }
+  ui.f++; pt.f = Math.min(ui.f, pt.N);
+  if (view.swingT != null) view.swingT = Math.min(1, view.swingT + 1 / 12);
+  if (ol.curBat && !ol.sent && ui.f >= pt.N + 6) olSwing(0);
+  if (ui.f >= pt.N + 3 && ol.res) olShowResult();
+  else if (ui.f >= pt.N + 40 && !ol.res) { ui.p = 'olwait'; }       // 結果をまっている（通信のおくれ）
+  void S;
+}
+function olShowResult() {
+  const e = ol.res; ol.res = null; if (!e) return olIdle();
+  ui.olLast = e.last; ui.olChg = e.chg; ui.olPitch = null; enterResult();
+}
+function olAfterResult() {
+  ui.olLast = null; const chg = ui.olChg; ui.olChg = 0; ui.anim = null; ui.p = 'olwait';
+  if (ol.over && !ol.q.length) return finishOnline(ol.over);
+  const S = game.S;
+  if (chg && !S.over) { ui.p = 'intro'; ui.t = 0; ui.intro = 70; ui.steal = 0; view.mode = 'plate'; const t1 = S.teams[S.half]; setBanner(L(S.inn + '回' + (S.half === 0 ? 'おもて' : 'うら'), (S.half === 0 ? 'Top ' : 'Bottom ') + S.inn), L(nm(t1.short) + ' の攻撃  ', nm(t1.short) + ' batting') + (S.runs[0] + ' - ' + S.runs[1]), 'rgba(8,12,28,.88)', 70); SND.chime(); buildCtl(true); return; }
+  olDrain();
+}
+function olIdle() {
+  if (!game || !game.online) return; const S = game.S; ol.auto = 0; ol.plan = null;
+  if (ol.q.length) { olDrain(); if (olBusy() || ol.q.length) return; }
+  if (ol.over && !ol.q.length && ui.p !== 'result') return finishOnline(ol.over);
+  ui.anim = null; ui.olLast = null; ui.olPitch = null; view.mode = 'plate'; view.swung = false; view.swingT = null;
+  if (S.phase === 'ready') {
+    ui.p = 'aim'; ui.sign = null; ui.swingReq = 0;
+    if (!meBats() && save.set.sign) { const w = Object.create(S); w.aiHist = []; try { ui.sign = AI.planPitch(w, 7); } catch (e) { ui.sign = null; } }
+    const p = E.curPitcher(S); if (ui.sel !== 'ff' && !p.pitches.find(a => a[0] === ui.sel)) ui.sel = 'ff';
+    if (!meBats()) say(L('あなたの番：球種とコースをえらんで「なげる」', 'Your pitch: choose a type and target, then Pitch')); else say(L('あいてが投げるのを待っています', 'Waiting for the pitcher…'));
+  } else ui.p = 'olwait';
+  buildCtl(true);
+}
+let OLAUTO = false;
+function olAutoStep() { // ?debug の試験用：じぶんの番の投球・スイングを ai.js にまかせる
+  const S = game.S; if (ui.p === 'aim' && !meBats() && !ol.auto) { ol.auto = 1; const w = Object.create(S); w.aiHist = []; olSendPitch(AI.planPitch(w, 5)); return; }
+  if (ui.p === 'flight' && ol.curBat && !ol.sent && ui.olPitch) { if (!ol.plan) { const w = Object.create(S); w.aiHist = []; if (!S.pitch) w.pitch = ui.olPitch; ol.plan = AI.planBat(w, 5); } const pl = ol.plan; if (ui.f >= pl.fs) { ui.cx = pl.cx; ui.cy = pl.cy; olSwing(pl.kind); } }
+}
+function olSend(w) { if (!TR || !TR.submit(w)) { SND.out(); return false; } return true; }
+function olSendPitch(pi) { const w = DO.encPitch(pi); if (!olSend(w)) return; ui.p = 'olwait'; ol.waitFlight = true; buildCtl(true); }
+function olSwing(kind) {
+  if (!game.online || ui.p !== 'flight' || !ol.curBat || ol.sent) { if (ui.p === 'result' || ui.p === 'intro') skipAnim(); return; }
+  if (kind) { SND.swish(); view.swung = true; view.swingT = 0; game.swings++; }
+  if (olSend(DO.encSwing({ kind, fs: ui.f, cx: ui.cx, cy: ui.cy }))) ol.sent = true;
+}
+function olCmd(k, c, w) { olSend(DO.encCmd(k, c, w)); }
+function finishOnline(m) {
+  if (ui.p === 'finished') return; ui.p = 'finished'; document.body.classList.remove('playing'); view.hud = true; ui.banner = null; ctlSig = ''; $('ctl').innerHTML = '';
+  const S = game.S, me = game.me, w = S.over && S.result ? S.result.winner : (m.rs && m.rs.w != null ? m.rs.w : -1), won = w === me, draw = w < 0;
+  if (!game.recorded) { game.recorded = true; save.stats.online++; if (won) save.stats.owins++; writeSave(); }
+  const rm = TR ? TR.model() : null, canAgain = !!rm && (!rm.why || rm.why === 'w');
+  showOv('olresult', `<h2 id="ovTitle">${won ? L('勝利！', 'Victory!') : draw ? L('引き分け', 'Draw') : L('敗戦…', 'Defeat')}</h2><div class="big">${S.runs[0]} - ${S.runs[1]}</div><div class="scroll">${line(S)}</div>
+  ${canAgain ? bt('olagain', L('もう一度（席をいれかえ）', 'Again (swap sides)'), '', 'data-focus') : ''}${bt('olleave', L('部屋を出る', 'Leave'), canAgain ? 'sub' : '', canAgain ? '' : 'data-focus')}`);
+}
+
 // ---------------------------------------------------------------- ヘッダー・音・ポーズ
 $('menuBtn').addEventListener('click', () => { if (game && !game.S.over) openPause(); else showTitle(); });
 $('pauseFab').addEventListener('click', () => openPause());
@@ -905,6 +1083,7 @@ $('sndBtn').addEventListener('click', () => { if (!A) return; A.toggleMute(); if
 if (A) A.onChange(renderSound);
 let pm = null;
 function openPause() {
+  if (game && game.online && !game.S.over && document.body.classList.contains('playing')) { askLeaveOnline(); return; }
   if (!game || game.S.over || game.paused || !document.body.classList.contains('playing')) return;
   if (pm && pm.isOpen) return;
   game.paused = true; keys.clear();
@@ -926,10 +1105,10 @@ if (window.ResizeObserver) new ResizeObserver(() => fit()).observe($('stage'));
 renderSound(); fit();
 KG() && KG().register({
   id: GAME,
-  pause() { if (game && !game.S.over && !game.paused && document.body.classList.contains('playing')) openPause(); },
+  pause() { if (game && !game.online && !game.S.over && !game.paused && document.body.classList.contains('playing')) openPause(); },
   resume() {},
   save() { writeSave(); },
-  isIdle: () => !(game && !game.S.over),
+  isIdle: () => !(game && !game.S.over) && !(TR && ['queue', 'code', 'room', 'play'].includes(TR.phase)),
   dispose() { cancelAnimationFrame(raf); },
 });
 {
@@ -947,15 +1126,16 @@ if (DEBUG) {
     inn: S ? S.inn : 0, half: S ? S.half : 0, outs: S ? S.outs : 0, balls: S ? S.balls : 0, strikes: S ? S.strikes : 0, runs: S ? S.runs.slice() : [0, 0], hits: S ? S.hits.slice() : [0, 0], bases: S ? S.bases.map(b => !!b) : [], phase: S ? S.phase : '',
     pf: S && S.pitch ? S.pitch.f : -1, pN: S && S.pitch ? S.pitch.N : -1, px: S && S.pitch ? S.pitch.x : 0, py: S && S.pitch ? S.pitch.y : 0, lag: E.C.LAG, last: S && S.last ? { k: S.last.k, ja: S.last.txt.ja, en: S.last.txt.en } : null,
     meBats: game ? meBats() : false, humanPitch: game ? humanPitching() : false, cx: ui.cx, cy: ui.cy, tx: ui.tx, ty: ui.ty, sel: ui.sel, steal: ui.steal, sw: !!(S && S.sw), pc: S ? S.pc : 0, hash: S ? E.hash(S) : 0,
-    save: JSON.parse(JSON.stringify(save)), W, H, banner: ui.banner ? ui.banner.text : '', auto: game ? game.auto : false, innings: S ? S.opts.innings : 0, result: S && S.result ? S.result : null, log: S ? S.log.slice(-4).map(x => x.ja) : [],
+    online: !!(game && game.online), olN: ol.n, olQ: ol.q.length, trPhase: TR ? TR.phase : '', save: JSON.parse(JSON.stringify(save)), W, H, banner: ui.banner ? ui.banner.text : '', auto: game ? game.auto : false, innings: S ? S.opts.innings : 0, result: S && S.result ? S.result : null, log: S ? S.log.slice(-4).map(x => x.ja) : [],
   }; };
   window.__kb = Object.assign(window.__kb || {}, { ready: () => true, state });
   window.__diamond = {
     E, AI, LG, ART, LEAGUE, state, get game() { return game; }, get ui() { return ui; }, get save() { return save; }, get view() { return view; },
-    start(o) { hideOv(); startGame(o); }, get meta() { return meta; }, get career() { return career; }, dayKey, CARDS, META, CAR, showCards, showMissions, showCareer, showLogin, get season() { return season; }, SE, CFG, newSeason(o) { season = SE.newSeason(o || { seed: 7, team: 0, per: 2, inn: 3 }); writeSeason(); }, showSeason, showLineup, showLeaders, showSubs, showTitle, showSetup, showHowto, showRecords, showSettings, showResult, skip: skipAnim, fit,
+    start(o) { hideOv(); startGame(o); }, get meta() { return meta; }, get career() { return career; }, get TR() { return TR; }, get ol() { return ol; }, DO, dayKey, CARDS, META, CAR, showCards, showMissions, showCareer, showLogin, get season() { return season; }, SE, CFG, newSeason(o) { season = SE.newSeason(o || { seed: 7, team: 0, per: 2, inn: 3 }); writeSeason(); }, showSeason, showLineup, showLeaders, showSubs, showTitle, showSetup, showHowto, showRecords, showSettings, showResult, skip: skipAnim, fit,
     resetSave() { store.del(SAVE_KEY); save = readSave(); },
     // 画面を飛ばして1球ぶんをすすめる（テスト用）
-    manual(on) { MANUAL = !!on; },
+    manual(on) { MANUAL = !!on; }, olAuto(on) { OLAUTO = !!on; }, speed(n) { SPEED = Math.max(1, Math.min(12, n | 0)); },
+    bench(n) { const S = game ? game.S : (demoS || (demoS = demoState())); const t0 = performance.now(); for (let i = 0; i < n; i++) ART.draw(cx, S, view, W, H, 'ja'); return (performance.now() - t0) / n; },
     fastForward(n) { for (let i = 0; i < (n || 600) && game && !game.S.over; i++) tick(); },
     simGame() { // 自分も CPU にまかせて最後までいく（記録つき）
       if (!game) return; const S = game.S; let g = 0;
