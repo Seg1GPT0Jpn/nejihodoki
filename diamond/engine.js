@@ -4,25 +4,12 @@
 (function (root) {
   'use strict';
   const D2R = Math.PI / 180;
-  const C = {
-    NETV: 1, LAG: 6, ZH: 1.0,                  // LAG：スイングを押してからボールをたたくまでのフレーム
-    G: 9.8, DRAG: 0.0042, REST: 0.40, FRIC: 0.78, ROLL: 4.2, LIFT: 0.55,
-    FENCE_MIN: 98, FENCE_MAX: 122, FENCE_H: 4, DEG_FOUL: 45,
-    BASES: [[0, 0], [19.4, 19.4], [0, 38.8], [-19.4, 19.4], [0, 0]],
-    MAX_PITCH_FRAMES: 120,
-  };
+  const CFG = root.DiamondConfig || (typeof require === 'function' ? require('./config.js') : null);
+  const C = CFG.C;
   const POS = ['P', 'C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF'];
   const POSN = { P: { ja: 'ピッチャー', en: 'pitcher' }, C: { ja: 'キャッチャー', en: 'catcher' }, '1B': { ja: 'ファースト', en: 'first' }, '2B': { ja: 'セカンド', en: 'second' }, '3B': { ja: 'サード', en: 'third' }, SS: { ja: 'ショート', en: 'short' }, LF: { ja: 'レフト', en: 'left' }, CF: { ja: 'センター', en: 'center' }, RF: { ja: 'ライト', en: 'right' } };
   const SPOT = { P: [0, 18.4], C: [0, -1.5], '1B': [17.5, 25], '2B': [8.5, 38], SS: [-9, 37], '3B': [-21, 24], LF: [-33, 70], CF: [0, 78], RF: [33, 70] };
-  const PITCH = {
-    ff: { ja: 'ストレート', en: 'Fastball', dv: 0, mx: 0, my: 0, ab: 'ST' },
-    sl: { ja: 'スライダー', en: 'Slider', dv: -13, mx: 0.15, my: -0.03, ab: 'SL' },
-    cu: { ja: 'カーブ', en: 'Curve', dv: -30, mx: 0.09, my: -0.17, ab: 'CU' },
-    ch: { ja: 'チェンジアップ', en: 'Changeup', dv: -19, mx: -0.07, my: -0.1, ab: 'CH' },
-    fk: { ja: 'フォーク', en: 'Splitter', dv: -14, mx: 0, my: -0.21, ab: 'FK' },
-    si: { ja: 'シンカー', en: 'Sinker', dv: -7, mx: -0.13, my: -0.06, ab: 'SI' },
-    ct: { ja: 'カット', en: 'Cutter', dv: -5, mx: 0.07, my: -0.01, ab: 'CT' },
-  };
+  const PITCH = CFG.PITCH;
   const cl = (x, a, b) => (x < a ? a : x > b ? b : x);
   const L2 = (ja, en) => ({ ja, en });
   const FOLD = (n, d) => { const k = Math.pow(10, d); return Math.round(n * k) / k; };
@@ -48,7 +35,7 @@
     o = o || {};
     const A = prepTeam(o.teams[0]), B = prepTeam(o.teams[1]);
     const S = {
-      v: C.NETV, rs: (o.seed | 0) || 1, opts: { innings: o.innings || 9, dh: o.dh !== false, mercy: !!o.mercy, extra: o.extra == null ? 3 : o.extra },
+      v: CFG.NETV, rs: (o.seed | 0) || 1, opts: { innings: o.innings || 9, dh: o.dh !== false, mercy: !!o.mercy, extra: o.extra == null ? 3 : o.extra, cur: o.cur || [1, 1], ask: o.ask || [false, false] },
       teams: [A, B], inn: 1, half: 0, outs: 0, balls: 0, strikes: 0, bases: [null, null, null], runs: [0, 0], hits: [0, 0], errs: [0, 0], line: [[], []],
       phase: 'ready', pitch: null, sw: null, steal: 0, last: null, pend: null, over: false, result: null, log: [], frame: 0, pc: 0, hrs: 0, inRuns: 0,
     };
@@ -63,7 +50,7 @@
   const batTeam = S => S.teams[S.half], fldTeam = S => S.teams[1 - S.half];
   const curBatter = S => { const T = batTeam(S); return T.lu[T.bi % 9]; };
   const curPitcher = S => { const T = fldTeam(S); return T.ps[T.cp]; };
-  const capOf = p => 55 + p.sta * 0.85;
+  const capOf = p => CFG.PITCHER.STAMINA_BASE + p.sta * CFG.PITCHER.STAMINA_K;
   const fatigue = p => cl((p.cnt - capOf(p) * 0.55) / (capOf(p) * 0.65), 0, 1);
 
   // ---------------------------------------------------------------- 球のすじ（ストライクゾーンは x,y とも -1〜1。キャッチャーから見て x は右がプラス、y は上がプラス）
@@ -79,14 +66,14 @@
     if (type !== 'ff') { const e = p.pitches.find(a => a[0] === type); if (!e) type = 'ff'; else lv = e[1]; }
     const def = PITCH[type], fat = fatigue(p);
     const q = cl(pi.q == null ? 0.5 : pi.q, 0, 1);
-    const base = 0.62 - p.ctl * 0.0052;
-    const sig = base * (1 + fat * 0.9) * (1.9 - 1.5 * q) * (1 + lv * 0.02);
+    const PC = CFG.PITCHER, base = PC.SIG_BASE - p.ctl * PC.SIG_CTL;
+    const sig = base * (1 + fat * 0.9) * (1.9 - 1.5 * q) * (1 + lv * 0.02) * (S.quick ? PC.QUICK_SIG : 1);
     const tx = cl(+pi.tx || 0, -1.9, 1.9), ty = cl(+pi.ty || 0, -1.9, 1.9);
     const x = tx + gauss(S) * sig, y = ty + gauss(S) * sig * 0.9;
     const spd = Math.round(p.spd + def.dv - fat * 7 + (q - 0.5) * 3);
     const mir = p.hand === 'L' ? -1 : 1;
     const N = cl(Math.round(38 + (162 - spd) * 0.9), 36, 100);
-    S.pitch = { type, lv, spd, N, f: 0, tx, ty, x: FOLD(x, 3), y: FOLD(y, 3), mx: def.mx * lv * mir, my: def.my * lv, rx: 0.15 * mir, ry: 1.6, q: FOLD(q, 3), sig: FOLD(sig, 3), steal: S.steal };
+    S.pitch = { type, lv, spd, N, f: 0, tx, ty, x: FOLD(x, 3), y: FOLD(y, 3), mx: def.mx * lv * mir, my: def.my * lv, rx: 0.15 * mir, ry: 1.6, q: FOLD(q, 3), sig: FOLD(sig, 3), steal: S.steal, quick: S.quick ? 1 : 0 };
     S.sw = null; S.phase = 'flight'; S.cur = { cx: 0, cy: 0 };
     return true;
   }
@@ -142,6 +129,7 @@
     }
     finishPitch(S, false);
   }
+  function wildAdvanceAll(S) { let n = 0; if (S.bases[2]) { score(S, S.bases[2], false); S.bases[2] = null; n++; } if (S.bases[1]) { S.bases[2] = S.bases[1]; S.bases[1] = null; } if (S.bases[0]) { S.bases[1] = S.bases[0]; S.bases[0] = null; } return n; }
   function wildAdvance(S) {
     let moved = false;
     for (let j = 2; j >= 0; j--) { const r = S.bases[j]; if (!r) continue; if (j === 2) { score(S, r, false); S.bases[2] = null; moved = true; } else if (!S.bases[j + 1]) { S.bases[j + 1] = r; S.bases[j] = null; moved = true; } }
@@ -150,7 +138,7 @@
   // 盗塁など、1球のおわりの処理（打席がつづくとき）
   function finishPitch(S, inPlayDone) {
     if (S.steal && !inPlayDone && !S.over) stealResolve(S);
-    S.steal = 0;
+    S.steal = 0; S.quick = 0;
     if (S.outs >= 3 && !S.pend) { S.pend = 'half'; }
     S.phase = 'result';
   }
@@ -164,7 +152,7 @@
     for (const j of goes) {
       const r = S.bases[j]; if (!r) continue; const h = batTeam(S).lu[r.i] || batTeam(S).bench[0];
       const lead = pt.N - 50; // おそい球ほど走りやすい
-      const pr = cl(0.52 + (h.spd - 50) * 0.0075 + lead * 0.006 - (c.arm - 50) * 0.005 - (p.hand === 'L' ? 0.04 : 0) + (j === 1 ? -0.04 : 0), 0.12, 0.93);
+      const pr = cl(0.52 + (h.spd - 50) * 0.0075 + lead * 0.006 - (c.arm - 50) * 0.005 - (p.hand === 'L' ? 0.04 : 0) + (j === 1 ? -0.04 : 0) + (pt.quick ? CFG.PITCHER.QUICK_STEAL : 0), 0.12, 0.93);
       if (rnd(S) < pr) { S.bases[j + 1] = r; S.bases[j] = null; h.st.sb++; txt += (j === 1 ? '3' : '2') + '盗塁成功 '; pushLog(S, h.name.ja + ' 盗塁成功', h.name.en + ' steals ' + (j + 2)); S.last && S.last.moves.push({ from: j + 1, to: j + 2 }); }
       else { S.bases[j] = null; outsAdd(S, 1, true); pushLog(S, h.name.ja + ' 盗塁失敗', h.name.en + ' caught stealing'); S.last && S.last.moves.push({ from: j + 1, to: -1 }); S.last && (S.last.cs = (S.last.cs || 0) + 1); }
     }
@@ -210,17 +198,18 @@
   // ---------------------------------------------------------------- スイング
   function resolveSwing(S, pt, sw, p, b) {
     const dt = (sw.f + C.LAG) - pt.N, power = sw.kind === 2;
-    const W = (power ? 4.6 : 6.4) + b.con * 0.03;
+    const BC = CFG.BAT, cs = ((S.opts.cur || [1, 1])[S.half]) || 1;
+    const W = (power ? BC.WIN_POWER : BC.WIN_CONTACT) + b.con * BC.WIN_CON;
     const t = 1 - Math.abs(dt) / W;
     const dx = pt.x - sw.cx, dy = pt.y - sw.cy, d = Math.hypot(dx, dy);
-    const R = (power ? 0.66 : 0.86) + b.con * 0.004;
+    const R = ((power ? BC.R_POWER : BC.R_CONTACT) + b.con * BC.R_CON) * cs;
     const l = 1 - d / R;
     const out = Math.hypot(Math.max(Math.abs(pt.x) - 1, 0), Math.max(Math.abs(pt.y) - 1, 0));
     const fat = fatigue(p);
     const stuff = cl((pt.spd - 125) / 35 * 0.3 + pt.lv / 7 * 0.34 - fat * 0.1, 0, 0.8);
     if (t <= 0 || l <= 0) return swingMiss(S, b, p, t <= 0 ? (dt < 0 ? L2('はやすぎる！', 'Way early') : L2('おそすぎる！', 'Way late')) : L2('ミートできず', 'Missed the pitch'), dt, t <= 0.15 || l <= 0.15 ? null : null);
     const q = Math.sqrt(t * l);
-    const pc = cl(0.34 + 0.72 * q + (b.con - 50) * 0.004 - stuff * 0.4 - out * 0.35 + (power ? -0.04 : 0.04), 0.03, 0.99);
+    const pc = cl(BC.PC0 + BC.PCQ * q + (b.con - 50) * BC.PC_CON - stuff * BC.PC_STUFF - out * BC.PC_OUT + (power ? -0.04 : 0.04), 0.03, 0.99);
     if (rnd(S) > pc) return swingMiss(S, b, p, L2('空振り', 'Swing and a miss'), dt);
     const qq = cl(q + (rnd(S) - 0.5) * 0.25 + (b.con - 50) * 0.002 - stuff * 0.1 - out * 0.2, 0, 1);
     // むき：はやいほど引っぱる（右打者はレフト側。マイナス=レフト）
@@ -254,28 +243,30 @@
   // ---------------------------------------------------------------- 打球のすじ
   function fenceAt(a) { const u = cl(Math.abs(a) / C.DEG_FOUL, 0, 1); return C.FENCE_MAX - (C.FENCE_MAX - C.FENCE_MIN) * u * u; }
   function simBall(vk, angDeg, laDeg) {
-    const dt = 1 / 60, v = vk / 3.6, Lr = laDeg * D2R, Ar = angDeg * D2R;
+    const SUB = C.SUB || 1, dt = 1 / 60 / SUB, v = vk / 3.6, Lr = laDeg * D2R, Ar = angDeg * D2R;
     let vx = v * Math.cos(Lr) * Math.sin(Ar), vy = v * Math.cos(Lr) * Math.cos(Ar), vz = v * Math.sin(Lr);
     let x = 0, y = 0, z = 1.0, bounced = 0, rolling = false;
-    const P = []; let wall = -1, hr = -1, n = 0;
-    for (let i = 0; i < 900; i++) {
+    const P = []; let wall = -1, hr = -1, n = 0, done = false;
+    for (let i = 0; i < 900 && !done; i++) {
       P.push(x, y, z, bounced); n++;
-      if (!rolling) {
-        const sp = Math.hypot(vx, vy, vz), k = C.DRAG * sp;
-        vx -= k * vx * dt; vy -= k * vy * dt; vz -= (C.G + k * vz) * dt;
-        if (!bounced && laDeg > 8) vz += C.LIFT * Math.min(Math.hypot(vx, vy), 40) * dt * Math.min(1, laDeg / 30) * 0.3;
-        x += vx * dt; y += vy * dt; z += vz * dt;
-        if (z <= 0) {
-          z = 0; bounced = 1;
-          if (-vz > 2.2) { vz = -vz * C.REST; vx *= C.FRIC; vy *= C.FRIC; } else { vz = 0; rolling = true; }
+      for (let q = 0; q < SUB; q++) {
+        if (!rolling) {
+          const sp = Math.hypot(vx, vy, vz), k = C.DRAG * sp;
+          vx -= k * vx * dt; vy -= k * vy * dt; vz -= (C.G + k * vz) * dt;
+          if (!bounced && laDeg > 8) vz += C.LIFT * Math.min(Math.hypot(vx, vy), 40) * dt * Math.min(1, laDeg / 30) * 0.3;
+          x += vx * dt; y += vy * dt; z += vz * dt;
+          if (z <= 0) {
+            z = 0; bounced = 1;
+            if (-vz > 2.2) { vz = -vz * C.REST; vx *= C.FRIC; vy *= C.FRIC; } else { vz = 0; rolling = true; }
+          }
+        } else {
+          const sp = Math.hypot(vx, vy), ns = sp - C.ROLL * dt;
+          if (ns < 0.4) { P.push(x, y, 0, 1); n++; done = true; break; }
+          vx *= ns / sp; vy *= ns / sp; x += vx * dt; y += vy * dt;
         }
-      } else {
-        const sp = Math.hypot(vx, vy), ns = sp - C.ROLL * dt;
-        if (ns < 0.4) { P.push(x, y, 0, 1); n++; break; }
-        vx *= ns / sp; vy *= ns / sp; x += vx * dt; y += vy * dt;
+        const a = Math.atan2(x, y) / D2R, r = Math.hypot(x, y), fr = fenceAt(a);
+        if (r >= fr) { if (z >= C.FENCE_H) hr = n; else wall = n; P.push(x, y, z >= C.FENCE_H ? z : Math.max(0, Math.min(z, C.FENCE_H)), bounced); n++; done = true; break; }
       }
-      const a = Math.atan2(x, y) / D2R, r = Math.hypot(x, y), fr = fenceAt(a);
-      if (r >= fr) { if (z >= C.FENCE_H) hr = n - 1 + 1; else wall = n; P.push(x, y, z >= C.FENCE_H ? z : Math.max(0, Math.min(z, C.FENCE_H)), bounced); n++; break; }
     }
     return { P, n, wall, hr };
   }
@@ -296,11 +287,11 @@
   }
   function fieldersOf(S) { return defense(S); }
   const isInf = pos => pos === 'P' || pos === 'C' || pos === '1B' || pos === '2B' || pos === 'SS' || pos === '3B';
-  const runFirst = spd => 5.05 - spd * 0.0125;
-  const seg = spd => 3.65 - spd * 0.0085;
+  const runFirst = spd => CFG.RUN.FIRST0 - spd * CFG.RUN.FIRST_K;
+  const seg = spd => CFG.RUN.SEG0 - spd * CFG.RUN.SEG_K;
   const tBat = (spd, T) => runFirst(spd) + (T - 1) * seg(spd);
   const tRunner = (spd, j, T, bonus) => 0.35 + (T - j) * seg(spd) + 0.2 - (bonus || 0);
-  const armSpeed = arm => 31 + arm * 0.16;
+  const armSpeed = arm => CFG.RUN.ARM0 + arm * CFG.RUN.ARM_K;
   function throwT(fp, fx, fy, base, arm, inf) {
     const d = dist(fx, fy, C.BASES[base][0], C.BASES[base][1]);
     return d / armSpeed(arm) + (inf ? 0.32 : 0.46) + (d > 62 ? 0.5 : 0);
@@ -308,11 +299,12 @@
   function posName(pos, lang) { return POSN[pos][lang]; }
 
   function ballInPlay(S, b, p, pt, ang, la, v0, qq, bunt) {
+    const rs0 = S.rs;
     const sim = simBall(v0, ang, la);
     const F = defense(S), fl = Object.values(F);
     for (const f of fl) {
       const air = 1;
-      f.vf = 5.8 + f.fld * 0.02; f.react = 0.27 + (100 - f.fld) * 0.0016; f.rA = 1.05 + f.fld * 0.008; f.rG = 0.7 + f.fld * 0.007; f.dive = cl(0.3 + f.fld * 0.004, 0.2, 0.75); void air;
+      const FC = CFG.FIELD; f.vf = FC.VF0 + f.fld * FC.VF_K; f.react = FC.REACT0 + (100 - f.fld) * FC.REACT_K; f.rA = FC.RA0 + f.fld * FC.RA_K; f.rG = FC.RG0 + f.fld * FC.RG_K; f.dive = cl(FC.DIVE0 + f.fld * FC.DIVE_K, 0.2, 0.75); void air;
     }
     const cond = la > 24 ? 'fly' : la > 9 ? 'line' : 'ground';
     const hitInfo = { v: Math.round(v0), la: FOLD(la, 1), ang: FOLD(ang, 1), type: cond };
@@ -335,7 +327,18 @@
     }
     const hi = Object.assign(hitInfo, { path: pathOf(sim, hit ? hit.i : (sim.hr >= 0 ? sim.hr : sim.n - 1)), dist: FOLD(Math.hypot(sim.P[(sim.n - 1) * 4], sim.P[(sim.n - 1) * 4 + 1]), 1) });
     if (!hit && sim.hr >= 0) return homeRun(S, b, p, hi, sim);
+    // 守りの人が「どこへ投げるか」をえらぶ：ランナーがいて、フライでとれない打球のときだけ聞く（答えをうけて、同じ乱数から やりなおす）
+    if (S.opts.ask && S.opts.ask[1 - S.half] && S.pref == null && !bunt && S.bases.some(Boolean) && !(hit && hit.air)) {
+      S.rs = rs0; S.ask = { ang, la, v0, qq, bases: askBases(S) }; S.phase = 'ask'; return;
+    }
     return fieldPlay(S, b, p, hit, sim, F, hi, cond, ang, qq, bunt, la);
+  }
+  function askBases(S) { const o = []; if (S.bases[0] || true) o.push(1); if (S.bases[0]) o.push(2); if (S.bases[0] && S.bases[1]) o.push(3); if (S.bases[2]) o.push(4); return o; }
+  function answer(S, base) { // 0 = おまかせ。1〜4 = その塁へ投げる（4 = ホーム）
+    if (S.phase !== 'ask' || !S.ask) return false;
+    const a = S.ask; S.ask = null; S.phase = 'flight'; S.pref = base | 0;
+    const b = curBatter(S), p = curPitcher(S);
+    ballInPlay(S, b, p, S.pitch, a.ang, a.la, a.v0, a.qq, false); S.pref = null; return true;
   }
   function pathOf(sim, upto) {
     const out = []; const m = Math.min(upto + 1, sim.n);
@@ -449,7 +452,8 @@
     let batterOut = false, extraOuts = 0, forcedOut = false, runnersScored = 0;
     S.last.k = 'out';
     // バント（ぎせい）は別あつかいにしない：同じ流れでアウト・セーフを決める
-    if (loaded && outs0 < 2) {
+    const pref = S.pref | 0;
+    if (loaded && outs0 < 2 && (!pref || pref === 4)) {
       // ホームで1つ、1塁でもう1つ（ゲッツー）をねらう
       const aH = rel + throwT(f.pos, px, py, 4, as, true), tr3 = tRunner(rh(r3).spd, 3, 4, 0.1);
       if (aH + gauss(S) * 0.1 < tr3) {
@@ -459,7 +463,7 @@
         else { S.last.txt = L2(jn + 'ゴロ ホームフォースアウト', 'Force out at home (' + en + ')'); }
       }
     }
-    if (!forcedOut && r1 && outs0 < 2) {
+    if (!forcedOut && r1 && (outs0 < 2 || pref === 2) && (!pref || pref === 2)) {
       const a2 = rel + throwT(f.pos, px, py, 2, as, true), tr1 = tRunner(rh(r1).spd, 1, 2, 0.1);
       if (a2 + gauss(S) * 0.1 < tr1) {
         forcedOut = true; extraOuts = 1; B[0] = null; moves.push({ from: 1, to: -1 });
@@ -470,7 +474,11 @@
     }
     if (!forcedOut) {
       // ふつうに1塁へ
-      if (shiftIn && r3 && outs0 < 2 && !bunt) {
+      if (pref === 3 && r1 && r2 && !r3) {
+        const a3 = rel + throwT(f.pos, px, py, 3, as, true), tr2 = tRunner(rh(r2).spd, 2, 3, 0.1);
+        if (a3 + gauss(S) * 0.1 < tr2) { forcedOut = true; extraOuts = 1; B[1] = null; moves.push({ from: 2, to: -1 }); S.last.txt = L2(jn + 'ゴロ サードでフォースアウト', 'Force out at third (' + en + ')'); }
+      }
+      if (!forcedOut && (shiftIn || pref === 4) && r3 && outs0 < 2 && !bunt) {
         const aH = rel + throwT(f.pos, px, py, 4, as, true), tr3 = tRunner(rh(r3).spd, 3, 4, 0.0);
         if (aH + gauss(S) * 0.1 < tr3 + 0.1) { forcedOut = true; extraOuts = 1; B[2] = null; moves.push({ from: 3, to: -1 }); S.last.txt = L2(jn + 'ゴロ ホームでタッチアウト', 'Cut down at home, ' + en); b.st.ab--; }
       }
@@ -516,7 +524,7 @@
     const B = S.bases, T = batTeam(S), outs0 = S.outs, inf = false;
     const errP = 0.006; if (rnd(S) < errP) return errorPlay(S, b, p, bat, f, tp, false);
     const wall = sim.wall >= 0;
-    const as = f.arm, tb = k => tp + 0.15 + throwT(f.pos, px, py, k, as, inf) + gauss(S) * 0.1;
+    const as = f.arm, prf = S.pref | 0, tb = k => tp + 0.15 + throwT(f.pos, px, py, k, as, inf) + gauss(S) * 0.1 + (prf && k !== prf ? CFG.THROW.PENALTY : 0);
     // 打球のかんじで名前をつける
     const dep = Math.hypot(px, py);
     const rh = r => (T.lu[r.i] || T.bench[0]);
@@ -658,11 +666,26 @@
     pushLog(S, T.short.ja + ' ピッチャー交代 ' + T.ps[psIdx].name.ja, T.short.en + ' pitching change: ' + T.ps[psIdx].name.en);
     return true;
   }
+  // ---- 選手交代：代打・代走・守備がわり（ベンチの選手と入れかえる。出た選手はもどれない）
+  function substitute(S, ti, slot, bi) {
+    const T = S.teams[ti]; if (S.phase !== 'ready' || !T.bench[bi] || !T.lu[slot] || T.lu[slot].isP) return false;
+    const old = T.lu[slot], nw = T.bench.splice(bi, 1)[0]; nw.pos = old.pos; T.lu[slot] = nw; (T.gone = T.gone || []).push(old);
+    pushLog(S, nm2(T) + ' 選手交代 ' + old.name.ja + ' → ' + nw.name.ja, nm2e(T) + ' substitution: ' + old.name.en + ' -> ' + nw.name.en); return true;
+  }
+  const nm2 = T => T.short.ja, nm2e = T => T.short.en;
+  function pinchHit(S, ti, bi) { return ti === S.half && substitute(S, ti, S.teams[ti].bi % 9, bi); }
+  function pinchRun(S, ti, base, bi) { const r = S.bases[base - 1]; return !!(r && ti === S.half && substitute(S, ti, r.i, bi)); }
+  function defSwap(S, ti, slot, bi) { return ti === 1 - S.half && substitute(S, ti, slot, bi); }
+  function setQuick(S, on) { if (S.phase !== 'ready') return false; S.quick = on ? 1 : 0; return true; }
   function setShift(S, mode) { if (S.phase !== 'ready') return false; fldTeam(S).shift = cl(mode | 0, 0, 2); return true; }
   function setSteal(S, on) { if (S.phase !== 'ready') return false; S.steal = on ? 1 : 0; return true; }
   function ibb(S) { if (S.phase !== 'ready') return false; const b = curBatter(S), p = curPitcher(S); p.cnt += 2; S.pitch = null; walk(S, b, p, true); return true; }
   function pickoff(S, base) {
-    if (S.phase !== 'ready') return false; const r = S.bases[base - 1]; if (!r) return false;
+    if (S.phase !== 'ready') return false; const r = S.bases[base - 1];
+    if (!r) { // ランナーのいない塁へ投げるとボーク：ランナーが1つずつ進む
+      if (!S.bases.some(Boolean)) return false;
+      const rb = wildAdvanceAll(S); setLast(S, { k: 'balk', txt: L2('ボーク！', 'Balk!'), sub: rb ? L2(rb + '点', rb + ' run' + (rb > 1 ? 's' : '')) : null }); S.pitch = null; S.steal = 0; S.phase = 'result'; checkWalkoff(S); return true;
+    }
     const p = curPitcher(S), T = batTeam(S), h = T.lu[r.i] || T.bench[0];
     const prob = 0.05 + (p.hand === 'L' ? 0.03 : 0) + (S.steal ? 0.1 : 0) - (h.spd - 50) * 0.0006;
     if (rnd(S) < prob) { S.bases[base - 1] = null; outsAdd(S, 1, true); setLast(S, { k: 'out', txt: L2('牽制アウト！', 'Picked off!') }); S.pitch = null; S.phase = 'result'; return true; }
@@ -693,9 +716,9 @@
     return h;
   }
   function boxLine(T) {
-    const out = []; for (const h of T.lu.concat(T.bench)) if (h.st.ab + h.st.bb + h.st.r > 0) out.push(h); return out;
+    const out = []; for (const h of T.lu.concat(T.bench, T.gone || [])) if (h.st.ab + h.st.bb + h.st.r > 0) out.push(h); return out;
   }
-  const API = { C, POS, POSN, SPOT, PITCH, newGame, startPitch, step, runPitch, next, changePitcher, setShift, setSteal, ibb, pickoff, autoManage, hash, clone, pitchPos, fatigue, capOf, curBatter, curPitcher, batTeam, fldTeam, isStrikeLoc, simBall, fenceAt, defense, boxLine, rnd, gauss, pitcherBat, runFirst, tBat, ordinal };
+  const API = { C, POS, POSN, SPOT, PITCH, newGame, startPitch, step, runPitch, next, changePitcher, setShift, setSteal, ibb, pickoff, answer, substitute, pinchHit, pinchRun, defSwap, setQuick, CFG, autoManage, hash, clone, pitchPos, fatigue, capOf, curBatter, curPitcher, batTeam, fldTeam, isStrikeLoc, simBall, fenceAt, defense, boxLine, rnd, gauss, pitcherBat, runFirst, tBat, ordinal };
   root.DiamondEngine = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

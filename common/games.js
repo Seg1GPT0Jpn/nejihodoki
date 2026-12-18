@@ -1358,7 +1358,8 @@
       rankSource: { key: 'kusoge.diamond.save', paths: ['rank'], agg: 'first', offset: 0 },
       record: { key: 'kusoge.diamond.save', paths: ['rank'], agg: 'first', min: 1, num: true, tpl: { ja: '{n} 勝', en: '{n} wins' } },
       keys: {
-        'kusoge.diamond.save': '{ v:1, rank（CPUに勝った回数＝ランキング）, best:{ runs（1試合の最多得点）, hr, hits, ks（奪三振）, streak（連勝）, lv（勝てた最高のCPUレベル） }, lw（勝てたCPUレベルのビット）, tm（勝てたチームのビット）, iw（勝てたイニング数 3/5/9 のビット）, stats:{ games, wins, losses, draws, hr, hits, runs, ks, shut, walkoff, comeback, steals, bunts, dp, perfect, mercy, extra, lvl10, rbi, bb, cycle, swings, secs }, set:{ inn, lvl, me, opp, dh, mercy, side, autoP, guide, sp, sh }, tut }',
+        'kusoge.diamond.save': '{ v:1, rank（CPUに勝った回数＝ランキング）, best:{ runs（1試合の最多得点）, hr, hits, ks（奪三振）, streak（連勝）, lv（勝てた最高のCPUレベル） }, lw（勝てたCPUレベルのビット）, tm（勝てたチームのビット）, iw（勝てたイニング数 3/5/9 のビット）, stats:{ games, wins, losses, draws, hr, hits, runs, ks, shut, walkoff, comeback, steals, bunts, dp, perfect, mercy, extra, lvl10, rbi, bb, cycle, swings, secs, seasons（おわったシーズン）, titles（優勝）, sgames（シーズンの試合）}, set:{ inn, lvl, me, opp, dh, mercy, side, autoP, guide, sp, sh, cur（カーソルの大きさ 0〜2）, rp（HRリプレイ）, ask（送球先をえらぶ）, sign（キャッチャーのサイン）, per（シーズンの長さ 0〜2） }, tut }',
+        'kusoge.diamond.season': 'いまのシーズン { v:1, seed, team, per, inn, lvl, dh, mercy, sched（ラウンドごとの組みあわせ）, round, rec（6チームの勝敗・得失点）, st（選手ごとの成績）, my（じぶんのオーダー）, rot, phase, po（決勝）, champ }。この端末だけ（同期しない）',
         'kusoge.diamond.howto': 'あそびかたを見た（\'1\'）。この端末だけ（同期しない）',
         'kusoge.diamond.ori': '画面のむき（\'auto\'|\'land\'|\'port\'）。この端末だけ（同期しない）',
       },
@@ -2171,6 +2172,10 @@
       { id: 'diamond.lv10', tier: 4, icon: 'trophy', title: { ja: 'さいきょうCPU', en: 'Toughest CPU' }, desc: { ja: 'CPUレベル10に勝つ', en: 'Beat CPU level 10' }, when: { rec: { key: 'kusoge.diamond.save', path: 'best.lv' }, gte: 10 } },
       { id: 'diamond.alliw', tier: 3, icon: 'star', title: { ja: '3・5・9回', en: 'Every Length' }, desc: { ja: '3回・5回・9回のぜんぶで勝つ', en: 'Win a 3, 5 and 9-inning game' }, when: { rec: { key: 'kusoge.diamond.save', path: 'iw' }, gte: 7 } },
       { id: 'diamond.alltm', tier: 3, icon: 'trophy', title: { ja: 'リーグせいは', en: 'League Sweep' }, desc: { ja: '6チームぜんぶに勝つ', en: 'Beat all six clubs' }, when: { rec: { key: 'kusoge.diamond.save', path: 'tm' }, gte: 63 } },
+      { id: 'diamond.season1', tier: 2, icon: 'check', title: { ja: 'シーズンかんそう', en: 'Season Complete' }, desc: { ja: 'シーズンを1つ最後まで終える', en: 'Finish a season' }, when: { rec: { key: 'kusoge.diamond.save', path: 'stats.seasons' }, gte: 1 } },
+      { id: 'diamond.champ1', tier: 3, icon: 'trophy', title: { ja: 'リーグ優勝', en: 'League Champions' }, desc: { ja: 'シーズンで優勝する', en: 'Win a season title' }, when: { rec: { key: 'kusoge.diamond.save', path: 'stats.titles' }, gte: 1 } },
+      { id: 'diamond.champ3', tier: 4, icon: 'trophy', title: { ja: '3度の優勝', en: 'Dynasty' }, desc: { ja: 'シーズンで合わせて3回優勝する', en: 'Win 3 season titles' }, when: { rec: { key: 'kusoge.diamond.save', path: 'stats.titles' }, gte: 3 } },
+      { id: 'diamond.sgames20', tier: 2, icon: 'check', title: { ja: 'シーズン20試合', en: 'Twenty Season Games' }, desc: { ja: 'シーズンの試合を合わせて20試合', en: 'Play 20 season games' }, when: { rec: { key: 'kusoge.diamond.save', path: 'stats.sgames' }, gte: 20 } },
     ],
     headkick: [
       { id: 'headkick.league1', tier: 1, icon: 'check', title: { ja: 'はじめてのリーグ戦', en: 'First League Win' }, desc: { ja: 'リーグ戦で勝つ', en: 'Win a league match' }, when: { rec: { key: 'kusoge.headkick.save', path: 'm.st.lw' }, gte: 1 } },

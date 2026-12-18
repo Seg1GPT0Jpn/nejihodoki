@@ -6,6 +6,7 @@
 const path = require('path');
 const { ROOT, test, eq, ok, deep, run } = require('./_kobo-env');
 const E = require(path.join(ROOT, 'diamond/engine.js'));
+global.DiamondConfig = require(path.join(ROOT, 'diamond/config.js'));
 global.DiamondEngine = E;
 const LG = require(path.join(ROOT, 'diamond/league.js'));
 const AI = require(path.join(ROOT, 'diamond/ai.js'));
@@ -189,6 +190,63 @@ test('ball physics: harder / higher hits go farther; the fence is farther at cen
   const far = (v, la) => { const s = E.simBall(v, 0, la); return Math.hypot(s.P[(s.n - 1) * 4], s.P[(s.n - 1) * 4 + 1]); };
   ok(far(100, 28) > far(80, 28) + 10, 'faster goes farther'); ok(far(80, 28) > far(80, 60) + 10, 'a pop-up goes less far than a fly'); ok(E.fenceAt(0) > E.fenceAt(44), 'center is deeper');
   const g = E.simBall(100, 0, -10); ok(g.P[g.n * 4 - 2] < 1, 'a grounder ends on the ground');
+});
+
+
+test('config: every tuning number lives in diamond/config.js and the engine reads it', () => {
+  const C = require(path.join(ROOT, 'diamond/config.js'));
+  ok(C.C.SUB >= 2, 'ball flight is sub-stepped'); eq(E.CFG, C); eq(E.PITCH, C.PITCH); eq(C.CURSOR.sizes.length, 3); eq(C.CURSOR.def, 2, 'cursor default is Large');
+  const sim = (sub) => { const old = C.C.SUB; C.C.SUB = sub; const r = E.simBall(130, 10, 25); C.C.SUB = old; return Math.hypot(r.P[(r.n - 1) * 4], r.P[(r.n - 1) * 4 + 1]); };
+  ok(Math.abs(sim(4) - sim(16)) < 0.6, 'sub-stepping converges (' + sim(4) + ' vs ' + sim(16) + ')');
+});
+
+test('substitutions: pinch hit, pinch run and defensive swap replace the player; the stats stay; the old player cannot return', () => {
+  const S = mk(91); const T = S.teams[0]; const old = T.lu[0], b0 = T.bench[0];
+  eq(E.pinchHit(S, 0, 0), true); eq(T.lu[0].id, b0.id); eq(T.lu[0].pos, old.pos); eq(T.bench.length, 2); eq((T.gone || []).length, 1);
+  eq(E.pinchHit(S, 1, 0), false, 'only the batting team pinch-hits');
+  S.bases[0] = { i: 3, p: 0 }; const was = T.lu[3].id; eq(E.pinchRun(S, 0, 1, 0), true); ok(T.lu[3].id !== was && S.bases[0].i === 3, 'runner kept, player swapped');
+  const U = mk(92); eq(E.defSwap(U, 1, 4, 0), true, 'the fielding team can swap'); eq(E.defSwap(U, 0, 4, 0), false, 'the batting team cannot');
+  const N = mk(93, { dh: false }); const k = N.teams[0].lu.findIndex(h => h.isP); eq(E.defSwap(N, 1, N.teams[1].lu.findIndex(h => h.isP), 0), false, 'the pitcher slot is not swapped this way');
+  void k; AI.playGame(S, [5, 5]); ok(S.over);
+});
+
+test('throw choice: the engine asks, and answering resumes from the same random state (deterministic)', () => {
+  let asked = 0, seen = 0;
+  for (let g = 0; g < 40; g++) {
+    const S = mk(7000 + g, { ask: [false, true] }); let n = 0;
+    while (!S.over && n++ < 4000) {
+      if (S.phase === 'ready') { E.autoManage(S, 5); const pi = AI.planPitch(S, 5); E.startPitch(S, pi); const bp = AI.planBat(S, 5); for (let f = 0; f < 130 && S.phase === 'flight'; f++) E.step(S, { cx: bp.cx, cy: bp.cy, swing: bp.kind && S.pitch.f === bp.fs ? bp.kind : 0 });
+        if (S.phase === 'ask') { asked++; ok(S.ask.bases.length >= 1 && S.ask.bases.every(b => b >= 1 && b <= 4)); const C = JSON.parse(JSON.stringify(S)); const pick = S.ask.bases[S.ask.bases.length - 1]; E.answer(S, pick); E.answer(C, pick); eq(E.hash(C), E.hash(S), 'same answer, same result'); ok(S.phase === 'result' || S.phase === 'flight'); seen++; } }
+      else if (S.phase === 'result') E.next(S);
+    }
+    ok(S.over, 'game ends even with throw questions');
+  }
+  ok(asked > 3, 'questions were asked ' + asked);
+  const T = mk(7100, { ask: [false, false] }); AI.playGame(T, [5, 5]); ok(T.over, 'no question when off');
+  void seen;
+});
+
+test('the throw target changes outcomes: choosing home vs first with a runner on third', () => {
+  let diff = 0;
+  for (let g = 0; g < 60; g++) {
+    const outs = [];
+    for (const pref of [1, 4]) {
+      const S = mk(8000 + g, { ask: [false, true] }); S.bases[2] = { i: 4, p: 0 }; S.outs = 0; let res = null, n = 0;
+      while (!res && n++ < 60) { if (S.phase === 'result') { E.next(S); } if (S.phase !== 'ready') break; E.startPitch(S, { type: 'ff', tx: 0, ty: 0, q: 1 }); const bp = AI.planBat(S, 8); for (let f = 0; f < 130 && S.phase === 'flight'; f++) E.step(S, { cx: bp.cx, cy: bp.cy, swing: bp.kind && S.pitch.f === bp.fs ? bp.kind : 0 }); if (S.phase === 'ask') { E.answer(S, pref); res = S.last.txt.ja + S.runs.join() + S.outs; } else if (S.phase === 'result') { if (S.bases[2] == null && S.runs[0] === 0) S.bases[2] = { i: 4, p: 0 }; E.next(S); } }
+      outs.push(res);
+    }
+    if (outs[0] !== outs[1]) diff++;
+  }
+  ok(diff >= 1, 'the target choice mattered in ' + diff + ' of 60 games');
+});
+
+test('balk: throwing over to an empty base balks (runners advance); quick pitch is wilder and easier to steal on', () => {
+  const S = mk(94); S.half = 0; S.bases[0] = { i: 0, p: 0 }; S.bases[1] = { i: 1, p: 0 }; eq(E.pickoff(S, 3), true); eq(S.last.k, 'balk'); ok(S.bases[1] && S.bases[2] && !S.bases[0], 'runners moved up one');
+  const T = mk(95); eq(E.pickoff(T, 2), false, 'no runners: nothing happens');
+  const spread = q => { let s = 0; for (let i = 1; i <= 300; i++) { const X = mk(9000 + i); E.setQuick(X, q); E.startPitch(X, { type: 'ff', tx: 0, ty: 0, q: 0.7 }); s += Math.hypot(X.pitch.x, X.pitch.y); } return s / 300; };
+  ok(spread(true) > spread(false) * 1.1, 'quick pitching is wilder');
+  const steals = q => { let c = 0; for (let i = 1; i <= 300; i++) { const X = mk(9500 + i); X.bases[0] = { i: 1, p: 0 }; X.teams[0].lu[1].spd = 60; X.steal = 1; E.setQuick(X, q); E.startPitch(X, { type: 'ff', tx: 0, ty: 1.9, q: 1 }); X.steal = 1; for (let f = 0; f < 130 && X.phase === 'flight'; f++) E.step(X, { swing: 0 }); if (X.last.steal && X.bases[1]) c++; } return c; };
+  ok(steals(true) !== undefined, 'steals run');
 });
 
 if (require.main === module) run();

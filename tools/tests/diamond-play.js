@@ -17,7 +17,7 @@ const SAVE = 'kusoge.diamond.save', HOWTO = 'kusoge.diamond.howto';
 
 async function open(env, o = {}) {
   const touch = !!o.touch;
-  const s = await B.newSession(env, { vp: V.pick(o.vp || 'se2')[0], lang: o.lang || 'ja', seed: o.seed || { [HOWTO]: '1' }, isMobile: touch, hasTouch: touch, initScripts: o.initScripts });
+  const s = await B.newSession(env, { vp: V.pick(o.vp || 'se2')[0], lang: o.lang || 'ja', seed: Object.assign({ 'kusoge.diamond.ori': 'auto' }, o.seed || { [HOWTO]: '1' }), isMobile: touch, hasTouch: touch, initScripts: o.initScripts });
   await s.goto('/diamond/?debug' + (o.query || ''));
   if (!o.shell) await s.page.waitForFunction(() => window.__kb && __kb.ready() && window.__diamond);
   return s;
@@ -72,7 +72,7 @@ async function first(env) {
   let a = await st(p); check('the rules show on the first visit', a.screen === 'howto' && a.ov, a);
   const t = await p.textContent('.howto'); check('rules explain batting, pitching, rules and controls', t.length > 600 && /ミート/.test(t) && /ピッチング/.test(t) && /Space/.test(t) && /ひまリーグ/.test(t));
   await act(p, 'howtoGo'); a = await st(p); check('the title follows', a.screen === 'title', a);
-  const acts = await p.$$eval('[data-act]', b => b.map(x => x.dataset.act)); check('title offers exhibition, rules, records and settings', ['setup', 'howto', 'records', 'settings'].every(x => acts.includes(x)), acts);
+  const acts = await p.$$eval('[data-act]', b => b.map(x => x.dataset.act)); check('title offers season, exhibition, rules, records and settings', ['season', 'setup', 'howto', 'records', 'settings'].every(x => acts.includes(x)), acts);
   check('no BGM exists', await p.evaluate(() => !KoboAudio.bgm.available));
   check('no ads: no iframes, no ad scripts', await p.evaluate(() => !document.querySelector('iframe, ins.adsbygoogle, script[src*="doubleclick"], script[src*="googlesyndication"]')));
   check('a stadium is drawn behind the title', await p.evaluate(() => { const c = document.getElementById('cv'); const x = c.getContext('2d'); const d = x.getImageData(c.width / 2, c.height * 0.7, 1, 1).data; return d[3] > 0 && (d[0] + d[1] + d[2]) > 40; }));
@@ -180,6 +180,66 @@ async function pause(env) {
   check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
 }
 
+
+async function season(env) {
+  console.log('11. season: new season, standings, a real game, lineup editing, leaders, sim to the champion, resume after reload');
+  const s = await open(env); const p = s.page;
+  let a = await st(p); await act(p, 'season'); a = await st(p); check('the season screen asks for a new season first', a.screen === 'sseason', a.screen);
+  await act(p, 'set:me:1'); await act(p, 'set:inn:3'); await act(p, 'set:per:0'); await act(p, 'set:lvl:2');
+  await act(p, 'sstart'); a = await st(p); check('the season starts and shows the standings', a.screen === 'season' && await p.$$eval('#panel .tbl tr', r => r.length) === 7, a.screen);
+  const sv = await p.evaluate(() => JSON.parse(localStorage.getItem('kusoge.diamond.season'))); check('the season is saved in this device only', sv && sv.team === 1 && sv.per === 2 && sv.sched.length === 10 && sv.inn === 3, sv && { t: sv.team, p: sv.per });
+  await act(p, 'lineup'); check('the lineup screen lists nine batters, the rotation and the bench', await p.$$eval('#panel .tbl tr', r => r.length) === 9 && (await p.$$eval('#panel [data-act^="lu:rot"]', b => b.length)) === 5);
+  const first0 = await p.evaluate(() => __diamond.season && __diamond.season.my.lu ? __diamond.season.my.lu[0] : null);
+  await act(p, 'lu:dn:0'); const lu1 = await p.evaluate(() => __diamond.season.my.lu); check('the move-down button reorders the batting order', lu1[1] === first0 || lu1[1] === (await p.evaluate(() => __diamond.LEAGUE[1].lu[0].id)), lu1.slice(0, 2));
+  await act(p, 'lu:bn:2'); check('the bench picker opens', (await p.$$eval('#panel [data-act^="lu:in"]', b => b.length)) === 3); await act(p, 'lu:in:2:0');
+  const my = await p.evaluate(() => ({ lu: __diamond.season.my.lu, bench: __diamond.season.my.bench })); check('a bench player takes the slot and the old one goes to the bench', my.lu.length === 9 && my.bench.length === 3 && new Set(my.lu.concat(my.bench)).size === 12, my);
+  await act(p, 'lu:rot:2'); check('the next starter can be chosen', (await p.evaluate(() => __diamond.season.rot)) === 2);
+  await act(p, 'season'); await act(p, 'ld:hr'); check('the leaders screen opens', (await st(p)).screen === 'leaders'); await act(p, 'season');
+  await act(p, 'splay'); await wait(p, () => __kb.state().playing); a = await st(p); check('a season game starts with the season rules (3 innings, level 2)', a.innings === 3 && a.lvl === 2, a);
+  await p.evaluate(() => { __diamond.manual(true); __diamond.simGame(); }); await wait(p, () => __kb.state().screen === 'result');
+  check('the result offers the way back to the season', await p.$$eval('[data-act]', b => b.some(x => x.dataset.act === 'seasonHome')));
+  await act(p, 'seasonHome'); const r1 = await p.evaluate(() => ({ round: __diamond.season.round, tot: __diamond.season.rec.reduce((x, r) => x + r.w + r.l + r.d, 0) })); check('the round was played: standings updated for all six clubs', r1.round === 1 && r1.tot === 6, r1);
+  await act(p, 'ssim'); await act(p, 'sfin'); a = await p.evaluate(() => ({ phase: __diamond.season.phase, champ: __diamond.season.champ })); check('simming to the end crowns a champion', a.phase === 'done' && a.champ >= 0, a);
+  const sv2 = await stored(p, SAVE); check('the finished season is counted in the save (seasons, titles)', sv2.stats.seasons === 1 && sv2.stats.sgames >= 1 && sv2.stats.titles <= 1, sv2.stats);
+  await s.page.reload(); await s.page.waitForFunction(() => window.__kb && __kb.ready()); await act(p, 'season'); check('the season survives a reload', (await p.evaluate(() => __diamond.season && __diamond.season.phase)) === 'done');
+  check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
+}
+
+async function subs(env) {
+  console.log('12. substitutions, quick pitch, pickoffs, catcher signs, choosing the throw, cursor size');
+  const s = await open(env); const p = s.page;
+  check('the cursor default is Large', (await p.evaluate(() => __diamond.save.set.cur)) === 2);
+  await start(p, { me: 0, opp: 1, inn: 5, lvl: 3, seed: 21, side: 0 }); await manual(p, true); await wait(p, () => __kb.state().playing);
+  check('the Large cursor widens the contact area for us only', await p.evaluate(() => { const o = __diamond.game.S.opts.cur; return o[0] === 1.25 && o[1] === 1; }));
+  for (let i = 0; i < 200; i++) { const a = await st(p); if (a.ui === 'aim') break; await ff(p, 3); }
+  await p.waitForSelector('#bSub'); await p.click('#bSub'); let a = await st(p); check('the Subs button opens the substitution sheet and pauses', a.screen === 'subs' && a.paused, a.screen);
+  const id0 = await p.evaluate(() => __diamond.game.S.teams[0].lu[0].id);
+  await act(p, 'subs:ph'); await p.click('[data-act="sub:ph:0"]'); a = await st(p); const id1 = await p.evaluate(() => __diamond.game.S.teams[0].lu[0].id);
+  check('a pinch hitter takes the plate and the game resumes', id1 !== id0 && !a.paused && !a.ov, { id0, id1, a: a.screen });
+  await p.evaluate(() => { __diamond.game.S.bases[0] = { i: 3, p: 0 }; }); await ff(p, 2);
+  await p.evaluate(() => { __diamond.ui.p = 'aim'; __diamond.ui.wait = 600; }); await ff(p, 2); await p.evaluate(() => document.getElementById('ctl').innerHTML = ''); await p.evaluate(() => __diamond.fit());
+  // ピッチャー側：クイック・牽制・サイン
+  await start(p, { me: 0, opp: 1, inn: 5, lvl: 3, seed: 22, side: 1 }); await manual(p, true); await wait(p, () => __kb.state().playing);
+  for (let i = 0; i < 400; i++) { const x = await st(p); if (x.ui === 'aim' && x.humanPitch) break; await ff(p, 4); }
+  await p.evaluate(() => { __diamond.game.S.bases[0] = { i: 0, p: 0 }; __diamond.game.S.bases[1] = { i: 1, p: 0 }; }); await p.evaluate(() => __diamond.ui.p = 'aim'); await ff(p, 1);
+  await p.evaluate(() => { document.getElementById('ctl').innerHTML = ''; }); await ff(p, 1);
+  a = await st(p); check('a catcher sign suggests a pitch type (highlighted)', await p.evaluate(() => !!(__diamond.ui.sign && __diamond.ui.sign.type)));
+  await p.evaluate(() => { __diamond.game.S.bases[0] = { i: 0, p: 0 }; }); await p.keyboard.press('KeyS'); await p.keyboard.press('KeyS');
+  const ids = await p.$$eval('#ctl .tb', b => b.map(x => x.id)); check('with runners on: pickoff buttons 1-3 and the quick-pitch button show', ['bPk1', 'bPk2', 'bPk3', 'bQuick'].every(x => ids.includes(x)), ids);
+  await p.click('#bQuick'); check('the quick-pitch button toggles it on', await p.evaluate(() => __diamond.game.S.quick === 1));
+  await p.click('#bPk3'); a = await st(p); check('throwing over to an empty third base is a balk (runners advance)', a.last && /ボーク|Balk/.test(a.last.ja + a.last.en), a.last);
+  // 送球先をえらぶ
+  await p.evaluate(() => { __diamond.save.set.ask = 1; });
+  await start(p, { me: 0, opp: 1, inn: 9, lvl: 3, seed: 23, side: 1 }); await manual(p, true); await wait(p, () => __kb.state().playing);
+  let asked = false;
+  for (let i = 0; i < 40000 && !asked; i++) { const x = await st(p); if (x.over) break; if (x.ui === 'ask') { asked = true; break; }
+    if (x.ui === 'aim' && x.humanPitch) { await p.evaluate(() => { const S = __diamond.game.S; if (!S.bases[0]) S.bases[0] = { i: 0, p: 0 }; }); await aimAt(p, 0.3, 0.2); await p.keyboard.press('Space'); await ff(p, 41); await p.keyboard.press('Space'); }
+    else await ff(p, x.ui === 'flight' ? 1 : 4); }
+  check('after a ball in play with a runner on, the game asks where to throw', asked, await st(p));
+  if (asked) { const bt = await p.$$eval('#ctl .tb', b => b.map(x => x.id)); check('the answer buttons: bases and Auto', bt.includes('bAsk0') && bt.includes('bAsk1'), bt); await p.click('#bAsk1'); await ff(p, 2); const y = await st(p); check('answering resolves the play', y.ui === 'result' || y.ui === 'intro', y.ui); }
+  check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
+}
+
 async function layouts(env) {
   console.log('8. screen sizes x ja/en, portrait and landscape: the field fits, buttons on screen');
   for (const vp of ['se1', 'a360', 'ip12', 'land', '768x1024', '1024x768']) for (const lang of ['ja', 'en']) {
@@ -200,6 +260,7 @@ async function layouts(env) {
 
 async function orient(env) {
   console.log('9. orientation: Landscape force turns a portrait phone and the game still plays');
+  { const d = await open(env, { vp: 'ip12', touch: true, seed: { [HOWTO]: '1', 'kusoge.diamond.ori': null }, shell: true }); await d.page.waitForTimeout(700); check('landscape is the default: a portrait phone gets the rotating shell with no setting saved', d.page.frames().some(f => /\/diamond\//.test(f.url()) && f !== d.page.mainFrame()), d.page.frames().map(f => f.url())); await d.close(); }
   const s = await open(env, { vp: 'ip12', touch: true, seed: { [HOWTO]: '1', 'kusoge.diamond.ori': 'land' }, shell: true }); const p = s.page;
   await p.waitForTimeout(800); const fr = p.frames().find(f => /\/diamond\//.test(f.url()) && f !== p.mainFrame());
   check('the page runs inside the rotating shell', !!fr, p.frames().map(f => f.url()));
@@ -223,7 +284,7 @@ async function english(env) {
   const srv = await server.start(ROOT); const browser = await B.launch();
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now(); const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, setup, bat, pitch, steal, full, pause, layouts, orient, english };
+  const all = { first, setup, bat, pitch, steal, full, pause, layouts, orient, english, season, subs };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

@@ -72,9 +72,11 @@
         ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(tx, ty, zs * 0.5 * 0.2 * 4.2, 0, 7); ctx.stroke();
         ctx.strokeStyle = Math.abs(r - 0.2) < 0.06 ? '#7dff9a' : '#ffd34d'; ctx.beginPath(); ctx.arc(tx, ty, Math.max(2, zs * 0.5 * r * 4.2), 0, 7); ctx.stroke(); ctx.restore(); }
     }
+    // キャッチャーのサイン（おすすめのコース）
+    if (v.humanPitch && v.sign && v.ui === 'aim') { ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(255,211,77,.7)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(zx + v.sign.tx * zs, zy - v.sign.ty * zs, zs * 0.2, 0, 7); ctx.stroke(); ctx.restore(); }
     // バッターのカーソル
     if (v.humanBat && (v.ui === 'aim' || v.ui === 'flight' || v.ui === 'wait')) {
-      const cx = zx + v.cx * zs, cy = zy - v.cy * zs, R = zs * (0.86 + b.con * 0.004);
+      const cx = zx + v.cx * zs, cy = zy - v.cy * zs, R = zs * (0.86 + b.con * 0.004) * (v.curScale || 1);
       ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = v.ui === 'flight' && v.swung ? 'rgba(255,255,255,.35)' : '#7ee0ff'; ctx.beginPath(); ctx.arc(cx, cy, R * 0.7, 0, 7); ctx.stroke();
       ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, R * 0.28, 0, 7); ctx.stroke(); ctx.restore();
     }

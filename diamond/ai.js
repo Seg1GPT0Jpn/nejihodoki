@@ -72,6 +72,28 @@
     const lead = S.runs[1 - S.half] - S.runs[S.half];
     return (S.bases[2] && S.outs < 2 && S.inn >= S.opts.innings - 2 && Math.abs(lead) <= 1) ? 1 : 0;
   }
+  // ベンチ：代打（おそい回で弱い打者のとき）・代走（おそい回で足のおそい走者が1・2塁）・守備がわり（リードしている終盤）
+  function autoBench(S, ti, lvl) {
+    if (S.phase !== 'ready' || tOf(lvl) < 0.3) return false;
+    const T = S.teams[ti], late = S.inn >= S.opts.innings - 2, diff = S.runs[ti] - S.runs[1 - ti];
+    if (!late || !T.bench.length) return false;
+    if (S.half === ti) {
+      const b = T.lu[T.bi % 9];
+      if (!b.isP && Math.abs(diff) <= 2 && (S.bases[1] || S.bases[2] || S.outs === 2) && b.con < 48) {
+        let k = -1, best = b.con + 12; T.bench.forEach((h, i) => { if (h.con > best) { best = h.con; k = i; } });
+        if (k >= 0) return E.pinchHit(S, ti, k);
+      }
+      if (diff <= 0 && diff >= -1) for (const j of [1, 0]) {
+        const r = S.bases[j]; if (!r) continue; const h = T.lu[r.i]; if (!h || h.isP || h.spd >= 45) continue;
+        let k = -1, best = h.spd + 15; T.bench.forEach((q, i) => { if (q.spd > best) { best = q.spd; k = i; } });
+        if (k >= 0) return E.pinchRun(S, ti, j + 1, k);
+      }
+    } else if (diff > 0 && diff <= 3 && S.inn >= S.opts.innings) {
+      let slot = -1, worst = 999; T.lu.forEach((h, i) => { if (!h.isP && h.pos !== 'DH' && h.fld < worst) { worst = h.fld; slot = i; } });
+      if (slot >= 0) { let k = -1, best = worst + 12; T.bench.forEach((q, i) => { if (q.fld > best) { best = q.fld; k = i; } }); if (k >= 0) return E.defSwap(S, ti, slot, k); }
+    }
+    return false;
+  }
   // 1球ぶん：CPU どうし（または片方ひと）で最後まで進める
   function playPitch(S, pLvl, bLvl, ov) {
     ov = ov || {};
@@ -88,13 +110,13 @@
     while (!S.over && guard++ < 6000) {
       if (S.phase === 'ready') {
         const fi = 1 - S.half;
-        E.autoManage(S, lv[fi]);
+        E.autoManage(S, lv[fi]); autoBench(S, fi, lv[fi]); autoBench(S, S.half, lv[S.half]);
         playPitch(S, lv[fi], lv[S.half]);
       } else if (S.phase === 'result') { if (cb) cb(S); E.next(S); }
     }
     return S;
   }
-  const API = { planPitch, planBat, planStealing, planDefence, playPitch, playGame, tOf };
+  const API = { autoBench, planPitch, planBat, planStealing, planDefence, playPitch, playGame, tOf };
   root.DiamondAI = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
