@@ -1330,14 +1330,14 @@
       rankSource: { key: 'kusoge.headkick.save', paths: ['pts'], agg: 'first', offset: 0 },
       record: { key: 'kusoge.headkick.save', paths: ['pts'], agg: 'first', min: 1, num: true, tpl: { ja: '{n} 点（CPU戦）', en: '{n} pts (vs CPU)' } },
       keys: {
-        'kusoge.headkick.save': '{ v:1, pts（CPUレベルごとの勝ち（10回まで）×レベル の合計。0〜550＝ランキング。cw から毎回計算し直す）, cw:[10レベルの勝ち数], cp:[10レベルの試合数], stats:{ plays, wins, draws, losses, goals, conceded, supers, kicks, twop, practice, clean, big, comeback, streak, maxStreak, frozen, booms, bars, closeWins, secs, tut ほか（数字だけ）}, used:{ <ひっさつ>:使った回数 }, set:{ ch, ch2, lv, stage, len, sup, slots, load[], shake, tc, foe（最後のせってい）}, tut }',
+        'kusoge.headkick.save': '{ v:1, pts（CPUレベルごとの勝ち（10回まで）×レベル の合計。0〜550＝ランキング。cw から毎回計算し直す）, cw:[10レベルの勝ち数], cp:[10レベルの試合数], stats:{ plays, wins, draws, losses, goals, conceded, supers, kicks, twop, practice, clean, big, comeback, streak, maxStreak, frozen, booms, bars, closeWins, secs, tut ほか（数字だけ）}, used:{ <ひっさつ>:使った回数 }, m:{ coin, gem, emer, tix, fans, lg（リーグ 0〜4）, br（ブロック 0〜14）, lp, own:{ <キャラ>:{ lv, cards } }, en（キャラごとのげんき）, sd（ひっさつの重なりとレベル）, cos（コスチューム）, eq（そうび）, sk（スキルカード）, ch（パック）, fp（むりょうパックの時刻）, ms（ミッション）, cal（ログイン）, cr（キャリア）, ev / wk（毎週）, potm, st（数のきろく）…育成・リーグ。端末をまたぐときは新しいほう）, set:{ ch, ch2, lv, stage, len, sup, slots, load[], shake, tc, foe（最後のせってい）}, tut }',
         'kusoge.headkick.howto': 'あそびかたを見た（\'1\'）。この端末だけ（同期しない）',
         'kusoge.headkick.olroom': 'オンラインの部屋をつくったまま閉じたときの目印 { rid（部屋の id）, host: 1, code（6けたのコード）}、なければ \'null\'。次に開いたときに部屋をかたづける。この端末だけ（同期しない）',
         'kusoge.headkick.ori': '画面のむき（\'auto\'|\'land\'|\'port\'）。この端末だけ（同期しない）',
       },
       // counters and per-level wins only grow (max); the last setup is a whole value (newest)
       sync: {
-        'kusoge.headkick.save': { fields: { v: 'max', pts: 'max', cw: 'arrMax', cp: 'arrMax', stats: { each: 'max' }, used: { each: 'max' }, set: 'newest', tut: 'max' }, rest: 'newest' },
+        'kusoge.headkick.save': { fields: { v: 'max', pts: 'max', cw: 'arrMax', cp: 'arrMax', stats: { each: 'max' }, used: { each: 'max' }, m: 'newest', set: 'newest', tut: 'max' }, rest: 'newest' },
       },
     },
     {
@@ -2173,6 +2173,19 @@
       { id: 'diamond.alltm', tier: 3, icon: 'trophy', title: { ja: 'リーグせいは', en: 'League Sweep' }, desc: { ja: '6チームぜんぶに勝つ', en: 'Beat all six clubs' }, when: { rec: { key: 'kusoge.diamond.save', path: 'tm' }, gte: 63 } },
     ],
     headkick: [
+      { id: 'headkick.league1', tier: 1, icon: 'check', title: { ja: 'はじめてのリーグ戦', en: 'First League Win' }, desc: { ja: 'リーグ戦で勝つ', en: 'Win a league match' }, when: { rec: { key: 'kusoge.headkick.save', path: 'm.st.lw' }, gte: 1 } },
+      { id: 'headkick.league20', tier: 2, icon: 'star', title: { ja: 'リーグ20勝', en: 'Twenty League Wins' }, desc: { ja: 'リーグ戦で合わせて20勝', en: 'Win 20 league matches' }, when: { rec: { key: 'kusoge.headkick.save', path: 'm.st.lw' }, gte: 20 } },
+      { id: 'headkick.league100', tier: 3, icon: 'trophy', title: { ja: 'リーグの顔', en: 'League Regular' }, desc: { ja: 'リーグ戦で合わせて100勝', en: 'Win 100 league matches' }, when: { rec: { key: 'kusoge.headkick.save', path: 'm.st.lw' }, gte: 100 } },
+      { id: 'headkick.lg2', tier: 2, icon: 'star', title: { ja: 'ひよこリーグへ', en: 'Chick League' }, desc: { ja: 'ひよこリーグ以上に あがる', en: 'Reach the Chick League or higher' }, when: { rec: { key: 'kusoge.headkick.save', path: 'm.lg' }, gte: 1 } },
+      { id: 'headkick.lg5', tier: 4, icon: 'trophy', title: { ja: 'ほしリーグへ', en: 'Star League' }, desc: { ja: 'ほしリーグに あがる', en: 'Reach the Star League' }, when: { rec: { key: 'kusoge.headkick.save', path: 'm.lg' }, gte: 4 } },
+      { id: 'headkick.fans1k', tier: 2, icon: 'star', title: { ja: 'ファン1000人', en: 'A Thousand Fans' }, desc: { ja: 'ファンが1000人に', en: 'Reach 1,000 fans' }, when: { rec: { key: 'kusoge.headkick.save', path: 'm.fans' }, gte: 1000 } },
+      { id: 'headkick.fans13k', tier: 4, icon: 'trophy', title: { ja: 'ぜんぶのスタジアム', en: 'Every Stadium' }, desc: { ja: '10このスタジアムをぜんぶひらく（ファン13000）', en: 'Open all 10 stadiums (13,000 fans)' }, when: { rec: { key: 'kusoge.headkick.save', path: 'm.fans' }, gte: 13000 } },
+      { id: 'headkick.career1', tier: 1, icon: 'check', title: { ja: 'キャリアのはじまり', en: 'Career Begins' }, desc: { ja: 'キャリアのステージ1をクリア', en: 'Clear career stage 1' }, when: { rec: { key: 'kusoge.headkick.save', path: 'm.cr.n' }, gte: 1 } },
+      { id: 'headkick.career15', tier: 2, icon: 'star', title: { ja: 'キャリア半分', en: 'Halfway There' }, desc: { ja: 'キャリアを15ステージ', en: 'Clear 15 career stages' }, when: { rec: { key: 'kusoge.headkick.save', path: 'm.cr.n' }, gte: 15 } },
+      { id: 'headkick.career30', tier: 4, icon: 'trophy', title: { ja: 'キャリアせいは', en: 'Career Complete' }, desc: { ja: 'キャリアを30ステージぜんぶ', en: 'Clear all 30 career stages' }, when: { rec: { key: 'kusoge.headkick.save', path: 'm.cr.n' }, gte: 30 } },
+      { id: 'headkick.packs10', tier: 2, icon: 'star', title: { ja: 'パックひらき', en: 'Pack Opener' }, desc: { ja: 'パックを10こひらく', en: 'Open 10 packs' }, when: { rec: { key: 'kusoge.headkick.save', path: 'm.st.packs' }, gte: 10 } },
+      { id: 'headkick.up5', tier: 2, icon: 'star', title: { ja: 'そだて上手', en: 'Trainer' }, desc: { ja: 'キャラやひっさつを5回そだてる', en: 'Upgrade characters or supers 5 times' }, when: { rec: { key: 'kusoge.headkick.save', path: 'm.st.up' }, gte: 5 } },
+      { id: 'headkick.potm1', tier: 1, icon: 'star', title: { ja: 'MVPカード', en: 'MVP Pick' }, desc: { ja: 'MVPカードを1回あそぶ', en: 'Play the MVP card pick once' }, when: { rec: { key: 'kusoge.headkick.save', path: 'm.st.potm' }, gte: 1 } },
       { id: 'headkick.online1', tier: 1, icon: 'check', title: { ja: 'オンラインデビュー', en: 'Online Debut' }, desc: { ja: 'オンラインで1しあい遊ぶ', en: 'Play an online match' }, when: { rec: { key: 'kusoge.headkick.save', path: 'stats.op' }, gte: 1 } },
       { id: 'headkick.onlinewin1', tier: 2, icon: 'star', title: { ja: 'オンラインで勝った', en: 'Online Win' }, desc: { ja: 'オンラインで勝つ', en: 'Win an online match' }, when: { rec: { key: 'kusoge.headkick.save', path: 'stats.ow' }, gte: 1 } },
       { id: 'headkick.onlinewin10', tier: 3, icon: 'trophy', title: { ja: 'オンラインの強者', en: 'Online Ace' }, desc: { ja: 'オンラインで10勝する', en: 'Win 10 online matches' }, when: { rec: { key: 'kusoge.headkick.save', path: 'stats.ow' }, gte: 10 } },

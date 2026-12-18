@@ -132,6 +132,17 @@ body.two .tb { font-size: 11px; } body.two .pad .grp { gap: 4px; } body.two .pad
 @media (max-width: 379px) { h1 { font-size: 15px; } .chars { grid-template-columns: repeat(5, 1fr); } }
 
 @media (max-height: 560px) { .panel { padding: 10px 10px 8px; } .panel h2.logo { font-size: 24px; } .qm { min-height: 48px; } }
+/* ---- M3 */
+.curbar { display: flex; justify-content: center; gap: 12px; font: 800 13px var(--kb-font-body); margin: 2px 0 4px; } .curbar span { padding: 2px 10px; border-radius: 999px; background: var(--hk-panel); border: 1px solid var(--kb-line); font-variant-numeric: tabular-nums; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; } .tile { position: relative; display: grid; place-items: center; gap: 2px; min-height: 64px; padding: 6px 2px; border-radius: 14px; border: 1px solid var(--kb-line); background: var(--hk-panel); color: var(--kb-ink); font: 800 12.5px var(--kb-font-body); cursor: pointer; } .tile .ti { font-size: 22px; }
+.bdg { position: absolute; right: 3px; top: 2px; min-width: 18px; padding: 0 5px; border-radius: 999px; background: #ff5a5a; color: #fff; font: 800 11px/18px var(--kb-font-body); font-style: normal; text-align: center; }
+.lgbox { text-align: left; padding: 8px 10px; border-radius: 14px; background: var(--hk-panel); border: 1px solid var(--kb-line); } .lgbox small { display: block; margin-top: 4px; color: var(--kb-dim); font-size: 11.5px; line-height: 1.5; }
+.rows { display: grid; gap: 5px; text-align: left; } .row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 12px; border: 1px solid var(--kb-line); background: var(--hk-panel); } .row.dim { opacity: .5; }
+.row .ri { flex: none; width: 30px; text-align: center; font-size: 20px; } .row .rt { flex: 1; min-width: 0; } .row .rt b { display: block; font-size: 13px; } .row .rt small { display: block; font-size: 11px; color: var(--kb-dim); line-height: 1.35; } .row .rr { flex: none; font: 800 12px var(--kb-font-body); text-align: right; }
+.btn.tiny { width: auto; min-height: 36px; margin: 0; padding: 4px 10px; font-size: 12.5px; border-radius: 12px; display: inline-flex; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; } .cd { display: grid; place-items: center; padding: 4px 0; border-radius: 10px; border: 1px solid var(--kb-line); background: var(--hk-panel); font-size: 11px; } .cd.now { box-shadow: inset 0 0 0 2px var(--kb-accent); } .cd.past { opacity: .45; }
+.cards4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .pc { min-height: 92px; padding: 4px; border-radius: 12px; border: 2px solid var(--kb-line); background: var(--hk-panel); color: var(--kb-ink); font: 800 12px var(--kb-font-body); cursor: pointer; } .pc.win { border-color: var(--hk-good); } .pc.red { border-color: var(--hk-bad); }
+.drops { margin: 6px 0; padding: 0; list-style: none; font-size: 13px; font-weight: 800; line-height: 1.8; } .promo { margin: 4px 0; font-weight: 800; color: var(--kb-accent-text); font-size: 14px; } .big-p { width: 96px; height: 96px; }
 body.thumb header, body.thumb #ctl, body.thumb #pauseFab, body.thumb #hint { display: none !important; } body.thumb #stage { padding: 0; } body.thumb #cv { border-radius: 0; box-shadow: none; }
 </style>
 </head>
@@ -153,6 +164,7 @@ body.thumb header, body.thumb #ctl, body.thumb #pauseFab, body.thumb #hint { dis
 <script src="config.js"></script>
 <script src="engine.js"></script>
 <script src="ai.js"></script>
+<script src="meta.js"></script>
 <script src="art.js"></script>
 <script src="netcode.js"></script>
 <script src="online.js"></script>
@@ -165,7 +177,7 @@ const T = KoboI18n.t;
 KoboI18n.add({ en: { 'ずつきサッカー': 'Big-Head Soccer', 'ゲーム一覧へ戻る': 'Back to games', 'メニュー': 'Menu', 'サウンド': 'Sound', 'サウンド オン': 'Sound on', 'サウンド オフ': 'Sound off', 'ゲーム画面': 'Game screen', 'ポーズ': 'Pause', 'ひとやすみ': 'Paused' } });
 const EN = KoboI18n.lang === 'en';
 const L = (ja, en) => (EN ? en : ja);
-const E = window.HeadkickEngine, ART = window.HeadkickArt, AI = window.HeadkickAI, C = E.C;
+const E = window.HeadkickEngine, ART = window.HeadkickArt, AI = window.HeadkickAI, HM = window.HeadkickMeta, C = E.C, MC = C.META;
 const PF = window.KoboPlatform || null, A = window.KoboAudio || null, UI = window.KoboUI || null;
 const KG = () => window.KoboGame || null;
 const GAME = 'headkick', SAVE_KEY = 'kusoge.headkick.save', HOWTO_KEY = 'kusoge.headkick.howto', ORI_KEY = 'kusoge.headkick.ori';
@@ -185,7 +197,7 @@ const chIdx = id => Math.max(0, CH.findIndex(c => c.id === id));
 // ---------------------------------------------------------------- 保存
 const ST0 = { plays: 0, wins: 0, draws: 0, losses: 0, goals: 0, conceded: 0, supers: 0, kicks: 0, heads: 0, twop: 0, practice: 0, clean: 0, big: 0, comeback: 0, streak: 0, maxStreak: 0, frozen: 0, booms: 0, bars: 0, hat: 0, closeWins: 0, secs: 0, lastWin: 0, tut: 0, op: 0, ow: 0 };
 function newSave() {
-  return { v: 1, pts: 0, cw: new Array(10).fill(0), cp: new Array(10).fill(0), stats: Object.assign({}, ST0), used: {},
+  return { v: 1, pts: 0, cw: new Array(10).fill(0), cp: new Array(10).fill(0), stats: Object.assign({}, ST0), used: {}, m: HM.newMeta(Date.now()),
     set: { ch: 'ponta', ch2: 'mimi', lv: 3, stage: -1, len: C.MATCH_SECS, sup: 1, slots: C.SUP.slotsDefault, load: ['frost', 'giant', 'power', 'keeper', 'wide', 'warp'], shake: reduceMq ? 0 : 1, cur: 1, tc: 'auto', foe: 'idle' }, tut: 0 };
 }
 function derive(s) { let p = 0; for (let i = 0; i < 10; i++) p += Math.min(s.cw[i], 10) * (i + 1); s.pts = p; }
@@ -196,13 +208,14 @@ function readSave() {
   for (let i = 0; i < 10; i++) { s.cw[i] = clamp(num(o.cw && o.cw[i], 0) | 0, 0, 100000); s.cp[i] = clamp(num(o.cp && o.cp[i], 0) | 0, 0, 100000); }
   if (o.stats) for (const k of Object.keys(s.stats)) s.stats[k] = Math.max(0, num(o.stats[k], s.stats[k])) | 0;
   if (o.used && typeof o.used === 'object') for (const k of Object.keys(o.used)) if (E.SUP_IDX[k] != null) s.used[k] = clamp(num(o.used[k], 0) | 0, 0, 100000);
-  s.tut = num(o.tut, 0) | 0;
+  s.tut = num(o.tut, 0) | 0; s.m = HM.sanitize(o.m, Date.now());
   if (o.set) {
     const q = o.set;
     if (CH.some(c => c.id === q.ch)) s.set.ch = q.ch; if (CH.some(c => c.id === q.ch2)) s.set.ch2 = q.ch2;
     s.set.lv = clamp(num(q.lv, 3) | 0, 1, 10); s.set.stage = clamp(num(q.stage, -1) | 0, -1, C.STAGES.length - 1); s.set.len = C.MATCH_OPTIONS.includes(q.len) ? q.len : C.MATCH_SECS;
     s.set.sup = q.sup === 0 ? 0 : 1; s.set.slots = clamp(num(q.slots, 2) | 0, 2, C.SUP.slotsMax);
     if (Array.isArray(q.load)) { const l = q.load.filter((id, i) => E.SUP_IDX[id] != null && q.load.indexOf(id) === i); if (l.length) s.set.load = l.slice(0, C.SUP.slotsMax); }
+    if (Array.isArray(q.mload)) s.set.mload = q.mload.filter((id, i) => E.SUP_IDX[id] != null && q.mload.indexOf(id) === i).slice(0, C.SUP.slotsMax); if (CH.some(c => c.id === q.mch)) s.set.mch = q.mch;
     s.set.shake = q.shake === 0 ? 0 : 1; s.set.cur = [0, 1, 2].includes(q.cur) ? q.cur : 1; s.set.tc = ['auto', 'on', 'off'].includes(q.tc) ? q.tc : 'auto'; s.set.foe = q.foe === 'cpu' ? 'cpu' : 'idle';
   }
   derive(s); return s;
@@ -279,7 +292,7 @@ function fit() {
 let M = null;           // いまの試合（なければ null：タイトルのデモ）
 let raf = 0, last = 0, acc = 0, tms = 0;
 const rnd01 = () => Math.random();   // 見た目だけ（engine の結果には使わない）
-function mkFighter(chId, load, lv) { const ch = CH[chIdx(chId)]; return { ch: ch.id, st: ch.st, sup: load, lv: load.map(() => lv | 0) }; }
+function mkFighter(chId, load, lv, st, lvs) { const ch = CH[chIdx(chId)]; return { ch: ch.id, st: st || ch.st, sup: load, lv: lvs || load.map(() => lv | 0) }; }
 // o: { kind:'cpu'|'2p'|'practice'|'tutorial'|'demo', ch, ch2, lv, stage, len, sup, slots, load, side(0/1), foe }
 function startMatch(o) {
   stopMatch(); if (ovOpen()) hideOv();
@@ -291,10 +304,10 @@ function startMatch(o) {
   const lv = o.lv || set.lv;
   if (!ch2) ch2 = CH[Math.floor(Math.random() * CH.length)].id;
   const side = kind === 'cpu' || kind === 'practice' || kind === 'tutorial' ? (o.side != null ? o.side : Math.random() < 0.5 ? 0 : 1) : 0;
-  const f = [null, null]; f[side] = mkFighter(ch1, load, 0);
+  const f = [null, null]; f[side] = mkFighter(ch1, load, 0, o.st1, o.lv1);
   let foeLoad = load;
   if (kind === 'cpu' && o.sup !== false) { const pool = SUPERS.map(s => s.id).sort(() => Math.random() - 0.5); foeLoad = pool.slice(0, load.length); }
-  f[1 - side] = mkFighter(ch2, kind === '2p' ? load : foeLoad, lv > 6 ? 1 : 0);
+  f[1 - side] = mkFighter(ch2, kind === '2p' ? load : foeLoad, lv > 6 ? 1 : 0, o.st2);
   const stageIdx = o.stage != null && o.stage >= 0 ? o.stage : Math.floor(Math.random() * C.STAGES.length);
   const secs = kind === 'practice' || kind === 'tutorial' ? 3600 : (o.len || set.len);
   const st = E.create({ seed, secs, fighters: f, supers: load.length > 0 });
@@ -397,12 +410,14 @@ function finishMatch() {
   if (kind === 'cpu' || kind === '2p') {
     s.plays++; s.secs += Math.round(st.secs);
     if (kind === '2p') { s.twop++; }
+    else if (M.o && M.o.meta) { if (won) { s.wins++; if (foe === 0) s.clean++; if (my - foe >= 5) s.big++; } else if (draw) s.draws++; else s.losses++; }
     else {
       const li = M.lv - 1; save.cp[li]++;
       if (won) { s.wins++; save.cw[li]++; s.streak++; if (s.streak > s.maxStreak) s.maxStreak = s.streak; if (foe === 0) s.clean++; if (my - foe >= 5) s.big++; if (M.minLead <= -2) s.comeback++; if (my - foe === 1) s.closeWins++; if (my >= 3 && foe === 0 && false) s.hat++; if (M.lv === 10) s.hat = Math.max(s.hat, 0); }
       else { if (draw) s.draws++; else s.losses++; s.streak = 0; }
     }
   } else if (kind === 'practice') { s.practice++; }
+  if (kind === 'cpu') { recordMatch(won, my, foe, st.st[mine], M.supUse[mine]); if (M.o && M.o.meta) M.metaInfo = metaResult(won, draw, my, foe); }
   const old = save.pts; writeSave();
   emit('play_end', { reason: 'clear', score: save.pts, won: !!won });
   if (save.pts > old) emit('best', { score: save.pts });
@@ -625,6 +640,7 @@ function showTitle() {
   const rec = save.stats.wins ? L('CPUに ' + save.stats.wins + ' 勝', save.stats.wins + ' wins vs CPU') : '';
   showOv('title', `<h2 class="logo" id="ovTitle">${esc(L('ずつきサッカー', 'Big-Head Soccer'))}</h2><p>${esc(L('あたまの大きなキャラで 90秒の1対1。ジャンプとキックと ひっさつで ゴールをねらおう！', 'A 90-second 1v1 with big heads. Jump, kick and use super powers to score!'))}</p>${rec ? '<p><b>' + esc(rec) + '</b></p>' : ''}
   <div class="scroll"><button class="qm" type="button" data-act="setup:cpu" data-focus><span><b>${esc(L('CPUとたいせん', 'Vs CPU'))}</b><small>${esc(L('レベル1〜10をえらんで 1しあい（90秒）', 'Pick level 1-10, 90 s match'))}</small></span><span class="go">▶</span></button>
+  <button class="qm" type="button" data-act="hub:home"><span><b>${esc(L('リーグ・そだてる', 'League & Team'))}</b><small>${esc(L('リーグ戦・キャリア・パック・キャラ育成・ミッション', 'League, career, packs, upgrades, missions'))}</small></span><span class="go">▶</span></button>
   ${ON ? `<button class="qm" type="button" data-act="online"><span><b>${esc(L('オンライン対戦', 'Online match'))}</b><small>${esc(L('へやをつくって友だちと・クイックマッチ', 'Room code with a friend, or quick match'))}</small></span><span class="go">▶</span></button>` : ''}
   <button class="qm plain" type="button" data-act="setup:2p"><span><b>${esc(L('ふたりで（1台）', 'Two players (one device)'))}</b><small>${esc(L('1台の画面を はんぶんずつ つかう', 'Share one screen'))}</small></span><span class="go">▶</span></button>
   <button class="qm plain" type="button" data-act="setup:practice"><span><b>${esc(L('れんしゅう', 'Practice'))}</b><small>${esc(L('じかんなし。ボールをなんどでも', 'No timer, endless'))}</small></span><span class="go">▶</span></button>
@@ -684,7 +700,7 @@ function showSettings(fromPause) {
   ovName = fromPause ? 'settings:pause' : 'settings';
 }
 function showResult() {
-  if (!M) return; const st = M.st, kind = M.kind;
+  if (!M) return; if (M.metaInfo) return showMetaResult(M.metaInfo); const st = M.st, kind = M.kind;
   const mine = kind === '2p' ? 0 : M.side, my = st.sc[mine], foe = st.sc[1 - mine];
   const draw = st.win < 0, won = kind === '2p' ? st.win >= 0 : st.win === mine;
   const title = kind === '2p' ? (draw ? L('ひきわけ', 'Draw') : (st.win === 0 ? '1P ' : '2P ') + L('のかち！', 'wins!')) : draw ? L('ひきわけ', 'Draw') : won ? L('かち！', 'You win!') : L('まけ…', 'You lose');
@@ -715,6 +731,7 @@ document.addEventListener('click', e => {
   else if (k === 'sup') { const l = save.set.load, i = l.indexOf(p[1]); if (i >= 0) { if (l.length > 1) l.splice(i, 1); } else { l.push(p[1]); while (l.length > save.set.slots) l.shift(); } writeSave(); setupSync($('panel')); }
   else if (k === 'go') { hideOv(); const kind = p[1]; startMatch({ kind, ch: save.set.ch, ch2: kind === '2p' ? save.set.ch2 : undefined, lv: save.set.lv, stage: save.set.stage, len: save.set.len, sup: !!save.set.sup, slots: save.set.slots, load: save.set.load }); }
   else if (k === 'tutorial') { hideOv(); startMatch({ kind: 'tutorial', ch: save.set.ch, ch2: 'mimi', lv: 1, stage: 0, sup: true, slots: 2, load: ['giant', 'frost'], foe: 'idle' }); }
+  else if (k === 'hub') hubAct(p.slice(1));
   else if (k === 'online') { if (ON) ON.open(); }
   else if (k === 'olrematch') { if (ON && ON.rematch()) { b.disabled = true; b.textContent = L('あいてを待っています…', 'Waiting for the opponent…'); } }
   else if (k === 'olroom') { hideOv(); if (ON) ON.toRoom(); }
@@ -755,7 +772,7 @@ const ON = window.HeadkickOnline || null;
 function onlineResult(out) {
   M.finished = true; document.body.classList.remove('playing'); showTouch(); fit();
   const valid = out.why !== 'desync' && out.why !== 'abort' && out.why !== 'lost';
-  const S = save.stats; if (valid) { S.op = (S.op | 0) + 1; if (out.won) S.ow = (S.ow | 0) + 1; writeSave(); }
+  const S = save.stats; if (valid) { S.op = (S.op | 0) + 1; if (out.won) S.ow = (S.ow | 0) + 1; recordMatch(!!out.won, out.st.sc[out.me], out.st.sc[1 - out.me], out.st.st[out.me], 0); writeSave(); }
   const st = out.st, opp = out.names[1 - out.me] || '';
   let title, sub = '';
   if (out.why === 'desync' || out.why === 'abort') title = L('ふたりの試合がずれたので、この試合は無効です。', 'The two games drifted apart, so this match does not count.');
@@ -805,6 +822,185 @@ const onlineHost = {
 };
 if (ON) ON.init(onlineHost);
 
+// ---------------------------------------------------------------- 育てる・リーグ・ごほうび（M3。中身は meta.js。ここは画面だけ）
+const nowMs = () => Date.now();
+const dayKey = () => (PF && PF.jstDateKey ? PF.jstDateKey() : (() => { const d = new Date(Date.now() + 9 * 3600000); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); })());
+const weekKey = () => Math.floor((Date.now() + 9 * 3600000) / 86400000 / 7);
+let rngN = 0; const mrng = () => HM.mkRng((Date.now() ^ (++rngN * 2654435761)) | 0);
+const MM = () => save.m;
+const cur = k => MC.CUR[k];
+const fmtT = ms => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h > 0 ? h + L('時間', 'h ') + m + L('分', 'm') : m > 0 ? m + L('分', 'm') + (s % 60) + L('秒', 's') : s + L('秒', 's'); };
+function metaTick() { const m = MM(); HM.ensureMissions(m, dayKey()); HM.ensureWeek(m, weekKey()); HM.tixNow(m, nowMs()); }
+function curBar() { const m = MM(); return `<div class="curbar"><span>${cur('coin').ic} ${m.coin}</span><span>${cur('gem').ic} ${m.gem}</span><span>${cur('tix').ic} ${HM.tixNow(m, nowMs())}/${MC.TICKET.max}</span></div>`; }
+function dropText(d) {
+  if (d.k === 'coin') return cur('coin').ic + ' ' + d.n + ' ' + nm(cur('coin')); if (d.k === 'gem') return cur('gem').ic + ' ' + d.n + ' ' + nm(cur('gem')); if (d.k === 'tix') return cur('tix').ic + ' ' + d.n;
+  if (d.k === 'card') return '🃏 ' + nm(CH[chIdx(d.id)]) + ' ' + L('カード', 'card'); if (d.k === 'skill') return '✦ ' + L('スキルカード', 'Skill') + ' ' + nm({ ja: MC.SKILL.names[d.t][0], en: MC.SKILL.names[d.t][1] }) + ' ★' + d.s;
+  if (d.k === 'cos') { const it = HM.cosInfo(d.id), sl = MC.COS.slots.find(x => x.id === it.slot); return sl.ic + ' ' + nm(MC.COS.sets[it.si]) + nm(sl); } if (d.k === 'sup') return E.SUPERS[E.SUP_IDX[d.id]].ic + ' ' + nm(E.SUPERS[E.SUP_IDX[d.id]]);
+  return '';
+}
+const dropsHtml = ds => '<ul class="drops">' + ds.map(d => '<li>' + esc(dropText(d)) + '</li>').join('') + '</ul>';
+const hbtn = (act, label, cls, extra) => bt('hub:' + act, label, cls || 'sub', extra);
+const chipBadge = n => n ? '<i class="bdg">' + n + '</i>' : '';
+function leagueLine() { const m = MM(), need = HM.lpNeed(m.lg, m.br); return nm(MC.LEAGUES[m.lg]) + ' ' + (m.br + 1) + '/' + MC.BRACKETS + ' · LP ' + m.lp + '/' + need; }
+function claimables() {
+  const m = MM(), now = nowMs(), c = {};
+  c.missions = m.ms.l.filter(x => !x.got && x.n >= HM.missionDef(x.id).goal).length + (HM.missionsAllDone(m) && !m.ms.b ? 1 : 0);
+  c.calendar = HM.canLogin(m, dayKey()) ? 1 : 0; c.packs = (HM.freePackReady(m, now) ? 1 : 0) + m.ch.filter(x => HM.chestLeft(x, now) === 0).length;
+  c.events = MC.EVENT.tiers.filter((t, i) => m.ev.g >= t && !((m.ev.got >> i) & 1)).length; c.career = HM.milestoneReady(m).length; c.potm = HM.potmFree(m, dayKey()) ? 1 : 0;
+  return c;
+}
+let hubScreen = 'home', hubArg = null, hubTimer = 0, potmS = null, hubLast = '';
+function hubShow(name, arg) {
+  metaTick(); hubScreen = name; hubArg = arg == null ? null : arg; clearInterval(hubTimer);
+  const html = HUB[name] ? HUB[name](arg) : HUB.home();
+  showOv('hub:' + name, html); hubLast = name; hubSync();
+  if (name === 'packs' || name === 'chars') hubTimer = setInterval(() => { if (ovName === 'hub:' + name && !pressing()) hubShow(name, hubArg); else if (!ovOpen() || ovName.indexOf('hub:') !== 0) clearInterval(hubTimer); }, 1000);
+  drawPortraits($('panel'));
+}
+const pressing = () => document.activeElement && document.activeElement.closest && document.activeElement.closest('.chars') ? false : false;
+function hubSync() { writeSave(); }
+const back = (to) => hbtn(to || 'home', L('もどる', 'Back'), 'link');
+const barHtml = (v, mx) => '<div class="bar"><i style="width:' + clamp(v / mx * 100, 0, 100) + '%"></i></div>';
+const HUB = {
+  home() {
+    const m = MM(), c = claimables(), nextSt = C.STAGES.find(s => s.fans > m.fans), op = HM.stadiumsOpen(m);
+    const b = (act, ic, label, n) => `<button class="tile" type="button" data-act="hub:${act}"><span class="ti">${ic}</span><span>${esc(label)}</span>${chipBadge(n)}</button>`;
+    return `<h2 id="ovTitle">${esc(L('リーグ・そだてる', 'League & Team'))}</h2>${curBar()}
+    <div class="scroll"><div class="lgbox"><b>${esc(leagueLine())}</b>${barHtml(m.lp, HM.lpNeed(m.lg, m.br))}<small>${esc(L('ファン', 'Fans'))} ${m.fans}${nextSt ? ' / ' + nextSt.fans + ' → ' + esc(nm(nextSt)) : ' · ' + esc(L('スタジアムぜんぶひらいた！', 'All stadiums open!'))} · ${esc(L('スタジアム', 'Stadiums'))} ${op}/10 · ${esc(L('ひっさつスロット', 'Super slots'))} ${HM.slotsOf(m)} · ${esc(L('チームパワー', 'Team power'))} ${HM.teamPower(m)}</small></div>
+    <div class="tiles">${b('league', '🏆', L('リーグ戦', 'League match'))}${b('career', '🗺', L('キャリア', 'Career'), c.career)}${b('packs', '🎁', L('パック', 'Packs'), c.packs)}${b('chars', '🧒', L('キャラ', 'Characters'))}${b('sups', '✨', L('ひっさつ', 'Supers'))}${b('missions', '📋', L('ミッション', 'Missions'), c.missions)}${b('calendar', '📅', L('ログイン', 'Login'), c.calendar)}${b('events', '🎯', L('イベント', 'Events'), c.events)}${b('potm', '🃏', L('MVPカード', 'MVP cards'), c.potm)}${b('stadiums', '🏟', L('スタジアム', 'Stadiums'))}</div></div>${bt('title', L('タイトルへ', 'Title'), 'link')}`;
+  },
+  league(msg) {
+    const m = MM(), now = nowMs(), mine = m.own[save.set.mch] ? save.set.mch : Object.keys(m.own)[0], slots = HM.slotsOf(m), owned = HM.supsOwned(m);
+    let load = (save.set.mload || []).filter(id => owned.includes(id)).slice(0, slots); if (!load.length) load = owned.slice(0, slots);
+    const e = HM.energyNow(m, mine, now), cs = HM.charStats(m, mine);
+    return `<h2 id="ovTitle">${esc(L('リーグ戦', 'League match'))}</h2>${curBar()}<p><b>${esc(leagueLine())}</b></p>${msg ? '<p class="err">' + esc(msg) + '</p>' : ''}
+    <div class="scroll"><div class="og"><div class="ol">${esc(L('キャラ（げんき ' + MC.ENERGY.cost + ' つかう）', 'Character (uses ' + MC.ENERGY.cost + ' pep)'))}</div><div class="chars">${Object.keys(m.own).map(id => { const en = HM.energyNow(m, id, now); return `<button class="ch r${CH[chIdx(id)].rar}" type="button" data-act="hub:lpick:${id}" aria-pressed="${id === mine}" aria-label="${esc(nm(CH[chIdx(id)]))}"><i></i><canvas width="92" height="92" data-c="${id}"></canvas>${chipBadge(en)}</button>`; }).join('')}</div>
+    <p>${esc(nm(CH[chIdx(mine)]))} Lv${m.own[mine].lv} · ${cur('eng').ic} ${e}/${MC.ENERGY.max}${e < MC.ENERGY.max ? ' (' + esc(fmtT(HM.energyIn(m, mine, now))) + ')' : ''} · ${cs.join(' / ')}</p></div>
+    <div class="og"><div class="ol">${esc(L('ひっさつ（スロット ' + slots + '）', 'Super powers (' + slots + ' slots)'))}</div><div class="sups">${owned.map(id => { const sp = E.SUPERS[E.SUP_IDX[id]]; return '<button class="opt" type="button" data-act="hub:lsup:' + id + '" aria-pressed="' + (load.includes(id)) + '">' + sp.ic + ' ' + esc(nm(sp)) + '<small>Lv' + HM.supLv(m, id, mine) + '</small></button>'; }).join('')}</div></div></div>
+    ${e >= MC.ENERGY.cost ? bt('hub:lgo', L('はじめる', 'Start'), '', 'data-focus') : hbtn('lrefill', L('キラ石でげんきまんたん（' + MC.ENERGY.gemRefill + '）', 'Refill pep with gems (' + MC.ENERGY.gemRefill + ')'), '', 'data-focus')}${back()}`;
+  },
+  chars() {
+    const m = MM(), ids = CH.map(c => c.id);
+    return `<h2 id="ovTitle">${esc(L('キャラ', 'Characters'))}</h2>${curBar()}<div class="scroll"><div class="chars">${ids.map(id => { const o = m.own[id], c = CH[chIdx(id)]; return `<button class="ch r${c.rar}" type="button" data-act="hub:char:${id}" aria-label="${esc(nm(c))}" style="${o ? '' : 'opacity:.4'}"><i></i><canvas width="92" height="92" data-c="${id}"></canvas>${o ? chipBadge('Lv' + o.lv) : ''}</button>`; }).join('')}</div><p>${esc(L('パックで ふえる。同じキャラが出ると カードがたまって レベルアップ。', 'Find characters in packs. Duplicates become level-up cards.'))}</p></div>${back()}`;
+  },
+  char(id) {
+    const m = MM(), o = m.own[id], c = CH[chIdx(id)], names = [L('はやさ', 'Speed'), L('ジャンプ', 'Jump'), L('シュート', 'Shot'), L('おおきさ', 'Size')];
+    if (!o) return `<h2 id="ovTitle">${esc(nm(c))}</h2><p>${esc(nm(C.RARITY[c.rar]))} · ${esc(L('まだ もっていません。パックで出会おう。', 'Not found yet. Look in packs.'))}</p>${back('chars')}`;
+    const cs = HM.charStats(m, id), need = HM.upgradeNeed(m, id), e = m.eq[id] || { sk: [] }, now = nowMs(), skn = HM.skillSlots(m, id);
+    const slotsHtml = MC.COS.slots.map(sl => { const have = HM.cosItems().filter(x => x.slot === sl.id && m.cos[x.id]); return `<div class="og"><div class="ol">${sl.ic} ${esc(nm(sl))}</div><div class="seg">${have.length ? have.map(x => `<button class="opt" type="button" data-act="hub:cos:${id}:${sl.id}:${x.id}" aria-pressed="${e[sl.id] === x.id}">${esc(nm(MC.COS.sets[x.si]))} +${MC.COS.sets[x.si].v}</button>`).join('') : '<span style="padding:8px;font-size:12px;color:var(--kb-dim)">' + esc(L('もっていない', 'none')) + '</span>'}${e[sl.id] ? `<button class="opt" type="button" data-act="hub:cos:${id}:${sl.id}:-">✕</button>` : ''}</div></div>`; }).join('');
+    const sk = []; for (let i = 0; i < Math.max(1, skn); i++) { const cu = (e.sk || [])[i], ownedSk = []; for (const t of MC.SKILL.types) for (let s = 3; s >= 1; s--) if (HM.skillFree(m, t, s) > 0 || cu === t + s) ownedSk.push([t, s]);
+      sk.push(`<div class="og"><div class="ol">✦ ${esc(L('スキルカード', 'Skill card'))} ${i + 1}${skn <= i ? ' · ' + esc(L('Lv' + (i ? MC.SKILL.slot2Lv : MC.SKILL.needLv) + 'で', 'unlocks at Lv' + (i ? MC.SKILL.slot2Lv : MC.SKILL.needLv))) : ''}</div><div class="seg">${skn > i ? ownedSk.map(([t, s]) => `<button class="opt" type="button" data-act="hub:sk:${id}:${i}:${t}:${s}" aria-pressed="${cu === t + s}">${esc(MC.SKILL.names[t][EN ? 1 : 0])} ★${s}</button>`).join('') + (cu ? `<button class="opt" type="button" data-act="hub:sk:${id}:${i}:-:0">✕</button>` : '') : ''}</div></div>`); }
+    return `<h2 id="ovTitle">${esc(nm(c))} Lv${o.lv}</h2>${curBar()}<div class="scroll"><canvas class="big-p" width="120" height="120" data-c="${id}"></canvas><p>${esc(nm(C.RARITY[c.rar]))} · ${esc(L('パワー', 'Power'))} ${HM.power(m, id)} · ${cur('eng').ic} ${HM.energyNow(m, id, now)}/${MC.ENERGY.max}</p>
+    <div class="stats">${cs.map((v, i) => `<span>${names[i]} ${v}</span><div class="bar"><i style="width:${v}%"></i></div>`).join('')}</div>
+    ${need ? `<p>${esc(L('つぎのレベル：カード', 'Next level: cards'))} ${o.cards}/${need.cards} · ${cur('coin').ic} ${need.coin}</p>${o.cards >= need.cards && m.coin >= need.coin ? hbtn('up:' + id, L('レベルアップ！', 'Level up!'), '', 'data-focus') : ''}` : `<p>${esc(L('レベルさいだい', 'Max level'))}</p>`}
+    ${sk.join('')}${slotsHtml}</div>${back('chars')}`;
+  },
+  sups() {
+    const m = MM(), owned = HM.supsOwned(m);
+    return `<h2 id="ovTitle">${esc(L('ひっさつ', 'Super powers'))}</h2>${curBar()}<p>${esc(L('スロット', 'Slots'))} ${HM.slotsOf(m)} · ${esc(L('スタジアムをひらくと ふえるよ', 'More slots as you open stadiums'))}</p><div class="scroll"><div class="rows">${E.SUPERS.map(sp => { const has = owned.includes(sp.id), s = m.sd[sp.id], n = has ? HM.supUpNeed(m, sp.id) : null; return `<div class="row"><span class="ri">${sp.ic}</span><span class="rt"><b>${esc(nm(sp))}</b><small>${esc(EN ? sp.en2 : sp.ja2)}</small></span><span class="rr">${has ? 'Lv' + (s ? s.lv : 0) + (s && n ? ' · ' + s.dup + '/' + n.dup : '') : '🔒'}${n && s && s.dup >= n.dup && m.coin >= n.coin ? hbtn('sup:' + sp.id, '▲ ' + n.coin, 'tiny') : ''}</span></div>`; }).join('')}</div></div>${back()}`;
+  },
+  packs() {
+    const m = MM(), now = nowMs(), fr = HM.freePackReady(m, now);
+    const rows = m.ch.map((c, i) => { const left = HM.chestLeft(c, now), d = MC.CHESTS[c.t]; return `<div class="row"><span class="ri">🎁</span><span class="rt"><b>${esc(nm(d))}</b><small>${left ? esc(fmtT(left)) : esc(L('ひらける！', 'Ready!'))}</small></span><span class="rr">${left ? (m.gem >= HM.skipCost(c, now) ? hbtn('skip:' + i, cur('gem').ic + ' ' + HM.skipCost(c, now), 'tiny') : '') : hbtn('open:' + i, L('ひらく', 'Open'), 'tiny')}</span></div>`; });
+    for (let i = m.ch.length; i < MC.CHEST_SLOTS; i++) rows.push(`<div class="row dim"><span class="ri">▫</span><span class="rt"><b>${esc(L('あき', 'Empty'))}</b><small>${esc(L('しあいで パックがもらえる', 'Win matches to earn packs'))}</small></span></div>`);
+    return `<h2 id="ovTitle">${esc(L('パック', 'Packs'))}</h2>${curBar()}<div class="scroll"><div class="rows"><div class="row"><span class="ri">🎁</span><span class="rt"><b>${esc(nm(MC.CHESTS.free))}</b><small>${fr ? esc(L('4時間ごとに もらえる', 'Every 4 hours')) : esc(fmtT(HM.freePackIn(m, now)))}</small></span><span class="rr">${fr ? hbtn('free', L('もらう', 'Claim'), 'tiny', 'data-focus') : ''}</span></div>${rows.join('')}<div class="row"><span class="ri">👕</span><span class="rt"><b>${esc(L('コスチュームをさがす', 'Find a costume'))}</b><small>${esc(L('ランダムに 1つ', 'One random piece'))}</small></span><span class="rr">${m.coin >= MC.COS.shopCoin ? hbtn('shop', cur('coin').ic + ' ' + MC.COS.shopCoin, 'tiny') : cur('coin').ic + ' ' + MC.COS.shopCoin}</span></div></div></div>${back()}`;
+  },
+  reveal(r) { return `<h2 id="ovTitle">${esc(nm(MC.CHESTS[r.type]))}</h2><div class="scroll">${dropsHtml(r.drops)}${r.notes.map(n => '<p><b>' + esc(n.k === 'newchar' ? L('あたらしいキャラ！ ', 'New character! ') + nm(CH[chIdx(n.id)]) : L('あたらしいひっさつ！ ', 'New super! ') + nm(E.SUPERS[E.SUP_IDX[n.id]])) + '</b></p>').join('')}</div>${hbtn('packs', 'OK', '', 'data-focus')}`; },
+  missions() {
+    const m = MM();
+    return `<h2 id="ovTitle">${esc(L('まいにちミッション', 'Daily missions'))}</h2>${curBar()}<p>${esc(L('夜12時（日本時間）でかわるよ', 'Resets at midnight JST'))}</p><div class="scroll"><div class="rows">${m.ms.l.map((x, i) => { const q = HM.missionDef(x.id), done = x.n >= q.goal; return `<div class="row"><span class="ri">${done ? '✅' : '📋'}</span><span class="rt"><b>${esc(nm(q))}</b><small>${x.n}/${q.goal} · ${HM.rewardDrops(q.r).map(dropText).join(' ')}</small>${barHtml(x.n, q.goal)}</span><span class="rr">${x.got ? '✔' : done ? hbtn('mclaim:' + i, L('うけとる', 'Claim'), 'tiny', 'data-focus') : ''}</span></div>`; }).join('')}<div class="row"><span class="ri">🎉</span><span class="rt"><b>${esc(L('ぜんぶできたら ボーナス', 'All three: bonus'))}</b><small>${cur('gem').ic} ${MC.MISSION_BONUS.gem} + ${esc(nm(MC.CHESTS[MC.MISSION_BONUS.chest]))}</small></span><span class="rr">${m.ms.b ? '✔' : HM.missionsAllDone(m) ? hbtn('mbonus', L('うけとる', 'Claim'), 'tiny') : ''}</span></div></div></div>${back()}`;
+  },
+  calendar() {
+    const m = MM(), can = HM.canLogin(m, dayKey());
+    return `<h2 id="ovTitle">${esc(L('ログインカレンダー', 'Login calendar'))}</h2>${curBar()}<p>${esc(L('7日目と28日目は だいパック！ 休んでも つづきから。', 'Mega packs on days 7 and 28. Missed days do not reset it.'))}</p><div class="scroll"><div class="cal">${MC.CALENDAR.map((r, i) => `<div class="cd ${i === m.cal.next ? 'now' : ''} ${i < m.cal.next ? 'past' : ''}"><b>${i + 1}</b><span>${r.chest ? '🎁' : r.gem ? cur('gem').ic : r.tix ? cur('tix').ic : cur('coin').ic}</span></div>`).join('')}</div><p>${esc(L('きょう', 'Today'))}: ${esc(HM.rewardDrops(MC.CALENDAR[m.cal.next]).concat(MC.CALENDAR[m.cal.next].chest ? [{ k: 'x' }] : []).map(d => d.k === 'x' ? '🎁 ' + nm(MC.CHESTS[MC.CALENDAR[m.cal.next].chest]) : dropText(d)).join(' '))}</p></div>${can ? hbtn('login', L('きょうのぶんを うけとる', 'Claim today'), '', 'data-focus') : '<p>' + esc(L('きょうは うけとりずみ', 'Already claimed today')) + '</p>'}${back()}`;
+  },
+  events() {
+    const m = MM(), E2 = MC.EVENT;
+    return `<h2 id="ovTitle">${esc(L('イベント', 'Events'))}</h2>${curBar()}<div class="scroll"><h3 style="margin:6px 0">${esc(L('今週のゴールラッシュ', 'Weekly goal rush'))} · ${m.ev.g} ${esc(L('ゴール', 'goals'))}</h3><div class="rows">${E2.tiers.map((t, i) => `<div class="row"><span class="ri">🎯</span><span class="rt"><b>${t} ${esc(L('ゴール', 'goals'))}</b><small>${[E2.rewards[i].chest ? '🎁 ' + nm(MC.CHESTS[E2.rewards[i].chest]) : '', E2.rewards[i].gem ? dropText({ k: 'gem', n: E2.rewards[i].gem }) : ''].join(' ')}</small>${barHtml(m.ev.g, t)}</span><span class="rr">${(m.ev.got >> i) & 1 ? '✔' : m.ev.g >= t ? hbtn('eclaim:' + i, L('うけとる', 'Claim'), 'tiny') : ''}</span></div>`).join('')}</div>
+    <h3 style="margin:10px 0 6px">${esc(L('ゆめリーグ（毎週リセット）', 'Dream League (weekly)'))}</h3>${m.lg >= MC.DREAM.unlockLeague ? `<p>LP ${m.wk.lp}</p><div class="rows">${MC.DREAM.tiers.map((t, i) => `<div class="row"><span class="ri">🌙</span><span class="rt"><b>LP ${t}</b><small>🎁 ${esc(nm(MC.CHESTS[MC.DREAM.chests[i]]))}</small>${barHtml(m.wk.lp, t)}</span><span class="rr">${(m.wk.got >> i) & 1 ? '✔' : m.wk.lp >= t ? hbtn('dclaim:' + i, L('うけとる', 'Claim'), 'tiny') : ''}</span></div>`).join('')}</div>` : `<p>${esc(L(nm(MC.LEAGUES[MC.DREAM.unlockLeague]) + 'から あそべるよ', 'Opens at ' + nm(MC.LEAGUES[MC.DREAM.unlockLeague])))}</p>`}<p>${esc(L('チームの週間たいかいは サーバーがいるので ありません。', 'Team weekly events need a server and are not included.'))}</p></div>${back()}`;
+  },
+  career() {
+    const m = MM(), tix = HM.tixNow(m, nowMs()), n = m.cr.n, tp = HM.teamPower(m);
+    return `<h2 id="ovTitle">${esc(L('キャリア', 'Career'))}</h2>${curBar()}<p>${esc(L('ボットのチームと30ステージ。しあい券を1まい つかう。', '30 stages vs bot teams. Costs 1 match ticket.'))}</p><div class="scroll"><div class="lvg" style="grid-template-columns:repeat(6,1fr)">${Array.from({ length: MC.CAREER.stages }, (_, i) => `<button class="opt" type="button" data-act="hub:cgo:${i}" aria-pressed="${i === n}" ${i > n ? 'disabled' : ''}>${i < n ? '✔' : i + 1}</button>`).join('')}</div>
+    <h3 style="margin:10px 0 4px">${esc(L('チームパワー', 'Team power'))} ${tp}</h3><div class="rows">${MC.CAREER.milestones.map((v, i) => `<div class="row"><span class="ri">⭐</span><span class="rt"><b>${v}</b><small>${[MC.CAREER.msReward[i].coin ? dropText({ k: 'coin', n: MC.CAREER.msReward[i].coin }) : '', MC.CAREER.msReward[i].gem ? dropText({ k: 'gem', n: MC.CAREER.msReward[i].gem }) : '', MC.CAREER.msReward[i].tix ? dropText({ k: 'tix', n: MC.CAREER.msReward[i].tix }) : '', MC.CAREER.msReward[i].chest ? '🎁 ' + nm(MC.CHESTS[MC.CAREER.msReward[i].chest]) : ''].join(' ')}</small></span><span class="rr">${(m.cr.ms >> i) & 1 ? '✔' : tp >= v ? hbtn('mclaim2:' + i, L('うけとる', 'Claim'), 'tiny') : ''}</span></div>`).join('')}</div></div>${n < MC.CAREER.stages ? (tix >= 1 ? hbtn('cgo:' + n, L('つぎのステージ ', 'Next stage ') + (n + 1), '', 'data-focus') : '<p>' + esc(L('しあい券がありません（30分で1まい）', 'No tickets (1 per 30 min)')) + '</p>') : ''}${back()}`;
+  },
+  stadiums() {
+    const m = MM(); return `<h2 id="ovTitle">${esc(L('スタジアム', 'Stadiums'))}</h2><p>${esc(L('ファン', 'Fans'))} ${m.fans}</p><div class="scroll"><div class="rows">${C.STAGES.map((g, i) => `<div class="row ${HM.stageOpen(m, i) ? '' : 'dim'}"><span class="ri">${HM.stageOpen(m, i) ? '🏟' : '🔒'}</span><span class="rt"><b>${esc(nm(g))}</b><small>${g.fans} ${esc(L('ファン', 'fans'))}${MC.STAGE_SUP[i] ? ' · ' + esc(nm(E.SUPERS[E.SUP_IDX[MC.STAGE_SUP[i]]])) : ''}${MC.SLOT_AT.includes(i) ? ' · ' + esc(L('スロット+1', 'slot +1')) : ''}</small></span></div>`).join('')}</div></div>${back()}`;
+  },
+  potm() {
+    const m = MM(), P = potmS, free = HM.potmFree(m, dayKey());
+    if (!P) return `<h2 id="ovTitle">${esc(L('MVPカード', 'MVP cards'))}</h2>${curBar()}<p>${esc(L('4まいから1まい えらぼう。3まいがあたり、1まいは赤。赤は ぜんぶ なくなる（キラ石で1回だけ すくえる）。5ラウンドごとは ジャックポット。', 'Pick one of four. Three are prizes, one is red and loses the pot (save it once with gems). Every 5th round is a jackpot.'))}</p>${free ? hbtn('pstart', L('きょうの1回（むりょう）', "Today's free play"), '', 'data-focus') : m.gem >= MC.POTM.extraGem ? hbtn('pstart', cur('gem').ic + ' ' + MC.POTM.extraGem + ' ' + L('でもう1回', 'for another play'), '', 'data-focus') : '<p>' + esc(L('また あした！', 'Come back tomorrow!')) + '</p>'}${back()}`;
+    const pot = P.pot.length ? dropsHtml(P.pot) : '<p>—</p>';
+    return `<h2 id="ovTitle">${esc(L('MVPカード', 'MVP cards'))} ${P.round}/${MC.POTM.rounds}${P.jackpot ? ' ★' : ''}</h2>${curBar()}<div class="scroll"><div class="cards4">${P.cards ? P.cards.map((c, i) => `<button class="pc ${c.up ? (c.red ? 'red' : 'win') : ''}" type="button" data-act="hub:ppick:${i}" ${c.up || P.over ? 'disabled' : ''}>${c.up ? (c.red ? '🟥' : esc(dropText(c.prize))) : '🂠'}</button>`).join('') : ''}</div><h3 style="margin:8px 0 2px">${esc(L('いままでの ごほうび', 'Pot'))}</h3>${pot}${P.redHit && !P.saved ? '<p class="err">' + esc(L('赤！ ごほうびが きえた…', 'Red card! The pot is gone…')) + '</p>' : ''}</div>
+    ${P.over ? hbtn('pend', 'OK', '', 'data-focus') : P.cards && P.cards.some(c => c.up) ? hbtn('pnext', L('つぎのラウンド', 'Next round'), '', 'data-focus') + (P.pot.length ? hbtn('pcash', L('ここでもらう', 'Take the pot'), 'sub') : '') + (P.redHit && !P.saved && m.gem >= MC.POTM.redSaveGem ? hbtn('psave', cur('gem').ic + ' ' + MC.POTM.redSaveGem + ' ' + L('でごほうびをすくう', 'to save the pot'), 'sub') : '') : ''}`;
+  },
+};
+// ---- ボタンの動き
+function hubAct(p) {
+  const m = MM(), now = nowMs(), op = p[0], a = p[1];
+  const again = (name, arg) => hubShow(name, arg);
+  if (op === 'home' || op === 'league' || op === 'chars' || op === 'sups' || op === 'packs' || op === 'missions' || op === 'calendar' || op === 'events' || op === 'career' || op === 'stadiums') return again(op);
+  if (op === 'char') return again('char', a);
+  if (op === 'potm') return again('potm');
+  if (op === 'lpick') { save.set.mch = a; writeSave(); return again('league'); }
+  if (op === 'lsup') { const slots = HM.slotsOf(m), owned = HM.supsOwned(m); let l = (save.set.mload || []).filter(id => owned.includes(id)); if (!l.length) l = owned.slice(0, slots); const i = l.indexOf(a); if (i >= 0) { if (l.length > 1) l.splice(i, 1); } else { l.push(a); while (l.length > slots) l.shift(); } save.set.mload = l; writeSave(); return again('league'); }
+  if (op === 'lrefill') { HM.refillEnergy(m, m.own[save.set.mch] ? save.set.mch : Object.keys(m.own)[0], now); writeSave(); return again('league'); }
+  if (op === 'lgo') return metaStart('league');
+  if (op === 'cgo') return metaStart('career', +a);
+  if (op === 'up') { HM.upgradeChar(m, a); writeSave(); return again('char', a); }
+  if (op === 'sup') { HM.upgradeSup(m, a); writeSave(); return again('sups'); }
+  if (op === 'cos') { HM.equipCos(m, a, p[2], p[3] === '-' ? null : p[3]); writeSave(); return again('char', a); }
+  if (op === 'sk') { const i = +p[2]; if (p[3] === '-') HM.equipSkill(m, a, i, null, 0); else HM.equipSkill(m, a, i, p[3], +p[4]); writeSave(); return again('char', a); }
+  if (op === 'free') { const r = HM.claimFreePack(m, mrng(), now); writeSave(); if (r) return showOv('hub:reveal', HUB.reveal(r)); return again('packs'); }
+  if (op === 'open' || op === 'skip') { const r = HM.openChest(m, +a, mrng(), now, op === 'skip'); writeSave(); if (r) return showOv('hub:reveal', HUB.reveal(r)); return again('packs'); }
+  if (op === 'shop') { const id = HM.buyCosmetic(m, mrng()); writeSave(); if (id) return showOv('hub:reveal', HUB.reveal({ type: 'free', drops: [{ k: 'cos', id }], notes: [] })); return again('packs'); }
+  if (op === 'mclaim') { HM.claimMission(m, +a, now); writeSave(); return again('missions'); }
+  if (op === 'mbonus') { HM.claimMissionBonus(m, now); writeSave(); return again('missions'); }
+  if (op === 'login') { HM.claimLogin(m, dayKey(), now); writeSave(); return again('calendar'); }
+  if (op === 'eclaim') { HM.claimEvent(m, +a, weekKey(), now); writeSave(); return again('events'); }
+  if (op === 'dclaim') { HM.claimDream(m, +a, weekKey(), now); writeSave(); return again('events'); }
+  if (op === 'mclaim2') { HM.claimMilestone(m, +a, now); writeSave(); return again('career'); }
+  if (op === 'pstart') { potmS = HM.potmStart(m, dayKey(), true); if (potmS) HM.potmNext(potmS, mrng()); writeSave(); return again('potm'); }
+  if (op === 'ppick') { if (potmS) HM.potmPick(potmS, +a); return again('potm'); }
+  if (op === 'pnext') { if (potmS) { if (!HM.potmNext(potmS, mrng())) { HM.potmCash(m, potmS); } } writeSave(); return again('potm'); }
+  if (op === 'pcash') { if (potmS) { const r = HM.potmCash(m, potmS); writeSave(); showOv('hub:reveal', HUB.reveal({ type: 'free', drops: r.got, notes: r.notes })); potmS = null; return; } }
+  if (op === 'psave') { if (potmS) HM.potmSave(m, potmS); writeSave(); return again('potm'); }
+  if (op === 'pend') { potmS = null; return again('home'); }
+}
+// ---- リーグ戦・キャリアを はじめる
+function metaStart(kind, stageNo) {
+  const m = MM(), now = nowMs(), mine = m.own[save.set.mch] ? save.set.mch : Object.keys(m.own)[0], rng = mrng();
+  const slots = HM.slotsOf(m), owned = HM.supsOwned(m); let load = (save.set.mload || []).filter(id => owned.includes(id)).slice(0, slots); if (!load.length) load = owned.slice(0, slots);
+  let opp, info = { kind };
+  if (kind === 'league') { if (!HM.spendEnergy(m, mine, now)) { writeSave(); return hubShow('league', L('げんきが たりません', 'Not enough pep')); } opp = HM.leagueOpp(m, rng); }
+  else { if (stageNo !== m.cr.n || !HM.spendTix(m, now)) { writeSave(); return hubShow('career'); } opp = HM.careerBot(stageNo, rng); info.stageNo = stageNo; }
+  info.oppLv = opp.lv; info.stage = opp.stage; info.ch = mine; writeSave();
+  startMatch({ kind: 'cpu', meta: info, ch: mine, ch2: opp.ch, lv: opp.lv, stage: opp.stage, len: C.MATCH_SECS, sup: load.length > 0, slots, load, st1: HM.charStats(m, mine), st2: opp.st, lv1: load.map(id => HM.supLv(m, id, mine)) });
+}
+// ---- 試合のあと：ミッション・イベント・リーグ／キャリアのごほうび
+function recordMatch(won, my, foe, kicks, supers, isMeta) {
+  const m = MM(); HM.ensureMissions(m, dayKey()); HM.ensureWeek(m, weekKey());
+  HM.missionEvent(m, 'play', 1); if (won) HM.missionEvent(m, 'win', 1); HM.missionEvent(m, 'goal', my); HM.missionEvent(m, 'super', supers); HM.missionEvent(m, 'kick', kicks); if (won && foe === 0) HM.missionEvent(m, 'clean', 1);
+  HM.eventGoals(m, weekKey(), my);
+}
+function metaResult(won, draw, my, foe) {
+  const m = MM(), mt = M.o.meta, now = nowMs(); let out = null, drops = [];
+  HM.missionEvent(m, mt.kind, 1);
+  out = HM.applyMatch(m, { kind: mt.kind, win: won, draw, gf: my, ga: foe, oppLv: mt.oppLv, ch: mt.ch, stage: mt.stage, now }, mrng());
+  if (mt.kind === 'career' && won) { const d = HM.careerClear(m, mt.stageNo); if (d) drops = d; }
+  writeSave(); return { out, drops };
+}
+function showMetaResult(info) {
+  const st = M.st, mine = M.side, my = st.sc[mine], foe = st.sc[1 - mine], won = st.win === mine, draw = st.win < 0, mt = M.o.meta, o = info.out;
+  const title = draw ? L('ひきわけ', 'Draw') : won ? L('かち！', 'You win!') : L('まけ…', 'You lose');
+  const ceremony = o.promo.map(p => p.k === 'league' ? '<p class="promo">🎉 ' + esc(L('リーグ しょうかく！ ', 'League promotion! ') + nm(MC.LEAGUES[p.lg])) + '</p>' : '<p class="promo">⬆ ' + esc(L('ブロック しょうかく！ ', 'Bracket up! ') + (p.br + 1) + '/' + MC.BRACKETS) + '</p>').join('');
+  const unl = o.unlocked.map(u => '<p class="promo">🏟 ' + esc(L('あたらしいスタジアム！ ', 'New stadium! ') + nm(C.STAGES[u.i]) + (u.sup ? ' + ' + nm(E.SUPERS[E.SUP_IDX[u.sup]]) : '')) + '</p>').join('') + (o.slots > 0 ? '<p class="promo">✨ ' + esc(L('ひっさつスロットが ふえた！', 'A new super slot!')) + '</p>' : '');
+  const lines = [cur('coin').ic + ' +' + o.coin].concat(mt.kind === 'league' ? ['👥 ' + (o.fans >= 0 ? '+' : '') + o.fans + ' ' + L('ファン', 'fans'), '🏆 LP ' + (o.lp >= 0 ? '+' : '') + o.lp] : []).concat(o.chests.map(c => '🎁 ' + nm(MC.CHESTS[c]))).concat(info.drops.map(dropText));
+  const free = won && HM.potmFree(MM(), dayKey());
+  showOv('result', `<h2 id="ovTitle">${esc(title)}</h2><div class="big">${st.sc[0]} - ${st.sc[1]}</div><p>${esc(M.names[0])} / ${esc(M.names[1])}</p>${ceremony}${unl}<div class="scroll"><ul class="drops">${lines.map(l => '<li>' + esc(l) + '</li>').join('')}</ul><p>${esc(leagueLine())}</p></div>
+  ${free ? hbtn('potm', L('MVPカードを ひく！', 'Draw MVP cards!'), '', 'data-focus') : ''}${mt.kind === 'league' ? hbtn('league', L('もういちど リーグ戦', 'League again'), free ? 'sub' : '', free ? '' : 'data-focus') : hbtn('career', L('キャリアにもどる', 'Back to career'), free ? 'sub' : '', free ? '' : 'data-focus')}<div class="row2">${hbtn('home', L('ホーム', 'Home'), 'sub')}${bt('title', L('タイトル', 'Title'), 'sub')}</div>`);
+}
+
 // ---------------------------------------------------------------- 起動
 window.addEventListener('resize', () => setTimeout(fit, 30)); window.addEventListener('orientationchange', () => setTimeout(fit, 150));
 if (window.ResizeObserver) new ResizeObserver(() => fit()).observe($('stage'));
@@ -835,6 +1031,7 @@ if (DEBUG) {
     E, AI, ART, C, ON, state, get M() { return M; }, get save() { return save; },
     start(o) { startMatch(o || {}); }, showTitle, showSetup, showResult, openPause, startMatch,
     bits: () => humanBits(M && M.kind !== '2p' ? 0 : 0), bitsSeat: s => humanBits(s), cs: () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cs')),
+    HM, hubShow, hubAct, metaStart, metaTick, get hubName() { return hubScreen; }, setMeta(f) { f(save.m); writeSave(); },
     hideOv, resetSave() { store.del(SAVE_KEY); save = readSave(); },
     step(n) { for (let i = 0; i < (n || 1); i++) { if (!M || M.finished) break; stepOnce(); } },
     giveGoals(a, b) { if (M) { M.st.sc[0] = a; M.st.sc[1] = b; } },

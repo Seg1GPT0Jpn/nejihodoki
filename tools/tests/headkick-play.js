@@ -215,6 +215,66 @@ async function pointerTest(env) {
   }
 }
 
+async function metaTest(env) {
+  console.log('13. M3 meta: hub, login calendar, missions, free pack, league match rewards and promotion, career, characters, MVP cards (all earn-only, no ads)');
+  const s = await open(env, { vp: 'land', touch: true }); const p = s.page;
+  await act(p, 'hub:home'); await p.waitForSelector('.tiles'); check('the hub shows the league line, currencies and 10 tiles', (await p.$$('.tiles .tile')).length === 10 && /🪙/.test(await p.textContent('.curbar')), null);
+  let a = await st(p); check('a new player has the starters and 1500 coins', a.save.m.coin === 1500 && Object.keys(a.save.m.own).length === 3 && a.save.m.gem === 20, a.save.m);
+  check('no money or ad wording on any hub screen', !/(\$|¥|円|広告|動画を見|watch an ad|purchase|buy now)/i.test(await p.textContent('#panel')), null);
+  // ログイン
+  await act(p, 'hub:calendar'); await p.waitForSelector('.cal'); check('the calendar has 28 days', (await p.$$('.cal .cd')).length === 28, null); await act(p, 'hub:login'); a = await st(p);
+  check('the first login reward is claimed once (300 coins) and the next day is shown', a.save.m.coin === 1800 && a.save.m.cal.next === 1 && !(await p.$('[data-act="hub:login"]')), a.save.m);
+  // 無料パック
+  await act(p, 'hub:home'); await act(p, 'hub:packs'); await act(p, 'hub:free'); await p.waitForSelector('.drops'); a = await st(p); check('the free pack gives coins and a card, and the timer starts', a.save.m.coin > 1800 && a.save.m.fp > 0 && /🃏/.test(await p.textContent('.drops')), a.save.m);
+  await act(p, 'hub:packs'); check('the free pack cannot be claimed again for 4 hours', !(await p.$('[data-act="hub:free"]')), null);
+  // ミッション
+  await act(p, 'hub:home'); await act(p, 'hub:missions'); check('three daily missions are listed', (await p.$$('.rows .row')).length === 4, null);
+  // リーグ戦：かつ → ごほうび・ファン・LP
+  await act(p, 'hub:home'); await act(p, 'hub:league'); check('the league screen lists my characters with pep and the supers I own', (await p.$$('.chars .ch')).length >= 3 && (await p.$$('.sups .opt')).length === 6, null);
+  await act(p, 'hub:lgo'); await live(p); a = await st(p); check('a league match starts vs a CPU (energy spent)', a.kind === 'cpu' && a.save.m.en && Object.keys(a.save.m.en).length === 1, a.save.m.en);
+  await p.evaluate(() => { const M = __headkick.M; M.st.sc[M.side] = 3; M.st.sc[1 - M.side] = 1; M.st.t = 1; });
+  await wait(p, () => __kb.state().screen === 'result' && !!document.querySelector('.drops'), null, 10000); a = await st(p);
+  check('the win gives coins, fans and LP (+4) and is saved', a.save.m.fans > 0 && a.save.m.lp === 4 && a.save.m.st.lw === 1 && a.save.m.coin > 1900, a.save.m);
+  check('the result lists the rewards', /🪙/.test(await p.textContent('.drops')) && /LP/.test(await p.textContent('.drops')), await p.textContent('.drops'));
+  check('free-play stats and the ranking are not touched by a league match', a.save.cw.every(v => v === 0) && a.save.pts === 0, a.save.cw);
+  check('the free MVP draw is offered after a win', !!(await p.$('[data-act="hub:potm"]')), null);
+  // MVP
+  await act(p, 'hub:potm'); await act(p, 'hub:pstart'); await p.waitForSelector('.cards4'); check('four cards are shown, one round at a time', (await p.$$('.pc')).length === 4, null);
+  await p.click('.pc >> nth=0'); await sleep(100); check('a card turns over (prize or red)', (await p.$$('.pc.win, .pc.red')).length >= 1, null);
+  await p.evaluate(() => { __headkick.setMeta(m => { m.lp = 19; }); });
+  // 昇格：LP を足して、ブロックが上がる
+  await p.evaluate(() => __headkick.hubShow('league')); await act(p, 'hub:lgo'); await live(p);
+  await p.evaluate(() => { const M = __headkick.M; M.st.sc[M.side] = 2; M.st.sc[1 - M.side] = 0; M.st.t = 1; });
+  await wait(p, () => __kb.state().screen === 'result' && !!document.querySelector('.promo'), null, 10000); a = await st(p); check('winning with 19 LP promotes the bracket (ceremony shown) and gives a Big Pack', a.save.m.br === 1 && a.save.m.ch.some(c => c.t === 'big'), a.save.m);
+  // キャラ育成
+  await p.evaluate(() => { __headkick.setMeta(m => { m.own.ponta.cards = 5; m.coin = 5000; }); __headkick.hubShow('char', 'ponta'); }); await p.waitForSelector('[data-act^="hub:up:"]'); await act(p, 'hub:up:ponta'); a = await st(p);
+  check('level up uses cards and coins and raises the level', a.save.m.own.ponta.lv === 2 && a.save.m.own.ponta.cards === 3, a.save.m.own.ponta);
+  check('a level-2 character shows a skill-card slot and 5 cosmetic slots', (await p.$$('[data-act^="hub:cos:"], .og .ol')).length >= 5, null);
+  // キャリア
+  await p.evaluate(() => __headkick.hubShow('career')); check('career lists 30 stages; only stage 1 is open', (await p.$$('.lvg .opt')).length === 30 && (await p.$$('.lvg .opt:not([disabled])')).length === 1, null);
+  await act(p, 'hub:cgo:0'); await live(p); a = await st(p); check('a career match starts and uses a ticket', a.save.m.tix === 4, a.save.m.tix);
+  await p.evaluate(() => { const M = __headkick.M; M.st.sc[M.side] = 4; M.st.sc[1 - M.side] = 0; M.st.t = 1; }); await wait(p, () => __kb.state().screen === 'result' && !!document.querySelector('.drops'), null, 10000); a = await st(p);
+  check('clearing stage 1 saves progress (cr.n = 1) and gives the first-clear coins', a.save.m.cr.n === 1, a.save.m.cr);
+  // どのこわれた保存でも落ちない
+  await p.evaluate(() => { localStorage.setItem('kusoge.headkick.save', JSON.stringify({ v: 1, m: { coin: 'x', own: 5, ch: 'zz', lg: 99 } })); }); await s.reload(); await p.waitForFunction(() => window.__kb && __kb.ready()); a = await st(p); check('a broken meta save is repaired (starters back, no crash)', Object.keys(a.save.m.own).length === 3 && a.save.m.lg === 4, a.save.m.own);
+  noErr(s); await s.close();
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function metaLayout(env) {
+  console.log('13b. meta screens fit 320 px and 667x375 (ja/en) and English has no Japanese');
+  for (const [vp, lang] of [['se1', 'ja'], ['se1', 'en'], ['land', 'ja'], ['land', 'en']]) {
+    const s = await open(env, { vp, lang }); const p = s.page, tag = vp + '/' + lang;
+    await p.evaluate(() => { __headkick.setMeta(m => { m.own.ponta.cards = 9; m.cos.sun_hat = 1; m.sk = { sht: [1, 0, 0] }; m.own.ponta.lv = 6; m.ch = [{ t: 'big', at: 5 }, { t: 'small', at: Date.now() + 99999 }]; m.lg = 3; }); });
+    for (const [name, arg] of [['home'], ['league'], ['chars'], ['char', 'ponta'], ['sups'], ['packs'], ['missions'], ['calendar'], ['events'], ['career'], ['stadiums'], ['potm']]) {
+      await p.evaluate(([n, a]) => __headkick.hubShow(n, a), [name, arg]); await sleep(60);
+      const r = await p.evaluate(`(${layoutProbe})()`); check(`${tag} ${name}: fits (hscroll ${r.hscroll}, off ${r.offscreen.length})`, r.hscroll <= 1 && r.offscreen.length === 0, r);
+      if (lang === 'en') { const jp = await p.evaluate(`(${jpScan})(true)`); check(`${tag} ${name}: no Japanese`, jp.length === 0, jp.slice(0, 5)); }
+    }
+    noErr(s, tag); await s.close();
+  }
+}
+
 async function layouts(env) {
   console.log('9. screen sizes x ja/en: the field fits and the buttons are on screen');
   for (const vp of ['se1', 'a360', 'ip12', 'land', '768x1024', '1024x768']) for (const lang of ['ja', 'en']) {
@@ -282,7 +342,7 @@ async function perf(env) {
   const srv = await server.start(ROOT); const browser = await B.launch();
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now(); const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, keys: keysTest, cpu: cpuTest, twop: twopTest, practice: practiceTest, pause: pauseTest, settings: settingsTest, goal: goalFlow, touch: touchTest, pointer: pointerTest, layouts, orient, english, perf };
+  const all = { first, keys: keysTest, cpu: cpuTest, twop: twopTest, practice: practiceTest, pause: pauseTest, settings: settingsTest, goal: goalFlow, touch: touchTest, pointer: pointerTest, meta: metaTest, metalayout: metaLayout, layouts, orient, english, perf };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

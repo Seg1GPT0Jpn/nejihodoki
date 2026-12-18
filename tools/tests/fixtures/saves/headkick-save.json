@@ -3,6 +3,6 @@
  "desc": "headkick の保存（CPUレベルごとの勝ち・統計・ひっさつの回数・せってい）が読めて、記録が下がらない（古い保存・足りない項目でも落ちない）",
  "storage": {
   "kusoge.headkick.howto": "1",
-  "kusoge.headkick.save": "{\"v\":1,\"pts\":137,\"cw\":[10,9,8,7,4,0,0,0,0,0],\"cp\":[12,10,9,8,6,0,0,0,0,0],\"stats\":{\"plays\":45,\"wins\":38,\"draws\":2,\"losses\":5,\"goals\":160,\"conceded\":60,\"supers\":55,\"kicks\":420,\"twop\":3,\"practice\":2,\"clean\":6,\"big\":2,\"comeback\":1,\"streak\":4,\"maxStreak\":9,\"frozen\":2,\"booms\":0,\"bars\":12,\"closeWins\":6,\"tut\":1},\"used\":{\"frost\":10,\"giant\":8},\"set\":{\"ch\":\"ponta\",\"ch2\":\"mimi\",\"lv\":4,\"stage\":-1,\"len\":90,\"sup\":1,\"slots\":2,\"load\":[\"frost\",\"giant\"],\"replay\":1,\"shake\":1,\"tc\":\"auto\",\"foe\":\"idle\"},\"tut\":1}"
+  "kusoge.headkick.save": "{\"v\":1,\"pts\":137,\"cw\":[10,9,8,7,4,0,0,0,0,0],\"cp\":[12,10,9,8,6,0,0,0,0,0],\"stats\":{\"plays\":45,\"wins\":38,\"draws\":2,\"losses\":5,\"goals\":160,\"conceded\":60,\"supers\":55,\"kicks\":420,\"twop\":3,\"practice\":2,\"clean\":6,\"big\":2,\"comeback\":1,\"streak\":4,\"maxStreak\":9,\"frozen\":2,\"booms\":0,\"bars\":12,\"closeWins\":6,\"tut\":1},\"used\":{\"frost\":10,\"giant\":8},\"set\":{\"ch\":\"ponta\",\"ch2\":\"mimi\",\"lv\":4,\"stage\":-1,\"len\":90,\"sup\":1,\"slots\":2,\"load\":[\"frost\",\"giant\"],\"replay\":1,\"shake\":1,\"tc\":\"auto\",\"foe\":\"idle\"},\"tut\":1,\"m\":{\"coin\":900,\"gem\":12,\"fans\":1500,\"lg\":1,\"br\":3,\"lp\":5,\"cr\":{\"n\":5,\"ms\":0},\"st\":{\"lw\":25,\"lm\":40,\"packs\":12,\"up\":6,\"potm\":2,\"cw\":4,\"cm\":6,\"best\":5}}}"
  }
 }

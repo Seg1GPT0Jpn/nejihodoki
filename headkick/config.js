@@ -85,6 +85,75 @@
       { id: 'kuro', ja: 'クロ', en: 'Kuro', rar: 1, st: [58, 52, 66, 60], look: [2, 3, 0, 2, 2, 3, 8, 3] },
     ],
     RARITY: [{ ja: 'ふつう', en: 'Common' }, { ja: 'レア', en: 'Rare' }, { ja: 'でんせつ', en: 'Legendary' }, { ja: 'げんてい', en: 'Exclusive' }, { ja: 'ちょうてん', en: 'Mythic' }],
+    // ================================================================ M3：育成・リーグ・ごほうび（ぜんぶ「かせぐだけ」。お金で買うものは ない。広告もない）
+    // 通貨の名前（ひとつずつ別の名前）：coin＝ぽんコイン（ふつうの）/ gem＝キラ石（とくべつ：スピードアップ・おかわり・げんき回復）/ emer＝みどり石（景品の交換）/ tix＝しあい券（キャリア）/ げんき（キャラごと）
+    META: {
+      CUR: { coin: { ja: 'ぽんコイン', en: 'Pon Coins', ic: '🪙' }, gem: { ja: 'キラ石', en: 'Sparkle Gems', ic: '💎' }, emer: { ja: 'みどり石', en: 'Green Stones', ic: '🟢' }, tix: { ja: 'しあい券', en: 'Match Tickets', ic: '🎫' }, eng: { ja: 'げんき', en: 'Pep', ic: '⚡' } },
+      START: { coin: 1500, gem: 20, emer: 0, tix: 5, chars: ['ponta', 'mimi', 'taro'], sups: ['frost', 'giant', 'power', 'keeper', 'wide', 'warp'] },
+      ENERGY: { max: 6, regenMin: 10, cost: 1, gemRefill: 3 },               // げんき：1しあいで1へる・10分で1もどる（ゆるめ）・キラ石で まんたん
+      TICKET: { max: 10, regenMin: 30 },                                       // しあい券（キャリア）：30分で1
+      // ---- リーグ（5つ×15ブロック＋毎週リセットの「ゆめリーグ」）。ブロックのすすみ＝リーグポイント(LP)
+      LEAGUES: [{ id: 'egg', ja: 'たまごリーグ', en: 'Egg League' }, { id: 'chick', ja: 'ひよこリーグ', en: 'Chick League' }, { id: 'bird', ja: 'ことりリーグ', en: 'Songbird League' }, { id: 'hawk', ja: 'たかリーグ', en: 'Hawk League' }, { id: 'star', ja: 'ほしリーグ', en: 'Star League' }],
+      BRACKETS: 15,
+      LP: { win: 4, draw: 1, loss: -2, need: [20, 5, 2] },                      // LP：かち+4・ひきわけ+1・まけ-2（ブロックの はじめより下がらない）。つぎのブロックまで need[0]+need[1]*リーグ+need[2]*ブロック
+      FANS: { win: 40, winLeague: 20, winOpp: 6, draw: 8, loss: -20, goal: 2 }, // ファン：かち 40＋リーグ×20＋あいてのレベル×6・ゴール1つ+2・まけ -20（ひらいたスタジアムのしきい値より下がらない）
+      DREAM: { unlockLeague: 3, tiers: [30, 80, 150], chests: ['small', 'mid', 'big'] },   // ゆめリーグ：たかリーグから。週のLPで ごほうび。毎週リセット
+      MATCH_COIN: { win: [60, 30, 10], draw: 0.4, loss: 0.25 },                 // かち：60＋スタジアム番号×30＋あいてのレベル×10 ／ ひきわけ・まけは その割合
+      // ---- キャラの育成：カードの数＋ぽんコインで レベル1→10
+      UP: { max: 10, cards: [2, 3, 5, 8, 12, 18, 26, 36, 50], coins: [100, 250, 500, 1000, 2000, 4000, 8000, 16000, 32000], rarMul: [1, 1.5, 2.5, 4, 6], gain: [2, 2.5, 3, 3.5, 4] },   // gain＝レベル1ごとに ぜんぶのステータスにふえる量（レア度ごと）
+      // ---- ひっさつ：重なり（コピー）でレベル（0〜5）。スロットは スタジアムをひらくたびにふえる
+      SUPUP: { max: 5, dup: [1, 2, 3, 5, 8], coins: [200, 500, 1000, 2000, 4000] },
+      SLOT_AT: [2, 4, 6, 8],                                                    // この番号のスタジアムをひらくと スロット+1（2〜6）
+      STAGE_SUP: { 1: 'decoy', 2: 'bomb', 3: 'mini', 4: 'rocket', 5: 'moon', 6: 'wall', 7: 'mud', 8: 'magnet', 9: 'gale' },   // スタジアムをひらくと もらえるひっさつ（のこりの feather / reverse / legs は パックとごほうび）
+      // ---- コスチューム：5つの部位（ユニフォーム→ジャンプ ／ くつ→シュート ／ ぼうし→おおきさ ／ めがね→ぜんぶ少し ／ しっぽ→はやさ）。5セット×5部位。セットがそろうと ぜんぶ+3
+      COS: {
+        slots: [{ id: 'jersey', ja: 'ユニフォーム', en: 'Jersey', ic: '👕', st: 1 }, { id: 'shoes', ja: 'くつ', en: 'Boots', ic: '👟', st: 2 }, { id: 'hat', ja: 'ぼうし', en: 'Hat', ic: '🧢', st: 3 }, { id: 'eye', ja: 'めがね', en: 'Glasses', ic: '🕶', st: -1 }, { id: 'tail', ja: 'しっぽ', en: 'Tail', ic: '🐾', st: 0 }],
+        sets: [{ id: 'sun', ja: 'ひだまり', en: 'Sunny', v: 3 }, { id: 'star', ja: 'ほしぞら', en: 'Starry', v: 4 }, { id: 'candy', ja: 'おかし', en: 'Sweets', v: 5 }, { id: 'snow', ja: 'ゆきぐに', en: 'Snowy', v: 6 }, { id: 'fire', ja: 'ほのお', en: 'Blaze', v: 7 }],
+        setBonus: 3, shopCoin: 3500,
+      },
+      // ---- スキルカード（★1〜3）：キャラ レベル2から。種類＝ステータス4つ・ぽんコイン・ファン・ひっさつの時間。★ごとの強さ
+      SKILL: { types: ['spd', 'jmp', 'sht', 'siz', 'coin', 'fan', 'dur'], stat: [2, 5, 9], pct: [5, 10, 20], dur: [1, 2, 3], needLv: 2, slot2Lv: 6, mergeN: 3, coins: [0, 600, 2400],
+        names: { spd: ['はやさ', 'Speed'], jmp: ['ジャンプ', 'Jump'], sht: ['シュート', 'Shot'], siz: ['おおきさ', 'Size'], coin: ['コインふえる', 'Coin+'], fan: ['ファンふえる', 'Fans+'], dur: ['ひっさつ長持ち', 'Power+'] } },
+      // ---- パック（チェスト）：しあいで もらえる。時間でひらく（4つまで同時）。キラ石で すぐひらく。「4時間ごとの むりょうパック」もある
+      CHEST_SLOTS: 4, FREE_PACK_H: 4, SKIP_GEM_PER_H: 3,
+      CHESTS: {
+        free: { ja: 'むりょうパック', en: 'Free Pack', h: 0, coin: [100, 300], cards: 1, rar: [70, 25, 5, 0, 0], skill: 0.1, cos: 0, sup: 0, gem: 0 },
+        small: { ja: 'ちいさなパック', en: 'Small Pack', h: 0.5, coin: [80, 200], cards: 1, rar: [78, 20, 2, 0, 0], skill: 0.25, cos: 0.1, sup: 0, gem: 0 },
+        mid: { ja: 'ふつうのパック', en: 'Plain Pack', h: 2, coin: [300, 700], cards: 3, rar: [60, 32, 7, 1, 0], skill: 0.35, cos: 0.25, sup: 0.2, gem: [2, 5, 0.1] },
+        big: { ja: 'おおきなパック', en: 'Big Pack', h: 6, coin: [800, 1600], cards: 6, rar: [40, 40, 16, 3.5, 0.5], skill: 0.6, cos: 0.45, sup: 0.4, gem: [5, 10, 0.25] },
+        mega: { ja: 'だいパック', en: 'Mega Pack', h: 0, coin: [2000, 3500], cards: 12, rar: [25, 40, 26, 7, 2], skill: 1, cos: 0.9, sup: 0.8, gem: [10, 20, 0.6] },
+      },
+      CHEST_DROP: { win: { small: 0.35, mid: 0.08 }, streak3: 'mid', promo: 'big' },   // かちで ちいさい35%・ふつう8%。3連勝で ふつう。ブロックが上がると おおきい
+      // ---- まいにちミッション（JST 0時でかわる・3つ＋ぜんぶで ボーナス）
+      MISSIONS: [
+        { id: 'play2', ev: 'play', goal: 2, ja: 'しあいを2回する', en: 'Play 2 matches', r: { coin: 200 } },
+        { id: 'play5', ev: 'play', goal: 5, ja: 'しあいを5回する', en: 'Play 5 matches', r: { coin: 450, gem: 2 } },
+        { id: 'win1', ev: 'win', goal: 1, ja: '1回かつ', en: 'Win once', r: { coin: 250 } },
+        { id: 'win3', ev: 'win', goal: 3, ja: '3回かつ', en: 'Win 3 times', r: { coin: 500, tix: 1 } },
+        { id: 'goal5', ev: 'goal', goal: 5, ja: 'ゴールを5こ入れる', en: 'Score 5 goals', r: { coin: 300 } },
+        { id: 'goal12', ev: 'goal', goal: 12, ja: 'ゴールを12こ入れる', en: 'Score 12 goals', r: { coin: 600, gem: 3 } },
+        { id: 'sup3', ev: 'super', goal: 3, ja: 'ひっさつを3回つかう', en: 'Use 3 supers', r: { coin: 300 } },
+        { id: 'clean1', ev: 'clean', goal: 1, ja: '0点でおさえて かつ', en: 'Win without conceding', r: { coin: 400, gem: 2 } },
+        { id: 'league2', ev: 'league', goal: 2, ja: 'リーグ戦を2回する', en: 'Play 2 league matches', r: { coin: 350 } },
+        { id: 'career1', ev: 'career', goal: 1, ja: 'キャリアを1回あそぶ', en: 'Play a career match', r: { coin: 300, tix: 1 } },
+        { id: 'kick30', ev: 'kick', goal: 30, ja: 'キックを30回する', en: 'Kick 30 times', r: { coin: 250 } },
+      ],
+      MISSION_BONUS: { gem: 5, chest: 'small' },
+      // ---- ログインカレンダー（28日・つづけて出なくても すすむ。7日目は だいパック・28日目は だいパック2つ）
+      CALENDAR: [
+        { coin: 300 }, { coin: 400 }, { gem: 3 }, { coin: 600 }, { tix: 2 }, { gem: 5 }, { chest: 'mega' },
+        { coin: 700 }, { coin: 800 }, { gem: 5 }, { coin: 900 }, { tix: 3 }, { gem: 8 }, { chest: 'big' },
+        { coin: 1000 }, { coin: 1100 }, { gem: 8 }, { coin: 1200 }, { tix: 3 }, { gem: 10 }, { chest: 'big' },
+        { coin: 1500 }, { coin: 1600 }, { gem: 10 }, { coin: 1800 }, { tix: 5 }, { gem: 15 }, { chest: 'mega', chest2: 'mega' },
+      ],
+      // ---- キャリア：チームパワー（もっているキャラの平均）で ごほうび／ボットチームと30ステージ
+      CAREER: { stages: 30, firstCoin: [300, 50], gemEvery: 5, gem: 4, milestones: [160, 175, 190, 205, 220, 235, 250, 265], msReward: [{ coin: 500 }, { gem: 5 }, { coin: 1000, tix: 2 }, { chest: 'mid' }, { gem: 10 }, { chest: 'big' }, { gem: 15, coin: 3000 }, { chest: 'mega' }] },
+      // ---- 試合のMVP（カードえらび）：1日1回むりょう。1回ごとに4まいから1まい。3まいが あたり・1まいが赤。ぜんぶで40ラウンド・5ラウンドごとは ジャックポット（赤なし）
+      POTM: { rounds: 40, jackpotEvery: 5, redSaveGem: 5, extraGem: 5, prizeCoin: [60, 35], prizeGemEvery: 4, prizeCardEvery: 7 },
+      // ---- 毎週のイベント：週のゴールの数で ごほうび
+      EVENT: { goalCapPerMatch: 10, tiers: [20, 60, 120], rewards: [{ chest: 'small' }, { chest: 'mid', gem: 10 }, { chest: 'big', gem: 20 }] },
+      STAGE_SUP_NAMES: [],
+    },
     CPU_NAMES: ['ミニ', 'ポコ', 'ロコ', 'シュート', 'ウィング', 'エース', 'キャプテン', 'マスター', 'レジェンド', 'キング'],
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = CFG; else root.HeadkickConfig = CFG;

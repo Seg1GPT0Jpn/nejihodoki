@@ -146,6 +146,7 @@ node tools/tests/unit/invade-engine.test.js  # ほしぞら守備隊の中身（
 node tools/tests/unit/invade-levels.test.js  # 45ステージの作り（形がぜんぶちがう・5面ごとにボス・敵の紹介）と、ボットが全ステージ・クラシック・サバイバル・のんびり・デイリー・協力を通れること
 node tools/tests/headkick-play.js [first,keys,cpu,twop,practice,pause,settings,touch,layouts,orient,english,perf]  # ずつきサッカーの通し（本物のキー・CDPのタッチ・CPU戦を最後まで・ふたりで・れんしゅうとチュートリアル・ポーズ・せってい・画面サイズ×日英・向き・英語・1フレームの重さ）
 node tools/tests/unit/headkick-engine.test.js  # ずつきサッカーの中身（キック・ゴール・時間と引きわけ・ひっさつ18種・同じ入力なら同じ結果・clone/rollback・正解の指紋 fixtures/headkick-golden.json・CPUレベルの強さの順番）
+node tools/tests/unit/headkick-meta.test.js  # ずつきサッカーの育成・リーグ・ごほうび（meta.js：げんき・リーグとブロックの昇格・ファンとスタジアム・パックと時間・キャラのレベル・コスチューム・スキルカード・ミッション・ログイン・MVPカード・キャリア・イベント・保存の読み直し・お金/広告の言葉がないこと）
 node tools/tests/headkick-online-play.js [lobby,room,quick,link,cpu,forfeit,desync,keys]  # ずつきサッカーのオンライン通し（本物のブラウザ2ページ＋エミュレーター＋hk/のルール：コードと招待リンク・クイックマッチ・ホストの設定・じゅんびOK・もう一度（左右いれかえ）・指紋の一致・切断の不戦勝・desync・CPUで遊ぶ・キー）
 node tools/tests/unit/headkick-netcode.test.js  # ずつきサッカーのロールバック（仮想の回線：遅れ・ゆれ・取りこぼし・順番ちがい・重複・時計のずれ・切断・desync。両方の最後の指紋＝ロールバックなしの結果）
 node tools/tests/rules/headkick-rules.js  # hk/ のルールの許可・拒否だけ（エミュレーターが要る。run.js --only hk と同じ）
