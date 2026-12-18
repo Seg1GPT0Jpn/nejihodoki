@@ -15,7 +15,7 @@
  *
  * API
  *   KoboOrient.MODES                        ['auto','land','port']
- *   KoboOrient.boot({ key, dir })           → true ならシェル（common/orient-shell.html）へ移った。key は localStorage のキー。dir は 'cw'（既定）か 'ccw'（まわす向き）
+ *   KoboOrient.boot({ key, dir, def })      def＝保存がないときの向き（'land' など。省略は 'auto'）。→ true ならシェル（common/orient-shell.html）へ移った。key は localStorage のキー。dir は 'cw'（既定）か 'ccw'（まわす向き）
  *   KoboOrient.shell()                      シェルのページから呼ぶ（orient-shell.html がやる）
  *   KoboOrient.get() / set(mode)            ほぞん（localStorage、この端末だけ）。set はシェルが要る／いらないが変わるときだけ、ページを読みなおす
  *   KoboOrient.state()                      { mode, shell（シェルの中か）, inFrame, rotated（いま まわっているか）, dir }
@@ -33,7 +33,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (root) {
   'use strict';
   const MODES = ['auto', 'land', 'port'];
-  let KEY = 'kusoge.orient', DIR = 'cw', SHELL = false;
+  let KEY = 'kusoge.orient', DIR = 'cw', SHELL = false, DEF = 'auto';
   const ls = { get(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { root.localStorage.setItem(k, v); } catch (e) {} } };
   const inFrame = () => { try { return root.top !== root.self; } catch (e) { return true; } };
 
@@ -45,7 +45,7 @@
   function insetsFor(i, dir) { return dir === 'ccw' ? { t: i.l, r: i.t, b: i.r, l: i.b } : { t: i.r, r: i.b, b: i.l, l: i.t }; }
   const cssRot = (dir, W, H) => dir === 'ccw' ? 'translate(0px,' + H + 'px) rotate(-90deg)' : 'translate(' + W + 'px,0px) rotate(90deg)';
 
-  function get(key) { const v = ls.get(key || KEY); return MODES.indexOf(v) >= 0 ? v : 'auto'; }
+  function get(key) { const v = ls.get(key || KEY); return MODES.indexOf(v) >= 0 ? v : DEF; }   // 保存がないときは、ページが boot({ def }) で決めた向き（なければ 'auto'）
   function set(mode, key) {
     if (MODES.indexOf(mode) < 0) return false;
     const before = get(key); ls.set(key || KEY, mode);
@@ -86,13 +86,13 @@
 
   // ゲームのページの <head> から呼ぶ。「まわす」設定なら、シェル（common/orient-shell.html）へ移る（location.replace：もどるボタンの履歴は増えない）
   function boot(o) {
-    o = o || {}; KEY = o.key || KEY; DIR = o.dir === 'ccw' ? 'ccw' : 'cw';
+    o = o || {}; KEY = o.key || KEY; DIR = o.dir === 'ccw' ? 'ccw' : 'cw'; DEF = MODES.indexOf(o.def) >= 0 ? o.def : 'auto';
     if (inFrame()) { listen(); return false; }
     if (typeof document === 'undefined' || get() === 'auto') return false;
     const cs = document.currentScript, base = cs && cs.src ? cs.src.replace(/orient\.js(\?.*)?$/, '') : root.location.origin + '/common/';
     const u = root.location.pathname + root.location.search + root.location.hash;
     try { document.documentElement.style.visibility = 'hidden'; } catch (e) {}
-    root.location.replace(base + 'orient-shell.html?u=' + encodeURIComponent(u) + '&k=' + encodeURIComponent(KEY) + '&d=' + DIR);
+    root.location.replace(base + 'orient-shell.html?u=' + encodeURIComponent(u) + '&k=' + encodeURIComponent(KEY) + '&d=' + DIR + (DEF !== 'auto' ? '&f=' + DEF : ''));
     return true;
   }
 
@@ -100,7 +100,7 @@
   function shell() {
     const q = new URLSearchParams(root.location.search); let u = q.get('u') || '/';
     if (u.charAt(0) !== '/' || u.charAt(1) === '/') u = '/';
-    KEY = q.get('k') || KEY; DIR = q.get('d') === 'ccw' ? 'ccw' : 'cw'; SHELL = true;
+    KEY = q.get('k') || KEY; DIR = q.get('d') === 'ccw' ? 'ccw' : 'cw'; SHELL = true; DEF = MODES.indexOf(q.get('f')) >= 0 ? q.get('f') : 'auto';
     const mode = get();
     if (mode === 'auto') { root.location.replace(u); return; }
     const d = root.document; d.documentElement.dataset.shell = '1';

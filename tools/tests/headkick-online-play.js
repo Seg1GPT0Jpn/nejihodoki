@@ -25,7 +25,7 @@ let emu, T, srv, browser;
 
 async function mk(nick, q, o = {}) {
   const p = await newPage(browser, { url: srv.url }, T, nick, o.vp || { width: 844, height: 390 });
-  await p.ctx.addInitScript(([k, l]) => { try { localStorage.setItem(k, '1'); if (l) localStorage.setItem('kobo.lang', l); } catch (e) {} }, [HOWTO, o.lang || 'ja']);
+  await p.ctx.addInitScript(([k, l]) => { try { localStorage.setItem(k, '1'); localStorage.setItem('kusoge.headkick.ori', 'auto'); if (l) localStorage.setItem('kobo.lang', l); } catch (e) {} }, [HOWTO, o.lang || 'ja']);
   await p.goto(srv.url + (o.path || '/headkick/?debug') + (q || ''));
   await p.waitForFunction(() => window.__kb && __kb.ready() && window.__headkick && __headkick.ON);
   return p;

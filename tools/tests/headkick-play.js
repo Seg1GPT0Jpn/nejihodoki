@@ -15,9 +15,10 @@ const results = [];
 const check = (name, cond, info) => { results.push({ name, ok: !!cond }); console.log(`  ${cond ? 'ok  ' : 'FAIL'} ${name}${cond ? '' : '  ' + String(JSON.stringify(info)).slice(0, 500)}`); };
 const SAVE = 'kusoge.headkick.save', HOWTO = 'kusoge.headkick.howto';
 
+// 向きの標準は「よこ」：ふつうの試験は「じどう」にして、たて長のまま確かめる（向きの試験だけ defaultOri で標準のまま）
 async function open(env, o = {}) {
   const touch = !!o.touch;
-  const s = await B.newSession(env, { vp: V.pick(o.vp || 'se2')[0], lang: o.lang || 'ja', seed: o.seed || { [HOWTO]: '1' }, isMobile: touch, hasTouch: touch, initScripts: o.initScripts });
+  const s = await B.newSession(env, { vp: V.pick(o.vp || 'se2')[0], lang: o.lang || 'ja', seed: o.seed || { [HOWTO]: '1' }, defaultOri: !!o.defaultOri, isMobile: touch, hasTouch: touch, initScripts: o.initScripts });
   await s.goto('/headkick/?debug' + (o.query || ''));
   if (!o.shell) await s.page.waitForFunction(() => window.__kb && __kb.ready() && window.__headkick);
   return s;
@@ -121,11 +122,26 @@ async function pauseTest(env) {
 }
 
 async function settingsTest(env) {
-  console.log('7. settings: replay and shake are saved');
+  console.log('7. settings: shake and touch buttons are saved; there is no replay setting anywhere');
   const s = await open(env); const p = s.page;
-  await act(p, 'settings'); await p.click('.seg[data-k="replay"] [data-v="0"]'); check('replay off is saved', (await stored(p, SAVE)).set.replay === 0);
+  await act(p, 'settings'); check('settings has no replay option', !(await p.$('.seg[data-k="replay"]')) && !/リプレイ|replay/i.test(await p.textContent('#panel')), null);
   await p.click('.seg[data-k="shake"] [data-v="0"]'); check('shake reduced is saved', (await stored(p, SAVE)).set.shake === 0);
-  await s.reload(); await p.waitForFunction(() => window.__kb && __kb.ready()); check('settings survive a reload', (await st(p)).save.set.replay === 0);
+  await p.click('.seg[data-k="tc"] [data-v="off"]'); check('touch buttons off is saved', (await stored(p, SAVE)).set.tc === 'off');
+  await s.reload(); await p.waitForFunction(() => window.__kb && __kb.ready()); check('settings survive a reload', (await st(p)).save.set.shake === 0 && (await st(p)).save.set.tc === 'off');
+  await p.evaluate(() => __headkick.showTitle()); await act(p, 'howto'); check('the rules text does not mention replays', !/リプレイ|replay/i.test(await p.textContent('.howto')), null);
+  noErr(s); await s.close();
+}
+
+async function goalFlow(env) {
+  console.log('7b. after a goal: celebration, then straight to the kickoff (no replay screen, no delay)');
+  const s = await open(env); const p = s.page;
+  await start(p, { kind: 'cpu', lv: 1, sup: false, side: 0 }); await live(p);
+  await p.evaluate(() => { const S = __headkick.M.st; S.b.x = 120; S.b.y = 410; S.b.vx = -900; S.b.vy = 0; });
+  await wait(p, () => __kb.state().ph === 2, null, 3000); const f0 = (await st(p)).f;
+  await wait(p, () => __kb.state().ph === 0, null, 4000); const f1 = (await st(p)).f;
+  check('the goal pause is the short celebration (about 1.6 s of frames)', f1 - f0 <= 110 && f1 - f0 >= 80, f1 - f0);
+  check('no replay is shown and play restarts', !(await p.evaluate(() => !!__headkick.M.replay)) && (await st(p)).sc.join() !== '0,0', await st(p));
+  await wait(p, () => __kb.state().ph === 1, null, 4000); check('then the match is live again', true, null);
   noErr(s); await s.close();
 }
 
@@ -147,6 +163,58 @@ async function touchTest(env) {
   await shot(p, '08-touch'); noErr(s); await s.close();
 }
 
+// 10b. 座標：ボタンのどこをさわっても その入力だけが入る（真ん中・ふちの内がわ）。となりには入らない。すきまは何も入らない。たて・よこ・まわすシェルの中でも
+async function pointerTest(env) {
+  console.log('10b. pointer exactness: taps inside each control fire exactly that input, gaps fire nothing (portrait, landscape, rotated shell, 3 cursor sizes)');
+  const MASK = { L: 1, R: 2, J: 4, K1: 8, K2: 16 };
+  const cases = [['se1', false, 1], ['a360', false, 1], ['land', false, 1], ['se1', false, 0], ['land', false, 2], ['ip12', true, 1], ['land', true, 1]];   // [viewport, 標準のむき（まわすシェル）, カーソルの大きさ]
+  for (const [vp, shell, cur] of cases) {
+    const tag = `${vp}${shell ? '/shell' : ''}/cur${cur}`;
+    const s = await open(env, { vp, touch: true, shell, defaultOri: shell, seed: { [HOWTO]: '1', 'kusoge.headkick.save': JSON.stringify({ v: 1, set: { cur, ch: 'ponta', lv: 1, sup: 1, slots: 3, load: ['giant', 'frost', 'mud'] } }) } }); const p = s.page;
+    let fr = p;
+    if (shell) { await p.waitForTimeout(900); fr = p.frames().find(f => /\/headkick\//.test(f.url()) && f !== p.mainFrame()); if (!fr) { check(tag + ': inside the shell', false, p.frames().map(f => f.url())); await s.close(); continue; } await fr.waitForFunction(() => window.__kb && __kb.ready(), null, { timeout: 8000 }); }
+    await fr.evaluate(() => __headkick.start({ kind: 'cpu', lv: 1, side: 0, sup: true, slots: 3, load: ['giant', 'frost', 'mud'] })); await fr.waitForFunction(() => __kb.state().ph === 1, null, { timeout: 6000 });
+    const cdp = await p.context().newCDPSession(p);
+    const rotated = shell && await fr.evaluate(() => KoboOrient.state().rotated);
+    const outer = async (x, y) => { if (!rotated) return [x, y]; const o = await p.evaluate(() => ({ W: innerWidth, H: innerHeight })); return fr.evaluate(([x, y, o]) => { const q = KoboOrient.unmapPoint(x, y, { dir: 'cw', W: o.W, H: o.H }); return [q.x, q.y]; }, [x, y, o]); };
+    const rects = await fr.evaluate(() => { const o = {}; document.querySelectorAll('#ctl [data-b]').forEach(b => { const r = b.getBoundingClientRect(); o[b.dataset.b] = [r.left, r.top, r.right, r.bottom]; }); const su = {}; document.querySelectorAll('#ctl button[data-sup]').forEach(b => { const r = b.getBoundingClientRect(); su[b.dataset.sup] = [r.left, r.top, r.right, r.bottom]; }); return { b: o, s: su, vw: innerWidth, vh: innerHeight, cs: __headkick.cs() }; });
+    check(tag + ': the cursor size scale is ' + [1, 1.25, 1.5][cur], Math.abs(rects.cs - [1, 1.25, 1.5][cur]) < 1e-6, rects.cs);
+    const sizes = Object.values(rects.b).map(r => Math.min(r[2] - r[0], r[3] - r[1])); check(tag + ': every pad button is at least 44 px and inside the screen', sizes.every(v => v >= 43.9) && Object.values(rects.b).every(r => r[0] >= -0.5 && r[2] <= rects.vw + 0.5 && r[1] >= -0.5 && r[3] <= rects.vh + 0.5), { sizes, rects: rects.b });
+    const names = Object.keys(rects.b), overlap = [];
+    for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) { const a = rects.b[names[i]], b = rects.b[names[j]]; if (a[0] < b[2] - 0.5 && b[0] < a[2] - 0.5 && a[1] < b[3] - 0.5 && b[1] < a[3] - 0.5) overlap.push(names[i] + '/' + names[j]); }
+    check(tag + ': no two buttons overlap', overlap.length === 0, overlap);
+    const touch = async (x, y, read) => { const [ox, oy] = await outer(x, y); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: ox, y: oy, id: 1 }] }); await p.waitForTimeout(40); const v = await fr.evaluate(() => __headkick.bits()); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(30); return v; };
+    let bad = [];
+    for (const n of names) {
+      const r = rects.b[n], cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2, ins = 4;
+      // 円のボタン：ふちの内がわは「中心から半径−4 の4方向」
+      const rad = Math.min(r[2] - r[0], r[3] - r[1]) / 2 - ins;
+      for (const [dx, dy] of [[0, 0], [rad, 0], [-rad, 0], [0, rad], [0, -rad]]) { const v = (await touch(cx + dx, cy + dy)) & 31; if (v !== MASK[n]) bad.push([n, dx | 0, dy | 0, v]); }
+    }
+    check(tag + ': taps at the center and the inner edge of every button fire exactly that button', bad.length === 0, bad);
+    // すきま（となりあうボタンの中間）：ボールペンのような「ぴったり」の点（マウス）では何も入らない。（指はブラウザがいちばん近いボタンにそろえるので、ここでは見ない）
+    const gapBad = [];
+    const order = names.slice().sort((a, b) => rects.b[a][0] - rects.b[b][0]);
+    for (let i = 0; i < order.length - 1; i++) { const a = rects.b[order[i]], b = rects.b[order[i + 1]]; if (b[0] - a[2] > 3 && Math.abs((a[1] + a[3]) / 2 - (b[1] + b[3]) / 2) < 40 && await fr.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !(e && e.closest && e.closest('button')); }, [(a[2] + b[0]) / 2, (a[1] + a[3]) / 2])) { const [gx, gy] = await outer((a[2] + b[0]) / 2, (a[1] + a[3]) / 2); await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: gx, y: gy, button: 'left', clickCount: 1 }); await p.waitForTimeout(40); const v = (await fr.evaluate(() => __headkick.bits())) & 31; await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: gx, y: gy, button: 'left', clickCount: 1 }); await p.waitForTimeout(30); if (v !== 0) gapBad.push([order[i], order[i + 1], v]); } }
+    check(tag + ': a pointer in the gap between buttons fires nothing', gapBad.length === 0, gapBad);
+    // 2本の指：◀ と たかい を同時に（ポインタ id ごと）
+    const [lx, ly] = [(rects.b.L[0] + rects.b.L[2]) / 2, (rects.b.L[1] + rects.b.L[3]) / 2], [kx, ky] = [(rects.b.K2[0] + rects.b.K2[2]) / 2, (rects.b.K2[1] + rects.b.K2[3]) / 2];
+    const [olx, oly] = await outer(lx, ly), [okx, oky] = await outer(kx, ky);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: olx, y: oly, id: 1 }, { x: okx, y: oky, id: 2 }] }); await p.waitForTimeout(40);
+    const two = (await fr.evaluate(() => __headkick.bits())) & 31; check(tag + ': two fingers (move + kick) work at once', two === (MASK.L | MASK.K2), two);
+    // ◀ の指を はなれたところへ動かしても、はなすまで ◀ のまま（ポインタキャプチャ）
+    const [fx2, fy2] = await outer(lx, ly - 140 < 0 ? ly + 1 : ly - 140);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: fx2, y: fy2, id: 1 }, { x: okx, y: oky, id: 2 }] }); await p.waitForTimeout(40);
+    const held = (await fr.evaluate(() => __headkick.bits())) & 31; check(tag + ': dragging a finger off the button keeps it pressed until release', (held & MASK.L) === MASK.L, held);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await p.waitForTimeout(40);
+    check(tag + ': releasing clears every input (no stuck button)', ((await fr.evaluate(() => __headkick.bits())) & 31) === 0, null);
+    // ひっさつボタン：まんなかをさわると 1ばんめが使われる
+    const sr = await fr.evaluate(() => { const b = document.querySelector('#ctl button[data-sup="1"]'); if (!b) return null; const r = b.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }); if (sr) {   // 押す直前にもういちど はかる（まえのさわりで 配置がかわっていても、いまの絵のとおりに）
+      const hit = await fr.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? (e.dataset.sup || e.className) : null; }, [(sr[0] + sr[2]) / 2, (sr[1] + sr[3]) / 2]); check(tag + ': the first super button is what is drawn at its own center', String(hit) === '1', { hit, sr }); await fr.waitForFunction(() => __kb.state().ph === 1, null, { timeout: 8000 }); await fr.evaluate(() => { const S = __headkick.M.st; S.p[0].ms = 0; S.p[0].cd = 0; }); await touch((sr[0] + sr[2]) / 2, (sr[1] + sr[3]) / 2); await p.waitForTimeout(150); check(tag + ': the first super button fires the first super', (await fr.evaluate(() => __kb.state().p[__kb.state().side].ms)) === 1, await fr.evaluate(() => __kb.state().p)); }
+    await cdp.detach(); noErr(s, tag); await s.close();
+  }
+}
+
 async function layouts(env) {
   console.log('9. screen sizes x ja/en: the field fits and the buttons are on screen');
   for (const vp of ['se1', 'a360', 'ip12', 'land', '768x1024', '1024x768']) for (const lang of ['ja', 'en']) {
@@ -166,11 +234,26 @@ async function layouts(env) {
 }
 
 async function orient(env) {
-  console.log('10. orientation: Landscape force turns a portrait phone and the game still plays');
-  const s = await open(env, { vp: 'ip12', touch: true, seed: { [HOWTO]: '1', 'kusoge.headkick.ori': 'land' }, shell: true }); const p = s.page;
-  await p.waitForTimeout(800); const fr = p.frames().find(f => /\/headkick\//.test(f.url()) && f !== p.mainFrame());
-  check('the page runs inside the rotating shell', !!fr, p.frames().map(f => f.url()));
-  if (fr) { await fr.waitForFunction(() => window.__kb && __kb.ready(), null, { timeout: 8000 }); const w = await fr.evaluate(() => ({ w: innerWidth, h: innerHeight })); check('inside the shell the screen is landscape', w.w > w.h, w); await fr.evaluate(() => __headkick.start({ kind: 'cpu', lv: 2 })); await fr.waitForFunction(() => __kb.state().ph === 1, null, { timeout: 6000 }); check('a match starts in the shell', (await fr.evaluate(() => __kb.state())).playing); }
+  console.log('10. orientation: landscape is the default; a portrait phone is rotated by the shell, and it can be changed');
+  // 保存がない端末（はじめて）：たて長の画面でも、自動でシェル（まわす）に入る
+  let s = await open(env, { vp: 'ip12', touch: true, seed: { [HOWTO]: '1' }, shell: true, defaultOri: true }); let p = s.page;
+  await p.waitForTimeout(900); let fr = p.frames().find(f => /\/headkick\//.test(f.url()) && f !== p.mainFrame());
+  check('default: a portrait phone with no saved choice opens inside the rotating shell', !!fr, p.frames().map(f => f.url()));
+  if (fr) { await fr.waitForFunction(() => window.__kb && __kb.ready(), null, { timeout: 8000 }); const w = await fr.evaluate(() => ({ w: innerWidth, h: innerHeight, ori: KoboOrient.get() })); check('default: inside the shell the screen is landscape and the mode is "land"', w.w > w.h && w.ori === 'land', w);
+    await fr.evaluate(() => __headkick.start({ kind: 'cpu', lv: 2 })); await fr.waitForFunction(() => __kb.state().ph === 1, null, { timeout: 6000 }); check('a match starts in the shell', (await fr.evaluate(() => __kb.state())).playing);
+    const pads = await fr.evaluate(() => { const r = q => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return [b.left, b.right, b.top, b.bottom]; }; return { l: r('[data-b="L"]'), k: r('[data-b="K2"]'), w: innerWidth, h: innerHeight }; });
+    check('landscape: the move pad is at the lower left and the kick pads at the lower right', pads.l && pads.k && pads.l[1] < pads.w * 0.4 && pads.k[0] > pads.w * 0.55 && pads.l[3] > pads.h * 0.6 && pads.k[3] > pads.h * 0.6, pads); }
+  noErr(s); await s.close();
+  // たてを選んだ人：シェルに入らず たて長のまま遊べる
+  s = await open(env, { vp: 'ip12', touch: true, seed: { [HOWTO]: '1', 'kusoge.headkick.ori': 'auto' } }); p = s.page;
+  check('auto is respected: no shell, the page is portrait', await p.evaluate(() => innerHeight > innerWidth && KoboOrient.get() === 'auto'), null);
+  await start(p, { kind: 'cpu', lv: 2 }); await live(p); check('portrait still plays (pads shown)', (await st(p)).touch && !!(await p.$('[data-b="J"]')), await st(p));
+  const fit = await p.evaluate(() => { const r = [...document.querySelectorAll('#ctl .tb')].map(b => b.getBoundingClientRect()); return r.every(b => b.left >= 0 && b.right <= innerWidth); }); check('portrait: all pad buttons are on screen', fit, null);
+  noErr(s); await s.close();
+  // せってい画面：標準は「よこ きょうせい」が選ばれている
+  s = await open(env, { vp: 'land', touch: true, seed: { [HOWTO]: '1' }, shell: true, defaultOri: true }); p = s.page; await p.waitForTimeout(900); fr = p.frames().find(f => /\/headkick\//.test(f.url()) && f !== p.mainFrame());
+  if (fr) { await fr.waitForFunction(() => window.__kb && __kb.ready(), null, { timeout: 8000 }); await fr.click('[data-act="settings"]'); check('settings shows the orientation choice with Landscape selected by default', await fr.evaluate(() => { const b = document.querySelector('#oOri [data-v="land"]'); return !!b && b.getAttribute('aria-pressed') === 'true'; }), null); }
+  else check('the landscape phone opens in the shell too', false, p.frames().map(f => f.url()));
   noErr(s); await s.close();
 }
 
@@ -199,7 +282,7 @@ async function perf(env) {
   const srv = await server.start(ROOT); const browser = await B.launch();
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now(); const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, keys: keysTest, cpu: cpuTest, twop: twopTest, practice: practiceTest, pause: pauseTest, settings: settingsTest, touch: touchTest, layouts, orient, english, perf };
+  const all = { first, keys: keysTest, cpu: cpuTest, twop: twopTest, practice: practiceTest, pause: pauseTest, settings: settingsTest, goal: goalFlow, touch: touchTest, pointer: pointerTest, layouts, orient, english, perf };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

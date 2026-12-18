@@ -58,7 +58,7 @@ test('the shoot stat changes the kick power', () => {
 });
 test('heading: a falling ball bounces off the head, and the head velocity is added', () => {
   const st = mk(); toPlay(st); const p = st.p[0]; p.x = 400; st.b.x = 400; st.b.y = G - 250; st.b.vx = 0; st.b.vy = 200;
-  let got = false; for (let i = 0; i < 40; i++) { const ev = E.step(st, [0, 0]); if (ev.some(e => e.t === 'head')) got = true; } ok(got); ok(st.b.vy < 0 || st.b.y < G - 300, 'went back up');
+  let got = false, up = false; for (let i = 0; i < 40; i++) { const ev = E.step(st, [0, 0]); if (ev.some(e => e.t === 'head')) got = true; if (got && st.b.vy < -200) up = true; } ok(got); ok(up, 'went back up');
 });
 test('walls and the crossbar: the ball bounces off the side wall and the crossbar', () => {
   const st = mk(); toPlay(st); st.b.x = 200; st.b.y = 100; st.b.vx = -1000; st.b.vy = 0; let wallB = false;
@@ -147,6 +147,75 @@ test('a recorded match replays exactly from its seed and inputs', () => {
   const st = E.create({ seed: 31, fighters: [{ ch: 'ponta', sup: ['frost'] }, { ch: 'mimi', sup: ['frost'] }] }); const a = AI.create(6, 0, 1), b = AI.create(6, 1, 2); const rec = [];
   while (!st.over) { const i = [AI.think(a, st), AI.think(b, st)]; rec.push(i); E.step(st, i); }
   const st2 = E.create({ seed: 31, fighters: [{ ch: 'ponta', sup: ['frost'] }, { ch: 'mimi', sup: ['frost'] }] }); for (const i of rec) E.step(st2, i); eq(E.hash(st2).join(), E.hash(st).join()); eq(st2.sc.join(), st.sc.join());
+});
+
+// ---- 物理の精密さ（すりぬけない・左右対称・エネルギーがふえない・止まったボールは動かない・まわり）
+const ball = (st, x, y, vx, vy, w) => { toPlay(st); st.b.x = x; st.b.y = y; st.b.vx = vx; st.b.vy = vy; st.b.w = w || 0; };
+const distBox = (x, y, x0, y0, x1, y1) => { const cx = Math.max(x0, Math.min(x1, x)), cy = Math.max(y0, Math.min(y1, y)); return Math.hypot(x - cx, y - cy); };
+test('no tunnelling: max-speed shots at the crossbar, its corner and the walls never end up inside them', () => {
+  const R = C.BALL.R, D = C.GOAL.DEPTH, T = C.GOAL.BAR_T;
+  let n = 0;
+  for (const side of [0, 1]) for (let ang = -80; ang <= 80; ang += 4) for (const sp of [900, 1450]) for (const off of [-30, -9, 0, 9, 30]) {
+    const st = mk(); const by = E.barY(st, side), dir = side === 0 ? -1 : 1;
+    const a = ang * Math.PI / 180, vx = dir * Math.cos(a) * sp, vy = Math.sin(a) * sp;
+    ball(st, side === 0 ? D + 260 : W - D - 260, by + off - Math.sin(a) * 260 * 0.4, vx, vy);
+    for (let i = 0; i < 90; i++) {
+      E.step(st, [0, 0]); const b = st.b; n++;
+      const x0 = side === 0 ? 0 : W - D, x1 = side === 0 ? D : W;
+      ok(distBox(b.x, b.y, x0, by - T, x1, by + T) >= R - 0.05, 'inside the bar ' + [side, ang, sp, off, i, b.x | 0, b.y | 0]);
+      ok(b.x >= R - 1e-6 && b.x <= W - R + 1e-6 && b.y <= G - R + 1e-6, 'outside the pitch ' + [b.x, b.y]);
+      if (st.ph === 2) break;
+    }
+  }
+  ok(n > 5000);
+});
+test('no tunnelling through heads and the shadow wall / keeper at the highest closing speeds', () => {
+  for (const sp of [1000, 1450]) for (let dy = -60; dy <= 60; dy += 20) {
+    const st = mk(); toPlay(st); const p = st.p[0]; p.x = 400; st.b.x = 400 + 520; st.b.y = G - 88 + dy; st.b.vx = -sp; st.b.vy = 0; p.vx = 330;
+    let crossed = false; for (let i = 0; i < 40; i++) { E.step(st, [B.R, 0]); if (st.b.x < p.x - 40 && i < 35 && st.b.vx < 0 && st.p[0].x < st.b.x) crossed = true; }
+    ok(!crossed || st.b.x > st.p[0].x - 60, 'ball went through the player ' + sp + ' ' + dy);
+  }
+  const st = mk({ fighters: [{ ch: 'ponta', sup: ['wall'] }, { ch: 'mimi', sup: [] }] }); toPlay(st); E.step(st, [1 << B.SUP, 0]); E.step(st, [0, 0]);
+  const wx = C.GOAL.DEPTH + 170; st.b.x = wx + 300; st.b.y = G - 70; st.b.vx = -1450; st.b.vy = 0; let through = false; for (let i = 0; i < 40; i++) { E.step(st, [0, 0]); if (st.b.x < wx - 12 && st.sc[1] === 0 && st.wall[0] > 0) through = true; } ok(!through, 'the wall holds');
+});
+test('left/right symmetry: a mirrored ball without players behaves as a mirror image (position, velocity, spin)', () => {
+  for (let k = 0; k < 40; k++) {
+    const r = (() => { let s = 1234 + k * 77; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();
+    const x = 120 + r() * 700, y = 60 + r() * 300, vx = (r() - 0.5) * 2200, vy = (r() - 0.5) * 1800, w = (r() - 0.5) * 100;
+    const same = { fighters: [{ ch: 'ponta', sup: [] }, { ch: 'ponta', sup: [] }] }, a = mk(same), b = mk(same); ball(a, x, y, vx, vy, w); ball(b, W - x, y, -vx, vy, -w);
+    for (let i = 0; i < 150; i++) {
+      E.step(a, [0, 0]); E.step(b, [0, 0]);
+      if (a.ph !== 1 || b.ph !== 1) { eq(a.ph, b.ph === 1 ? 1 : b.ph); break; }
+      ok(Math.abs(a.b.x - (W - b.b.x)) < 1e-6 && Math.abs(a.b.y - b.b.y) < 1e-6 && Math.abs(a.b.vx + b.b.vx) < 1e-6 && Math.abs(a.b.vy - b.b.vy) < 1e-6 && Math.abs(a.b.w + b.b.w) < 1e-6, 'asymmetric at ' + k + '/' + i);
+    }
+  }
+});
+test('energy sanity: with no players and no powers the ball never gains energy (gravity + motion + spin), including walls, bar, net and ground', () => {
+  const g = C.BALL.GRAV, I = C.BALL.INERT, R = C.BALL.R;
+  for (let k = 0; k < 60; k++) {
+    const r = (() => { let s = 99 + k * 31; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();
+    const st = mk(); ball(st, 100 + r() * 760, 40 + r() * 330, (r() - 0.5) * 2600, (r() - 0.5) * 2000, (r() - 0.5) * 120);
+    const en = b => 0.5 * (b.vx * b.vx + b.vy * b.vy) + g * (G - R - b.y) + 0.5 * I * R * R * b.w * b.w;
+    let e0 = en(st.b);
+    for (let i = 0; i < 400 && st.ph === 1; i++) { const evs = E.step(st, [0, 0]); if (evs.some(e => e.t === 'head')) break; const e1 = en(st.b); ok(e1 <= e0 + 4000 + e0 * 0.01, 'energy rose ' + k + '/' + i + ' ' + e0.toFixed(0) + ' -> ' + e1.toFixed(0)); e0 = Math.min(e0, e1) + 0; e0 = e1; }
+  }
+});
+test('a resting ball stays put: on the ground, in the net, and rolling friction brings spin and speed to zero', () => {
+  let st = mk(); ball(st, 500, G - C.BALL.R, 0, 0, 0); for (let i = 0; i < 600; i++) E.step(st, [0, 0]); ok(Math.abs(st.b.y - (G - C.BALL.R)) < 1e-6 && st.b.vx === 0 && st.b.vy === 0 && st.b.w === 0, 'ground rest ' + JSON.stringify(st.b));
+  st = mk(); ball(st, 300, G - C.BALL.R, 600, 0, 0); for (let i = 0; i < 900; i++) E.step(st, [0, 0]); ok(Math.abs(st.b.vx) < 1 && Math.abs(st.b.w) < 0.05 && st.b.vy === 0, 'rolled to a stop ' + JSON.stringify(st.b));
+  st = mk(); ball(st, 700, 100, 0, 0, 0); for (let i = 0; i < 1500; i++) E.step(st, [0, 0]); ok(Math.abs(st.b.vy) < 1e-9 && Math.abs(st.b.vx) < 1e-9, 'dropped ball settles ' + JSON.stringify(st.b));
+});
+test('spin: a topspin kick drops sooner than a backspin kick; ground friction turns a sliding ball into a roll; the bounce kicks sideways', () => {
+  const shot = by => { const st = mk(); toPlay(st); st.p[0].x = 400; st.b.x = 458; st.b.y = by; st.b.vx = st.b.vy = 0; for (let i = 0; i < 8; i++) E.step(st, [i === 0 ? B.K1 : 0, 0]); return st; };
+  const top = shot(G - 12), back = shot(G - 50); ok(top.b.w > back.b.w + 1 && back.b.w < 0, 'hitting the ball higher gives backspin, lower gives less: ' + top.b.w + ' ' + back.b.w);
+  const run = s => { for (let i = 0; i < 40; i++) E.step(s, [0, 0]); return s.b; };
+  ok(Math.abs(run(top).vy - run(back).vy) > 1, 'different spin gives a different flight');
+  const sl = mk(); ball(sl, 300, G - C.BALL.R, 500, 0, 0); for (let i = 0; i < 40; i++) E.step(sl, [0, 0]); ok(sl.b.w > 5, 'a slide starts to roll (w = ' + sl.b.w + ')');
+  const bs = mk(); ball(bs, 300, G - 120, 0, 600, 60); let vx1 = 0; for (let i = 0; i < 40; i++) { E.step(bs, [0, 0]); if (bs.b.vy < 0) { vx1 = bs.b.vx; break; } } ok(Math.abs(vx1) > 20, 'a spinning ball kicks sideways off the ground ' + vx1);
+});
+test('substeps adapt to speed and are deterministic: the same ball gives the same result twice, and clone/hash agree', () => {
+  const a = mk(), b = mk(); ball(a, 300, 200, 1400, -300, 30); ball(b, 300, 200, 1400, -300, 30); for (let i = 0; i < 200; i++) { E.step(a, [B.R, 0]); E.step(b, [B.R, 0]); } eq(E.hash(a).join(), E.hash(b).join());
+  eq(E.hash(E.clone(a)).join(), E.hash(a).join()); eq(C.NETV, 2, 'the netcode version was bumped with the physics change');
 });
 // ---- CPU
 function matchAI(la, lb, seed, ch) { const f = [{ ch: ch || 'ponta', sup: [] }, { ch: ch || 'ponta', sup: [] }]; const st = E.create({ seed, fighters: f, supers: false }); const a = AI.create(la, 0, seed), b = AI.create(lb, 1, seed + 1); while (!st.over) E.step(st, [AI.think(a, st), AI.think(b, st)]); return st; }

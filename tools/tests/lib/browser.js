@@ -89,6 +89,8 @@ async function newSession(env, opts = {}) {
   await ctx.addInitScript(instrumentScript());
   const seed = Object.assign({}, opts.seed || {});
   if (lang && !('kobo.lang' in seed)) seed['kobo.lang'] = lang;
+  // ずつきサッカーは、標準の向きが「よこ」（たて長の画面だと まわすシェルに入る）。ふつうの試験は「じどう」にして、ページそのものを確かめる（向きの試験だけ opts.defaultOri で標準のまま）
+  if (!opts.defaultOri && !('kusoge.headkick.ori' in seed)) seed['kusoge.headkick.ori'] = 'auto';
   // 学年の申告（勉強ガードの「はじめに、おしえてね」）でゲームの操作がふさがれないように、ふつうは「大人」で始める。opts.age:false でなし、opts.age:'j' などで学年を指定
   if (opts.age !== false && !('kobo.age' in seed)) seed['kobo.age'] = { v: 1, s: typeof opts.age === 'string' ? opts.age : 'a', t: 1, p: null, c: 0 };
   await ctx.addInitScript(seedScript(seed));

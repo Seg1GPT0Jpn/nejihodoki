@@ -83,6 +83,7 @@ async function newContext(browser, env, o = {}) {
     blocked.push(url);
     return route.abort('blockedbyclient');
   });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('kusoge.headkick.ori')) localStorage.setItem('kusoge.headkick.ori', 'auto'); } catch (e) {} }); // ずつきサッカーは標準が「よこ」（縦長の画面ではシェルに入る）。この試験は、ページそのものの中身を見るので「じどう」にしておく
   await ctx.addInitScript(() => { try { if (!localStorage.getItem('kobo.age')) localStorage.setItem('kobo.age', JSON.stringify({ v: 1, s: 'a', t: 1, p: null, c: 0 })); } catch (e) {} }); // 学年の申告（はじめに、おしえてね）でページがふさがれないように、大人で始める
   if (o.lang) await ctx.addInitScript(l => { try { localStorage.setItem('kobo.lang', l); } catch (e) {} }, o.lang);
   ctx.blocked = blocked;
