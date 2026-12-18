@@ -144,6 +144,8 @@ node tools/tests/shots.js --write               # サムネイルを img/thumbs/
 node tools/tests/invade-play.js [first,keys,touch,pad,modes,campaign,settings,layouts,orient,english,perf]  # ほしぞら守備隊の通し（本物のキー・ドラッグ・ボタン・ゲームパッド、全モード、キャンペーンの★保存、CRT設定、320px〜タブレットの縦横、日英、向きの強制）
 node tools/tests/unit/invade-engine.test.js  # ほしぞら守備隊の中身（行進のスピードアップの式・移動・撃つ・当たり・シールドの削れ・連鎖と上限・おつきバスとアイテム・ボス・交代と協力・ウェーブ生成と日替わりの決定性）
 node tools/tests/unit/invade-levels.test.js  # 45ステージの作り（形がぜんぶちがう・5面ごとにボス・敵の紹介）と、ボットが全ステージ・クラシック・サバイバル・のんびり・デイリー・協力を通れること
+node tools/tests/headkick-play.js [first,keys,cpu,twop,practice,pause,settings,touch,layouts,orient,english,perf]  # ずつきサッカーの通し（本物のキー・CDPのタッチ・CPU戦を最後まで・ふたりで・れんしゅうとチュートリアル・ポーズ・せってい・画面サイズ×日英・向き・英語・1フレームの重さ）
+node tools/tests/unit/headkick-engine.test.js  # ずつきサッカーの中身（キック・ゴール・時間と引きわけ・ひっさつ18種・同じ入力なら同じ結果・clone/rollback・正解の指紋 fixtures/headkick-golden.json・CPUレベルの強さの順番）
 ```
 
 ほかのオプション：`--jobs N`（並列の数。既定は CPU の数か4の小さいほう）、`--dpr 1`（速くしたいとき）、`--timeout 秒`、`--headed`、`--out <dir>`。
