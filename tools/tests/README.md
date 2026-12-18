@@ -149,6 +149,8 @@ node tools/tests/unit/headkick-engine.test.js  # ずつきサッカーの中身�
 node tools/tests/headkick-online-play.js [lobby,room,quick,link,cpu,forfeit,desync,keys]  # ずつきサッカーのオンライン通し（本物のブラウザ2ページ＋エミュレーター＋hk/のルール：コードと招待リンク・クイックマッチ・ホストの設定・じゅんびOK・もう一度（左右いれかえ）・指紋の一致・切断の不戦勝・desync・CPUで遊ぶ・キー）
 node tools/tests/unit/headkick-netcode.test.js  # ずつきサッカーのロールバック（仮想の回線：遅れ・ゆれ・取りこぼし・順番ちがい・重複・時計のずれ・切断・desync。両方の最後の指紋＝ロールバックなしの結果）
 node tools/tests/rules/headkick-rules.js  # hk/ のルールの許可・拒否だけ（エミュレーターが要る。run.js --only hk と同じ）
+node tools/tests/diamond-play.js [first,bat,pitch,full,settings,layouts,orient,english]  # ダイヤモンドデイズの通し（本物のキー・ドラッグ・ボタンでの打撃と投球、CPUレベル、最後までの1試合、保存、レイアウト320px〜タブレット、画面のむき、English）
+node tools/tests/unit/diamond-engine.test.js  # ダイヤモンドデイズの中身（同じ種＝同じ結果・状態のコピー・カウント/アウト/イニング/サヨナラ/延長/コールド/DH・スイングのタイミング・成績が野球らしい範囲・CPUレベルのはしご・ぜんぶの設定で最後まで進むボット）
 ```
 
 ほかのオプション：`--jobs N`（並列の数。既定は CPU の数か4の小さいほう）、`--dpr 1`（速くしたいとき）、`--timeout 秒`、`--headed`、`--out <dir>`。

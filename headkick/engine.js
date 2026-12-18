@@ -62,7 +62,7 @@
     const st = {
       f: 0, rs: (o.seed | 0) || 1, sc: [0, 0], t: secs * 60, ph: 0, pt: C.START_FRAMES, lg: -1, sup: o.supers === false ? 0 : 1, golden: o.golden ? 1 : 0, secs,
       p: [newPlayer(0, o.fighters[0]), newPlayer(1, o.fighters[1])],
-      b: { x: W / 2, y: G - 250, vx: 0, vy: 0, lt: -1, rot: 0 },
+      b: { x: W / 2, y: G - 250, vx: 0, vy: 0, lt: -1, rot: 0, w: 0 },
       dec: [], mag: [0, -1], bomb: [0, -1], gale: [0, -1], fea: 0, wide: [0, 0], wall: [0, 0], kp: [0, 0], kx: [0, 0],
       over: 0, win: -1, why: '', res: null, cap: secs * 60 + C.CAP_EXTRA, st: [0, 0, 0, 0],   // st＝（0,1: シュート回数）（2,3: ひっさつ回数）
     };
@@ -155,18 +155,29 @@
   }
 
   // ---------------------------------------------------------------- ボールとの当たり
-  function reflectCircle(bl, cx, cy, cr, rest, avx, avy, boost, br) {
-    // ボール bl を円（cx,cy,cr）からおしだして、はねかえす。(avx,avy)＝円の速さ。戻り値：ぶつかったか
+  // 面との「すべりまさつ」：ボールのまわり（w）と面のすべり速さのちがいを、まさつの力積でへらす（ボールは中までつまった球：慣性 0.4）。
+  // nx,ny＝面の外向きの向き（ボールがわ）、jn＝そのときの面の向きの力積（まさつの上限は mu×jn）、(avx,avy)＝面の速さ
+  function spinFric(bl, nx, ny, jn, mu, avx, avy) {
+    const R = BL.R, tx = -ny, ty = nx;
+    const vt = (bl.vx - avx) * tx + (bl.vy - avy) * ty - R * bl.w;
+    let jt = -vt / (1 + 1 / BL.INERT);
+    const lim = mu * jn; if (jt > lim) jt = lim; else if (jt < -lim) jt = -lim;
+    bl.vx += jt * tx; bl.vy += jt * ty; bl.w -= jt / (BL.INERT * R);
+  }
+  // 円（cx,cy,cr）にぶつかる。(avx,avy)＝円の速さ（ぜんぶ力積に入る＝動いている頭の運動量がそのままボールにうつる）。戻り値：ぶつかったか
+  function reflectCircle(bl, cx, cy, cr, rest, avx, avy, boost, br, mu) {
     const dx = bl.x - cx, dy = bl.y - cy, rr = cr + br, d2 = dx * dx + dy * dy;
     if (d2 >= rr * rr) return false;
     let d = Math.sqrt(d2), nx, ny;
     if (d < 1e-6) { nx = 0; ny = -1; d = 0; } else { nx = dx / d; ny = dy / d; }
     bl.x = cx + nx * rr; bl.y = cy + ny * rr;
     const rvx = bl.vx - avx, rvy = bl.vy - avy, vn = rvx * nx + rvy * ny;
+    let jn = 0;
     if (vn < 0) {
-      const j = -(1 + rest) * vn;
-      bl.vx += j * nx + (boost ? boost * nx : 0); bl.vy += j * ny + (boost ? boost * ny : 0);
+      jn = -(1 + rest) * vn;
+      bl.vx += jn * nx + (boost ? boost * nx : 0); bl.vy += jn * ny + (boost ? boost * ny : 0);
     } else if (boost) { bl.vx += boost * nx * 0.5; bl.vy += boost * ny * 0.5; }
+    if (jn > 0) spinFric(bl, nx, ny, jn, mu == null ? BL.MU : mu, avx, avy);
     return true;
   }
   function boxHit(bl, x0, y0, x1, y1, rest, br) {
@@ -181,9 +192,11 @@
       d = Math.sqrt(d2); nx = dx / d; ny = dy / d; bl.x = cx + nx * br; bl.y = cy + ny * br;
     }
     const vn = bl.vx * nx + bl.vy * ny;
-    if (vn < 0) { bl.vx -= (1 + rest) * vn * nx; bl.vy -= (1 + rest) * vn * ny; }
+    if (vn < 0) { const jn = -(1 + rest) * vn; bl.vx += jn * nx; bl.vy += jn * ny; spinFric(bl, nx, ny, jn, BL.MUW, 0, 0); }
     return true;
   }
+  // 人にはさまれても、地面・かべの外へはおしだされない
+  function keepIn(bl) { const br = BL.R; if (bl.y > G - br) { bl.y = G - br; if (bl.vy > 0) bl.vy = 0; } if (bl.x < br) { bl.x = br; if (bl.vx < 0) bl.vx = 0; } else if (bl.x > W - br) { bl.x = W - br; if (bl.vx > 0) bl.vx = 0; } }
   function limitSpeed(bl) { const s2 = bl.vx * bl.vx + bl.vy * bl.vy, m = BL.MAXV; if (s2 > m * m) { const k = m / Math.sqrt(s2); bl.vx *= k; bl.vy *= k; } }
 
   // ボール1つぶんの物理（ほんもの・にせもの共通）。dt＝小分けの時間。real＝ほんもの
@@ -198,6 +211,7 @@
         if (dd < 340 && dd > 1) { const a = 2600 * dt * (1 - dd / 520); bl.vx += dx / dd * a; bl.vy += dy / dd * a; bl.vx *= 1 - 2.2 * dt; bl.vy *= 1 - 0.6 * dt; }
       }
     }
+    if (bl.w) { const sp0 = bl.vx * bl.vx + bl.vy * bl.vy, mx = -BL.MAG * bl.w * bl.vy, my = BL.MAG * bl.w * bl.vx; bl.vx += mx * dt; bl.vy += my * dt; const sp1 = bl.vx * bl.vx + bl.vy * bl.vy; if (sp1 > 0) { const k = Math.sqrt(sp0 / sp1); bl.vx *= k; bl.vy *= k; } bl.w *= 1 - BL.WDRAG * dt; if (bl.w > BL.WMAX) bl.w = BL.WMAX; else if (bl.w < -BL.WMAX) bl.w = -BL.WMAX; }   // 回っているボールはすこし曲がる（トップスピンはおちる）
     const dr = 1 - BL.DRAG * dt; bl.vx *= dr; bl.vy *= dr;
     limitSpeed(bl);
     bl.x += bl.vx * dt; bl.y += bl.vy * dt;
@@ -206,18 +220,21 @@
     const gy = G - br;
     if (bl.y > gy) {
       bl.y = gy;
+      const inNet = bl.x < GL.DEPTH || bl.x > W - GL.DEPTH;
+      let jn = g * dt;     // ころがっているだけのときも、体重ぶんの力でまさつする
       if (bl.vy > 0) {
         if (bl.vy > 160 && real) ev.push({ t: 'bounce', i: 0, d: Math.min(9, (bl.vy / 160) | 0) });
+        jn = (1 + BL.REST_GROUND) * bl.vy;
         bl.vy = -bl.vy * BL.REST_GROUND; if (-bl.vy < BL.STOP_VY) bl.vy = 0;
       }
-      const inNet = bl.x < GL.DEPTH || bl.x > W - GL.DEPTH;
-      bl.vx *= 1 - (BL.ROLL * (inNet ? 3 : 1)) * dt;
+      spinFric(bl, 0, -1, jn, inNet ? BL.MU * 3 : BL.MU, 0, 0);
+      const rf = 1 - (BL.ROLL * (inNet ? 3 : 1)) * dt; bl.vx *= rf; bl.w *= rf;
     }
     if (bl.y < BL.CEIL) { bl.y = BL.CEIL; if (bl.vy < 0) bl.vy = -bl.vy * 0.5; }
     // かべ（左右のいちばんはし。ゴールの中はやわらかい「あみ」）
     const inY = (bl.y > barY(st, 0) && bl.x < GL.DEPTH + br) || (bl.y > barY(st, 1) && bl.x > W - GL.DEPTH - br);
-    if (bl.x < br) { bl.x = br; if (bl.vx < 0) bl.vx = -bl.vx * (inY ? BL.REST_NET : BL.REST_WALL); }
-    if (bl.x > W - br) { bl.x = W - br; if (bl.vx > 0) bl.vx = -bl.vx * (inY ? BL.REST_NET : BL.REST_WALL); }
+    if (bl.x < br) { bl.x = br; if (bl.vx < 0) { const e = inY ? BL.REST_NET : BL.REST_WALL, jn = (1 + e) * -bl.vx; bl.vx = -bl.vx * e; spinFric(bl, 1, 0, jn, BL.MUW, 0, 0); } }
+    if (bl.x > W - br) { bl.x = W - br; if (bl.vx > 0) { const e = inY ? BL.REST_NET : BL.REST_WALL, jn = (1 + e) * bl.vx; bl.vx = -bl.vx * e; spinFric(bl, -1, 0, jn, BL.MUW, 0, 0); } }
     // クロスバー
     for (let s = 0; s < 2; s++) {
       const by = barY(st, s), x0 = s === 0 ? 0 : W - GL.DEPTH, x1 = s === 0 ? GL.DEPTH : W;
@@ -245,6 +262,7 @@
           const m = Math.sqrt(ux * ux + uy * uy); ux /= m; uy /= m;
           const pw = kd.power * p.sht * (p.pow > 0 ? 1.7 : 1) * (0.92 + 0.08 * s);
           bl.vx = ux * pw + p.vx * KK.CARRY; bl.vy = uy * pw - p.vy * KK.CARRY * 0.5;
+          bl.w = bl.w * 0.3 + d * clamp((bl.y - ft.y) / rr, -1, 1) * pw / BL.R * KK.SPIN;   // 足がボールの上にあたればトップスピン、下ならバックスピン
           // めりこみをおしだす
           bl.x = ft.x + (dx / dd) * rr; bl.y = ft.y + (dy / dd) * rr;
           if (bl.y > G - br) bl.y = G - br;
@@ -254,13 +272,13 @@
       }
       // 頭
       const h = head(p), hvx = p.vx, hvy = -p.vy;
-      if (reflectCircle(bl, h.x, h.y, h.r, PL.HEAD_REST, hvx * PL.HEAD_PUSH, hvy * PL.HEAD_PUSH, PL.HEAD_BOOST, br)) {
+      if (reflectCircle(bl, h.x, h.y, h.r, PL.HEAD_REST, hvx * PL.HEAD_PUSH, hvy * PL.HEAD_PUSH, PL.HEAD_BOOST, br, BL.MU)) {
         limitSpeed(bl); bl.lt = k; p.lt = st.f;
         if (real) { ev.push({ t: 'head', i: k, d: Math.min(9, (Math.sqrt(bl.vx * bl.vx + bl.vy * bl.vy) / 160) | 0) }); touch(st, k, ev); }
       }
       // からだ
       const t = torso(p);
-      if (reflectCircle(bl, t.x, t.y, t.r, PL.TORSO_REST, hvx * 0.3, hvy * 0.3, 0, br)) { limitSpeed(bl); bl.lt = k; p.lt = st.f; if (real) touch(st, k, ev); }
+      if (reflectCircle(bl, t.x, t.y, t.r, PL.TORSO_REST, hvx * PL.HEAD_PUSH, hvy * PL.HEAD_PUSH, 0, br, BL.MU)) { limitSpeed(bl); bl.lt = k; p.lt = st.f; if (real) touch(st, k, ev); }
     }
   }
   // ほんもののボールにさわった：ばくだんの爆発など
@@ -277,7 +295,7 @@
   function resetKick(st) {
     const sd = [300, W - 300];
     for (const p of st.p) { p.x = sd[p.seat]; p.h = 0; p.vx = 0; p.vy = 0; p.kk = 0; p.kt = 0; p.hit = 0; p.fz = p.big = p.mini = p.fast = p.slow = p.jmp = p.pow = p.rev = p.leg = 0; }
-    st.b = { x: W / 2, y: G - 250, vx: 0, vy: 0, lt: -1, rot: 0 };
+    st.b = { x: W / 2, y: G - 250, vx: 0, vy: 0, lt: -1, rot: 0, w: 0 };
     st.dec = []; st.mag = [0, -1]; st.bomb = [0, -1]; st.gale = [0, -1]; st.fea = 0; st.wide = [0, 0]; st.wall = [0, 0]; st.kp = [0, 0];
   }
   function movePlayer(st, p, inp, live) {
@@ -327,6 +345,7 @@
     st.f++;
     const ph = st.ph, live = ph !== 2;
     // 入力
+    const px0 = [st.p[0].x, st.p[1].x], ph0 = [st.p[0].h, st.p[1].h];
     for (let k = 0; k < 2; k++) {
       const p = st.p[k], inp = ins[k] | 0;
       movePlayer(st, p, inp, live);
@@ -343,16 +362,23 @@
         a.x = clamp(a.x, PL.MINX, W - PL.MINX); c.x = clamp(c.x, PL.MINX, W - PL.MINX);
       }
     }
-    // ボール
+    // ボール：速さに合わせて小分けにして（1回に動くのは 8px まで＋人もその間を動く）、すりぬけを防ぐ
     const b = st.b;
-    if (ph === 0) { b.vx = 0; b.vy = 0; b.y = G - 250; b.x = W / 2; }
+    if (ph === 0) { b.vx = 0; b.vy = 0; b.y = G - 250; b.x = W / 2; b.w = 0; }
     else {
-      const N = 2, dt = DT / N;
-      for (let i = 0; i < N; i++) {
+      let sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+      for (const d of st.dec) { const q = Math.sqrt(d.vx * d.vx + d.vy * d.vy); if (q > sp) sp = q; }
+      const pm = Math.max(Math.abs(st.p[0].vx) + Math.abs(st.p[0].vy), Math.abs(st.p[1].vx) + Math.abs(st.p[1].vy));
+      const N = clamp(Math.ceil((sp + pm + 200) * DT / 8), 2, 8), dt = DT / N;
+      const fx = [st.p[0].x, st.p[1].x], fh = [st.p[0].h, st.p[1].h];
+      for (let i = 1; i <= N; i++) {
+        const f = i / N;
+        for (let k = 0; k < 2; k++) { st.p[k].x = px0[k] + (fx[k] - px0[k]) * f; st.p[k].h = ph0[k] + (fh[k] - ph0[k]) * f; }
         ballPhys(st, b, dt, true, ev);
-        if (ph === 1) ballHits(st, b, true, ev);
-        for (const d of st.dec) { ballPhys(st, d, dt, false, ev); ballHits(st, d, false, ev); }
+        if (ph === 1) { ballHits(st, b, true, ev); keepIn(b); }
+        for (const d of st.dec) { ballPhys(st, d, dt, false, ev); ballHits(st, d, false, ev); keepIn(d); }
       }
+      for (let k = 0; k < 2; k++) { st.p[k].x = fx[k]; st.p[k].h = fh[k]; }
       // にせボールの寿命
       for (let i = st.dec.length - 1; i >= 0; i--) if (--st.dec[i].t <= 0) st.dec.splice(i, 1);
     }

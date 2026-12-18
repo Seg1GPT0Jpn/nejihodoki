@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   const CFG = {
-    NETV: 1,                       // オンラインの版。engine のふるまいが変わったら上げる（ちがう版どうしは対戦できない）
+    NETV: 2,                       // オンラインの版。engine のふるまいが変わったら上げる（ちがう版どうしは対戦できない）
     W: 960, H: 540, GROUND: 470,   // 画面の大きさ・地面の高さ（y は下向き）
     // ---- 試合
     MATCH_SECS: 90,                // 1試合の長さ（秒）。元のゲームと同じ 90 秒
@@ -14,7 +14,7 @@
     START_FRAMES: 60,              // 試合のはじめの「よーい」
     CAP_EXTRA: 7200,               // 時間切れのほかの安全弁（フレーム）
     // ---- ボール
-    BALL: { R: 20, GRAV: 1250, DRAG: 0.10, REST_GROUND: 0.74, REST_WALL: 0.82, REST_BAR: 0.70, REST_NET: 0.22, MAXV: 1450, ROLL: 1.5, STOP_VY: 55, CEIL: -520, SPIN_FRIC: 0.0 },
+    BALL: { R: 20, GRAV: 1250, DRAG: 0.10, REST_GROUND: 0.74, REST_WALL: 0.82, REST_BAR: 0.70, REST_NET: 0.22, MAXV: 1450, ROLL: 1.5, STOP_VY: 55, CEIL: -520, MU: 0.35, MUW: 0.2, INERT: 0.4, MAG: 0.006, WDRAG: 0.05, WMAX: 140 },
     // ---- ゴール（左右の壁ぎわ。クロスバーの下で、ゴールラインをボール全体がこえたら得点）
     GOAL: { DEPTH: 84, BAR_Y: 282, BAR_T: 9, WIDE_UP: 78 },    // BAR_Y＝クロスバーの高さ（y）。GROUND-BAR_Y ≒ 208 の高さ
     // ---- プレイヤー（サイズ 1.0 のとき）
@@ -22,15 +22,16 @@
       SPEED: 330, ACC: 3400, AIRACC: 2600, GRAV: 2500, JUMP: 800,
       HEAD_R: 37, HEAD_Y: 88, TORSO_R: 27, TORSO_Y: 36, FOOT_R: 23,
       MINX: 36, SEP: 0.8,          // 左右のはしの余白・プレイヤーどうしの押しあい
-      HEAD_REST: 0.88, HEAD_BOOST: 90, TORSO_REST: 0.55,
-      HEAD_PUSH: 0.45,             // 頭ぶつけで、ボールが頭の速度をもらう割合
+      HEAD_REST: 0.88, HEAD_BOOST: 40, TORSO_REST: 0.55,
+      HEAD_PUSH: 1.0,              // 動いている頭・からだの速さを、そのままボールとの相対速度に入れる（運動量がうつる。1.0＝ぜんぶ）
     },
     // ---- キック
     KICK: {
       LOW: { dir: [0.9397, -0.3420], power: 1020, wind: 3, hit0: 3, hit1: 9, total: 19 },
       HIGH: { dir: [0.6428, -0.7660], power: 1010, wind: 4, hit0: 4, hit1: 11, total: 22 },
       CARRY: 0.40,                 // キックのとき、プレイヤーの動きをボールに足す割合
-      AIM: 0.34,                   // ボールが足の上か下かで、角度が変わる強さ
+      AIM: 0.34, SPIN: 0.5,        // SPIN＝キックでつくボールの回り（足がボールのどこにあたったかで決まる）
+                        // ボールが足の上か下かで、角度が変わる強さ
       REACH: 1.0,
       BALL_CD: 6,                  // 同じ人のキックがつづけて当たらないまでのフレーム
     },

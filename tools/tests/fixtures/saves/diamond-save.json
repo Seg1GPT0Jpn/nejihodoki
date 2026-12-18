@@ -1,0 +1,8 @@
+{
+ "page": "diamond",
+ "desc": "diamond の保存（勝ち数・ベスト・勝てたレベル/チームのビット・統計・せってい）が読めて、記録が下がらない（古い保存・足りない項目でも落ちない）",
+ "storage": {
+  "kusoge.diamond.howto": "1",
+  "kusoge.diamond.save": "{\"v\":1,\"rank\":12,\"best\":{\"runs\":11,\"hr\":3,\"hits\":15,\"ks\":12,\"streak\":4,\"lv\":7},\"lw\":254,\"tm\":63,\"iw\":7,\"stats\":{\"games\":20,\"wins\":12,\"losses\":7,\"draws\":1,\"hr\":31,\"hits\":160,\"runs\":88,\"ks\":96,\"shut\":2,\"walkoff\":1,\"comeback\":1,\"steals\":6,\"bunts\":11,\"dp\":0,\"perfect\":0,\"mercy\":1,\"extra\":1,\"lvl10\":0,\"rbi\":70,\"bb\":30,\"cycle\":0,\"swings\":600,\"secs\":4000},\"set\":{\"inn\":9,\"lvl\":5,\"me\":0,\"opp\":1,\"dh\":1,\"mercy\":1,\"side\":0,\"autoP\":0,\"guide\":1,\"sp\":0,\"sh\":1},\"tut\":0}"
+ }
+}

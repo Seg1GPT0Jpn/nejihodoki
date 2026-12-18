@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <script src="../common/orient.js"></script>
-<script>window.KoboOrient && KoboOrient.boot({ key: 'kusoge.headkick.ori' });</script>
+<script>window.KoboOrient && KoboOrient.boot({ key: 'kusoge.headkick.ori', def: 'land' });</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ずつきサッカー</title>
 <meta name="theme-color" content="#0f5a32">
@@ -34,7 +34,10 @@ html, body { height: 100%; margin: 0; }
 [hidden] { display: none !important; }
 body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; background: var(--kb-bg); color: var(--kb-ink); font-family: var(--kb-font-body); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none; }
 #app { position: absolute; inset: 0; display: flex; flex-direction: column; box-sizing: border-box; padding: var(--kb-sat) var(--kb-sar) var(--kb-sab) var(--kb-sal); }
-:focus-visible { outline: 2px solid var(--kb-accent); outline-offset: 2px; }
+:focus-visible { outline: calc(2px * var(--cs)) solid var(--kb-accent); outline-offset: calc(2px * var(--cs)); }
+:root { --cs: 1.25; --tb: clamp(44px, calc(var(--cs) * 62px), min(15vw, 20vh)); --tbb: clamp(52px, calc(var(--cs) * 76px), min(18vw, 24vh)); --tbm: clamp(48px, calc(var(--cs) * 70px), min(17vw, 22vh)); --tbs: clamp(44px, calc(var(--cs) * 46px), min(13vw, 14vh)); }   /* カーソルの大きさ：せっていの「ふつう／大きい／とても大きい」で --cs がかわる（大きい＝既定） */
+:root[data-cur="0"] { --cs: 1; } :root[data-cur="1"] { --cs: 1.25; } :root[data-cur="2"] { --cs: 1.5; }
+.opt:focus-visible, .btn:focus-visible, .qm:focus-visible, .ch:focus-visible { outline-width: calc(3px * var(--cs)); }
 header { flex: none; display: flex; align-items: center; gap: 4px; padding: 4px 6px 0; }
 h1 { flex: 1 1 auto; min-width: 0; margin: 0; font: 400 17px var(--kb-font-display); background: var(--hk-title); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .back, .icon { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: var(--kb-ink); text-decoration: none; background: var(--hk-panel); border: 1px solid var(--kb-line); padding: 0; cursor: pointer; }
@@ -102,27 +105,32 @@ body.touch.playing #ctl { display: flex; }
 .padrow { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; }
 .pad .grp { display: flex; align-items: center; gap: 6px; }
 .sups2 { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; min-height: 0; }
-.tb { width: 62px; height: 62px; flex: none; border-radius: 50%; border: 2px solid var(--kb-line); background: color-mix(in srgb, var(--kb-surface) 78%, transparent); color: var(--kb-ink); font: 800 14px var(--kb-font-body); line-height: 1.1; display: grid; place-items: center; padding: 0; cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; }
-.tb.big { width: 76px; height: 76px; border-color: var(--kb-accent); background: var(--kb-accent-soft); }
-.tb.mv { width: 70px; height: 70px; font-size: 26px; }
-.tb.sm { width: 46px; height: 46px; font-size: 20px; border-radius: 14px; }
+.tb { width: var(--tb); height: var(--tb); flex: none; border-radius: 50%; border: 2px solid var(--kb-line); background: color-mix(in srgb, var(--kb-surface) 78%, transparent); color: var(--kb-ink); font: 800 14px var(--kb-font-body); line-height: 1.1; display: grid; place-items: center; padding: 0; cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; }
+.tb.big { width: var(--tbb); height: var(--tbb); border-color: var(--kb-accent); background: var(--kb-accent-soft); }
+.tb.mv { width: var(--tbm); height: var(--tbm); font-size: calc(var(--tbm) * .38); }
+.tb.sm { width: var(--tbs); height: var(--tbs); font-size: calc(var(--tbs) * .44); border-radius: 14px; }
 .tb.sm.used { opacity: .3; }
 .tb.on { border-color: var(--kb-accent); box-shadow: 0 0 0 3px var(--kb-accent-soft); transform: scale(.94); }
 .tb small { display: block; font-weight: 500; font-size: 9.5px; opacity: .8; }
-body.two .tb { width: 50px; height: 50px; font-size: 11px; } body.two .tb.mv { width: 54px; height: 54px; font-size: 22px; } body.two .tb.big { width: 56px; height: 56px; } body.two .pad .grp { gap: 4px; }
-body.two .pad .acts { display: grid; grid-template-columns: repeat(2, auto); gap: 4px; }
-body.two .sups2 .tb.sm { width: 40px; height: 40px; font-size: 17px; }
+body.two { --tb: clamp(40px, calc(var(--cs) * 50px), min(10.5vw, 20vh)); --tbb: clamp(44px, calc(var(--cs) * 56px), min(11.5vw, 22vh)); --tbm: clamp(44px, calc(var(--cs) * 54px), min(11vw, 21vh)); --tbs: clamp(40px, calc(var(--cs) * 40px), min(9vw, 16vh)); }
+body.two .tb { font-size: 11px; } body.two .pad .grp { gap: 4px; } body.two .padrow { flex-direction: column; align-items: center; gap: 4px; }
+
+
 #pauseFab { position: fixed; right: calc(8px + var(--kb-sar)); top: calc(8px + var(--kb-sat)); z-index: 20; display: none; width: 44px; height: 44px; opacity: .75; }
 @media (orientation: landscape) and (max-height: 520px) {
   body.playing header { display: none; } body.playing #pauseFab { display: grid; } body.playing #stage { padding: 0; }
   body.touch.playing #ctl { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 calc(10px + var(--kb-sar)) calc(8px + var(--kb-sab)) calc(10px + var(--kb-sal)); pointer-events: none; z-index: 15; }
   body.touch #ctl .tb { pointer-events: auto; background: color-mix(in srgb, var(--kb-surface) 55%, transparent); }
-  body.touch #ctl .pad > .sups2 { position: absolute; left: 50%; bottom: calc(6px + var(--kb-sab)); transform: translateX(-50%); max-width: 280px; }
+  /* ひとりのとき：◀▶（ひだり）・ひっさつ（まんなか）・キック/ジャンプ（みぎ）を 1 本の列にして、かさならないようにする */
+  body.touch:not(.two) #ctl .pad, body.touch:not(.two) #ctl .padrow { display: contents; }
+  body.touch:not(.two) #ctl .pads { gap: 8px; align-items: flex-end; }
+  body.touch:not(.two) #ctl .grp.mv { order: 1; } body.touch:not(.two) #ctl .grp.acts { order: 3; }
+  body.touch:not(.two) #ctl .sups2 { order: 2; flex: 1 1 0; min-width: 0; align-self: flex-end; }
   body.two #ctl .pad > .sups2 { position: static; transform: none; justify-content: flex-start; max-width: none; }
 }
 @media (orientation: portrait) { body.touch.playing #pauseFab { display: none; } }
-@media (max-width: 379px) { h1 { font-size: 15px; } .tb { width: 54px; height: 54px; } .tb.big { width: 66px; height: 66px; } .tb.mv { width: 60px; height: 60px; } .chars { grid-template-columns: repeat(5, 1fr); } }
-@media (max-width: 339px) { .tb { width: 48px; height: 48px; font-size: 12px; } .tb.big { width: 58px; height: 58px; } .tb.mv { width: 52px; height: 52px; } body.two .tb { width: 42px; height: 42px; font-size: 10px; } body.two .tb.mv { width: 46px; height: 46px; } }
+@media (max-width: 379px) { h1 { font-size: 15px; } .chars { grid-template-columns: repeat(5, 1fr); } }
+
 @media (max-height: 560px) { .panel { padding: 10px 10px 8px; } .panel h2.logo { font-size: 24px; } .qm { min-height: 48px; } }
 body.thumb header, body.thumb #ctl, body.thumb #pauseFab, body.thumb #hint { display: none !important; } body.thumb #stage { padding: 0; } body.thumb #cv { border-radius: 0; box-shadow: none; }
 </style>
@@ -178,7 +186,7 @@ const chIdx = id => Math.max(0, CH.findIndex(c => c.id === id));
 const ST0 = { plays: 0, wins: 0, draws: 0, losses: 0, goals: 0, conceded: 0, supers: 0, kicks: 0, heads: 0, twop: 0, practice: 0, clean: 0, big: 0, comeback: 0, streak: 0, maxStreak: 0, frozen: 0, booms: 0, bars: 0, hat: 0, closeWins: 0, secs: 0, lastWin: 0, tut: 0, op: 0, ow: 0 };
 function newSave() {
   return { v: 1, pts: 0, cw: new Array(10).fill(0), cp: new Array(10).fill(0), stats: Object.assign({}, ST0), used: {},
-    set: { ch: 'ponta', ch2: 'mimi', lv: 3, stage: -1, len: C.MATCH_SECS, sup: 1, slots: C.SUP.slotsDefault, load: ['frost', 'giant', 'power', 'keeper', 'wide', 'warp'], replay: 1, shake: reduceMq ? 0 : 1, tc: 'auto', foe: 'idle' }, tut: 0 };
+    set: { ch: 'ponta', ch2: 'mimi', lv: 3, stage: -1, len: C.MATCH_SECS, sup: 1, slots: C.SUP.slotsDefault, load: ['frost', 'giant', 'power', 'keeper', 'wide', 'warp'], shake: reduceMq ? 0 : 1, cur: 1, tc: 'auto', foe: 'idle' }, tut: 0 };
 }
 function derive(s) { let p = 0; for (let i = 0; i < 10; i++) p += Math.min(s.cw[i], 10) * (i + 1); s.pts = p; }
 function readSave() {
@@ -195,11 +203,12 @@ function readSave() {
     s.set.lv = clamp(num(q.lv, 3) | 0, 1, 10); s.set.stage = clamp(num(q.stage, -1) | 0, -1, C.STAGES.length - 1); s.set.len = C.MATCH_OPTIONS.includes(q.len) ? q.len : C.MATCH_SECS;
     s.set.sup = q.sup === 0 ? 0 : 1; s.set.slots = clamp(num(q.slots, 2) | 0, 2, C.SUP.slotsMax);
     if (Array.isArray(q.load)) { const l = q.load.filter((id, i) => E.SUP_IDX[id] != null && q.load.indexOf(id) === i); if (l.length) s.set.load = l.slice(0, C.SUP.slotsMax); }
-    s.set.replay = q.replay === 0 ? 0 : 1; s.set.shake = q.shake === 0 ? 0 : 1; s.set.tc = ['auto', 'on', 'off'].includes(q.tc) ? q.tc : 'auto'; s.set.foe = q.foe === 'cpu' ? 'cpu' : 'idle';
+    s.set.shake = q.shake === 0 ? 0 : 1; s.set.cur = [0, 1, 2].includes(q.cur) ? q.cur : 1; s.set.tc = ['auto', 'on', 'off'].includes(q.tc) ? q.tc : 'auto'; s.set.foe = q.foe === 'cpu' ? 'cpu' : 'idle';
   }
   derive(s); return s;
 }
 let save = readSave();
+function applyCur() { document.documentElement.dataset.cur = String(save.set.cur); }
 function writeSave() { derive(save); store.set(SAVE_KEY, JSON.stringify(save)); }
 
 // ---------------------------------------------------------------- 音（KoboAudio だけ。BGM はない）
@@ -290,7 +299,7 @@ function startMatch(o) {
   const secs = kind === 'practice' || kind === 'tutorial' ? 3600 : (o.len || set.len);
   const st = E.create({ seed, secs, fighters: f, supers: load.length > 0 });
   const chIds = [null, null]; chIds[side] = ch1; chIds[1 - side] = ch2;
-  M = { chIds, kind, st, side, lv, ai: [null, null], stageIdx, o, rec: [], hist: [], particles: [], trail: [], shake: 0, msgs: [], flash: 0, paused: false, finished: false, replay: null, ex: [0, 0], t0: Date.now(), f0: 0, goalLag: 0, texts: [], tut: null, sc: [0, 0], lead: 0, minLead: 0, secsLeft: -1, names: [], stats0: null, supUse: [0, 0] };
+  M = { chIds, kind, st, side, lv, ai: [null, null], stageIdx, o, rec: [], particles: [], trail: [], shake: 0, msgs: [], flash: 0, paused: false, finished: false, ex: [0, 0], t0: Date.now(), f0: 0, goalLag: 0, texts: [], tut: null, sc: [0, 0], lead: 0, minLead: 0, secsLeft: -1, names: [], stats0: null, supUse: [0, 0] };
   mode2p = kind === '2p';
   if (kind === 'cpu') M.ai[1 - side] = AI.create(lv, 1 - side, seed);
   else if ((kind === 'practice' || kind === 'tutorial') && (o.foe || set.foe) === 'cpu') M.ai[1 - side] = AI.create(lv, 1 - side, seed);
@@ -324,16 +333,10 @@ function stepOnce() {
   const st = M.st, ins = frameInputs();
   M.rec.push(ins[0] | (ins[1] << 16));
   const ev = E.step(st, ins);
-  snap();
   handleEvents(ev);
   fxUpdate();
   if (M.tut) tutCheck();
   if (st.over && !M.finished) finishMatch();
-}
-function snap() {
-  const st = M.st;
-  M.hist.push({ f: st.f, p: st.p.map(p => ({ x: p.x, h: p.h, kk: p.kk, kt: p.kt, vx: p.vx, big: p.big, mini: p.mini, fz: p.fz, leg: p.leg, seat: p.seat, flash: p.flash })), b: { x: st.b.x, y: st.b.y, rot: st.b.rot }, bomb: st.bomb[0] > 0, dec: st.dec.map(d => ({ x: d.x, y: d.y })), kp: st.kp.slice(), kx: st.kx.slice(), wall: st.wall.slice(), wide: st.wide.slice(), sc: st.sc.slice(), t: st.t });
-  if (M.hist.length > 260) M.hist.shift();
 }
 
 // ---------------------------------------------------------------- できごと → 音・ひかり・保存用の数
@@ -366,7 +369,6 @@ function handleEvents(ev) {
         const mine = M.kind === '2p' ? -1 : M.side;
         if (e.i === mine) { sv.stats.goals++; } else if (mine >= 0) sv.stats.conceded++; else sv.stats.goals++;
         const lead = st.sc[M.kind === '2p' ? 0 : M.side] - st.sc[M.kind === '2p' ? 1 : 1 - M.side]; if (lead < M.minLead) M.minLead = lead;
-        if (M.kind !== 'demo' && M.kind !== 'practice' && M.kind !== 'tutorial' && M.kind !== 'online' && C.GOAL_FRAMES > 0 && save.set.replay && M.hist.length > 40) M.wantReplay = true;
         break;
       }
       case 'whistle': SND.whistle(); addText(L('スタート！', 'GO!'), W / 2, 200, '#fff', 40, 54); break;
@@ -430,7 +432,7 @@ function hint(txt, ms) { const h = $('hint'); if (!txt) { h.hidden = true; retur
 
 // ---------------------------------------------------------------- 描く
 function drawScene(c, st, v, hist) {
-  // v＝見せる状態（st か、リプレイのスナップ）。hist あり＝リプレイ
+  // v＝見せる状態（いまは st そのもの）
   const t = (M ? M.st.f : 0) | 0;
   const idx = M ? M.stageIdx : 0;
   c.drawImage(ART.stageBg(idx, cv.width, cv.height), 0, 0, W, H);
@@ -457,7 +459,7 @@ function drawScene(c, st, v, hist) {
   const bomb = hist ? v.bomb : st.bomb[0] > 0, glow = !hist && (st.p[0].pow > 0 && st.b.lt === 0 || st.p[1].pow > 0 && st.b.lt === 1);
   ART.drawBall(c, bx, by, v.b.rot, { bomb, glow, t });
   if (by < -C.BALL.R) { // ボールが上にでたとき：矢印
-    c.save(); c.globalAlpha = 0.9; const ax = clamp(bx, 24, W - 24); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(ax, 8); c.lineTo(ax - 12, 30); c.lineTo(ax + 12, 30); c.closePath(); c.fill(); c.strokeStyle = '#2a1d17'; c.lineWidth = 2; c.stroke(); c.restore();
+    c.save(); c.globalAlpha = 0.9; const ax = clamp(bx, 24, W - 24); c.fillStyle = '#fff'; const kk = [1, 1.45, 1.9][save.set.cur] || 1; c.beginPath(); c.moveTo(ax, 8); c.lineTo(ax - 12 * kk, 8 + 22 * kk); c.lineTo(ax + 12 * kk, 8 + 22 * kk); c.closePath(); c.fill(); c.strokeStyle = '#2a1d17'; c.lineWidth = 2; c.stroke(); c.restore();
   }
 }
 const chOf = i => (M.chIds ? M.chIds[i] : 'ponta');
@@ -487,20 +489,29 @@ function drawHud(c, st, rp) {
   }
   // こおり・効果のタイマーの見た目はキャラ側
 }
+function drawMarkers(c, st) {
+  // カーソル（目印）：じぶんの頭の上のやじるし・ボールが落ちるところのわっか・上にでたボールのやじるし。大きさは せっていの「カーソルの大きさ」
+  if (M.kind === 'demo' || st.over) return;
+  const k = [1, 1.45, 1.9][save.set.cur] || 1, t = st.f;
+  const who = M.kind === '2p' ? [0, 1] : [M.kind === 'online' ? M.side : M.side];
+  for (const i of who) {
+    const p = st.p[i], x = p.x, y = G - (C.PL.HEAD_Y + C.PL.HEAD_R * 1.2) * E.sizeOf(p) - p.h - 8 - Math.sin(t * 0.15) * 3 * k;
+    c.save(); c.fillStyle = M.kind === '2p' ? (i === 0 ? '#ff6b6b' : '#6bb5ff') : '#ffe27a'; c.strokeStyle = '#2a1d17'; c.lineWidth = 2.2 * k; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x - 9 * k, y - 15 * k); c.lineTo(x + 9 * k, y - 15 * k); c.closePath(); c.fill(); c.stroke(); c.restore();
+  }
+  const b = st.b;
+  if (st.ph === 1 && G - b.y > 90) {
+    const ld = E.landing(st, b), lx = clamp(ld.x, 20, W - 20), a = clamp(1 - ld.f / 120, 0.25, 0.95);
+    c.save(); c.globalAlpha = a; c.strokeStyle = '#fff'; c.lineWidth = 3 * k; c.beginPath(); c.ellipse(lx, G + 4, 22 * k, 6 * k, 0, 0, Math.PI * 2); c.stroke(); c.strokeStyle = '#2a1d17'; c.lineWidth = 1.2 * k; c.stroke(); c.restore();
+  }
+}
 function render() {
   const c = ctx; c.setTransform(KS, 0, 0, KS, 0, 0); c.clearRect(0, 0, W, H);
   if (!M) { c.fillStyle = '#0f5a32'; c.fillRect(0, 0, W, H); return; }
   const st = M.st;
   c.save();
   if (M.shake > 0 && save.set.shake) c.translate((rnd01() - 0.5) * M.shake, (rnd01() - 0.5) * M.shake);
-  if (M.replay) {
-    const r = M.replay, h = M.hist[Math.min(M.hist.length - 1, Math.max(0, r.i | 0))];
-    if (h) { drawScene(c, st, h, true); drawFx(c); drawHud(c, st, h); }
-    c.restore();
-    c.save(); c.fillStyle = 'rgba(255,255,255,.9)'; c.font = '400 28px "Dela Gothic One", sans-serif'; c.textAlign = 'left'; c.fillText('REPLAY ▶', 20, H - 24); c.font = '800 14px sans-serif'; c.textAlign = 'right'; c.fillText(L('タップでスキップ', 'Tap to skip'), W - 20, H - 24); c.restore();
-    return;
-  }
-  drawScene(c, st, st, null); drawFx(c); drawHud(c, st, null);
+  drawScene(c, st, st, null); drawMarkers(c, st); drawFx(c); drawHud(c, st, null);
   if (M.flash > 0) { c.fillStyle = 'rgba(255,230,160,' + (M.flash / 12) + ')'; c.fillRect(0, 0, W, H); }
   c.restore();
   // よーい
@@ -515,27 +526,16 @@ function frame(now) {
   let dt = now - last; last = now; if (dt > 100) dt = 100;
   if (M && M.kind === 'online') { if (M.net && !M.finished) { M.net.update(dt / 1000); if (!M.net.disposed) M.st = M.net.st(); } render(); return; }
   if (M && !M.paused && !ovOpen()) {
-    if (M.replay) { M.replay.i += 0.5; if (M.replay.i >= M.hist.length - 1) endReplay(); }
-    else {
-      acc += dt; let n = 0;
-      while (acc >= STEP && n < 4) {
-        acc -= STEP; n++;
-        if (M.wantReplay && M.st.ph === 2 && M.st.pt <= 2) { startReplay(); break; }
-        stepOnce(); if (!M) break;
-        if (M.finished) { acc = 0; }
-      }
+    acc += dt; let n = 0;
+    while (acc >= STEP && n < 4) {
+      acc -= STEP; n++;
+      stepOnce(); if (!M) break;
+      if (M.finished) { acc = 0; }
     }
   } else if (!M && DEMO) { /* タイトルのデモは MD の中 */ }
   if (!M && DEMO) { acc += dt; let n = 0; while (acc >= STEP && n < 4) { acc -= STEP; n++; demoStep(); } }
   if (M) render(); else renderDemo();
 }
-function startReplay() {
-  M.wantReplay = false;
-  const gf = M.goalAt, from = Math.max(0, M.hist.findIndex(h => h.f >= gf - 150));
-  M.replayFrom = from; M.replay = { i: from }; M.hist = M.hist.slice(from); M.replay.i = 0; M.particles.length = 0; M.texts.length = 0; M.goalSeen = true;
-  hint(L('リプレイ（タップでスキップ）', 'Replay (tap to skip)'), 2200);
-}
-function endReplay() { M.replay = null; M.hist.length = 0; hint(''); acc = 0; }
 
 // ---------------------------------------------------------------- タイトルのデモ（CPU どうし。さいごまで見せるだけ）
 let DEMO = null;
@@ -592,7 +592,6 @@ function bindPads() {
   ctl.addEventListener('contextmenu', e => e.preventDefault());
 }
 bindPads();
-cv.addEventListener('pointerdown', () => { if (M && M.replay) endReplay(); });
 function releaseAll() { for (const b of btn) for (const k in b) b[k] = 0; document.querySelectorAll('.tb.on').forEach(x => x.classList.remove('on')); keys.clear(); supFrames[0] = supFrames[1] = 0; }
 
 document.addEventListener('keydown', e => {
@@ -600,7 +599,6 @@ document.addEventListener('keydown', e => {
   if (ovOpen()) { if (e.key === 'Escape' && M && !M.finished && ovName === 'pause') { /* UI.pauseMenu が処理 */ } return; }
   if (e.code === 'Escape' || e.code === 'KeyP') { if (M && !M.finished) { e.preventDefault(); openPause(); } return; }
   if (!M) return;
-  if (M.replay) { endReplay(); e.preventDefault(); return; }
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) e.preventDefault();
   keys.add(e.code); latch.add(e.code);
   if (M.kind === 'practice' || M.kind === 'tutorial') { if (e.code === 'KeyR') resetBall(); if (e.code === 'KeyT') refillSupers(); }
@@ -675,13 +673,13 @@ const ORI_NAMES = { auto: ['じどう', 'Auto'], land: ['よこ きょうせい'
 function showSettings(fromPause) {
   const seg = (key, opts) => '<div class="seg" role="group" data-k="' + key + '">' + opts.map(o => '<button class="opt" type="button" data-v="' + o[0] + '" aria-pressed="' + (String(save.set[key]) === String(o[0])) + '">' + esc(o[1]) + '</button>').join('') + '</div>';
   showOv('settings', `<h2 id="ovTitle">${esc(L('せってい', 'Settings'))}</h2><div class="scroll">
-  <div class="og"><div class="ol">${esc(L('ゴールのリプレイ', 'Goal replay'))}</div>${seg('replay', [[1, L('出す', 'On')], [0, L('出さない', 'Off')]])}</div>
   <div class="og"><div class="ol">${esc(L('ゆれ・フラッシュ', 'Shake and flashes'))}</div>${seg('shake', [[1, L('ふつう', 'Normal')], [0, L('ひかえめ', 'Reduced')]])}</div>
+  <div class="og"><div class="ol">${esc(L('カーソルの大きさ', 'Cursor size'))}</div>${seg('cur', [[0, L('ふつう', 'Normal')], [1, L('大きい', 'Large')], [2, L('とても大きい', 'Extra large')]])}<p>${esc(L('ボタン・目印・えらんだところの枠が 大きくなります。', 'Makes buttons, markers and the focus frame bigger.'))}</p></div>
   <div class="og"><div class="ol">${esc(L('タッチボタン', 'Touch buttons'))}</div>${seg('tc', [['auto', L('じどう', 'Auto')], ['on', L('出す', 'Show')], ['off', L('出さない', 'Hide')]])}</div>
   ${window.KoboOrient ? '<div class="og"><div class="ol">' + esc(L('画面のむき', 'Screen orientation')) + '</div><div class="seg" id="oOri" role="group"></div><p>' + esc(L('よこ向きがおすすめです。スマホが回らないときは「よこ きょうせい」で、画面ごと回して出します。', 'Landscape is best. If your phone will not rotate, “Landscape” turns the whole game for you.')) + '</p></div>' : ''}
   <div class="langrow"><label for="langSel">${esc(L('言語 / Language', 'Language'))}</label><span id="langPick"></span></div></div>${bt('setClose', L('とじる', 'Close'), '', 'data-focus')}`);
   const sel = KoboI18n.picker($('langPick')); if (sel) sel.id = 'langSel';
-  $('panel').querySelectorAll('.seg[data-k]').forEach(sg => sg.querySelectorAll('.opt').forEach(b => { b.onclick = () => { const k = sg.dataset.k, v = b.dataset.v; save.set[k] = (k === 'tc') ? v : Number(v); writeSave(); showTouch(); sg.querySelectorAll('.opt').forEach(o => o.setAttribute('aria-pressed', String(o === b))); }; }));
+  $('panel').querySelectorAll('.seg[data-k]').forEach(sg => sg.querySelectorAll('.opt').forEach(b => { b.onclick = () => { const k = sg.dataset.k, v = b.dataset.v; save.set[k] = (k === 'tc') ? v : Number(v); writeSave(); applyCur(); showTouch(); sg.querySelectorAll('.opt').forEach(o => o.setAttribute('aria-pressed', String(o === b))); }; }));
   if (window.KoboOrient && $('oOri')) { const el = $('oOri'); const draw = () => { el.innerHTML = KoboOrient.MODES.map(m => '<button class="opt" type="button" data-v="' + m + '" aria-pressed="' + (KoboOrient.get() === m) + '">' + esc(L(ORI_NAMES[m][0], ORI_NAMES[m][1])) + '</button>').join(''); el.querySelectorAll('.opt').forEach(b => { b.onclick = () => { if (KoboOrient.get() === b.dataset.v) return; writeSave(); KoboOrient.set(b.dataset.v); draw(); }; }); }; draw(); }
   ovName = fromPause ? 'settings:pause' : 'settings';
 }
@@ -723,7 +721,7 @@ document.addEventListener('click', e => {
   else if (k === 'olquit') { if (ON) ON.leave(); showTitle(); }
   else if (k === 'records') showRecords();
   else if (k === 'settings') showSettings(false);
-  else if (k === 'setClose') { if (M && !M.finished && !M.replay && M.paused) { hideOv(); openPause(); } else showTitle(); }
+  else if (k === 'setClose') { if (M && !M.finished && M.paused) { hideOv(); openPause(); } else showTitle(); }
   else if (k === 'again') { const o = Object.assign({}, M.o); o.side = undefined; hideOv(); startMatch(o); }
   else if (k === 'nextlv') { save.set.lv = M.lv + 1; writeSave(); const o = Object.assign({}, M.o); o.lv = save.set.lv; o.ch2 = undefined; o.side = undefined; hideOv(); startMatch(o); }
 });
@@ -792,7 +790,7 @@ const onlineHost = {
   beginMatch(m) {
     stopMatch(); if (ovOpen()) hideOv();
     const st = m.st(), chIds = m.create.fighters.map(f => f.ch);
-    M = { chIds, kind: 'online', net: m, st, side: m.me, lv: 0, ai: [null, null], stageIdx: m.stage | 0, o: {}, rec: [], hist: [], particles: [], trail: [], shake: 0, msgs: [], flash: 0, paused: false, finished: false, replay: null, ex: [0, 0], goalLag: 0, texts: [], tut: null, sc: [0, 0], minLead: 0, secsLeft: -1, names: m.names.slice(), supUse: [0, 0], count: 3 };
+    M = { chIds, kind: 'online', net: m, st, side: m.me, lv: 0, ai: [null, null], stageIdx: m.stage | 0, o: {}, rec: [], particles: [], trail: [], shake: 0, msgs: [], flash: 0, paused: false, finished: false, ex: [0, 0], goalLag: 0, texts: [], tut: null, sc: [0, 0], minLead: 0, secsLeft: -1, names: m.names.slice(), supUse: [0, 0], count: 3 };
     mode2p = false; document.body.classList.add('playing'); document.body.classList.remove('two'); buildPads(); showTouch(); fit();
     emit('play_start', { mode: 'versus' }); keys.clear(); try { cv.focus({ preventScroll: true }); } catch (e) {}
     if (DEBUG) window.__hkM = M;
@@ -811,10 +809,10 @@ if (ON) ON.init(onlineHost);
 window.addEventListener('resize', () => setTimeout(fit, 30)); window.addEventListener('orientationchange', () => setTimeout(fit, 150));
 if (window.ResizeObserver) new ResizeObserver(() => fit()).observe($('stage'));
 document.addEventListener('pointerup', () => { if (window.KoboOrient) KoboOrient.tryLock(); }, true);
-renderSound(); showTouch(); fit();
+applyCur(); renderSound(); showTouch(); fit();
 KG() && KG().register({
   id: GAME,
-  pause() { if (M && M.kind !== 'online' && !M.finished && !M.paused && !M.replay) openPause(); },
+  pause() { if (M && M.kind !== 'online' && !M.finished && !M.paused) openPause(); },
   resume() {},
   save() { writeSave(); },
   isIdle: () => !(M && !M.finished && M.kind !== 'demo'),
@@ -831,14 +829,14 @@ last = performance.now(); raf = requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- test hooks (?debug)
 if (DEBUG) {
-  const state = () => { const S = M ? M.st : null; return { ready: true, screen: ovName || (M ? M.kind : 'none'), ov: ovOpen(), playing: isLive(), paused: !!(M && M.paused), finished: !!(M && M.finished), kind: M ? M.kind : '', f: S ? S.f : 0, ph: S ? S.ph : -1, sc: S ? S.sc.slice() : [0, 0], t: S ? S.t : 0, side: M ? M.side : 0, lv: M ? M.lv : 0, replay: !!(M && M.replay), save: JSON.parse(JSON.stringify(save)), tut: M && M.tut ? M.tut.i : -1, touch: document.body.classList.contains('touch'), hint: $('hint').hidden ? '' : $('hint').textContent, p: S ? S.p.map(p => ({ x: p.x, h: p.h, kk: p.kk, ms: p.ms, fz: p.fz })) : [], b: S ? { x: S.b.x, y: S.b.y } : null }; };
+  const state = () => { const S = M ? M.st : null; return { ready: true, screen: ovName || (M ? M.kind : 'none'), ov: ovOpen(), playing: isLive(), paused: !!(M && M.paused), finished: !!(M && M.finished), kind: M ? M.kind : '', f: S ? S.f : 0, ph: S ? S.ph : -1, sc: S ? S.sc.slice() : [0, 0], t: S ? S.t : 0, side: M ? M.side : 0, lv: M ? M.lv : 0, save: JSON.parse(JSON.stringify(save)), tut: M && M.tut ? M.tut.i : -1, touch: document.body.classList.contains('touch'), hint: $('hint').hidden ? '' : $('hint').textContent, p: S ? S.p.map(p => ({ x: p.x, h: p.h, kk: p.kk, ms: p.ms, fz: p.fz })) : [], b: S ? { x: S.b.x, y: S.b.y } : null }; };
   window.__kb = Object.assign(window.__kb || {}, { ready: () => true, state });
   window.__headkick = {
     E, AI, ART, C, ON, state, get M() { return M; }, get save() { return save; },
     start(o) { startMatch(o || {}); }, showTitle, showSetup, showResult, openPause, startMatch,
+    bits: () => humanBits(M && M.kind !== '2p' ? 0 : 0), bitsSeat: s => humanBits(s), cs: () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cs')),
     hideOv, resetSave() { store.del(SAVE_KEY); save = readSave(); },
-    step(n) { for (let i = 0; i < (n || 1); i++) { if (!M || M.finished) break; if (M.replay) endReplay(); M.wantReplay = false; stepOnce(); } },
-    skipReplay() { if (M && M.replay) endReplay(); },
+    step(n) { for (let i = 0; i < (n || 1); i++) { if (!M || M.finished) break; stepOnce(); } },
     giveGoals(a, b) { if (M) { M.st.sc[0] = a; M.st.sc[1] = b; } },
     endNow() { if (M && !M.finished) { M.st.t = 1; } },
     thumbScene() { stopMatch(); hideOv(); document.body.classList.add('thumb'); startMatch({ kind: 'practice', ch: 'ponta', ch2: 'sora', stage: 0, side: 0, sup: false, slots: 0, load: [] }); const S = M.st; S.ph = 1; S.p[0].x = 330; S.p[1].x = 640; S.p[1].h = 70; S.b.x = 480; S.b.y = 300; S.b.vx = 200; S.b.vy = -300; M.paused = true; render(); },
