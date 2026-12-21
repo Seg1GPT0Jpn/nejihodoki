@@ -151,6 +151,9 @@ node tools/tests/unit/headkick-meta.test.js  # ずつきサッカーの育成・
 node tools/tests/headkick-online-play.js [lobby,room,quick,link,cpu,forfeit,desync,keys]  # ずつきサッカーのオンライン通し（本物のブラウザ2ページ＋エミュレーター＋hk/のルール：コードと招待リンク・クイックマッチ・ホストの設定・じゅんびOK・もう一度（左右いれかえ）・指紋の一致・切断の不戦勝・desync・CPUで遊ぶ・キー）
 node tools/tests/unit/headkick-netcode.test.js  # ずつきサッカーのロールバック（仮想の回線：遅れ・ゆれ・取りこぼし・順番ちがい・重複・時計のずれ・切断・desync。両方の最後の指紋＝ロールバックなしの結果）
 node tools/tests/rules/headkick-rules.js  # hk/ のルールの許可・拒否だけ（エミュレーターが要る。run.js --only hk と同じ）
+node tools/tests/highbar-play.js [first,drill,giant,run,pause,touch,screens,layouts,english,quality]  # あけぞらバーの通しプレイ（本物のキー・タッチでの練習の技・大車輪・ここではなすの目印・チャレンジとルーティン・ポーズ・きせかえ・レイアウト・英語・画面の更新と品質）
+node tools/tests/unit/highbar-engine.test.js  # あけぞらバーの中身（同じ入力＝同じ結果・保存則・全部の技がおてほんの入力で決まる／ダメな入力では決まらない・得点表・コイン/ミッション）
+node tools/tests/unit/highbar-perf.test.js  # あけぞらバーの処理時間の予算（物理1刻み・ここではなすの計算・おてほん・1演技の再生）
 node tools/tests/diamond-play.js [first,setup,bat,pitch,steal,full,pause,layouts,orient,english,season,subs,meta,polish]  # ダイヤモンドデイズの通し（本物のキー・ドラッグ・ボタンでの打撃と投球、CPUレベル、最後までの1試合、保存、レイアウト320px〜タブレット、画面のむき、English）
 node tools/tests/unit/diamond-engine.test.js  # ダイヤモンドデイズの中身（同じ種＝同じ結果・状態のコピー・カウント/アウト/イニング/サヨナラ/延長/コールド/DH・スイングのタイミング・成績が野球らしい範囲・CPUレベルのはしご・ぜんぶの設定で最後まで進むボット）
 node tools/tests/unit/diamond-season.test.js  # ダイヤモンドデイズのシーズン（総あたりの組みあわせ・順位・決勝・成績リーダー・オーダー編集・同じ種＝同じシーズン）

@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<script src="../common/orient.js"></script>
+<script>window.KoboOrient && KoboOrient.boot({ key: 'kusoge.highbar.ori', def: 'land' });</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>あけぞらバー</title>
+<meta name="theme-color" content="#2a1d5a">
+<meta name="description" content="夜明けの空にうかぶ鉄棒で、ふって・はなして・まわって・つかむ。大車輪のいきおいで宙返りキャッチや着地を決める、技とタイミングの鉄棒ゲーム。広告なし。">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="あけぞらバー">
+<link rel="stylesheet" href="../common/theme.css">
+<link rel="stylesheet" href="../common/ui.css">
+<script src="../common/i18n.js"></script>
+<script src="../common/games.js"></script>
+<script src="../common/platform.js"></script>
+<script src="../common/audio.js"></script>
+<script src="../common/ui.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+:root { --hb-panel: rgba(127, 150, 170, .14); --hb-go: linear-gradient(var(--kb-accent), color-mix(in srgb, var(--kb-accent) 78%, #000)); --hb-go-shadow: color-mix(in srgb, var(--kb-accent) 45%, #000); --hb-bad: #ff7a6b; --hb-title: linear-gradient(90deg, #ffb36b, #ffe27a 55%, #9fe2ff); }
+:root[data-kb-theme="light"] { --hb-bad: #c2412a; --hb-title: linear-gradient(90deg, #d2661f, #b68a00 55%, #1d7fb0); }
+@media (prefers-color-scheme: light) { :root:not([data-kb-theme="dark"]) { --hb-bad: #c2412a; --hb-title: linear-gradient(90deg, #d2661f, #b68a00 55%, #1d7fb0); } }
+html, body { height: 100%; margin: 0; }
+@supports (height: 100dvh) { html, body { height: 100dvh; } }
+[hidden] { display: none !important; }
+body { position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; background: var(--kb-bg); color: var(--kb-ink); font-family: var(--kb-font-body); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#app { position: absolute; inset: 0; display: flex; flex-direction: column; box-sizing: border-box; padding: var(--kb-sat) var(--kb-sar) var(--kb-sab) var(--kb-sal); }
+:focus-visible { outline: 2px solid var(--kb-accent); outline-offset: 2px; }
+header { flex: none; display: flex; align-items: center; gap: 4px; padding: 4px 6px 0; }
+h1 { flex: 1 1 auto; min-width: 0; margin: 0; font: 400 17px var(--kb-font-display); background: var(--hb-title); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.back, .icon { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: var(--kb-ink); text-decoration: none; background: var(--hb-panel); border: 1px solid var(--kb-line); padding: 0; cursor: pointer; }
+.back svg, .icon svg { width: 22px; height: 22px; }
+#stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 4px 6px; }
+#cvw { position: relative; display: block; line-height: 0; }
+#cv { display: block; touch-action: none; border-radius: 10px; box-shadow: 0 4px 18px rgba(0, 0, 0, .35); background: #2a1d5a; }
+#hint { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 5; margin: 0 auto; max-width: 92%; padding: 5px 10px; border-radius: 12px; background: rgba(10, 15, 30, .82); color: #fff; font-size: 12px; font-weight: 800; text-align: center; line-height: 1.35; pointer-events: none; }
+#ctl { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 10px 8px; box-sizing: border-box; touch-action: none; min-height: 92px; }
+#ctl:empty { display: none; }
+#ctl .grp { display: flex; align-items: center; gap: 8px; }
+@media (orientation: portrait) and (max-width: 640px) { #ctl { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "mid mid" "hold go"; gap: 6px 8px; align-items: center; } #ctl .gh { grid-area: hold; justify-self: start; } #ctl .gm { grid-area: mid; justify-content: center; } #ctl .gg { grid-area: go; justify-self: end; } #ctl .tb.big { min-width: 0; width: min(46vw, 170px); } }
+.tb { min-width: 62px; height: 62px; padding: 0 10px; flex: none; border-radius: 24px; border: 2px solid var(--kb-line); background: color-mix(in srgb, var(--kb-surface) 78%, transparent); color: var(--kb-ink); font: 800 14px var(--kb-font-body); line-height: 1.1; cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; }
+.tb.big { min-width: 132px; height: 84px; border-color: var(--kb-accent); background: var(--kb-accent-soft); font-size: 18px; border-radius: 28px; }
+.tb.sm { min-width: 52px; height: 52px; font-size: 18px; border-radius: 16px; }
+.tb.on, .tb[aria-pressed="true"], .tb.down { border-color: var(--kb-accent); box-shadow: 0 0 0 4px var(--kb-accent-soft); transform: scale(.97); }
+.tb small { display: block; font-weight: 500; font-size: 10px; opacity: .8; }
+.overlay { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; height: var(--kb-vh); background: var(--kb-scrim); box-sizing: border-box; overscroll-behavior: contain; padding: max(10px, var(--kb-sat)) max(10px, var(--kb-sar)) max(10px, var(--kb-sab)) max(10px, var(--kb-sal)); animation: fade .18s ease-out; }
+.panel { width: 100%; max-width: 480px; max-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; background: var(--kb-surface); border: 1px solid var(--kb-line); border-radius: 22px; padding: 14px 14px 10px; text-align: center; color: var(--kb-ink); box-shadow: 0 10px 40px rgba(0, 0, 0, .4); animation: rise .22s ease-out; }
+.panel.wide { max-width: 560px; }
+.panel > * { flex: none; }
+.panel .scroll { flex: 1 1 auto; min-height: 40px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 2px; }
+.panel h2 { margin: 0 0 2px; font: 400 21px var(--kb-font-display); color: var(--kb-accent-text); overflow-wrap: anywhere; }
+.panel h2.logo { background: var(--hb-title); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 30px; }
+.panel p { margin: 4px 0; font-size: 12.5px; line-height: 1.5; color: var(--kb-dim); }
+.btn { display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; width: 100%; min-height: 46px; margin-top: 8px; padding: 8px 10px; border-radius: 16px; border: 0; cursor: pointer; background: var(--hb-go); color: var(--kb-accent-ink); font: 800 15px var(--kb-font-body); box-shadow: 0 4px 0 var(--hb-go-shadow); }
+.btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 var(--hb-go-shadow); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.sub { background: var(--hb-panel); color: var(--kb-ink); box-shadow: none; border: 1px solid var(--kb-line); font-size: 13.5px; min-height: 44px; }
+.btn.link { background: transparent; color: var(--kb-dim); box-shadow: none; font-size: 13.5px; min-height: 44px; margin-top: 2px; }
+.row2 { display: flex; gap: 8px; } .row2 > .btn { flex: 1; min-width: 0; }
+.og { margin: 8px 0 0; text-align: left; } .og .ol { font-size: 11.5px; font-weight: 800; color: var(--kb-dim); margin: 0 0 3px 2px; }
+.seg { display: flex; gap: 4px; padding: 3px; border-radius: 14px; background: var(--hb-panel); border: 1px solid var(--kb-line); flex-wrap: wrap; }
+.opt { flex: 1 1 0; min-width: 44px; min-height: 44px; border-radius: 11px; border: 0; background: transparent; color: var(--kb-dim); font: 800 13px var(--kb-font-body); cursor: pointer; padding: 2px 4px; }
+.opt[aria-pressed="true"] { background: var(--kb-surface); color: var(--kb-ink); box-shadow: inset 0 0 0 2px var(--kb-accent); }
+.opt small { display: block; font-weight: 500; font-size: 10px; }
+.chk { display: flex; align-items: center; gap: 10px; min-height: 44px; text-align: left; font-size: 13px; font-weight: 800; padding: 2px 4px; cursor: pointer; }
+.chk input { width: 22px; height: 22px; accent-color: var(--kb-accent); flex: none; } .chk small { display: block; font-weight: 500; color: var(--kb-dim); font-size: 11px; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; margin: 6px 6px; text-align: left; font-size: 13px; font-weight: 800; }
+.kv span:nth-child(odd) { color: var(--kb-dim); font-weight: 500; } .kv span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; }
+.big { font: 400 38px var(--kb-font-display); line-height: 1.15; color: var(--kb-ink); font-variant-numeric: tabular-nums; }
+.howto { text-align: left; } .howto h2 { text-align: center; } .howto h3 { margin: 12px 0 2px; font-size: 13.5px; color: var(--kb-accent-text); }
+.howto ul { margin: 4px 0; padding-left: 20px; font-size: 12.5px; line-height: 1.55; } .howto li { margin: 3px 0; }
+.langrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--kb-line); font-size: 12.5px; font-weight: 800; color: var(--kb-dim); }
+.langrow select { min-height: 44px; border-radius: 10px; border: 1px solid var(--kb-line); background: var(--kb-bg); color: var(--kb-ink); font: 800 14px var(--kb-font-body); padding: 4px 8px; }
+.tl { display: grid; grid-template-columns: 1fr; gap: 6px; text-align: left; }
+.tr { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; padding: 6px 10px; border-radius: 14px; border: 1px solid var(--kb-line); background: var(--hb-panel); color: var(--kb-ink); font: 800 13px var(--kb-font-body); text-align: left; cursor: pointer; box-sizing: border-box; }
+.tr[disabled] { opacity: .5; cursor: default; }
+.tr[aria-pressed="true"] { border-color: var(--kb-accent); box-shadow: inset 0 0 0 2px var(--kb-accent); }
+.tr .nm { flex: 1; min-width: 0; line-height: 1.25; } .tr small { display: block; font-weight: 500; color: var(--kb-dim); font-size: 10.5px; }
+.tr .st { flex: none; font-size: 12px; letter-spacing: 1px; color: #ffcb4d; } .tr .dv { flex: none; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--kb-accent-text); }
+.sec { margin: 10px 0 4px; font-size: 12px; font-weight: 800; color: var(--kb-dim); text-align: left; }
+.sw { display: inline-block; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--kb-line); vertical-align: middle; flex: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.badge { display: inline-block; padding: 1px 7px; border-radius: 9px; background: var(--kb-accent-soft); color: var(--kb-accent-text); font-size: 11px; font-weight: 800; }
+.coin { color: #ffcb4d; font-weight: 800; }
+@keyframes rise { from { transform: translateY(14px) scale(.97); opacity: 0; } }
+@keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .panel, .overlay { animation: none !important; } }
+@media (orientation: portrait) { body.playing #pauseFab { display: none; } }
+@media (orientation: landscape) and (max-height: 520px) {
+  body.playing header { display: none; } body.playing #pauseFab { display: grid; } body.playing #stage { padding: 0; }
+  body.playing #ctl { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 calc(10px + var(--kb-sar)) calc(6px + var(--kb-sab)) calc(10px + var(--kb-sal)); pointer-events: none; z-index: 15; min-height: 0; }
+  body.playing #ctl .tb { pointer-events: auto; opacity: .9; } body.playing #ctl .tb.big { height: 74px; }
+  body.playing #hint { display: none; }
+}
+#pauseFab { position: fixed; right: calc(8px + var(--kb-sar)); top: calc(8px + var(--kb-sat)); z-index: 20; display: none; width: 44px; height: 44px; opacity: .75; }
+body.thumb header, body.thumb #ctl, body.thumb #pauseFab, body.thumb #hint { display: none !important; } body.thumb #stage { padding: 0; } body.thumb #cv { border-radius: 0; box-shadow: none; }
+#dbg { position: fixed; right: 6px; top: 60px; z-index: 90; width: 210px; max-height: 70%; overflow: auto; padding: 8px; border-radius: 12px; background: rgba(10, 8, 30, .88); color: #dff; font: 11px/1.4 ui-monospace, monospace; }
+#dbg label { display: block; margin: 3px 0; } #dbg input[type=range] { width: 100%; }
+@media (max-width: 379px) { h1 { font-size: 15px; } .tb { min-width: 52px; padding: 0 6px; } .tb.big { min-width: 100px; } }
+@media (max-height: 560px) { .panel { padding: 10px 10px 8px; } .panel h2.logo { font-size: 24px; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <a class="back" href="../" aria-label="ゲーム一覧へ戻る" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <h1 data-i18n>あけぞらバー</h1>
+    <button class="icon" id="sndBtn" type="button" aria-label="サウンド" data-i18n-attr="aria-label" aria-pressed="true"></button>
+    <button class="icon" id="menuBtn" type="button" aria-label="メニュー" data-i18n-attr="aria-label" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+  </header>
+  <div id="stage"><div id="cvw"><canvas id="cv" tabindex="0" role="application" aria-label="ゲーム画面" data-i18n-attr="aria-label"></canvas><div id="hint" hidden aria-live="polite"></div></div></div>
+  <div id="ctl"></div>
+</div>
+<button class="icon" id="pauseFab" type="button" aria-label="ポーズ" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
+<div class="overlay" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ovTitle"><div class="panel" id="panel"></div></div>
+<div class="sr" id="live" role="status" aria-live="polite"></div>
+<div id="dbg" hidden></div>
+
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script src="meta.js"></script>
+<script src="art.js"></script>
+<script src="../common/game.js"></script>
+<script>
+(() => {
+'use strict';
+// あけぞらバー - config.js（数字）+ engine.js（きまった物理・判定・得点）+ meta.js（コイン・きせかえ・ミッション）+ art.js（絵）+ このファイル（入力・画面・保存）。
+const T = KoboI18n.t;
+KoboI18n.add({ en: { 'あけぞらバー': 'Dawn Bar', 'ゲーム一覧へ戻る': 'Back to games', 'メニュー': 'Menu', 'サウンド': 'Sound', 'サウンド オン': 'Sound on', 'サウンド オフ': 'Sound off', 'ゲーム画面': 'Game screen', 'ポーズ': 'Pause', 'ひとやすみ': 'Paused', '言語 / Language': 'Language' } });
+const EN = KoboI18n.lang === 'en';
+const L = (ja, en) => (EN ? en : ja);
+const CFG = window.HighbarConfig, E = window.HighbarEngine, ART = window.HighbarArt, META = window.HighbarMeta;
+const PF = window.KoboPlatform || null, A = window.KoboAudio || null, UI = window.KoboUI || null;
+const KG = () => window.KoboGame || null;
+const GAME = 'highbar', SAVE_KEY = 'kusoge.highbar.save', META_KEY = 'kusoge.highbar.meta', HOWTO_KEY = 'kusoge.highbar.howto', ORI_KEY = 'kusoge.highbar.ori';
+const DEBUG = /[?&]debug\b/.test(location.search);
+const $ = id => document.getElementById(id);
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const nm = o => (EN ? o.en : o.ja);
+const coarse = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })();
+function emit(type, p) { const g = KG(); if (g) g.emit(type, p); }
+const dayKey = () => (PF && PF.jstDateKey ? PF.jstDateKey() : (() => { const d = new Date(Date.now() + 9 * 3600000); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); })());
+const TRICKS = CFG.TRICKS, DT = CFG.DT, W_ = CFG.WORLD;
+
+// ---------------------------------------------------------------- 保存
+function newSave() {
+  return { v: 1, rank: 0, best: { ch: 0, ro: 0, giants: 0, chain: 0, elems: 0, exec: 0 }, xp: 0, lv: 1, nm: 0,
+    stats: { runs: 0, ch: 0, ro: 0, practice: 0, drills: 0, giants: 0, catches: 0, flips: 0, doubles: 0, triples: 0, twists: 0, sticks: 0, steps: 0, falls: 0, chains: 0, kips: 0, perfect: 0, shop: 0, msn: 0, logins: 0, secs: 0, slips: 0, dismounts: 0 },
+    mast: {}, set: { q: coarse ? 1 : 2, ass: 1, any: 1, gd: 1, shk: 1, slow: 0, tr: 1 }, tut: 0 };
+}
+function readSave() {
+  let o = null; try { o = JSON.parse(store.get(SAVE_KEY) || 'null'); } catch (e) {}
+  const s = newSave(); if (!o || typeof o !== 'object') return s;
+  const num = (v, d) => (Number.isFinite(v) ? v : d);
+  s.rank = clamp(num(o.rank, 0), 0, CFG.SCORE.cap); s.xp = Math.max(0, num(o.xp, 0)); s.tut = num(o.tut, 0) | 0; s.nm = Math.max(0, num(o.nm, 0) | 0);
+  if (o.best) for (const k of Object.keys(s.best)) s.best[k] = num(o.best[k], 0);
+  if (o.stats) for (const k of Object.keys(s.stats)) s.stats[k] = num(o.stats[k], 0);
+  if (o.mast && typeof o.mast === 'object') for (const t of TRICKS) if (Number.isFinite(o.mast[t.id])) s.mast[t.id] = Math.max(0, o.mast[t.id] | 0);
+  if (o.set) { const z = o.set; s.set.q = clamp(num(z.q, s.set.q) | 0, 0, 2); s.set.ass = z.ass === 0 ? 0 : 1; s.set.any = z.any === 0 ? 0 : 1; s.set.gd = z.gd === 0 ? 0 : 1; s.set.shk = z.shk === 0 ? 0 : 1; s.set.slow = z.slow ? 1 : 0; s.set.tr = z.tr === 0 ? 0 : 1; }
+  s.lv = CFG.levelFor(s.xp);
+  return s;
+}
+let save = readSave();
+function writeSave() { save.lv = CFG.levelFor(save.xp); save.nm = TRICKS.filter(t => (save.mast[t.id] || 0) > 0).length; store.set(SAVE_KEY, JSON.stringify(save)); }
+let meta = null;
+function readMeta() { try { const o = JSON.parse(store.get(META_KEY) || 'null'); if (o && o.v === 1) return META.fix(o); } catch (e) {} const m = META.fix(META.newMeta(1 + Math.floor(Math.random() * 1000000))); store.set(META_KEY, JSON.stringify(m)); return m; }
+function writeMeta() { if (meta) store.set(META_KEY, JSON.stringify(meta)); }
+meta = readMeta();
+const unlocked = t => t.lv <= save.lv;
+const stars = t => { const n = save.mast[t.id] || 0; return n >= 10 ? 3 : n >= 3 ? 2 : n >= 1 ? 1 : 0; };
+const starStr = t => '★'.repeat(stars(t)) + '☆'.repeat(3 - stars(t));
+function addXp(n) { const before = save.lv; save.xp += Math.max(0, Math.round(n)); save.lv = CFG.levelFor(save.xp); return save.lv > before ? save.lv : 0; }
+
+// ---------------------------------------------------------------- キャンバス・絵
+const cv = $('cv');
+let art = ART.create({ canvas: cv, quality: save.set.q });
+let VW = 960, VH = 540, thumbMode = false;
+function fit() {
+  const st = $('stage'), r = st.getBoundingClientRect(), cs = getComputedStyle(st);
+  const aw = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const portrait = aw < ah * 0.95; const ar = thumbMode ? aw / ah : portrait ? 3 / 4 : 16 / 9;
+  let w = aw, h = w / ar; if (h > ah) { h = ah; w = h * ar; }
+  w = Math.max(80, Math.floor(w)); h = Math.max(80, Math.floor(h)); VW = w; VH = h;
+  art.resize(w, h, window.devicePixelRatio || 1);
+}
+
+// ---------------------------------------------------------------- 音（WebAudio の効果音だけ。音楽はありません）
+const SND = {
+  grip() { if (A) { A.noise(0.05, { vol: 0.06, freq: 900 }); A.tone(120, 0.08, { type: 'triangle', vol: 0.09, slide: 80 }); } },
+  release() { if (A) { A.noise(0.12, { vol: 0.05, freq: 2400 }); A.tone(420, 0.08, { type: 'triangle', vol: 0.05, slide: 220 }); } },
+  catch() { if (A) { A.tone(180, 0.1, { type: 'triangle', vol: 0.13, slide: 90 }); A.noise(0.06, { vol: 0.1, freq: 1300 }); A.tone(880, 0.16, { type: 'sine', vol: 0.07, delay: 0.04 }); A.tone(1320, 0.2, { type: 'sine', vol: 0.05, delay: 0.09 }); } },
+  wind(sp) { if (A) A.noise(0.14, { vol: 0.012 + clamp(sp, 0, 10) * 0.004, freq: 900 + sp * 220 }); },
+  land(q) { if (A) { if (q === 'stick') { A.tone(90, 0.16, { type: 'sine', vol: 0.16, slide: 55 }); A.noise(0.08, { vol: 0.1, freq: 700 }); } else { A.tone(70, 0.2, { type: 'sine', vol: 0.18, slide: 40 }); A.noise(0.18, { vol: 0.16, freq: 500 }); } } },
+  win() { if (A) A.sfx('win'); }, fail() { if (A) A.sfx('fail'); }, ok() { if (A) A.sfx('ok'); }, coin() { if (A) A.sfx('coin'); }, tap() { if (A) A.sfx('tap'); },
+  tick() { if (A) A.tone(660, 0.05, { type: 'square', vol: 0.03 }); },
+};
+const vib = n => { if (A && A.vibrate) try { A.vibrate(n); } catch (e) {} };
+
+// ---------------------------------------------------------------- 入力
+const keys = new Set(); const holdPtr = new Set(); let tapPending = 0, twBtn = 0, gpad = { hold: 0, tap: 0, tw: 0, tapPrev: 0, st: 0, stPrev: 0 }, padOn = false;
+function holdNow() { for (const c of CFG.KEYS.hold) if (keys.has(c)) return 1; return holdPtr.size > 0 || gpad.hold ? 1 : 0; }
+function twNow() { let t = twBtn || gpad.tw; for (const c of CFG.KEYS.twL) if (keys.has(c)) t = -1; for (const c of CFG.KEYS.twR) if (keys.has(c)) t = 1; return t; }
+const isMine = () => !!(run && !run.over && !run.paused);
+function press(kind) { if (!isMine()) return; if (kind === 'tap') tapPending = 1; }
+
+// ---------------------------------------------------------------- 1回のプレイ
+let run = null;       // { S, mode:'ch'|'ro'|'dr', trick, prev, cur, acc, hit, over, ... }
+const snap = () => ({ phase: 'hang', th: 0, phi: 0, ell: 1.25, x: 0, y: 0, tw: 0, thd: 0, G: 1, jump: 0, catchOff: null });
+function copySnap(d, S) { d.phase = S.phase; d.th = S.th; d.phi = S.phi; d.ell = S.ell; d.x = S.x; d.y = S.y; d.tw = S.tw; d.thd = S.thd; d.G = S.G; d.jump = S.jump; d.catchOff = S.catchOff ? { x: S.catchOff.x, y: S.catchOff.y, t: S.catchOff.t } : null; }
+const ui = { banner: null, cue: null, zone: null, path: null, zoneJob: null, zoneAge: 0, fps: 0, fpsAcc: 0, fpsN: 0, slow: false, relOff: null, popQ: [] };
+let lastInp = { hold: 0, tap: 0, tw: 0 };
+
+function newRunState(o) { return E.newRun(o); }
+function startRun(mode, o) {
+  o = o || {}; hideOv(); closeAll();
+  let S, trick = null;
+  if (mode === 'dr') {
+    trick = typeof o.trick === 'string' ? CFG.trick(o.trick) : o.trick; if (!trick) return;
+    S = newRunState({ mode: 'dr', speed: trick.speed, dir: trick.dir || 1, assist: save.set.ass ? 1.15 : 1 });
+    if (trick.kind === 'grip' && trick.id === 'kip') S = newRunState({ mode: 'dr' });
+  } else {
+    const lim = mode === 'ch' ? CFG.MODE.challengeFrames : CFG.MODE.routineFrames;
+    S = newRunState({ mode, lim, decl: mode === 'ro' ? (meta.routine || []).slice() : null });
+  }
+  run = { S, mode, trick, prev: snap(), cur: snap(), acc: 0, hit: 0, over: false, paused: false, endAt: 0, inputs: [], done: false, t0: performance.now(), res: null, ok: false, why: '', counted: { g: 0 }, countdown: mode === 'dr' ? 0 : 90, evq: [], windT: 0, bannerQ: [], elemSeen: 0, drillT: 0 };
+  copySnap(run.prev, S); copySnap(run.cur, S);
+  art.reset(); ui.banner = null; ui.cue = null; ui.zone = null; ui.path = null; ui.zoneJob = null; ui.zoneAge = 999; ui.relOff = null; tapPending = 0; keys.clear(); holdPtr.clear(); twBtn = 0;
+  document.body.classList.add('playing'); buildCtl();
+  if (mode !== 'dr') setBanner(L('よーい…', 'Ready…'), '', '#ffe27a', 80);
+  emit('play_start', { mode: mode === 'dr' ? 'practice' : 'normal' });
+  if (run.mode === 'dr' && trick) say(L('いまはなすマークで「はなす」→ ' + nm(trick) + '（もういちど：R）', 'Release at the green mark → ' + nm(trick) + ' (retry: R)'));
+}
+function setBanner(text, sub, col, frames) { ui.banner = { text, sub, col, t: 0, max: (frames || 60) / 60 }; }
+function stepOnce() {
+  const S = run.S;
+  if (run.countdown > 0) { run.countdown--; if (run.countdown === 0) setBanner(L('スタート！', 'Go!'), '', '#8dffb8', 40); return; }
+  const inp = { hold: holdNow(), tap: tapPending, tw: twNow() }; tapPending = 0; lastInp = inp;
+  run.inputs.push(inp.hold | (inp.tap << 1) | ((inp.tw + 1) << 2));
+  copySnap(run.prev, S);
+  const ev = E.step(S, inp);
+  copySnap(run.cur, S);
+  art.tick(S);
+  for (const e of ev) onEvent(e);
+  if (S.phase === 'air' && (S.t & 7) === 0 && Math.abs(S.thd) > 3) SND.wind(Math.abs(S.thd));
+  else if (S.phase === 'hang' && (S.t & 11) === 0 && Math.abs(S.thd) > 4.5) SND.wind(Math.abs(S.thd) * 0.6);
+  save.stats.secs += DT;
+  if (S.over && !run.over) { run.over = true; run.endAt = performance.now() + (run.mode === 'dr' ? 900 : 1100); finishRun(); }
+}
+const trickName = id => { const t = CFG.trick(id); if (t) return nm(t); const o = id === CFG.OTHER.catch.id ? CFG.OTHER.catch : CFG.OTHER.dismount; return nm(o); };
+function popElem(e) { const last = run.S.elems[run.S.elems.length - 1]; if (!last) return; const d = (last.diff * last.w).toFixed(1); art.popup(trickName(last.id), (last.chained ? L('つなぎ！ ', 'Chain! ') : '') + '+' + d + (last.first ? '' : L('（くりかえし）', ' (repeat)')), last.kind === 'dismount' ? '#9fe2ff' : last.kind === 'catch' ? '#ffe27a' : '#fff'); }
+function onEvent(e) {
+  const S = run.S;
+  art.fx(e, S);
+  switch (e.k) {
+    case 'release': SND.release(); vib(8); break;
+    case 'catch': SND.catch(); vib([12, 30, 12]); run.hit = 0.055; popElem(); if (run.mode === 'dr') drillCheck(e); break;
+    case 'giant': SND.tick(); if (e.n === 1 || e.n % 3 === 0) art.popup(L(e.dir > 0 ? 'うしろ大車輪' : 'まえ大車輪', e.dir > 0 ? 'Back giant' : 'Front giant') + ' ×' + e.n, '', '#ffffff'); if (run.mode === 'dr') drillCheck(e); break;
+    case 'kip': SND.catch(); art.popup(nm(CFG.trick('kip')), '+0.5', '#ffe27a'); if (run.mode === 'dr') drillCheck(e); break;
+    case 'hit': SND.land('big'); run.hit = 0.07; art.popup(L('ぶつかった！', 'Bar hit!'), '', '#ff9a8a'); vib(40); break;
+    case 'slip': run.slipped = true; SND.fail(); art.popup(L('手がすべった！', 'Grip slipped!'), '', '#ff9a8a'); break;
+    case 'land': SND.land(e.q); run.hit = e.q === 'stick' ? 0.1 : 0.06; vib(e.q === 'stick' ? 20 : 50);
+      art.popup(({ stick: L('ぴたり！', 'Stuck it!'), step: L('一歩', 'Small step'), big: L('大きく一歩', 'Big step'), sit: L('しりもち', 'Sat down'), fall: L('転倒…', 'Fell…') })[e.q], e.id ? trickName(e.id) : '', e.q === 'stick' ? '#ffe27a' : e.q === 'fall' ? '#ff9a8a' : '#fff');
+      if (run.mode === 'dr') drillCheck(e); break;
+    default: break;
+  }
+}
+// ---- れんしゅう：成功したか
+function drillCheck(e) {
+  const t = run.trick; if (!t || run.ok) return;
+  let ok = false;
+  if (t.kind === 'grip') ok = (t.id === 'kip' && e.k === 'kip') || (t.id === 'giantB' && e.k === 'giant' && e.dir > 0) || (t.id === 'giantF' && e.k === 'giant' && e.dir < 0);
+  else if (t.kind === 'catch') ok = e.k === 'catch' && e.id === t.id;
+  else if (t.kind === 'dismount') ok = e.k === 'land' && e.id === t.id && e.g <= 2;
+  if (ok) { run.ok = true; run.okAt = performance.now() + 1100; drillWin(t); }
+  else if (e.k === 'land' || (e.k === 'catch' && t.kind !== 'grip')) { run.why = diagnose(e, t); }
+}
+function diagnose(e, t) {
+  const S = run.S, r = [];
+  if (e.k === 'catch') { if (e.rot !== t.rot) r.push(e.rot < t.rot ? L('回転が足りない（もっと早くかかえる）', 'Not enough rotation (tuck earlier)') : L('回りすぎ（もっとはやくのばす）', 'Too much rotation (extend earlier)')); else if (e.shape !== t.shape && t.rot) r.push(L('かたちがちがう：', 'Wrong shape: ') + nm(CFG.SHAPE[t.shape])); else if ((e.dir !== t.dir) && t.rot) r.push(L('回る向きがちがう', 'Wrong rotation direction')); else if (e.hw !== t.tw) r.push(L('ひねりの数がちがう', 'Wrong twist count')); }
+  else if (e.k === 'land') { const l = S.lands; if (l) { if (l.rot !== t.rot) r.push(l.rot < t.rot ? L('回転が足りない', 'Not enough rotation') : L('回りすぎ', 'Too much rotation')); else if (l.hw !== t.tw) r.push(L('ひねりの数がちがう', 'Wrong twist count')); else if (l.g > 2) r.push(L('着地前にのばして、立つ向きをそろえよう', 'Extend before landing and square up')); } }
+  return r[0] || L('もういちど！ はなすタイミングを ずらして', 'Try again — shift your release timing');
+}
+function drillWin(t) {
+  save.stats.practice++; save.stats.drills++; save.mast[t.id] = (save.mast[t.id] || 0) + 1;
+  const lv = addXp(6 + t.diff * 5); meta.coins += 3; meta.earned += 3; META.record(meta, dayKey(), { practice: 1 });
+  writeSave(); writeMeta(); SND.win(); vib(30);
+  setBanner(L('せいこう！', 'Nice!'), nm(t) + (lv ? '  Lv' + lv + '!' : ''), '#8dffb8', 90);
+  ART_pop(L('★ ' + (stars(t) ? starStr(t) : ''), '★ ' + starStr(t)), '', '#ffe27a');
+  const un = TRICKS.filter(x => x.lv === lv); if (lv && un.length) say(L('レベル' + lv + '！ あたらしい技：' + un.map(x => nm(x)).join('、'), 'Level ' + lv + '! New: ' + un.map(x => nm(x)).join(', ')));
+  emit('stage_clear', { id: t.id, stars: stars(t), mode: 'practice' });
+}
+function ART_pop(a, b, c) { art.popup(a, b, c); }
+
+// ---- 演技のおわり
+function finishRun() {
+  const S = run.S;
+  if (run.mode === 'dr') { if (!run.ok) { SND.fail(); } return; }
+  const res = S.res || E.score(S); run.res = res;
+  const st = save.stats; st.runs++; if (run.mode === 'ch') st.ch++; else st.ro++;
+  let giants = 0, catches = 0, flips = 0, chains = 0, stick = 0, kips = 0, twists = 0, doubles = 0, triples = 0;
+  const seen = {};
+  for (const e of S.elems) {
+    seen[e.id] = 1;
+    if (e.kind === 'grip') { if (e.id.startsWith('giant')) giants++; else kips++; continue; }
+    if (e.kind === 'catch') catches++; else st.dismounts++;
+    flips += e.rot || 0; if ((e.rot || 0) >= 2) doubles++; if ((e.rot || 0) >= 3) triples++; if ((e.hw || 0) >= 2) twists++;
+    if (e.chained) chains++;
+  }
+  const L_ = S.lands, q = L_ ? L_.q : 'none';
+  if (q === 'stick') { st.sticks++; stick = 1; } else if (q === 'step' || q === 'big') st.steps++; else if (q === 'sit' || q === 'fall') st.falls++;
+  st.giants += giants; st.catches += catches; st.flips += flips; st.doubles += doubles; st.triples += triples; st.twists += twists; st.chains += chains; st.kips += kips; if (run.slipped) st.slips++;
+  for (const id of Object.keys(seen)) { if (CFG.trick(id) && (id.startsWith('c_') || id.startsWith('d_')) && !(q === 'fall' && id.startsWith('d_'))) save.mast[id] = (save.mast[id] || 0) + 1; }
+  if (res.E >= 9.5 && res.total > 0) st.perfect++;
+  const b = save.best, was = save.rank;
+  if (run.mode === 'ch') b.ch = Math.max(b.ch, res.total); else b.ro = Math.max(b.ro, res.total);
+  b.giants = Math.max(b.giants, giants); b.chain = Math.max(b.chain, chains); b.elems = Math.max(b.elems, S.elems.length); b.exec = Math.max(b.exec, Math.round(res.E * 100));
+  save.rank = Math.max(save.rank, b.ch, b.ro);
+  const newBest = save.rank > was;
+  const coins = META.coinsFor(res, { stick, chains }); meta.coins += coins; meta.earned += coins;
+  const lvUp = addXp(res.total / 250 + S.elems.length * 2);
+  META.record(meta, dayKey(), { giants, catches, sticks: stick, flips, chains, runs: 1, best: res.total });
+  writeSave(); writeMeta();
+  run.sum = { coins, newBest, lvUp, giants, catches, flips, chains, q, was };
+  emit('play_end', { reason: 'clear', score: res.total, durationMs: Math.round(S.t / 60 * 1000), stats: { giants, catches, flips, chains, doubles, triples, twists, sticks: stick, elems: S.elems.length, land: q } });
+  if (newBest) emit('best', { score: res.total });
+  if (res.total >= 8000 && q !== 'fall') SND.win(); else SND.fail();
+}
+
+// ---------------------------------------------------------------- 画面（オーバーレイ）
+let ovName = '';
+const ovOpen = () => !$('ov').hidden;
+function hideOv() { $('ov').hidden = true; ovName = ''; }
+function showOv(name, html, cls) {
+  ovName = name; $('panel').className = 'panel' + (cls ? ' ' + cls : ''); $('panel').innerHTML = html; $('ov').hidden = false;
+  const f = $('panel').querySelector('[data-focus]') || $('panel').querySelector('button, select'); try { if (f) f.focus({ preventScroll: true }); } catch (e) {}
+  const sc = $('panel').querySelector('.scroll'); if (sc) sc.scrollTop = 0;
+  try { KoboI18n.apply($('panel')); } catch (e) {}
+}
+const bt = (act, label, cls, extra) => `<button class="btn ${cls || ''}" type="button" data-act="${act}" ${extra || ''}>${label}</button>`;
+function seg(name, items, cur) { return `<div class="seg" role="group">${items.map(([v, label, sm]) => `<button class="opt" type="button" data-act="set:${name}:${v}" aria-pressed="${String(cur) === String(v)}">${label}${sm ? `<small>${sm}</small>` : ''}</button>`).join('')}</div>`; }
+let sayT = 0; function say(t) { const h = $('hint'); h.textContent = t; h.hidden = false; sayT = 240; $('live').textContent = t; }
+function closeAll() { const m = document.querySelector('.kb-layer'); void m; }
+const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+function showHowto(first) {
+  showOv('howto', `<div class="howto scroll"><h2 id="ovTitle">${L('あそびかた', 'How to play')}</h2>
+  <h3>${L('1. ふる', '1. Swing')}</h3><ul><li>${L('「まげる」をおしっぱなし＝からだを曲げる／はなす＝のばす。鉄棒の いちばん下を通るところで曲げると、ふれはばが大きくなる（画面の「いま曲げる」をめやすに）', 'Hold BEND to fold, release to stretch. Bend as you pass the lowest point to build the swing (follow the cue on screen)')}</li><li>${L('いきおいメーターがいっぱいになると大車輪。メーターの緑のところが、その技に ちょうどいいいきおい', 'A full momentum meter means a giant swing. The green band is the right speed for the selected trick')}</li></ul>
+  <h3>${L('2. はなす・まわる・つかむ', '2. Release, spin, regrasp')}</h3><ul><li>${L('「はなす」でとびだす。空中では「まげる」をおすと かかえこんで速く回り、はなすとのびて ゆっくりになる', 'RELEASE to fly. In the air, hold BEND to tuck and spin faster, let go to stretch and slow down')}</li><li>${L('鉄棒に手がとどくころに もういちど「はなす／つかむ」でキャッチ。早めに押してもOK、すこし過ぎても まにあう', 'Press RELEASE/GRAB again near the bar to catch. Early or slightly late presses are forgiven')}</li><li>${L('「ひねり」で体をひねる（のばしているときだけ）。着地では体をのばして、まっすぐ立つ向きをそろえる', 'TWIST while stretched. Extend and square up before landing')}</li></ul>
+  <h3>${L('3. 点数', '3. Scoring')}</h3><ul><li>${L('難度（D）＋できばえ（E）＋つなぎ。着地がぴたりなら ごほうび。落ちると大きく減点', 'Difficulty (D) + execution (E) + connection bonus. A stuck landing is rewarded, a fall costs a lot')}</li></ul>
+  <h3>${L('そうさ', 'Controls')}</h3><ul><li>${L('キーボード：Space／Z＝まげる、X／Enter／Shift＝はなす・つかむ、← →＝ひねり、R＝やりなおし、S＝スローモーション、Esc／P＝ポーズ', 'Keyboard: Space/Z = bend, X/Enter/Shift = release/grab, ←/→ = twist, R = retry, S = slow-mo, Esc/P = pause')}</li><li>${L('タッチ・マウス：画面のボタン、または 画面の左半分＝まげる／右半分＝はなす・つかむ', 'Touch/mouse: on-screen buttons, or left half = bend / right half = release/grab')}</li><li>${L('ゲームパッド：A＝まげる、B／X＝はなす・つかむ、スティック左右＝ひねり、Start＝ポーズ', 'Gamepad: A = bend, B/X = release/grab, stick = twist, Start = pause')}</li></ul>
+  <p>${L('まずは「れんしゅう」で。ここではなす！のマークと、スローモーションつきで、ひとつずつ練習できます。', 'Start with Practice: it shows the release zone and has slow motion.')}</p></div>${first ? bt('howtoGo', L('はじめる', 'Start'), '', 'data-focus') : bt('title', L('とじる', 'Close'), '', 'data-focus')}`, 'wide');
+}
+function showTitle() {
+  run = null; ui.banner = null; document.body.classList.remove('playing'); buildCtl();
+  const lvl = save.lv, nxt = CFG.LEVELS.xpPer[lvl] || null;
+  showOv('title', `<h2 class="logo" id="ovTitle">${L('あけぞらバー', 'Dawn Bar')}</h2><p>${L('夜明けの空で、ふって・はなして・まわって・つかむ', 'Swing, release, spin and regrasp in the dawn sky')}</p>
+  <p><span class="badge">Lv ${lvl}</span> <span class="coin">● ${fmt(meta.coins)}</span> ${save.rank ? '· ' + L('ベスト ', 'Best ') + fmt(save.rank) : ''}${nxt ? ' · ' + L('つぎのレベルまで ', 'Next Lv in ') + (nxt - save.xp) + ' XP' : ''}</p>
+  <div class="scroll">${bt('practice', L('れんしゅう（おてほん つき）', 'Practice (guided)'), '', 'data-focus')}
+  <div class="row2">${bt('challenge', L('チャレンジ', 'Challenge'), 'sub')}${bt('routineSet', L('ルーティン', 'Routine'), 'sub')}</div>
+  <div class="row2">${bt('tricks', L('わざリスト', 'Tricks'), 'sub')}${bt('shop', L('きせかえ', 'Shop'), 'sub')}</div>
+  <div class="row2">${bt('missions', L('ミッション', 'Missions'), 'sub')}${bt('records', L('きろく', 'Records'), 'sub')}</div>
+  <div class="row2">${bt('settings', L('せってい', 'Settings'), 'sub')}${bt('howto', L('あそびかた', 'How to play'), 'sub')}</div></div>`);
+}
+function trickRow(t, act, extra) {
+  const ok = unlocked(t);
+  return `<button class="tr" type="button" data-act="${ok ? act : 'locked'}" ${ok ? '' : 'disabled'} ${extra || ''}><span class="nm">${esc(nm(t))}<small>${ok ? esc(nm(CFG.DIR[t.dir || 1])) + (t.rot ? ' ×' + t.rot : '') + (t.shape && t.rot ? ' · ' + esc(nm(CFG.SHAPE[t.shape])) : '') + (t.tw ? ' · ' + L('ひねり', 'twist') + t.tw / 2 : '') : L('レベル ' + t.lv + ' でかいほう', 'Unlocks at Lv ' + t.lv)}</small></span>${ok ? `<span class="st">${starStr(t)}</span><span class="dv">D ${t.diff.toFixed(1)}</span>` : '<span class="dv">🔒</span>'}</button>`;
+}
+const KINDS = [['grip', L('ふる・大車輪', 'Swings'), 'Swings'], ['catch', L('はなして つかむ', 'Release & regrasp'), 'x'], ['dismount', L('着地（おりる）', 'Dismounts'), 'x']];
+function showPractice() {
+  const body = KINDS.map(([k, ja]) => `<div class="sec">${ja}</div><div class="tl">${TRICKS.filter(t => t.kind === k).map(t => trickRow(t, 'drill:' + t.id)).join('')}</div>`).join('');
+  showOv('practice', `<h2 id="ovTitle">${L('れんしゅう', 'Practice')}</h2><p>${L('えらんだ技が出せるまで、大車輪のいきおいでなんどでも。緑のマークが「ここではなす」', 'Pick a trick. You start at the right speed and a green mark shows where to release.')}</p><div class="scroll">${body}</div>${bt('title', L('もどる', 'Back'), 'link', 'data-focus')}`, 'wide');
+}
+function showTricks() {
+  const body = KINDS.map(([k, ja]) => `<div class="sec">${ja}</div><div class="tl">${TRICKS.filter(t => t.kind === k).map(t => `<div class="tr" style="${unlocked(t) ? '' : 'opacity:.55'}"><span class="nm">${esc(nm(t))}<small>${esc(nm(t.tip))}</small><small>${unlocked(t) ? L('いきおい ', 'Speed ') + t.pow[0].toFixed(1) + '〜' + t.pow[1].toFixed(1) : L('Lv ' + t.lv, 'Lv ' + t.lv)} · D ${t.diff.toFixed(1)}</small></span><span class="st">${unlocked(t) ? starStr(t) : '🔒'}</span></div>`).join('')}</div>`).join('');
+  showOv('tricks', `<h2 id="ovTitle">${L('わざリスト', 'Trick list')}</h2><p>Lv ${save.lv} · ${L('★＝せいこうの回数（1・3・10回）', '★ = times done (1/3/10)')}</p><div class="scroll">${body}</div>${bt('title', L('もどる', 'Back'), '', 'data-focus')}`, 'wide');
+}
+function showRoutineSet() {
+  const avail = TRICKS.filter(t => t.kind !== 'grip' && unlocked(t)), sel = meta.routine || [];
+  const body = avail.map(t => `<button class="tr" type="button" data-act="rsel:${t.id}" aria-pressed="${sel.indexOf(t.id) >= 0}"><span class="nm">${esc(nm(t))}<small>${esc(nm(CFG.DIR[t.dir || 1]))}${t.rot ? ' ×' + t.rot : ''}</small></span><span class="dv">D ${t.diff.toFixed(1)}</span></button>`).join('');
+  showOv('routineSet', `<h2 id="ovTitle">${L('ルーティン', 'Routine')}</h2><p>${L('出したい技を ' + 5 + ' つまでえらぶ（申告）。申告した技が決まると 点が1.15倍、申告していない技は0.7倍。制限時間 ' + CFG.MODE.routineFrames / 60 + ' 秒', 'Declare up to 5 tricks: declared tricks score ×1.15, others ×0.7. Time limit ' + CFG.MODE.routineFrames / 60 + 's')}</p><p>${L('えらんだ数：', 'Selected: ')}${sel.length}/5 · ${L('ベスト ', 'Best ')}${fmt(save.best.ro)}</p><div class="scroll"><div class="tl">${body}</div></div>${bt('routineGo', L('えんぎ スタート', 'Start routine'), '', 'data-focus')}${bt('title', L('もどる', 'Back'), 'link')}`, 'wide');
+}
+function showChallenge() {
+  showOv('challenge', `<h2 id="ovTitle">${L('チャレンジ', 'Challenge')}</h2><p>${L('' + CFG.MODE.challengeFrames / 60 + '秒のあいだに ふって・はなして・つかんで、最後はおりる。いちばん高い点が ランキングになります。', 'You have ' + CFG.MODE.challengeFrames / 60 + 's. Swing, release, regrasp and finish with a dismount. Your best score is your ranking.')}</p>
+  <div class="kv"><span>${L('ランキングの点', 'Ranking score')}</span><span>${fmt(save.rank)}</span><span>${L('チャレンジのベスト', 'Challenge best')}</span><span>${fmt(save.best.ch)}</span></div>${bt('chGo', L('スタート', 'Start'), '', 'data-focus')}${bt('title', L('もどる', 'Back'), 'link')}`);
+}
+function showResult() {
+  const S = run.S, res = run.res || E.score(S), sm = run.sum || {}, q = (S.lands && S.lands.q) || 'none';
+  const qn = { stick: L('ぴたり！', 'Stuck!'), step: L('一歩', 'Step'), big: L('大きく一歩', 'Big step'), sit: L('しりもち', 'Sat down'), fall: L('転倒', 'Fall'), none: L('おりず', 'No dismount') }[q];
+  const rows = S.elems.map(e => `<tr><td>${esc(trickName(e.id))}${e.chained ? ' 🔗' : ''}</td><td>${(e.diff * e.w).toFixed(1)}</td></tr>`).join('');
+  const lvText = sm.lvUp ? `<p><span class="badge">Lv ${sm.lvUp}!</span> ${TRICKS.filter(t => t.lv === sm.lvUp).map(t => esc(nm(t))).join('、')}</p>` : '';
+  showOv('result', `<h2 id="ovTitle">${run.mode === 'ch' ? L('チャレンジ けっか', 'Challenge result') : L('ルーティン けっか', 'Routine result')}</h2><div class="big">${fmt(res.total)}</div>${sm.newBest ? `<p class="coin">${L('ベストこうしん！', 'New best!')}</p>` : ''}
+  <p>${L('着地：', 'Landing: ')}<b>${qn}</b> · D ${res.D.toFixed(1)} + E ${res.E.toFixed(1)} + ${L('つなぎ', 'Chain')} ${res.C.toFixed(1)} · <span class="coin">+${sm.coins || 0} ●</span></p>${lvText}
+  <div class="scroll"><table style="width:100%;font-size:12.5px;text-align:left;border-collapse:collapse"><tr><th style="color:var(--kb-dim);font-weight:500">${L('技', 'Element')}</th><th style="color:var(--kb-dim);font-weight:500;text-align:right">D</th></tr>${rows || `<tr><td colspan="2">${L('技なし', 'No elements')}</td></tr>`}</table></div>
+  <div class="row2">${bt('again', L('もういちど', 'Again'), '', 'data-focus')}${bt('title', L('タイトルへ', 'Title'), 'sub')}</div>`);
+}
+function showRecords() {
+  const st = save.stats, b = save.best;
+  showOv('records', `<h2 id="ovTitle">${L('きろく', 'Records')}</h2><div class="scroll"><div class="kv">
+  <span>${L('ランキングの点（ベスト）', 'Ranking score')}</span><span>${fmt(save.rank)}</span><span>${L('チャレンジ', 'Challenge')}</span><span>${fmt(b.ch)}</span><span>${L('ルーティン', 'Routine')}</span><span>${fmt(b.ro)}</span>
+  <span>${L('レベル', 'Level')}</span><span>${save.lv} (${save.xp} XP)</span><span>${L('えんぎ', 'Routines')}</span><span>${st.runs}</span><span>${L('大車輪', 'Giant swings')}</span><span>${st.giants}</span><span>${L('つかみなおし', 'Regrasps')}</span><span>${st.catches}</span>
+  <span>${L('宙返り', 'Flips')}</span><span>${st.flips}</span><span>${L('2回宙返り以上', 'Doubles+')}</span><span>${st.doubles}</span><span>${L('ぴたり着地', 'Stuck landings')}</span><span>${st.sticks}</span><span>${L('転倒', 'Falls')}</span><span>${st.falls}</span>
+  <span>${L('つなぎ', 'Chains')}</span><span>${st.chains}</span><span>${L('れんしゅう成功', 'Drills done')}</span><span>${st.practice}</span><span>${L('おぼえた技', 'Tricks learned')}</span><span>${TRICKS.filter(t => (save.mast[t.id] || 0) > 0).length}/${TRICKS.length}</span><span>${L('1回の最多つなぎ', 'Best chain')}</span><span>${b.chain}</span></div></div>${bt('title', L('もどる', 'Back'), '', 'data-focus')}`);
+}
+function showSettings() {
+  const s = save.set;
+  showOv('settings', `<h2 id="ovTitle">${L('せってい', 'Settings')}</h2><div class="scroll">
+  <div class="og"><div class="ol">${L('絵の品質（きれいさ）', 'Graphics quality')}</div>${seg('q', [[0, L('かるい', 'Low')], [1, L('ふつう', 'Standard')], [2, L('きれい', 'High')]], s.q)}</div>
+  <label class="chk"><input type="checkbox" data-chk="ass" ${s.ass ? 'checked' : ''}><span>${L('れんしゅうは つかみを やさしく', 'Easier grabbing in practice')}<small>${L('れんしゅうだけ、手がとどく はんいが少し広い', 'Practice only: slightly larger catch radius')}</small></span></label>
+  <label class="chk"><input type="checkbox" data-chk="gd" ${s.gd ? 'checked' : ''}><span>${L('ガイド（いま曲げる／のばす、ここではなす）', 'Guides (bend/stretch cue, release mark)')}</span></label>
+  <label class="chk"><input type="checkbox" data-chk="any" ${s.any ? 'checked' : ''}><span>${L('画面の左半分＝まげる／右半分＝はなす', 'Screen halves: left = bend / right = release')}</span></label>
+  <label class="chk"><input type="checkbox" data-chk="tr" ${s.tr ? 'checked' : ''}><span>${L('軌跡（きせき）を出す', 'Show motion trails')}</span></label>
+  <label class="chk"><input type="checkbox" data-chk="shk" ${s.shk ? 'checked' : ''}><span>${L('画面のゆれ・ふるえ', 'Screen shake & vibration')}</span></label>
+  <label class="chk"><input type="checkbox" data-chk="slow" ${s.slow ? 'checked' : ''}><span>${L('れんしゅうはスローではじめる', 'Start practice in slow motion')}</span></label>
+  ${window.KoboOrient ? `<div class="og"><div class="ol">${L('画面のむき', 'Screen orientation')}</div><div class="seg" id="oOri" role="group"></div></div>` : ''}
+  <div class="langrow"><label for="langSel">${L('言語 / Language', 'Language')}</label><span id="langPick"></span></div></div>${bt('title', L('とじる', 'Close'), '', 'data-focus')}`);
+  const sel = KoboI18n.picker($('langPick')); if (sel) sel.id = 'langSel';
+  if (window.KoboOrient && $('oOri')) { const el = $('oOri'); const draw = () => { el.innerHTML = KoboOrient.MODES.map(m => '<button class="opt" type="button" data-v="' + m + '" aria-pressed="' + (KoboOrient.get() === m) + '">' + esc({ auto: L('じどう', 'Auto'), land: L('よこ', 'Landscape'), port: L('たて', 'Portrait') }[m]) + '</button>').join(''); }; draw(); el.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { KoboOrient.set(b.dataset.v); draw(); } }); }
+}
+function showShop(kind) {
+  kind = kind || 'outfit';
+  const tabs = [['outfit', L('ふく', 'Outfit')], ['trail', L('軌跡', 'Trail')], ['bar', L('鉄棒', 'Bar')]];
+  const items = META.COS[kind].map(it => { const own = meta.own[kind].indexOf(it.id) >= 0, eq = meta.eq[kind] === it.id; const c = Array.isArray(it.c) ? it.c[0] : it.c;
+    return `<button class="tr" type="button" data-act="${own ? 'equip' : 'buy'}:${kind}:${it.id}" ${(!own && meta.coins < it.cost) ? 'disabled' : ''} aria-pressed="${eq}"><span class="sw" style="background:${it.rainbow ? 'conic-gradient(red,orange,yellow,lime,cyan,blue,magenta,red)' : c}"></span><span class="nm">${esc(nm(it))}<small>${eq ? L('そうび中', 'Equipped') : own ? L('もっている', 'Owned') : ''}</small></span><span class="dv coin">${own ? '' : '● ' + it.cost}</span></button>`; }).join('');
+  showOv('shop', `<h2 id="ovTitle">${L('きせかえ', 'Shop')}</h2><p class="coin">● ${fmt(meta.coins)} <span style="color:var(--kb-dim);font-weight:500">${L('（あそんで ためたコインだけ。お金はつかいません）', '(earned by playing only — no real money)')}</span></p><div class="row2" style="margin:2px 0">${tabs.map(([k, l]) => `<button class="btn ${k === kind ? '' : 'sub'}" type="button" data-act="shopTab:${k}">${l}</button>`).join('')}</div><div class="scroll"><div class="tl">${items}</div></div>${bt('title', L('もどる', 'Back'), 'link', 'data-focus')}`, 'wide');
+}
+function showMissions() {
+  const day = dayKey(); META.record(meta, day, {}); const ms = META.missions(meta, day);
+  const lg = meta.login;
+  showOv('missions', `<h2 id="ovTitle">${L('ミッション', 'Missions')}</h2><p>${L('きょうの3つ。コインは あそんで ためるだけ。', 'Three for today. Coins are earned by playing only.')} ${L('ログイン ', 'Login ')}${lg.streak}${L('日', ' days')}</p><div class="scroll"><div class="tl">${ms.map(m => { const p = Math.min(m.n, meta.mis.prog[m.key] || 0), got = !!meta.mis.got[m.id], ok = META.done(meta, m); return `<button class="tr" type="button" data-act="claim:${m.id}" ${(!ok || got) ? 'disabled' : ''}><span class="nm">${esc(nm(m))}<small>${p}/${m.n}</small></span><span class="dv coin">${got ? '✓' : ok ? L('うけとる ', 'Claim ') + '● ' + m.coins : '● ' + m.coins}</span></button>`; }).join('')}</div></div>${bt('title', L('もどる', 'Back'), '', 'data-focus')}`);
+}
+function openPauseOv() {
+  if (!run || run.over || run.paused) return;
+  run.paused = true; keys.clear(); holdPtr.clear(); twBtn = 0; tapPending = 0;
+  if (!UI) { showTitle(); return; }
+  pm = UI.pauseMenu({
+    title: T('ひとやすみ'), home: '../', onSettings: false, confirmRestart: false,
+    extra: [{ label: L('タイトルへ（記録しない）', 'Quit to title (no record)'), icon: 'menu', onClick: () => { pm.close(); const g = KG(); if (g) g.menuClosed(); run = null; showTitle(); } }],
+    onResume: () => { if (run) { run.paused = false; acc = 0; } const g = KG(); if (g) g.menuClosed(); try { cv.focus({ preventScroll: true }); } catch (e) {} },
+    onRestart: () => { const g = KG(); if (g) g.menuClosed(); const r = run; if (r) startRun(r.mode, r.mode === 'dr' ? { trick: r.trick } : {}); },
+    onOpen: () => { const g = KG(); if (g) g.menuOpened(); },
+  });
+  pm.open();
+}
+let pm = null;
+$('panel').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const p = b.dataset.act.split(':'), k = p[0];
+  if (A && A.unlocked === false) { try { A.ctx(); } catch (x) {} }
+  if (k === 'howtoGo') { store.set(HOWTO_KEY, '1'); showTitle(); }
+  else if (k === 'howto') showHowto(false);
+  else if (k === 'title') showTitle();
+  else if (k === 'practice') showPractice();
+  else if (k === 'drill') startRun('dr', { trick: p[1] });
+  else if (k === 'challenge') showChallenge();
+  else if (k === 'chGo') startRun('ch');
+  else if (k === 'routineSet') showRoutineSet();
+  else if (k === 'rsel') { const s = meta.routine, i = s.indexOf(p[1]); if (i >= 0) s.splice(i, 1); else if (s.length < 5) s.push(p[1]); writeMeta(); const sc = $('panel').querySelector('.scroll'), y = sc ? sc.scrollTop : 0; showRoutineSet(); const n = $('panel').querySelector('.scroll'); if (n) n.scrollTop = y; }
+  else if (k === 'routineGo') { if (!meta.routine.length) { say(L('すくなくとも1つ えらんでください', 'Pick at least one trick')); return; } startRun('ro'); }
+  else if (k === 'tricks') showTricks();
+  else if (k === 'shop') showShop();
+  else if (k === 'shopTab') showShop(p[1]);
+  else if (k === 'buy') { if (META.buy(meta, p[1], p[2])) { save.stats.shop++; writeMeta(); writeSave(); SND.coin(); } showShop(p[1]); }
+  else if (k === 'equip') { META.equip(meta, p[1], p[2]); writeMeta(); showShop(p[1]); }
+  else if (k === 'missions') showMissions();
+  else if (k === 'claim') { const c = META.claim(meta, dayKey(), p[1]); if (c) { save.stats.msn++; writeMeta(); writeSave(); SND.coin(); } showMissions(); }
+  else if (k === 'records') showRecords();
+  else if (k === 'settings') showSettings();
+  else if (k === 'again') startRun(run ? run.mode : 'ch');
+  else if (k === 'set' && p[1] === 'q') { save.set.q = +p[2]; autoQ = false; writeSave(); art.setQuality(save.set.q); showSettings(); }
+});
+document.addEventListener('change', e => { const c = e.target; if (c && c.dataset && c.dataset.chk) { save.set[c.dataset.chk] = c.checked ? 1 : 0; writeSave(); } });
+document.addEventListener('pointerup', () => { if (window.KoboOrient) KoboOrient.tryLock(); }, true);
+
+// ---------------------------------------------------------------- ボタン・キー・ポインター・ゲームパッド
+function buildCtl() {
+  const c = $('ctl'); if (!run || run.over) { c.innerHTML = ''; return; }
+  c.innerHTML = `<div class="grp gh"><button class="tb big" id="bHold" type="button" aria-label="${L('まげる', 'Bend')}">${L('まげる', 'BEND')}<small>${L('おしっぱなし', 'hold')}</small></button></div>
+  <div class="grp gm">${run.mode === 'dr' ? `<button class="tb sm" id="bSlow" type="button" aria-pressed="${ui.slow}" aria-label="${L('スロー', 'Slow')}">🐢</button><button class="tb sm" id="bRetry" type="button" aria-label="${L('もういちど', 'Retry')}">↻</button>` : ''}<button class="tb sm" id="bTwL" type="button" aria-label="${L('ひだりひねり', 'Twist left')}">⟲</button><button class="tb sm" id="bTwR" type="button" aria-label="${L('みぎひねり', 'Twist right')}">⟳</button></div><div class="grp gg"><button class="tb big" id="bGo" type="button" aria-label="${L('はなす／つかむ', 'Release / grab')}">${L('はなす', 'RELEASE')}<small>${L('／つかむ', '/ grab')}</small></button></div>`;
+  const hb = $('bHold'), go = $('bGo');
+  const hp = new Set();
+  hb.addEventListener('pointerdown', e => { e.preventDefault(); try { hb.setPointerCapture(e.pointerId); } catch (x) {} holdPtr.add('b' + e.pointerId); hb.classList.add('down'); });
+  const hu = e => { holdPtr.delete('b' + e.pointerId); if (![...holdPtr].some(x => x[0] === 'b')) hb.classList.remove('down'); };
+  hb.addEventListener('pointerup', hu); hb.addEventListener('pointercancel', hu); hb.addEventListener('lostpointercapture', hu);
+  go.addEventListener('pointerdown', e => { e.preventDefault(); go.classList.add('down'); press('tap'); }); const gu = () => go.classList.remove('down'); go.addEventListener('pointerup', gu); go.addEventListener('pointercancel', gu); go.addEventListener('pointerleave', gu);
+  const tw = (id, v) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} twBtn = v; b.classList.add('down'); }); const up = () => { if (twBtn === v) twBtn = 0; b.classList.remove('down'); }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up); };
+  tw('bTwL', -1); tw('bTwR', 1);
+  if ($('bSlow')) $('bSlow').addEventListener('click', () => toggleSlow());
+  if ($('bRetry')) $('bRetry').addEventListener('click', () => retry());
+  void hp;
+}
+function toggleSlow() { ui.slow = !ui.slow; const b = $('bSlow'); if (b) b.setAttribute('aria-pressed', String(ui.slow)); say(ui.slow ? L('スローモーション オン', 'Slow motion on') : L('スローモーション オフ', 'Slow motion off')); }
+function retry() { if (run && run.mode === 'dr') startRun('dr', { trick: run.trick }); else if (run && !run.over && run.mode !== 'dr') startRun(run.mode); }
+document.addEventListener('keydown', e => {
+  const k = e.code; if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(k) && !ovOpen()) e.preventDefault();
+  if (ovOpen() || (pm && pm.isOpen)) return;
+  if (e.repeat) { keys.add(k); return; }
+  keys.add(k);
+  if (CFG.KEYS.tap.indexOf(k) >= 0) press('tap');
+  else if (k === 'Escape' || k === 'KeyP') openPauseOv();
+  else if (k === 'KeyR') retry();
+  else if (k === 'KeyS') { if (run && run.mode === 'dr') toggleSlow(); }
+});
+document.addEventListener('keyup', e => { keys.delete(e.code); });
+window.addEventListener('blur', () => { keys.clear(); holdPtr.clear(); twBtn = 0; });
+cv.addEventListener('pointerdown', e => {
+  if (!isMine() || !save.set.any) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+  const r = cv.getBoundingClientRect(); const left = (e.clientX - r.left) < r.width / 2;
+  if (left) holdPtr.add('c' + e.pointerId); else press('tap');
+});
+const cu = e => { holdPtr.delete('c' + e.pointerId); }; cv.addEventListener('pointerup', cu); cv.addEventListener('pointercancel', cu); cv.addEventListener('lostpointercapture', cu);
+function pollPad() {
+  const gp = navigator.getGamepads ? navigator.getGamepads() : null; let g = null; if (gp) for (const x of gp) if (x && x.connected) { g = x; break; }
+  if (!g) { gpad.hold = 0; gpad.tw = 0; return; }
+  padOn = true; const b = i => !!(g.buttons[i] && g.buttons[i].pressed);
+  gpad.hold = (b(0) || b(7)) ? 1 : 0;
+  const tapNow = (b(1) || b(2) || b(5)) ? 1 : 0; if (tapNow && !gpad.tapPrev) { if (ovOpen()) { const f = $('panel').querySelector('[data-focus]'); if (f) f.click(); } else press('tap'); } gpad.tapPrev = tapNow;
+  const ax = g.axes[0] || 0; gpad.tw = ax < -0.4 || b(14) ? -1 : ax > 0.4 || b(15) ? 1 : 0;
+  const st = b(9) ? 1 : 0; if (st && !gpad.stPrev && isMine()) openPauseOv(); gpad.stPrev = st;
+}
+
+// ---------------------------------------------------------------- ゾーン（ここではなす）のおてほん計算：すこしずつ
+function startZoneJob() {
+  if (!run || run.S.phase !== 'hang' || !run.trick || run.trick.kind === 'grip' || !save.set.gd) { ui.zone = null; ui.path = null; return; }
+  const S = E.clone(run.S), t = run.trick, th0 = S.th;
+  // 通り道（細かい点）
+  const path = [], P = E.clone(S); for (let k = 0; k < 110; k++) { E.step(P, { hold: P.hold }); if (P.phase !== 'hang') break; if (k % 4 === 0) path.push(P.th); }
+  ui.pathNext = path;
+  const job = E.zoneJob(S, t, { horizon: 110, stride: 2, assist: save.set.ass ? 1.15 : 1 });
+  ui.zoneJob = { job, th0, tStart: run.S.t };
+}
+function pumpZoneJob(ms) {
+  const z = ui.zoneJob; if (!z) return; const t0 = performance.now();
+  while (performance.now() - t0 < ms) { const r = z.job.next(); if (r.done) { ui.zone = z.job.out.map(a => a.th); ui.path = ui.pathNext; ui.zoneJob = null; ui.zoneAge = 0; break; } }
+}
+
+// ---------------------------------------------------------------- メインループ（画面の更新ごと。60Hz の物理を補間）
+let last = performance.now(), acc = 0, raf = 0, autoQ = true, ftEma = 0.008, ftN = 0;
+function hud() {
+  if (thumbMode) return null;
+  const S = run.S, mode = run.mode;
+  const h = {};
+  const live = E.score(S);
+  h.top = { score: mode === 'dr' ? '' : fmt(live.total), label: mode === 'dr' ? (run.trick ? nm(run.trick) + '  ' + starStr(run.trick) : '') : (mode === 'ch' ? L('チャレンジ', 'Challenge') : L('ルーティン', 'Routine')) + ' · D ' + live.D.toFixed(1) + ' E ' + live.E.toFixed(1), time: S.lim ? 1 - S.t / S.lim : null };
+  const v = E.bottomSpeed(S);
+  h.power = { v, need: run.trick && run.trick.pow ? run.trick.pow : null, G: S.G, soft: CFG.HANG.gripSoft };
+  if (S.decl) { h.decl = S.decl.map(id => ({ name: trickName(id), done: S.elems.some(e => e.id === id) })); }
+  const bendF = S.phase === 'hang' ? clamp((S.phi - CFG.HANG.phiRest) / (CFG.HANG.phiMax - CFG.HANG.phiRest), 0, 1) : clamp(S.phi / CFG.AIR.phiTuck, 0, 1); h.bend = coarse ? undefined : bendF; h.bendLift = coarse && !document.body.classList.contains('playing') ? 0 : 0;
+  // 手びき
+  let cue = null;
+  if (save.set.gd && run.countdown === 0) {
+    if (S.phase === 'hang') {
+      if (ui.zone && ui.zone.length && run.mode === 'dr') { const inZ = ui.zoneNow; if (inZ) cue = { text: L('いま はなす！', 'Release NOW!'), col: '#8dffb8' }; }
+      else if (Math.abs(v) < 6 && run.mode !== 'dr') cue = E.pumpHint(S, 1) ? { text: L('いま まげる', 'BEND'), col: '#6fe8ff', sub: L('いちばん下を通るとき', 'as you pass the bottom') } : { text: L('のばす', 'stretch'), col: 'rgba(255,255,255,.7)' };
+    } else if (S.phase === 'air') {
+      const cc = E.catchCheck({ x: S.x, y: S.y, th: S.th, phi: S.phi, vx: S.vx, vy: S.vy, thd: S.thd }, S.assist), fy = E.pose(S).feet.y;
+      if (cc.dist < 1.4 && S.vy < 1.5 && cc.ang < 1.9) cue = { text: cc.ok ? L('つかむ！', 'GRAB!') : L('もうすこし…', 'almost…'), col: cc.ok ? '#ffe27a' : '#fff' };
+      else if (fy < 2.6 && S.vy < 0 && S.phi > 0.6) cue = { text: L('のばして！', 'Stretch!'), col: '#9fe2ff' };
+    }
+  }
+  h.cue = cue; h.banner = ui.banner;
+  if (DEBUG) h.dbg = 'fps ' + ui.fps.toFixed(0) + ' t' + S.t + ' ' + S.phase + ' bs ' + v.toFixed(2) + ' G ' + S.G.toFixed(1) + ' part ' + art.particles;
+  return h;
+}
+const viewObj = { a: null, b: null, alpha: 1, dawn: 0.2, cos: null, zone: null, path: null, hud: null, dt: 0.016, relOff: null, title: false, showZone: true };
+const comView = S => { const c = E.comWorld(S); let vx = S.vx, vy = S.vy; if (S.phase === 'hang') { const v = E.comVel(S.th, S.phi, S.thd, S.phid, S.ell, S.elld); vx = v.x; vy = v.y; } return { x: c.x, y: c.y, vx, vy }; };
+let dbgCom = false;
+let titleT = 0, cosCache = null, cosKey = '', dbgManual = false;
+function cosView() {
+  const k = meta.eq.outfit + '|' + meta.eq.trail + '|' + meta.eq.bar + '|' + save.set.tr; if (k === cosKey) return cosCache; cosKey = k;
+  const o = META.item('outfit', meta.eq.outfit), t = META.item('trail', meta.eq.trail), b = META.item('bar', meta.eq.bar);
+  cosCache = { outfit: o.c, rainbow: !!o.rainbow, trail: save.set.tr ? { c: t.c, rainbow: !!t.rainbow } : null, bar: b.c }; return cosCache;
+}
+function frame(now) {
+  raf = requestAnimationFrame(frame);
+  let dtr = (now - last) / 1000; last = now; if (!(dtr > 0)) dtr = 0.016; dtr = Math.min(dtr, 0.1);
+  // fps（なめらかな平均）
+  ui.fpsAcc += dtr; ui.fpsN++; if (ui.fpsAcc >= 0.5) { ui.fps = ui.fpsN / ui.fpsAcc; ui.fpsAcc = 0; ui.fpsN = 0; }
+  pollPad();
+  // 自動の品質調整：重いときだけ 1段 軽くする（せっていで手で選んだら止める）。保存はしない
+  if (autoQ && run && !run.paused && !ovOpen()) { ftEma += (dtr - ftEma) * 0.05; if (++ftN > 150 && ftEma > 0.0165 && art.quality > 0) { art.setQuality(art.quality - 1); ftN = 0; ftEma = 0.008; } }
+  if (sayT > 0 && --sayT === 0) $('hint').hidden = true;
+  if (run && !run.paused && !ovOpen() && !dbgManual) {
+    if (run.hit > 0) run.hit -= dtr;      // ヒットストップ（物理を止める。入力は記録されない刻みだけ止まる）
+    else {
+      const sp = ui.slow && run.mode === 'dr' ? 0.35 : (run.S.phase === 'air' && run.mode === 'dr' && save.set.slow && !ui.slowOff ? 0.5 : 1);
+      acc += dtr * sp; let n = 0;
+      while (acc >= DT && n < 6) { acc -= DT; stepOnce(); n++; if (run.hit > 0) { acc = 0; break; } }
+      if (n === 6) acc = 0;
+    }
+    if (run.over && performance.now() > run.endAt && !run.done) { run.done = true; if (run.mode === 'dr') { if (run.ok) { startRun('dr', { trick: run.trick }); } else { say(run.why || L('もう一度！（Rでやりなおし）', 'Try again (R)')); startRun('dr', { trick: run.trick }); } } else showResult(); }
+    if (run && run.ok && !run.done && run.mode === 'dr' && performance.now() > run.okAt) { run.done = true; startRun('dr', { trick: run.trick }); }
+    // ゾーン
+    if (run && run.mode === 'dr' && run.S.phase === 'hang') { ui.zoneAge++; if (!ui.zoneJob && ui.zoneAge > 36 && !run.over) startZoneJob(); pumpZoneJob(1.6); ui.zoneNow = false; if (ui.zone && ui.zone.length && run.S.phase === 'hang') { const th = run.S.th; for (const z of ui.zone) { if (Math.abs(z - th) < 0.14) { ui.zoneNow = true; break; } } } }
+    else if (run && run.S.phase !== 'hang') { ui.zone = null; ui.path = null; ui.zoneJob = null; ui.zoneAge = 0; }
+  }
+  if (ui.banner) { ui.banner.t += dtr; if (ui.banner.t > ui.banner.max) ui.banner = null; }
+  art.update(dtr);
+  const v = viewObj; v.dt = dtr; v.cos = cosView();
+  if (run) {
+    v.a = run.prev; v.b = run.cur; v.alpha = clamp(acc / DT, 0, 1); v.dawn = run.mode === 'dr' ? 0.45 : clamp(0.1 + (run.S.t / (run.S.lim || 3600)) * 0.85, 0, 1) + (run.over && run.S.t ? 0 : 0);
+    v.zone = ui.zone; v.path = ui.path; v.hud = hud(); v.com = DEBUG && dbgCom ? comView(run.S) : null; v.title = false; v.camSpeed = 5;
+    art.draw(v);
+  } else { titleT += dtr; art.drawTitle(titleT, v.cos); }
+}
+
+// ---------------------------------------------------------------- 起動
+window.addEventListener('resize', () => setTimeout(fit, 30)); window.addEventListener('orientationchange', () => setTimeout(fit, 150));
+if (window.ResizeObserver) new ResizeObserver(() => fit()).observe($('stage'));
+function renderSound() { const b = $('sndBtn'); if (!A) { b.hidden = true; return; } const m = A.muted; b.setAttribute('aria-pressed', String(!m)); b.setAttribute('aria-label', T(m ? 'サウンド オフ' : 'サウンド オン')); b.innerHTML = m ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>'; }
+$('sndBtn').addEventListener('click', () => { if (!A) return; A.toggleMute(); if (!A.muted) A.sfx('ok'); renderSound(); });
+$('menuBtn').addEventListener('click', () => { if (run && !run.over) openPauseOv(); else if (UI) UI.openSettings && UI.openSettings(); });
+$('pauseFab').addEventListener('click', openPauseOv);
+renderSound(); fit();
+KG() && KG().register({
+  id: GAME,
+  pause() { if (run && !run.over && !run.paused && document.body.classList.contains('playing')) openPauseOv(); },
+  resume() {},
+  save() { writeSave(); writeMeta(); },
+  isIdle: () => !(run && !run.over),
+  dispose() { cancelAnimationFrame(raf); },
+});
+{
+  const first = store.get(HOWTO_KEY) == null && !save.tut;
+  const lr = META.login(meta, dayKey()); if (lr) { writeMeta(); save.stats.logins = Math.max(save.stats.logins, lr.streak); writeSave(); }
+  if (first) { store.set(HOWTO_KEY, '1'); showHowto(true); } else showTitle();
+  if (lr) say(L('ログインボーナス！ +' + lr.coins + ' コイン（' + lr.streak + '日れんぞく）', 'Login bonus! +' + lr.coins + ' coins (' + lr.streak + '-day streak)'));
+}
+last = performance.now(); raf = requestAnimationFrame(frame);
+
+// ---------------------------------------------------------------- テスト用・調整用（?debug）
+if (DEBUG) {
+  const state = () => { const S = run ? run.S : null; return {
+    ready: true, screen: ovName || (run ? 'play' : 'none'), ov: ovOpen(), playing: !!(run && !run.over && !run.paused), paused: !!(run && run.paused), over: !!(run && run.over), mode: run ? run.mode : '', trick: run && run.trick ? run.trick.id : '',
+    t: S ? S.t : 0, phase: S ? S.phase : '', th: S ? S.th : 0, thd: S ? S.thd : 0, phi: S ? S.phi : 0, x: S ? S.x : 0, y: S ? S.y : 0, bs: S ? E.bottomSpeed(S) : 0, G: S ? S.G : 1, elems: S ? S.elems.map(e => e.id) : [], land: S && S.lands ? S.lands.q : '', score: S && S.res ? S.res.total : 0,
+    hash: S ? E.hash(S) : 0, ok: run ? run.ok : false, zone: ui.zone ? ui.zone.length : -1, zoneNow: !!ui.zoneNow, save: JSON.parse(JSON.stringify(save)), meta: JSON.parse(JSON.stringify(meta)), fps: ui.fps, W: VW, H: VH, countdown: run ? run.countdown : 0, banner: ui.banner ? ui.banner.text : '', inputs: run ? run.inputs.length : 0, q: art.quality,
+  }; };
+  window.__kb = Object.assign(window.__kb || {}, { ready: () => true, state });
+  // 画面の更新を手で進める（60Hz の刻み n 回ぶん。入力は今の状態のまま）
+  const adv = n => { for (let i = 0; i < n && run && !run.over; i++) { stepOnce(); } };
+  window.__highbar = {
+    E, ART, META, CFG, art, state, get run() { return run; }, get save() { return save; }, get meta() { return meta; }, get ui() { return ui; },
+    start(mode, o) { hideOv(); startRun(mode, o); }, adv, showTitle, showPractice, showTricks, showShop, showMissions, showRecords, showSettings, showHowto, showResult, showRoutineSet, showChallenge,
+    press(kind) { run && (run.countdown = 0); press(kind); }, hold(on) { if (on) holdPtr.add('dbg'); else holdPtr.delete('dbg'); }, setTw(v) { twBtn = v; },
+    manual(on) { dbgManual = !!on; },
+    // 試験用のおまかせ入力：いまの状態から、その技（れんしゅう）を決めるための次の入力（本物のキーで押すために返すだけ）
+    botInput() {
+      if (!run || run.over) return { hold: 0, tap: 0, tw: 0 };
+      const S = run.S, t = run.trick; let inp = { hold: 0, tap: 0, tw: 0 }; if (!t) return inp;
+      if (t.kind === 'grip') { inp.hold = t.id === 'kip' ? (S.thd > 0 && S.th < 0.3 ? 1 : 0) : (Math.abs(E.bottomSpeed(S)) < t.speed - 0.4 ? E.pumpHint(S, t.dir || 1) : 0); return inp; }
+      if (S.phase === 'hang') { if (!run.bot) { const plan = E.autoPlan(S, t, save.set.ass ? 1.15 : 1); if (plan) { run.bot = { plan, th0: null }; inp.tap = 1; } } inp.hold = S.hold; }
+      else if (S.phase === 'air' && run.bot) { if (run.bot.th0 === null) run.bot.th0 = S.th; inp = E.flightInput(S, run.bot.th0, S.t - S.rel.t0, run.bot.plan); }
+      return inp;
+    },
+    skipCountdown() { if (run) run.countdown = 0; },
+    resetSave() { store.del(SAVE_KEY); save = readSave(); }, setSave(o) { Object.assign(save, o); writeSave(); }, setLevel(l) { save.xp = CFG.LEVELS.xpPer[l - 1] || 0; save.lv = CFG.levelFor(save.xp); writeSave(); },
+    fps() { return ui.fps; }, setQuality(q) { save.set.q = q; writeSave(); art.setQuality(q); },
+    bench(n, q) { const o = art.quality; if (q != null) art.setQuality(q); const t0 = performance.now(); for (let i = 0; i < n; i++) { viewObj.dt = 0.008; viewObj.alpha = (i % 2) * 0.5; if (run) { viewObj.a = run.prev; viewObj.b = run.cur; viewObj.hud = hud(); art.update(0.008); art.draw(viewObj); } else art.drawTitle(i * 0.008, cosView()); } const r = (performance.now() - t0) / n; if (q != null) art.setQuality(o); return r; },
+    // 自動プレイ（おまかせ）：おてほんの計画で 1回ぶんの技を決める（ボタンは押さず、エンジンだけを進める）
+    thumbScene() {
+      store.set(HOWTO_KEY, '1'); thumbMode = true; document.body.classList.add('thumb'); $('dbg').hidden = true; hideOv(); fit();
+      const t = CFG.trick('c_b1t'); startRun('dr', { trick: t }); run.countdown = 0; const S = run.S; let plan = null, th0 = null, rel = 0;
+      for (let i = 0; i < 900 && !S.over; i++) {
+        let inp = { hold: 0, tap: 0, tw: 0 };
+        if (S.phase === 'hang' && !plan) { plan = E.autoPlan(S, t, 1.15); if (plan) { inp.tap = 1; inp.hold = S.hold; } }
+        else if (S.phase === 'air') { if (th0 === null) th0 = S.th; inp = E.flightInput(S, th0, S.t - S.rel.t0, plan); rel++; }
+        copySnap(run.prev, S); const ev = E.step(S, inp); copySnap(run.cur, S); art.tick(S); for (const e of ev) art.fx(e, S);
+        if (rel >= 20) break;
+      }
+      run.paused = true; ui.zone = null; ui.path = null; acc = 0;
+    },
+  };
+  // 調整パネル（スライダー）
+  const dbg = $('dbg'); dbg.hidden = false; dbg.style.opacity = '.92';
+  const params = [['g', W_, 'g', 6, 20, 0.1], ['pull', CFG.HANG, 'pull', 0, 0.6, 0.01], ['phiMax', CFG.HANG, 'phiMax', 0.6, 2.4, 0.05], ['damp', CFG.HANG, 'damp', 0, 0.1, 0.002], ['gripG', CFG.HANG, 'gripG', 4, 14, 0.2], ['catchR', CFG.CATCH, 'radius', 0.3, 1.4, 0.05], ['catchAng', CFG.CATCH, 'angle', 0.5, 2.5, 0.05], ['phiTuck', CFG.AIR, 'phiTuck', 1.2, 2.6, 0.05], ['twAcc', CFG.AIR, 'twistAccel', 5, 80, 1]];
+  dbg.innerHTML = '<details><summary><b>HIGHBAR DEBUG</b> <span id="dbgf"></span></summary>' + params.map(([n, o, k, a, b, s]) => `<label>${n} <span id="dv_${n}">${o[k]}</span><input type="range" id="ds_${n}" min="${a}" max="${b}" step="${s}" value="${o[k]}"></label>`).join('') + '<label><input type="checkbox" id="d_com"> COM / H</label><label><input type="checkbox" id="d_slow"> slow-mo 0.3x</label></details>';
+  for (const [n, o, k] of params) $('ds_' + n).addEventListener('input', e => { o[k] = +e.target.value; $('dv_' + n).textContent = o[k]; });
+  $('d_slow').addEventListener('change', e => { ui.slow = e.target.checked; });
+  $('d_com').addEventListener('change', e => { dbgCom = e.target.checked; });
+  setInterval(() => { const f = $('dbgf'); if (f) f.textContent = 'fps ' + ui.fps.toFixed(0) + (run ? ' hash ' + E.hash(run.S) : ''); }, 500);
+}
+})();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js').catch(() => {});
+</script>
+<script src="../firebase-config.js"></script>
+<script src="../common/cloud.js"></script>
+<script>KoboCloud.sync({ 'kusoge.highbar.save': 'newest' }, { reloadOnNewer: true });</script>
+</body>
+</html>

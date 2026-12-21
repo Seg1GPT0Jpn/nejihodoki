@@ -151,6 +151,10 @@ async function runCases(T, opt = {}) {
     await check(g, 'own push diamond save (wins, bests, beaten-level bits, stats, settings)', 'allow', () => fsSet(T, `nejiUsers/${A.uid}`, { games: { 'kusoge~diamond~save': { v: JSON.stringify({ v: 1, rank: 12, best: { runs: 9, hr: 3, hits: 14, ks: 11, streak: 4, lv: 7 }, lw: 254, tm: 63, iw: 7, stats: { games: 20, wins: 12, losses: 7, draws: 1, hr: 31, hits: 160 }, set: { inn: 9, lvl: 5, me: 0, opp: 1, dh: 1, mercy: 1, side: 0, autoP: 0, guide: 1, sp: 0, sh: 1 }, tut: 0 }), t: now } }, updatedAt: now }, A, { merge: true }));
     await check(g, 'diamond save entry v is a number', 'deny', () => fsSet(T, `nejiUsers/${A.uid}`, { games: { 'kusoge~diamond~save': { v: 7, t: now } } }, A, { merge: true }));
     await check(g, 'diamond save entry is not a map', 'deny', () => fsSet(T, `nejiUsers/${A.uid}`, { games: { 'kusoge~diamond~save': 'x' } }, A, { merge: true }));
+    // あけぞらバー（highbar）：記録 kusoge.highbar.save だけを同期する（あそびかた .howto・画面のむき .ori・コインなど .meta は端末だけ）
+    await check(g, 'own push highbar save (best score, stats, mastery, settings)', 'allow', () => fsSet(T, `nejiUsers/${A.uid}`, { games: { 'kusoge~highbar~save': { v: JSON.stringify({ v: 1, rank: 23400, best: { ch: 23400, ro: 19800, giants: 5, chain: 1 }, xp: 520, lv: 6, nm: 11, stats: { runs: 14, giants: 60, catches: 12, sticks: 3 }, mast: { c_hop: 4, d_b1t: 2 }, set: { q: 2, ass: 1, any: 1, gd: 1, shk: 1, slow: 0, tr: 1 }, tut: 1 }), t: now } }, updatedAt: now }, A, { merge: true }));
+    await check(g, 'highbar save entry v is a number', 'deny', () => fsSet(T, `nejiUsers/${A.uid}`, { games: { 'kusoge~highbar~save': { v: 7, t: now } } }, A, { merge: true }));
+    await check(g, 'highbar save entry is not a map', 'deny', () => fsSet(T, `nejiUsers/${A.uid}`, { games: { 'kusoge~highbar~save': 'x' } }, A, { merge: true }));
     await check(g, 'invade save entry v is a number', 'deny', () => fsSet(T, `nejiUsers/${A.uid}`, { games: { 'kusoge~invade~save': { v: 7, t: now } } }, A, { merge: true }));
     await check(g, 'invade save entry is not a map', 'deny', () => fsSet(T, `nejiUsers/${A.uid}`, { games: { 'kusoge~invade~save': 'x' } }, A, { merge: true }));
     // あてっこ（akin）：記録 kusoge.akin.save だけを同期する（おぼえたもの .custom・とちゅうの1問 .run・あそびかた .howto は端末だけ）
@@ -208,7 +212,7 @@ async function runCases(T, opt = {}) {
     await check(g, 'own write (cloud.js submitScores)', W, () => fsSet(T, `kusogeRanks/${A.uid}`, ok(), A));
     await check(g, 'own write, guest (anonymous) with nickname', W, () => fsSet(T, `kusogeRanks/${B.uid}`, { name: 'ゲスト', scores: {}, updatedAt: Date.now() }, B));
     // 旧ランキングは、前からあるゲームだけ（legacyGames()）。新しいゲーム（shmup・fishing 以降）は入れない。
-    const NEW_AFTER_LEGACY = ['shmup', 'fishing', 'mahjong', 'chess', 'igo', 'akin', 'werewolf', 'wordwolf', 'puff', 'sports', 'galaxy', 'invade', 'headkick', 'diamond'];
+    const NEW_AFTER_LEGACY = ['shmup', 'fishing', 'mahjong', 'chess', 'igo', 'akin', 'werewolf', 'wordwolf', 'puff', 'sports', 'galaxy', 'invade', 'headkick', 'diamond', 'highbar'];
     const LEGACY_CAPS = Object.fromEntries(Object.entries(CAPS).filter(([k]) => !NEW_AFTER_LEGACY.includes(k)));
     await check(g, 'own write, every legacy game at its cap', W, () => fsSet(T, `kusogeRanks/${A.uid}`, { name: 'cap', scores: Object.assign({}, LEGACY_CAPS), updatedAt: Date.now() }, A));
     await check(g, 'own write, a game added after the legacy period is refused', 'deny', () => fsSet(T, `kusogeRanks/${A.uid}`, { name: 'cap', scores: { shmup: 1 }, updatedAt: Date.now() }, A));
@@ -350,6 +354,8 @@ async function runCases(T, opt = {}) {
     await check(g3, 'headkick +2', 'deny', () => fsSet(T, `kbPlays/${wk}`, { headkick: 9 }, A, { merge: true }));
     if (!live) await check(g3, 'diamond +1 (new game in the list)', 'allow', () => fsSet(T, `kbPlays/${wk}`, { diamond: 1 }, A, { merge: true }));
     await check(g3, 'diamond +2', 'deny', () => fsSet(T, `kbPlays/${wk}`, { diamond: 9 }, A, { merge: true }));
+    if (!live) await check(g3, 'highbar +1 (new game in the list)', 'allow', () => fsSet(T, `kbPlays/${wk}`, { highbar: 1 }, A, { merge: true }));
+    await check(g3, 'highbar +2', 'deny', () => fsSet(T, `kbPlays/${wk}`, { highbar: 9 }, A, { merge: true }));
     await check(g3, 'invade +2', 'deny', () => fsSet(T, `kbPlays/${wk}`, { invade: 9 }, A, { merge: true }));
     if (!live) await check(g3, 'akin +1 (new game in the list)', 'allow', () => fsSet(T, `kbPlays/${wk}`, { akin: 1 }, A, { merge: true }));
     await check(g3, 'akin +2', 'deny', () => fsSet(T, `kbPlays/${wk}`, { akin: 9 }, A, { merge: true }));

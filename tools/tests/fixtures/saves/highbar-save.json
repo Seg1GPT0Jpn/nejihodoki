@@ -1,0 +1,15 @@
+{
+ "page": "highbar",
+ "desc": "highbar の保存（ベスト・レベル・技のおぼえた数・統計・せってい）が読めて、記録が下がらない（古い保存・足りない項目でも落ちない）",
+ "storage": {
+  "kusoge.highbar.howto": "1",
+  "kusoge.highbar.save": "{\"v\":1,\"rank\":23400,\"best\":{\"ch\":23400,\"ro\":19800,\"giants\":5,\"chain\":1,\"elems\":6,\"exec\":950},\"xp\":520,\"lv\":6,\"nm\":11,\"stats\":{\"runs\":14,\"ch\":9,\"ro\":5,\"practice\":14,\"drills\":14,\"giants\":60,\"catches\":12,\"flips\":55,\"doubles\":1,\"triples\":0,\"twists\":0,\"sticks\":3,\"steps\":4,\"falls\":2,\"chains\":1,\"kips\":3,\"perfect\":0,\"shop\":0,\"msn\":1,\"logins\":2,\"secs\":2600,\"slips\":1,\"dismounts\":10},\"mast\":{\"kip\":0,\"c_hop\":4,\"c_b1t\":3,\"d_b1t\":2},\"set\":{\"q\":2,\"ass\":1,\"any\":1,\"gd\":1,\"shk\":1,\"slow\":0,\"tr\":1},\"tut\":1}"
+ },
+ "expect": [
+  {
+   "key": "kusoge.highbar.save",
+   "path": "rank",
+   "min": 23400
+  }
+ ]
+}
