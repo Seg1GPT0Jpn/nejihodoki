@@ -97,6 +97,10 @@
     const S = this.A.S; let p = c.p; if (S) for (let i = 0; i < 14; i++) { let m = 9; for (let b = 0; b < S.L.bodies.length; b++) { if (!E.bodyActive(S, b)) continue; const B = S.L.bodies[b]; if (V.len(V.sub(p, S.xf[b].p)) > B.br + 2) continue; const r = E.sdfW(S, b, p); if (r[0] < m) m = r[0]; } if (m > 0.45) break; p = V.add(p, V.mul(c.up, 0.35)); }
     c.p = p; c.oy = o && (o.level || o.fix) ? 0 : this.bx; return c;
   };
+  // へやの 中：カベや 家具に めりこむときは、見る点の ほうへ まっすぐ 寄る
+  P.indoor = function (p, l) {
+    const S = this.A.S; if (!S) return p; for (let i = 0; i < 12; i++) { let m = 9; for (let b = 0; b < S.L.bodies.length; b++) { if (!E.bodyActive(S, b)) continue; if (V.len(V.sub(p, S.xf[b].p)) > S.L.bodies[b].br + 1) continue; m = Math.min(m, E.sdfW(S, b, p)[0]); } if (m > 0.16) break; p = mix(p, l, 0.09); } return p;
+  };
   P.camSet = function (st) { const cur = this.camNow ? this.camNow : null, dur = this.opt.rm ? 0 : (st[2] || 0); this.camB = { sp: st[1], o: st[3] || {} }; this.camA = dur > 0 && cur ? { p: cur.p, l: cur.l, up: cur.up, fov: cur.fov, oy: cur.oy || 0 } : null; this.camT = 0; this.camD = dur; this.camE = EASE[(st[3] || {}).ease] || ez; this.camZ = 0; this.shots++; this.occT = 0; this.clearWay(); if (!(dur > 0)) { this.occ = this.occT; const c = this.shot(st[1], this.camB.o); this.camNow = { p: c.p.slice(), l: c.l.slice(), up: c.up.slice(), fov: c.fov || 1, oy: c.oy }; for (const n in this.ac) this.sync(this.ac[n], 1); } };
   P.cam = function () {
     this.occ = (this.occ || 0) + ((this.occT || 0) - (this.occ || 0)) * Math.min(1, (this.dt || 1 / 60) * 2.4);
@@ -104,6 +108,7 @@
     this.camNow = { p: c.p.slice(), l: c.l.slice(), up: c.up.slice(), fov: c.fov || 1, oy: c.oy || 0 };
     // 止め絵に見えないよう、とてもゆっくり 寄りながら 横に流れる
     let p = c.p; if (!this.opt.rm && !(this.camB.o && this.camB.o.still)) { const z = Math.min(1, this.camZ / 14), v = V.sub(c.p, c.l); p = V.add(c.l, V.mul(V.rodr(v, c.up, Math.sin(this.camZ * 0.13) * 0.09 * (this.camB.o.sway == null ? 1 : this.camB.o.sway)), 1 - 0.1 * ez(z))); }
+    p = this.indoor(p, c.l);
     let f = V.norm(V.sub(c.l, p)); if (this.shk > 0 && !this.opt.rm) { const s = this.shk * 0.06, t = this.t; f = V.norm(V.add(f, [Math.sin(t * 71) * s, Math.cos(t * 83) * s, Math.sin(t * 59) * s])); }
     let u = c.up; if (Math.abs(V.dot(f, u)) > 0.985) u = this.A.z; const as = this.opt.aspect ? this.opt.aspect() : 1.6; return { p, f, u, l: c.l, fov: (as < 0.8 ? 1.0 : 0.82) * (c.fov || 1), oy: c.oy || 0 };
   };

@@ -5,13 +5,16 @@ const path = require('path');
 const { ROOT, test, eq, ok, run } = require('./_kobo-env');
 const E = require(path.join(ROOT, 'galaxy/engine.js')), LV = require(path.join(ROOT, 'galaxy/levels.js')), Bot = require(path.join(ROOT, 'galaxy/bot.js')), P = require(path.join(ROOT, 'galaxy/proofs.js'));
 const V = E.vec;
+// かくしシャード（secret）と ちょうせん（variant）は おまけ。銀河の「本すじ」は それいがい（ハントも のぞく）
+const bonus = m => m.kind === 'secret' || m.kind === 'variant', mainShards = d => d.missions.filter(m => m.kind !== 'hunt' && !bonus(m)).length;
 
-test('galaxies: 3 galaxies, at least 3 shards each, 10 missions, unique ids, shards unlock in order', () => {
-  eq(LV.GALAXIES.length, 13); ok(LV.total() >= 52, 'missions ' + LV.total()); let before = 0; const ids = new Set();
-  LV.GALAXIES.forEach((g, i) => { const d = LV.def(g.id); ok(g.secret || d.missions.filter(m => m.kind !== 'hunt').length >= 3, g.id + ' has >= 3 missions'); ok(g.need <= before, 'reachable unlock ' + g.id + ' ' + g.need + ' <= ' + before); before += d.missions.filter(m => m.kind !== 'hunt').length; ok(d.missions.some(m => m.kind === 'hunt'), g.id + ' has a hunt');
+test('galaxies: 17 galaxies, at least 3 shards each, 84 shards, unique ids, every gate opens on ordinary shards alone (no secret or challenge needed)', () => {
+  eq(LV.GALAXIES.length, 17); eq(LV.total(), 84); let before = 0; const ids = new Set();
+  // ひらく じゅん（need の 小さい じゅん）に、そこまでの 銀河の 本すじの シャードだけで とどく
+  LV.GALAXIES.slice().sort((a, b) => a.need - b.need).forEach(g => { const d = LV.def(g.id); ok(g.secret || mainShards(d) >= 3, g.id + ' has >= 3 missions'); ok(g.need <= before, 'reachable unlock ' + g.id + ' ' + g.need + ' <= ' + before); before += mainShards(d); ok(d.missions.length <= 8, g.id + ': the story bits in the save hold 8 missions per galaxy'); ok(d.missions.some(m => m.kind === 'hunt'), g.id + ' has a hunt');
     for (const m of d.missions) { ok(!ids.has(m.id), 'unique ' + m.id); ids.add(m.id); ok(m.name.ja && m.name.en && m.desc.ja && m.desc.en, 'texts ' + m.id); ok(m.route && m.route.length, 'route ' + m.id); } });
   ok(LV.def('g3').missions.some(m => m.kind === 'boss') && LV.def('g6').missions.some(m => m.kind === 'boss') && LV.def('g8').missions.some(m => m.kind === 'final'), 'three bosses (the last is the final boss)');
-  const gm = LV.def('g8').missions.find(m => m.id === 'g8m2'); ok(gm.need >= LV.GALAXIES.filter(x => !x.secret).reduce((n, x) => n + LV.def(x.id).missions.filter(m => m.kind !== 'hunt').length, 0) - 5 && gm.kind === 'comet', 'the gauntlet needs the other galaxies'); ok(LV.def('g1').missions.some(m => m.kind === 'comet'), 'a comet');
+  const gm = LV.def('g8').missions.find(m => m.id === 'g8m2'); { const first12 = LV.GALAXIES.filter(x => +x.id.slice(1) <= 12).reduce((n, x) => n + mainShards(LV.def(x.id)), 0); eq(first12, 47); ok(gm.need === 44 && gm.need >= first12 - 5 && gm.kind === 'comet', 'the gauntlet keeps the gate it has always had (players who opened it must not be locked out)'); } ok(LV.def('g1').missions.some(m => m.kind === 'comet'), 'a comet');
 });
 test('every body is valid; every thing is placed in free space near a planet (in each mission); shards exist for every mission', () => {
   for (const id of LV.ids) {
@@ -21,7 +24,7 @@ test('every body is valid; every thing is placed in free space near a planet (in
       const S = E.create(L, m.id); const on = L.bodies.map((b, i) => i).filter(i => S.bOn[i]);
       for (const i0 of S.act) { const e = L.ents[i0]; if (e.bi >= 0) ok(S.bOn[e.bi], id + ' ' + m.id + ' ' + (e.id || e.k) + ' sits on a body that is not in the mission');
         const p = E.entPos(S, i0);
-        if (['coin', 'crystal', 'orb', 'shard', 'lumi', 'launch'].includes(e.k)) { for (const i of on) { const d = E.sdfW(S, i, p)[0]; ok(d > 0.3, id + ' ' + m.id + ' ' + (e.id || e.k) + ' is inside body ' + L.bodies[i].id + ' (' + d.toFixed(2) + ')'); } ok(E.gravAt(S, p, -1).i >= 0 || e.k === 'coin', id + ' ' + e.id + ' lies in a gravity field'); }
+        if (['coin', 'crystal', 'orb', 'shard', 'lumi', 'launch', 'nut', 'tgt', 'bask', 'garrow', 'spotsw', 'power'].includes(e.k)) { for (const i of on) { const d = E.sdfW(S, i, p)[0]; ok(d > 0.3, id + ' ' + m.id + ' ' + (e.id || e.k) + ' is inside body ' + L.bodies[i].id + ' (' + d.toFixed(2) + ')'); } ok(E.gravAt(S, p, -1).i >= 0 || e.k === 'coin' || on.some(i => L.bodies[i].lit && V.len(V.sub(S.xf[i].p, p)) < 3), id + ' ' + e.id + ' lies in a gravity field (or over a floor that appears in the light)'); }
         if (e.k === 'launch') { const tp = e.to.b != null ? V.add(S.xf[e.to.b].p, V.mv(S.xf[e.to.b].R, e.to.l)) : e.to.p; ok(E.gravAt(S, tp, -1).i >= 0, id + ' ' + e.id + ' lands inside a gravity field'); ok(e.to.b == null || S.bOn[e.to.b], e.id + ' lands on a body that is in the mission'); } }
       if (m.free || m.kind === 'hunt') continue; const sh = L.eidx[m.shard]; ok(sh != null, id + ' ' + m.id + ' has its shard'); ok(S.act.indexOf(sh) >= 0, 'shard is in its mission'); ok(E.gravAt(S, S.h.x, -1).i >= 0, m.id + ' starts in a gravity field'); for (const i of on) ok(E.sdfW(S, i, S.h.x)[0] > 0.2 || i === L.idx[m.start.b], m.id + ' start not inside ' + i);
     }
@@ -50,14 +53,16 @@ test('frustum culling: bodies behind the camera are skipped, bodies in front are
   const GL = require(path.join(ROOT, 'galaxy/gl.js')), M = GL.M, pv = M.mul(M.persp(1, 1, 0.1, 500), M.look([0, 0, 0], [0, 0, -1], [0, 1, 0]).v), P = GL.frustum(pv);
   ok(GL.inFrustum(P, [0, 0, -20], 2), 'in front'); ok(!GL.inFrustum(P, [0, 0, 20], 2), 'behind'); ok(!GL.inFrustum(P, [100, 0, -10], 2), 'far to the side');
 });
-test('long courses: EVERY non-comet, non-hunt mission is a long multi-section course the perfect bot clears in 120-300 s (boss/final 180-360 s); hunts 120-300 s; comets 30-200 s and fail-free; 2+ checkpoints; fair for the perfect bot', () => {
-  let n = 0, hunts = 0, comets = 0; for (const g of LV.GALAXIES) { const L = LV.compile(E, g.id); for (const m of L.mlist) {
+test('long courses: EVERY non-comet, non-hunt mission is a long multi-section course the perfect bot clears in 120-300 s (boss/final 180-360 s); hunts 120-300 s; comets 30-200 s and fail-free; 2+ checkpoints; fair for the perfect bot; secrets 20-150 s, challenges 40-200 s', () => {
+  let sec1 = 0, vari = 0, n = 0, hunts = 0, comets = 0; for (const g of LV.GALAXIES) { const L = LV.compile(E, g.id); for (const m of L.mlist) {
     const r = Bot.run(L, m.id, { max: 60000 }); ok(r.ok, m.id + ' ' + r.fail); const sec = r.frames / 60, boss = m.kind === 'boss' || m.kind === 'final';
     ok(r.S.cnt.hurt <= 8 && r.S.cnt.die <= 3, m.id + ' fair for the perfect bot: hurt ' + r.S.cnt.hurt + ' KO ' + r.S.cnt.die);
     if (m.kind === 'comet') { comets++; ok(!m.long && sec >= 30 && sec <= 200, m.id + ' comet ' + sec.toFixed(0) + ' s'); continue; }
     if (m.kind === 'hunt') { hunts++; ok(sec >= 120 && sec <= 300, m.id + ' hunt ' + sec.toFixed(0) + ' s'); continue; }
+    if (m.kind === 'secret') { sec1++; ok(sec >= 20 && sec <= 150, m.id + ' secret ' + sec.toFixed(0) + ' s'); continue; }
+    if (m.kind === 'variant') { vari++; ok(sec >= 40 && sec <= 200, m.id + ' challenge ' + sec.toFixed(0) + ' s'); continue; }
     ok(m.long, m.id + ' must be a long course'); n++; ok(sec >= (boss ? 170 : 120) && sec <= (boss ? 360 : 300), m.id + ' took ' + sec.toFixed(0) + ' s'); const S = E.create(L, m.id); ok(S.act.filter(i => L.ents[i].k === 'cp').length >= 2, m.id + ' checkpoints'); } }
-  ok(n >= 29 && hunts === 13 && comets >= 10, 'counts ' + n + ' ' + hunts + ' ' + comets); console.log('      long courses: ' + n + ', hunts: ' + hunts + ', comets: ' + comets);
+  ok(n >= 53 && hunts === 17 && comets >= 14 && sec1 === 8 && vari === 8, 'counts ' + n + ' ' + hunts + ' ' + comets); console.log('      long courses: ' + n + ', hunts: ' + hunts + ', comets: ' + comets);
 });
 test('ranks: S/A/B/C from par time, no damage and all lumi; rewards grow; a clean slow run is B at best', () => {
   const m = { par: 100 }; eq(E.rank(m, { f: 70 * 60, die: 0, hurt: 0 }, true), 3, 'fast, clean, all lumi = S'); eq(E.rank(m, { f: 70 * 60, die: 0, hurt: 0 }, false), 2, 'A'); eq(E.rank(m, { f: 110 * 60, die: 0, hurt: 0 }, false), 1, 'B'); eq(E.rank(m, { f: 300 * 60, die: 1, hurt: 3 }, false), 0, 'C'); eq(E.rank(m, { f: 300 * 60, die: 0, hurt: 0 }, true), 1, 'slow clean with lumi = B');
@@ -65,7 +70,7 @@ test('ranks: S/A/B/C from par time, no damage and all lumi; rewards grow; a clea
 });
 test('balance band: the perfect bot clears everything; a sloppy bot (reaction delay, stick noise, missed jumps) is hurt/KO more and more with the galaxy index (about 0% in g1-2, 30-75% in g7-8)', () => {
   const skill = k => ({ delay: 9, noise: 0.28, miss: 0.2, seed: k }); const share = {};
-  for (const g of LV.GALAXIES) { if (['g3', 'g4'].includes(g.id)) continue; const L = LV.compile(E, g.id); let f = 0, n = 0; for (const m of L.mlist) { if (m.kind === 'hunt') continue; const par = (m.par || 100) * 60; for (let k = 1; k <= 3; k++) { const r = Bot.run(L, m.id, { skill: skill(k), max: Math.round(par * 2.2) }); if (r.S.cnt.die >= 2 || r.S.cnt.hurt >= 6) f++; n++; } } share[g.id] = f / n; }
+  for (const g of LV.GALAXIES) { if (['g3', 'g4'].includes(g.id)) continue; const L = LV.compile(E, g.id); let f = 0, n = 0; for (const m of L.mlist) { if (m.kind === 'hunt' || bonus(m)) continue; const par = (m.par || 100) * 60; for (let k = 1; k <= 3; k++) { const r = Bot.run(L, m.id, { skill: skill(k), max: Math.round(par * 2.2) }); if (r.S.cnt.die >= 2 || r.S.cnt.hurt >= 6) f++; n++; } } share[g.id] = f / n; }
   console.log('      sloppy-bot hurt/KO share per galaxy: ' + JSON.stringify(Object.fromEntries(Object.entries(share).map(([k, v]) => [k, +v.toFixed(2)]))));
   ok(share.g1 <= 0.2 && share.g2 <= 0.2, 'early galaxies are gentle'); { const v = Object.values(share); ok(Math.max(...v) - Math.min(...v) >= 0.5, 'a fixed sloppy policy scores very differently per galaxy: ' + (Math.max(...v) - Math.min(...v)).toFixed(2)); } const late = (share.g7 + share.g8 + share.g9 + share.g10 + share.g11 + share.g12) / 6, mid = (share.g5 + share.g6 + share.g7 + share.g8 + share.g9 + share.g10) / 6, early = (share.g1 + share.g2) / 2;
   ok(late >= 0.3 && late <= 0.9, 'g7-12 share ' + late.toFixed(2)); ok(share.g9 >= share.g5 && share.g10 >= share.g6, 'the later galaxies are harder than the middle ones'); ok(mid >= early + 0.07, 'rises with the galaxy index: ' + early.toFixed(2) + ' -> ' + mid.toFixed(2));
@@ -77,8 +82,8 @@ test('suits are required, and a run+jump-only player cannot finish the main miss
   }
   // the naive bot (run + jump only: no spin, no ground-pound) fails every long non-comet mission after galaxy 2, and the skilled bot clears them
   let n = 0, failed = 0;
-  for (const g of LV.GALAXIES) { if (g.id === 'g1' || g.id === 'g2') continue; const L = LV.compile(E, g.id); for (const m of L.mlist) { if (m.kind === 'comet' || m.kind === 'hunt') continue; n++; const r = Bot.run(L, m.id, { max: Math.round((m.par || 120) * 60 * 1.6), naive: true }); if (!r.ok) failed++; } }
-  console.log('      naive bot fails ' + failed + ' of ' + n + ' main missions beyond galaxy 2'); ok(n >= 25 && failed / n >= 0.9, 'naive fail share ' + failed + '/' + n);
+  for (const g of LV.GALAXIES) { if (g.id === 'g1' || g.id === 'g2') continue; const L = LV.compile(E, g.id); for (const m of L.mlist) { if (m.kind === 'comet' || m.kind === 'hunt' || bonus(m)) continue; n++; const r = Bot.run(L, m.id, { max: Math.round((m.par || 120) * 60 * 1.6), naive: true }); if (!r.ok) failed++; } }
+  console.log('      naive bot fails ' + failed + ' of ' + n + ' main missions beyond galaxy 2'); ok(n >= 43 && failed / n >= 0.9, 'naive fail share ' + failed + '/' + n);
 });
 test('differentiation (group 1: meadow / ice / candy): signature mechanics used nowhere else, 4+ goal types, 3+ planet shapes, distinct skies', () => {
   const info = id => { const d = LV.def(id), mech = new Set(), goals = new Set(), shapes = new Set(d.bodies.map(b => b.k)); for (const m of d.missions) { (m.mech || []).forEach(k => mech.add(k)); goals.add(m.kind && m.kind !== 'run' ? m.kind : m.goal); } return { d, mech, goals, shapes }; };
@@ -90,15 +95,17 @@ test('differentiation (group 1: meadow / ice / candy): signature mechanics used 
   const jacc = (a, b) => { const A = all[a].mech, B = all[b].mech; let i = 0; for (const k of A) if (B.has(k)) i++; return i / (A.size + B.size - i); };
   ok(jacc('g1', 'g2') < 0.7 && jacc('g1', 'g4') < 0.6 && jacc('g2', 'g4') < 0.6, 'mechanic overlap ' + jacc('g1', 'g2').toFixed(2) + ' ' + jacc('g1', 'g4').toFixed(2) + ' ' + jacc('g2', 'g4').toFixed(2));
 });
-test('differentiation (A-2): every galaxy g1-g6 has 3+ enemy types with their own behaviour, its own boss, and its own look', () => {
+const BOSS = require('../../../galaxy/art.js').BOSS;
+test('differentiation (A-2): every galaxy has 3+ enemy types with their own behaviour, its own boss, and its own look', () => {
   const beh = e => e.pulse ? 'pulse' : e.dash ? 'dash' : e.hop ? 'hop' : e.alt ? 'alt' : e.bnc ? 'bounce' : 'walk';
   const seen = {};
-  for (const id of ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g9', 'g10']) {
-    const d = LV.def(id), looks = new Set(), behs = new Set(); for (const e of d.ents) if ((e.k === 'walker' || e.k === 'spike') && e.look) { looks.add(e.look); behs.add(beh(e)); }
+  for (const id of ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g9', 'g10', 'g14', 'g15', 'g16', 'g17']) {
+    // goldie（金いろの 追いかけっこの あいて）は ひみつの 目じるしで、どの 銀河でも 同じ すがた。かくしシャードの へやの しかけ（x1）も よその 銀河から 来ている
+    const d = LV.def(id), looks = new Set(), behs = new Set(); for (const e of d.ents) if ((e.k === 'walker' || e.k === 'spike') && e.look && e.look !== 'goldie' && !/^g\d+x1/.test(e.id || '')) { looks.add(e.look); behs.add(beh(e)); }
     ok(looks.size >= 3, id + ' enemy looks ' + [...looks]); ok(behs.size >= 2, id + ' enemy behaviours ' + [...behs]); ok(d.missions.some(m => m.kind === 'boss'), id + ' has a boss');
     for (const l of looks) { ok(!seen[l], l + ' is used by one galaxy only'); seen[l] = id; }
   }
-  const bosses = []; for (const id of ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g9', 'g10']) { const ls = new Set(LV.def(id).ents.filter(e => e.k === 'boss').map(e => e.look || 'default')); ls.forEach(l => bosses.push(l)); } ok(new Set(bosses).size === bosses.length, 'every boss has its own look: ' + bosses);
+  const bosses = []; for (const id of LV.GALAXIES.map(g => g.id)) { /* 画面の すがたは art.js の BOSS（銀河ごと）で きまる。look は うごきの しるし */ const ls = new Set(LV.def(id).ents.filter(e => e.k === 'boss').map(() => BOSS[id])); ls.forEach(l => bosses.push(l)); } ok(new Set(bosses).size === bosses.length, 'every boss has its own look: ' + bosses);
 });
 test('new goal types and galaxy rules exist: chase (g7,g10), swim lagoon (g5), tilting gravity (g6), heat zones (g3), shy ghosts (g7), quicksand arena (g10)', () => {
   const mech = id => { const s = new Set(); LV.def(id).missions.forEach(m => (m.mech || []).forEach(k => s.add(k))); return s; };
@@ -109,7 +116,7 @@ test('new goal types and galaxy rules exist: chase (g7,g10), swim lagoon (g5), t
 });
 test('secret final galaxy (C1): hidden until all other shards + the gauntlet + the true ending, a hub gate, tribute planets named after real games, a long course', () => {
   const g = LV.GALAXIES.find(x => x.id === 'g13'); ok(g && g.secret && g.need === 47 && g.reqStats.gauntlet >= 1 && g.reqStats.final >= 1, 'g13 is secret');
-  const others = LV.GALAXIES.filter(x => x.id !== 'g13').reduce((n, x) => n + LV.def(x.id).missions.filter(m => m.kind !== 'hunt').length, 0); eq(others, g.need, 'needs every other shard');
+  const others = LV.GALAXIES.filter(x => +x.id.slice(1) <= 12).reduce((n, x) => n + mainShards(LV.def(x.id)), 0); eq(others, g.need, 'needs as many shards as the first 12 galaxies hold on their main paths (unchanged, so nobody who opened it is locked out)');
   const hub = LV.def('hub'); ok(hub.ents.some(e => e.k === 'gate' && e.gal === 'g13' && e.secret), 'the secret gate is in the hub');
   const m = LV.def('g13').missions.find(x => x.id === 'g13m1'); ok(m.tribute.length >= 12, 'tribute planets'); const ids = new Set(require(path.join(ROOT, 'common/games.js')).games.map(x => x.id)); for (const t of m.tribute) ok(ids.has(t), 'tribute ' + t + ' is a real game');
   const r = Bot.run(LV.compile(E, 'g13'), 'g13m1', { max: 60000 }); ok(r.ok && r.frames / 60 >= 180 && r.frames / 60 <= 300, 'g13m1 is a long course: ' + (r.frames / 60).toFixed(0) + ' s');

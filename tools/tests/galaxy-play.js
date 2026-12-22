@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ぐるぐる星わたりの通しプレイ（Playwright）。キーボード・タッチ（CDP）・ゲームパッドは本物の入力。?debug の window.__kb / __galaxy は状態を読む・
 // 「手動の刻み」（__galaxy.manual(true) → hold / stepN：ループを止めて、決まった入力で n フレームだけ進める）だけに使う。
-//   node tools/tests/galaxy-play.js [first,story,hub,keys,proofs,touch,pause,save,gamepad,english,orient,layouts,perf,nogl,settings]
+//   node tools/tests/galaxy-play.js [first,story,hub,keys,proofs,touch,pause,save,volume,gamepad,english,orient,layouts,perf,nogl,settings]
 // 1. 初回のあそびかた→ほしみ台  2. ゲートとミッションえらび・ロック  3. 本物のキーで歩く（星の表面にいる）・ジャンプ・スピン・ドスン  4. 保存した証明（ボットの入力）を、
 // ページの本物のエンジンで全10ミッション再生  5. タッチのスティック・ボタン・カメラ  6. 一時停止  7. 保存と再読み込み  8. ゲームパッド  9. 英語  10. 画面のむき  11. 画面サイズ×ja/en
 // 12. 速さ（FPS・画質の自動調整）  13. WebGL なしの案内  14. せってい（たすけ・うごきをへらす・かるい描画）
@@ -106,8 +106,8 @@ async function hub(env) {
   console.log('2. gates, galaxy list, locks');
   const s = await open(env); const p = s.page; await p.click('#tGo'); await wait(p, () => __kb.state().mode === 'hub');
   await p.evaluate(() => __galaxy.openSelect('g1')); let a = await st(p); check('the mission list opens', a.sel && a.paused, a);
-  check('galaxy 1 lists 5 missions and the Lumi hunt', (await p.locator('#selBody .qm').count()) === 6); check('12 galaxy tabs', (await p.locator('#selTabs button').count()) === 12);
-  await p.locator('#selTabs button[data-g="g2"]').click(); check('the ice galaxy is locked at first', (await p.locator('#selBody .qm:disabled').count()) === 5, await p.locator('#selBody').innerText());
+  check('galaxy 1 lists 5 missions, the Lumi hunt, the hidden star and the challenge', (await p.locator('#selBody .qm').count()) === 8); check('16 galaxy tabs', (await p.locator('#selTabs button').count()) === 16);
+  await p.locator('#selTabs button[data-g="g2"]').click(); check('the ice galaxy is locked at first', (await p.locator('#selBody .qm:disabled').count()) === (await p.locator('#selBody .qm').count()) && (await p.locator('#selBody .qm').count()) === 6, await p.locator('#selBody').innerText());
   await shot(p, 'select-locked'); await p.click('#selClose'); a = await st(p); check('closing resumes the hub', !a.sel && !a.paused && a.mode === 'hub', a);
   // walk to a gate for real: the gate stands on the deck
   const gate = await p.evaluate(() => { const S = __galaxy.S, i = S.L.ents.findIndex(e => e.k === 'gate'); return { p: S.ep[i], up: __galaxy.E.entUp(S, i) }; });
@@ -149,7 +149,7 @@ async function ending(env) {
   const s = await open(env); const p = s.page; const rec = E.unrle(PROOFS.g8m3.rec);
   await p.evaluate(([rec]) => { __galaxy.resetSave(); __galaxy.manual(true); __galaxy.startMission('g8', 'g8m3', { noIntro: true }); __galaxy.skip(); __galaxy.G.intro = false; __galaxy.runRec(rec); __galaxy.stepN(130, { sx: 0, sy: 0, b: 0 }); __galaxy.release(); __galaxy.manual(false); }, [rec]);
   let a = await st(p); check('the final boss result shows "to the ending"', a.resultShown && /エンディング/.test(await p.locator('#rNext').innerText()), await p.locator('#rNext').innerText());
-  await p.click('#rNext'); await wait(p, () => __kb.state().scene === 'ending'); check('the ending scene plays before the credits', true); await p.keyboard.press('Escape'); await wait(p, () => !document.getElementById('ovEnd').hidden); const txt = await p.locator('#endRoll').innerText(); check('the credits roll (no music) with the player\'s stats', /52/.test(txt) && txt.length > 120, txt.slice(0, 200)); await shot(p, 'ending');
+  await p.click('#rNext'); await wait(p, () => __kb.state().scene === 'ending'); check('the ending scene plays before the credits', true); await p.keyboard.press('Escape'); await wait(p, () => !document.getElementById('ovEnd').hidden); const txt = await p.locator('#endRoll').innerText(); check('the credits roll (no music) with the player\'s stats', /84/.test(txt) && txt.length > 120, txt.slice(0, 200)); await shot(p, 'ending');
   const sv = JSON.parse(await p.evaluate(k => localStorage.getItem(k), SAVE)); check('final clear is saved (stat) and the shard counted', sv.stats.final === 1 && sv.pts === 1, sv);
   await p.click('#endGo'); await wait(p, () => __kb.state().mode === 'hub'); check('back on the Stargazer Deck', true);
   await p.evaluate(() => __galaxy.showTitle()); check('the title offers to watch the ending again', await p.locator('#tEnd').isVisible());
@@ -195,13 +195,38 @@ async function saveTest(env) {
   const s = await open(env); const p = s.page;
   await p.evaluate(() => __galaxy.resetSave()); const rec = E.unrle(PROOFS.g1m1.rec);
   await p.evaluate(([rec]) => { __galaxy.manual(true); __galaxy.startMission('g1', 'g1m1', { noIntro: true }); __galaxy.skip(); __galaxy.G.intro = false; __galaxy.runRec(rec); __galaxy.stepN(130, { sx: 0, sy: 0, b: 0 }); __galaxy.release(); }, [rec]);
-  let a = await st(p); check('the result shows the shard count', a.resultShown && /1 \/ 52/.test(await p.locator('#rKv').innerText()), await p.locator('#rKv').innerText());
+  let a = await st(p); check('the result shows the shard count', a.resultShown && /1 \/ 84/.test(await p.locator('#rKv').innerText()), await p.locator('#rKv').innerText());
   const sv = JSON.parse(await p.evaluate(k => localStorage.getItem(k), SAVE)); check('saved: shard bit, pts, best time, coins', sv.pts === 1 && (sv.sh.g1 & 1) === 1 && sv.bt.g1m1 > 0 && sv.cn >= 5 && sv.stats.clears === 1, sv);
-  await s.reload(); await p.waitForFunction(() => window.__galaxy); a = await st(p); check('after reload the progress is still there', a.save.pts === 1 && a.hud.shard.includes("1/52"), a.save);
+  await s.reload(); await p.waitForFunction(() => window.__galaxy); a = await st(p); check('after reload the progress is still there', a.save.pts === 1 && a.hud.shard.includes("1/84"), a.save);
   // a saved best never goes up when a slower run follows
   const bt = sv.bt.g1m1; await p.evaluate(() => { __galaxy.manual(true); __galaxy.startMission('g1', 'g1m1', { noIntro: true }); __galaxy.skip(); __galaxy.G.intro = false; for (let i = 0; i < 600; i++) __galaxy.stepN(1, { sx: i < 300 ? 0 : 1, sy: 0, b: 0 }); __galaxy.release(); __galaxy.manual(false); });
   check('a quit mission does not change the best time', JSON.parse(await p.evaluate(k => localStorage.getItem(k), SAVE)).bt.g1m1 === bt);
   check('no page errors', !s.log.pageErrors.length, s.log.pageErrors); await s.close();
+}
+
+// 17の銀河：前の版（13銀河・52こ）のセーブ、ひみつの シャード、チャレンジ、作り直した ボスの記録、果樹園の島、新しい4つの銀河を 本物のキーで
+async function volume(env) {
+  console.log('7b. new galaxies, secret shards, challenges, and a save from the version with 13 galaxies');
+  const run = (p, gid, mid, name) => p.evaluate(([gid, mid, rec]) => { __galaxy.manual(true); __galaxy.startMission(gid, mid, { noIntro: true }); __galaxy.skip(); __galaxy.G.intro = false; __galaxy.runRec(rec); __galaxy.stepN(130, { sx: 0, sy: 0, b: 0 }); __galaxy.release(); }, [gid, mid, E.unrle(PROOFS[name || mid].rec)]);
+  const old = { v: 1, pts: 14, sh: { g1: 15 + 32, g2: 15, g3: 7, g5: 3 }, lm: { g1: 128 }, bt: { g1m1: 9000, g1m5: 50 }, un: 63, rk: { g1m5: 3 }, cn: 10, cr: 0, stats: { plays: 30, clears: 12, boss: 1, final: 1 }, set: { sens: 1, ac: 1, tc: 'auto' }, tut: 1, sn: { a: 63, b: 0, g1: 262143 } };
+  const s = await open(env, { vp: '1024x640', seed: { [HOWTO]: '1', [SAVE]: JSON.stringify(old) } }); const p = s.page; let a = await st(p); const n0 = a.save.pts;
+  check('[13 galaxies] every shard, time, rank and seen scene is kept', n0 === 5 + 4 + 3 + 2 && a.save.bt.g1m5 === 50 && a.save.rk.g1m5 === 3 && a.save.sn.a === 63 && a.save.stats.final === 1, a.save);
+  const row = async (g, m) => { await p.evaluate(g => __galaxy.openSelect(g), g); await wait(p, () => __kb.state().sel); const q = p.locator('#selBody .qm[data-m="' + m + '"]'); return { n: await q.count(), off: await q.isDisabled(), t: await q.innerText() }; };
+  await p.click('#tGo'); await wait(p, () => __kb.state().mode === 'hub'); let r = await row('g1', 'g1x1'); check('an unfound secret is a closed row with a hint, not its name', r.n === 1 && r.off && /？？？/.test(r.t) && !r.t.includes(LV.def('g1').missions.find(m => m.id === 'g1x1').name.ja), r); await shot(p, 'select-secret');
+  r = await row('g1', 'g1v1'); check('a challenge is open once its mission is cleared', r.n === 1 && !r.off, r); r = await row('g5', 'g5m1'); check('a galaxy that was open stays open', !r.off, r); r = await row('g14', 'g14m1'); check('the orchard opens at its shard count', !r.off, r); r = await row('g15', 'g15m1'); check('the theatre is still closed', r.off || r.n === 0, r); await p.keyboard.press('Escape'); await p.evaluate(() => { document.getElementById('ovSel').hidden = true; });
+  await run(p, 'g1', 'g1m2', 'g1x1'); await wait(p, () => __kb.state().resultShown, null, 8000).catch(() => {}); a = await st(p); check('the secret found inside another mission counts as its own shard', a.save.pts === n0 + 1 && (a.save.sh.g1 & 64) === 64 && a.save.bt.g1x1 > 0 && !a.save.bt.g1m2, a.save); await shot(p, 'result-secret');
+  r = await row('g1', 'g1x1'); check('a found secret can be chosen', !r.off && !/？？？/.test(r.t), r); await p.evaluate(() => { document.getElementById('ovSel').hidden = true; });
+  await run(p, 'g1', 'g1m5'); a = await st(p); check('the rebuilt boss keeps the old best and writes its own', a.save.bt.g1m5 === 50 && a.save.bt.g1m5r2 > 5000, a.save.bt);
+  await run(p, 'g1', 'g1v1'); a = await st(p); check('a challenge gives a shard too', a.save.pts === n0 + 2 && (a.save.sh.g1 & 128) === 128, a.save);
+  await s.reload(); await p.waitForFunction(() => window.__galaxy); a = await st(p); check('after a reload all of it is there', a.save.pts === n0 + 2 && a.save.bt.g1m5r2 > 0 && a.save.stats.final === 1, a.save);
+  const size = (await p.evaluate(k => localStorage.getItem(k).length, SAVE)); check('the save is small', size < 6000, size);
+  check('[13 galaxies] no page errors', !s.log.pageErrors.length && !s.log.consoleErrors.length, [...s.log.pageErrors, ...s.log.consoleErrors].slice(0, 3)); await s.close();
+  // 新しい銀河を 本物のキーで
+  for (const [g, m] of [['g14', 'g14m1'], ['g15', 'g15m1'], ['g16', 'g16m1'], ['g17', 'g17m1']]) {
+    const s2 = await open(env, { vp: '1024x640' }), q = s2.page; await q.evaluate(() => __galaxy.unlockAll()); await startReal(q, g, m); const b = await st(q); check(g + ' starts from its gate', b.gid === g && b.mode === 'play', b);
+    await holdKeys(q, ['Space'], 160); await sleep(q, 700); await holdKeys(q, ['ArrowUp'], 700); await sleep(q, 200); const c = await st(q); check(g + ' walks and jumps with real keys', dist(c.x, b.x) > 1.5 && c.jumps >= 1, [b.x, c.x, c.jumps]); await shot(q, 'new-' + g);
+    await q.keyboard.press('Escape'); await wait(q, () => __kb.state().paused !== false); check(g + ' no page errors', !s2.log.pageErrors.length && !s2.log.consoleErrors.length, [...s2.log.pageErrors, ...s2.log.consoleErrors].slice(0, 3)); await s2.close();
+  }
 }
 
 async function gamepad(env) {
@@ -295,9 +320,9 @@ async function settings(env) {
 async function museum(env) {
   console.log('15. the secret Galaxy of Idle Hours: hidden at first, opens after the true ending, and the Museum lists every game');
   const s = await open(env); const p = s.page; await p.click('#tGo'); await wait(p, () => __kb.state().mode === 'hub');
-  await p.evaluate(() => __galaxy.openSelect('g1')); check('the secret galaxy has no tab at first', (await p.locator('#selTabs button').count()) === 12);
+  await p.evaluate(() => __galaxy.openSelect('g1')); check('the secret galaxy has no tab at first', (await p.locator('#selTabs button').count()) === 16);
   await p.evaluate(() => { const LV = __galaxy.LV, sh = {}; for (const g of LV.GALAXIES) if (g.id !== 'g13') sh[g.id] = (1 << LV.def(g.id).missions.length) - 1; __galaxy.setSave({ v: 1, sh, stats: { gauntlet: 1, final: 1 }, tut: 1 }); });
-  await p.evaluate(() => __galaxy.openSelect('g1')); await sleep(p, 100); check('after the true ending the 13th tab appears', (await p.locator('#selTabs button').count()) === 13);
+  await p.evaluate(() => __galaxy.openSelect('g1')); await sleep(p, 100); check('after the true ending its tab appears', (await p.locator('#selTabs button').count()) === 17);
   await p.locator('#selTabs button[data-g="g13"]').click(); check('its trip and Lumi hunt can be played', (await p.locator('#selBody .qm:not(:disabled)').count()) === 6, await p.locator('#selBody').innerText());
   await p.evaluate(() => { document.getElementById('ovSel').hidden = true; __galaxy.openMuseum(); }); await sleep(p, 300);
   const n = await p.locator('#muBody a').count(), total = await p.evaluate(() => KOBO_GAMES.length); check('the Museum lists every game of the platform', n === total && n >= 40, [n, total]);
@@ -319,7 +344,7 @@ async function museum(env) {
   const env = { server: srv, browser: noGl => { if (!noGl) return browser; return noglBrowser; } };
   noglBrowser = await B.launch({ noGl: true });
   const t0 = Date.now(); const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, story, museum, hub, keys, proofs, ending, touch, pause, save: saveTest, gamepad, english, orient, layouts, perf, nogl, settings };
+  const all = { first, story, museum, hub, keys, proofs, ending, touch, pause, save: saveTest, volume, gamepad, english, orient, layouts, perf, nogl, settings };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

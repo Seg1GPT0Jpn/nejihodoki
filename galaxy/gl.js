@@ -113,6 +113,9 @@
     water: { a: '#2fa6d8', b: '#0f63a8', c: '#8fe6f4', d: '#f4ffff' }, ruin: { a: '#c2a878', b: '#8c7550', c: '#e6d2a2', d: '#54422c' }, gear: { a: '#b48f4a', b: '#66491f', c: '#eccb82', d: '#3e2c14' },
     chess: { a: '#efe4cc', b: '#38303f', c: '#fffaf0', d: '#8a6232' }, felt: { a: '#2f8f5a', b: '#1c5f3c', c: '#5cb880', d: '#f0c860' }, tile: { a: '#ece8d4', b: '#c9c6ac', c: '#fffdf2', d: '#2f8f62' },
     sand: { a: '#e2bf7e', b: '#b98d4e', c: '#fae6b4', d: '#ffffff' }, candy: { a: '#ff9ccb', b: '#fff2f6', c: '#ffc6e2', d: '#7fdcf6' },
+    bark: { a: '#9a6a42', b: '#5a3a26', c: '#cfa070', d: '#7ab04a' }, stage: { a: '#a8683c', b: '#5c3322', c: '#dba064', d: '#3a1f16' }, spot: { a: '#ffe49a', b: '#d8a04a', c: '#fff8dc', d: '#fff2b8' },
+    onsen: { a: '#63c6bc', b: '#2f93a0', c: '#c4f2e2', d: '#f6fff8' }, snow: { a: '#dfeaf6', b: '#a8c0de', c: '#ffffff', d: '#ffffff' }, wall: { a: '#a8d4c6', b: '#7fb4a8', c: '#f6f0dc', d: '#ee8f88' },
+    quilt: { a: '#e88f7a', b: '#5f86b8', c: '#fbe7b4', d: '#ffffff' }, jelly: { a: '#ff8a7a', b: '#d8485a', c: '#ffd0b0', d: '#fff4e4' }, velvet: { a: '#a82c3c', b: '#4e101f', c: '#e05a5e', d: '#ffd27a' },
   };
   // 大きな むら：もようの 1まいより ずっと大きい 色のうつりかわり（同じ絵の くりかえしに 見えないように）。[r,g,b,陰]
   function macro(surf, p, n, b) {
@@ -122,6 +125,7 @@
       case 'ice': o = mix([0.86, 0.95, 1.05], [1.04, 1.03, 1.0], s); break; case 'stone': o = mix([0.88, 0.88, 1.02], [1.1, 1.04, 0.96], s); break;
       case 'dusk': o = mix([0.84, 0.86, 1.08], [1.16, 0.96, 1.06], s); break; case 'sand': o = mix([0.95, 0.88, 0.82], [1.06, 1.04, 1.0], s); break;
       case 'water': o = mix([0.78, 0.9, 0.98], [1.06, 1.1, 1.0], s); break; case 'crystal': o = mix([0.86, 0.94, 1.12], [1.14, 0.92, 1.04], s); break;
+      case 'bark': o = mix([0.86, 0.92, 0.88], [1.12, 1.04, 0.92], s); break; case 'snow': o = mix([0.9, 0.96, 1.05], [1.04, 1.02, 1.0], s); break; case 'onsen': o = mix([0.84, 0.94, 1.0], [1.08, 1.06, 0.98], s); break; case 'stage': o = mix([0.88, 0.86, 0.9], [1.08, 1.02, 0.96], s); break;
       case 'ruin': o = mix([0.90, 0.94, 0.88], [1.08, 1.02, 0.96], s); break; case 'star': o = mix([0.98, 0.88, 0.84], [1.05, 1.05, 1.0], s); break;
       default: o = mix([0.93, 0.93, 0.96], [1.05, 1.04, 1.02], s);
     }
@@ -144,7 +148,7 @@
       for (const q of pr) for (let j = 0; j <= seg; j++) { const t = j / seg * TAU, c = Math.cos(t), s = Math.sin(t); v(c * q[0], q[1], s * q[0], [c * q[2], q[3], s * q[2]]); }
       const w = seg + 1; for (let i = 0; i < pr.length - 1; i++) for (let j = 0; j < seg; j++) { const a = i * w + j, c = a + w + 1, d = a + w; if (pr[i + 1][0] > 1e-6) mb.I.push(a, d, c); if (pr[i][0] > 1e-6) mb.I.push(a, c, a + 1); }
     }
-    const pm = new MB(lod === 2 ? 1 : 0); if (b.k === 's') addProps(pm, b, L, lod); if (b.ring) addRing(pm, b); if (pm.I.length) mb.props = pm; return mb;
+    const pm = new MB(lod === 2 ? 1 : 0); if (b.k === 's') addProps(pm, b, L, lod); else if (b.k === 'y' && b.r >= 2.8 && lod && !b.m && b.g !== 0) addRim(pm, b, L, lod); if (b.ring) addRing(pm, b); if (pm.I.length) mb.props = pm; return mb;
   }
   // 小さな飾り（木・草・キャンディ・氷の結晶・サンゴ・遺跡の柱）。ものの近くには置かない。sw：風にゆれる（高いところほど）
   function addTo(mb, fn, pos, u, seed, sw, sc) {
@@ -173,6 +177,8 @@
     star: [[t => { mt(t, [0.6, 0.6, 0.2, 0], () => { t.star(0, 0.62, 0, 0.42, 0.2, 0.09, hex('#ffd85a'), hex('#fff6c8')); t.cone(0, 0, 0, 0.035, 0.45, hex('#c89a40'), 6, 0.03); }); }, 0.05, 1, 1], [gem([hex('#fff0b0'), hex('#ffd070'), hex('#fffbe4')], 4), 0, 0.8, 1]],
     crystal: [[gem([hex('#b49af4'), hex('#8fe8fa'), hex('#e0d2ff')], 6), 0, 1.15, 1.4], [gem([hex('#8fe8fa'), hex('#d8f8ff'), hex('#b49af4')], 3), 0, 0.8, 1]],
     gear: [[t => mt(t, BRASS, () => { t.cone(0, 0, 0, 0.1, 0.55, hex('#8c7340'), 8, 0.08); t.lathe(0, 0.5, 0, [[0, 0], [0.24, 0], [0.24, 0.12], [0, 0.12]], hex('#d8b060'), 20); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; t.box(Math.cos(a) * 0.27, 0.56, Math.sin(a) * 0.27, 0.09, 0.11, 0.09, hex('#b48f4a')); } t.ell(0, 0.64, 0, 0.08, 0.07, 0.08, hex('#fff0b8'), 4, 8); }), 0, 1, 1]],
+    bark: [[tuft(8, 0.36, hex('#6a8a34'), hex('#d8d060')), 0.5, 1, 4], [t => { mt(t, SOFT, () => { t.cone(0, 0, 0, 0.07, 0.22, hex('#f4ead0'), 7, 0.055); t.lathe(0, 0.18, 0, [[0, 0.02], [0.22, 0], [0.24, 0.05], [0.13, 0.17], [0, 0.2]], hex('#d8542e'), 12); t.cone(0.22, 0, 0.1, 0.045, 0.13, hex('#f4ead0'), 6, 0.04); t.lathe(0.22, 0.11, 0.1, [[0, 0.01], [0.13, 0], [0.14, 0.03], [0, 0.12]], hex('#e8883a'), 10); }); }, 0, 1, 1.2], [t => mt(t, LEAF, () => { const c = ['#d8702a', '#e8a83a', '#b8482a']; for (let i = 0; i < 6; i++) { const a = i * 2.4, r = 0.12 + i * 0.05; t.ell(Math.cos(a) * r, 0.03 + (i % 3) * 0.02, Math.sin(a) * r, 0.11, 0.02, 0.07, hex(c[i % 3]), 3, 5); } }), 0.5, 1, 2]],
+    snow: [[t => mt(t, SOFT, () => { t.ell(0, 0.02, 0, 0.5, 0.17, 0.4, hex('#f6fbff'), 4, 9); t.ell(0.3, 0.02, 0.14, 0.28, 0.2, 0.26, hex('#ffffff'), 4, 8); }), 0, 1, 1.2], [t => { mt(t, BARK, () => { t.tube([[0, -0.04, 0, 0.05], [0.05, 0.4, 0.02, 0.04], [-0.05, 0.75, 0, 0.025], [0.1, 1.05, 0.04, 0.01]], hex('#5a4038'), 6); t.tube([[0, 0.42, 0, 0.03], [0.26, 0.66, 0.06, 0.02], [0.36, 0.9, 0.02, 0.008]], hex('#5a4038'), 5); }); mt(t, SOFT, () => { for (const [x, y, z] of [[0.1, 1.06, 0.04], [0.36, 0.92, 0.02], [0.22, 0.64, 0.08], [-0.04, 0.78, 0.06], [0.0, 0.56, 0.06]]) t.ell(x, y, z, 0.065, 0.06, 0.065, hex('#e8486a'), 3, 6); }); }, 0.04, 1, 1]],
     metal: [[t => { mt(t, [0.7, 0.9, 0, 5], () => { t.lathe(0, 0, 0, [[0.14, 0], [0.14, 0.06], [0.05, 0.12], [0.03, 1.05], [0, 1.05]], hex('#b8c4dc'), 12); }); t.ell(0, 1.12, 0, 0.085, 0.085, 0.085, [0.5, 1.5, 1.9], 5, 8); }, 0, 1, 1]],
     sand: [[t => mt(t, ROCK, () => { t.ell(0, 0.06, 0, 0.34, 0.2, 0.28, hex('#c49a62'), 4, 7); t.ell(0.26, 0.03, 0.1, 0.18, 0.13, 0.17, hex('#d8b27a'), 4, 7); }), 0, 1, 1], [tuft(7, 0.42, hex('#8a7a3c'), hex('#e0d078')), 0.5, 1, 1.4], [t => mt(t, LEAF, () => { const c = hex('#4f9a58'); t.tube([[0, -0.05, 0, 0.13], [0, 0.4, 0, 0.15], [0, 0.82, 0, 0.13], [0, 0.94, 0, 0.05]], c, 9); t.tube([[0, 0.35, 0, 0.07], [0.27, 0.4, 0, 0.08], [0.3, 0.66, 0, 0.07], [0.3, 0.74, 0, 0.03]], c, 8); t.ell(0, 1.0, 0, 0.08, 0.07, 0.08, hex('#ff7f9f'), 4, 7); }), 0, 1, 0.8]],
     lava: [[t => { mt(t, ROCK, () => { t.lathe(0, -0.03, 0, [[0.36, 0], [0.26, 0.26], [0.15, 0.62], [0.09, 0.6], [0, 0.52]], hex('#3a2220'), 12); t.ell(0.28, 0.05, 0.14, 0.17, 0.15, 0.16, hex('#4a2c26'), 4, 7); }); t.ell(0, 0.56, 0, 0.09, 0.035, 0.09, [2.3, 1.0, 0.3], 3, 8); }, 0, 1, 1]],
@@ -188,6 +194,12 @@
       if (low && lod === 2) for (let q = 0; q < 3; q++) { const g = hash3(i, q, b.i) * TAU, e = norm(cross(d, Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), f = cross(d, e), rr = 0.35 + hash3(q, i, b.i) * 0.7, p2 = norm([pos[0] + (e[0] * Math.cos(g) + f[0] * Math.sin(g)) * rr, pos[1] + (e[1] * Math.cos(g) + f[1] * Math.sin(g)) * rr, pos[2] + (e[2] * Math.cos(g) + f[2] * Math.sin(g)) * rr]); addTo(mb, set[k][0], [p2[0] * b.r, p2[1] * b.r, p2[2] * b.r], p2, (h3 + q * 0.31) % 1, set[k][1], 0.75 + q * 0.12); }
     }
   }
+  // まるい 台の ふちにも 草や きのこ。まんなか（あるく所）は あけておく
+  function addRim(mb, b, L, lod) {
+    const set = b.surf === 'grass' || b.surf === 'bark' || b.surf === 'snow' || b.surf === 'moss' ? PROPS[b.surf] : null; if (!set) return; const near = L ? L.ents.filter(e => e.bi === b.i).map(e => e.l0 || e.l) : [], n = clamp(Math.round(b.r * (lod === 2 ? 3 : 1.6)), 4, lod === 2 ? 40 : 14); let tot = 0; for (const s of set) tot += s[3];
+    for (let i = 0; i < n; i++) { const h1 = hash3(b.i * 17 + i, 2, 4), h2 = hash3(b.i * 17 + i, 8, 3), h3 = hash3(b.i * 17 + i, 1, 7), a = (i + h2 * 0.8) / n * TAU, r = b.r - 0.35 - h1 * h1 * b.r * 0.22, p = [Math.cos(a) * r, b.hh, Math.sin(a) * r]; let k = 0, w = h3 * tot; while (k < set.length - 1 && w > set[k][3]) { w -= set[k][3]; k++; }
+      if (near.reduce((m, l) => Math.min(m, Math.hypot(l[0] - p[0], l[1] - p[1], l[2] - p[2])), 99) < (set[k][1] >= 0.4 ? 0.9 : 1.8)) continue; addTo(mb, set[k][0], p, [0, 1, 0], h3 * 7 % 1, set[k][1], set[k][2] * (0.65 + h1 * 0.35)); }
+  }
   function addRing(mb, b) { const tilt = 0.45, ct = Math.cos(tilt), st2 = Math.sin(tilt), rc = mix(hex(PAL[b.surf] ? PAL[b.surf].c : '#ffffff'), [1, 1, 1], 0.3), rc2 = mix(rc, [0.4, 0.4, 0.5], 0.5), N = mb.q ? 96 : 48, bands = mb.q ? 7 : 2; mb.mt = [0.3, 0, 0.6, 3];
     const P = (a, r) => [Math.cos(a) * r, Math.sin(a) * r * st2, Math.sin(a) * r * ct]; for (let k = 0; k < bands; k++) { if (bands > 2 && k === 4) continue; const ri = b.r * (1.5 + 0.6 * k / bands), ro = b.r * (1.5 + 0.6 * (k + 0.9) / bands), cc = k % 2 ? rc2 : mix(rc, rc2, (k * 0.37) % 0.6); for (let i = 0; i < N; i++) { const a0 = i / N * TAU, a1 = (i + 1) / N * TAU, q = [P(a0, ri), P(a1, ri), P(a1, ro), P(a0, ro)]; mb.quad(q[0], q[1], q[2], q[3], cc); mb.quad(q[0], q[3], q[2], q[1], cc); } } mb.mt = null; }
   // 画面にはいる星だけをえがく（ビュー射影行列から6つの面をとりだして、球で調べる）
@@ -202,6 +214,9 @@
     g6: { key: 2.8, amb: 0.85, rim: 0.9, rc: [1.0, 0.75, 0.4], gr: [1.07, 1.01, 0.92] }, g7: { key: 1.15, amb: 0.85, rim: 1.5, rc: [0.6, 0.45, 1.0], gr: [0.98, 0.95, 1.10], vg: 0.42, pl: [1.6, 1.15, 0.62] }, g8: { key: 2.6, amb: 0.95, rim: 1.1, rc: [1.0, 0.85, 0.55], gr: [1.05, 1.01, 0.97] },
     g9: { key: 2.7, amb: 1.2, rim: 0.8, gr: [0.99, 1.02, 1.04], day: 0.6 }, g10: { key: 3.0, amb: 0.9, rim: 1.0, rc: [1.0, 0.62, 0.3], lo: [0.34, 0.16, 0.07], gr: [1.08, 1.01, 0.91] }, g11: { key: 1.35, amb: 0.95, rim: 1.6, rc: [0.45, 0.9, 1.0], gr: [0.97, 0.98, 1.10], vg: 0.4, pl: [0.75, 1.0, 1.5] },
     g12: { key: 1.25, amb: 0.9, rim: 1.4, rc: [0.25, 0.75, 1.0], lo: [0.01, 0.07, 0.13], gr: [0.92, 1.02, 1.09], vg: 0.45, pl: [0.7, 1.35, 1.35] }, g13: { key: 2.5, amb: 1.1, rim: 1.0, gr: [1.04, 1.0, 1.02] },
+    // 夕がたの くだものえん／まっくらな 劇場に あかりだけ／雪の よあけの 湯けむり／あさの 子どもべや
+    g14: { key: 2.7, amb: 1.05, rim: 1.2, rc: [1.0, 0.66, 0.3], lo: [0.3, 0.16, 0.08], gr: [1.08, 1.0, 0.9], day: 0.9 }, g15: { key: 0.95, amb: 0.62, rim: 1.7, rc: [1.0, 0.72, 0.42], lo: [0.1, 0.03, 0.07], gr: [1.05, 0.97, 1.0], vg: 0.55, pl: [2.3, 1.7, 0.95], neb: 0.35 },
+    g16: { key: 1.9, amb: 1.2, rim: 1.3, rc: [1.0, 0.7, 0.62], lo: [0.14, 0.16, 0.3], gr: [1.02, 0.99, 1.05], day: 0.55 }, g17: { key: 2.4, amb: 1.3, rim: 0.8, gr: [1.04, 1.01, 0.96], day: 1 },
   };
   function create(canvas, E, opt) {
     opt = opt || {}; let gl = null, two = false; const attr = { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.preserve };
@@ -255,18 +270,18 @@
     let env = null, envK = '';
     const FACES = [[[1, 0, 0], [0, 0, -1], [0, -1, 0]], [[-1, 0, 0], [0, 0, 1], [0, -1, 0]], [[0, 1, 0], [1, 0, 0], [0, 0, 1]], [[0, -1, 0], [1, 0, 0], [0, 0, -1]], [[0, 0, 1], [1, 0, 0], [0, -1, 0]], [[0, 0, -1], [-1, 0, 0], [0, -1, 0]]];
     function skyBox(L) {
-      const N = st.q === 0 ? 256 : 512, k = N + JSON.stringify(L.sky || 0) + (L.id || ''); if (env && k === envK) return env; if (env) gl.deleteTexture(env); envK = k; const s = sk, T = gl.TEXTURE_CUBE_MAP; env = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(T, env);
+      const N = st.q === 0 ? 256 : 512, k = N + (st.q > 1 ? 'h' : '') + JSON.stringify(L.sky || 0) + (L.id || ''); if (env && k === envK) return env; if (env) gl.deleteTexture(env); envK = k; const s = sk, T = gl.TEXTURE_CUBE_MAP; env = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(T, env);
       for (let i = 0; i < 6; i++) gl.texImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(T, p, v);
       const P = get('skyb', SH.QVS, SH.SKYB), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); flatState(); gl.viewport(0, 0, N, N);
       for (let i = 0; i < 6; i++) { gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + i, env, 0); if (!P || gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { const c = s.n1; gl.clearColor(c[0] * 0.4, c[1] * 0.4, c[2] * 0.4, 1); gl.clear(gl.COLOR_BUFFER_BIT); continue; }
         const u = use(P), F = FACES[i]; gl.uniform3fv(u.uF, F[0]); gl.uniform3fv(u.uR, F[1]); gl.uniform3fv(u.uU, F[2]); gl.uniform3fv(u.uSun, s.sun); const nb = Math.sqrt(s.look.neb || 1); gl.uniform3fv(u.uN1, s.n1.map(x => x * nb)); gl.uniform3fv(u.uN2, s.n2.map(x => x * nb)); gl.uniform3fv(u.uBand, s.band); gl.uniform3fv(u.uSunC, s.sunc); gl.uniform1f(u.uStar, s.stars); gl.uniform1f(u.uDay, s.look.day || 0); quad(P); }
-      gl.deleteFramebuffer(f); gl.bindFramebuffer(gl.FRAMEBUFFER, null); bindT(0, env, 1); gl.generateMipmap(T); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return env;
+      gl.deleteFramebuffer(f); gl.bindFramebuffer(gl.FRAMEBUFFER, null); bindT(0, env, 1); gl.generateMipmap(T); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, st.q > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR_MIPMAP_NEAREST); return env;
     }
     // 近い星の 点々
     const NST = 900, stbuf = gl.createBuffer(); { let s = 77; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, a = new Float32Array(NST * 8); for (let i = 0; i < NST; i++) { const y = r() * 2 - 1, t = r() * TAU, q = Math.sqrt(1 - y * y), k = r(), c = r(); a.set([Math.cos(t) * q, y, Math.sin(t) * q, k > 0.985 ? 7 + r() * 5 : k > 0.9 ? 2.4 + r() : 1.1 + r() * 1.1, c < 0.5 ? 0.78 + c * 0.4 : 1, 0.88 + r() * 0.1, c < 0.5 ? 1 : 1.25 - c * 0.5, r()], i * 8); } gl.bindBuffer(gl.ARRAY_BUFFER, stbuf); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); }
 
     let lastOn = null, lvl = null, bodyM = [], snap = null, sk = null, atm = null, budget = 0;
-    const applyQ = () => { if (!st.q) postFree(); st.scale = [0.55, 0.78, 1][st.q]; resize(st.cw, st.ch); };
+    const applyQ = () => { if (!st.q) postFree(); st.scale = [0.55, 0.72, 1][st.q]; resize(st.cw, st.ch); };
     function resize(cw, ch) { st.cw = cw; st.ch = ch; const dpr = Math.min(root.devicePixelRatio || 1, st.q === 2 ? 1.75 : st.q === 1 ? 1.4 : 1.25) * st.scale; st.w = Math.max(96, Math.round(cw * dpr)); st.h = Math.max(96, Math.round(ch * dpr)); if (canvas.width !== st.w || canvas.height !== st.h) { canvas.width = st.w; canvas.height = st.h; } gl.viewport(0, 0, st.w, st.h); st.aspect = st.w / st.h; }
     function setQuality(q, fixed) { st.q = clamp(q | 0, 0, 2); if (fixed != null) st.fixed = !!fixed; applyQ(); }
     // 形は 名前だけ 登録しておき、はじめて見えたときに 作る（はじまりが はやい）
@@ -287,7 +302,7 @@
         if (d < (st.wide ? 900 : LAZY_R)) { if (!o) { o = bodyM[i] = { l: [null, null, null], cur: -1, atm: b.k === 's' && b.g > 0 && b.r > 2.5 ? atmCol(b.surf) : null }; } const w = o.cur < 0 ? Math.min(1, wantLod(b, d)) : wantLod(b, d); o.d = d; if (w !== o.cur) { if (!o.l[w] && (o.cur < 0 || budget > 0)) { if (o.cur >= 0) budget--; const mb = bodyMesh(E, b, lvl, w), g = upload(mb); g.pr = mb.props ? upload(mb.props) : null; o.l[w] = g; } if (o.l[w]) { o.cur = w; if (w !== 2 && o.l[2] && d > b.br * 4 + 20) { drop(o.l[2].pr); drop(o.l[2]); o.l[2] = null; } } } }
         else if (o && !st.wide && d > LAZY_R * 1.6) { dropBody(o); bodyM[i] = null; } } }
     const dropBody = o => { if (o) for (const g of o.l) if (g) { drop(g.pr); drop(g); } };
-    const atmCol = s => (s === 'ice' || s === 'crystal' ? [0.45, 0.8, 1] : s === 'lava' ? [1, 0.32, 0.1] : s === 'metal' || s === 'gear' ? [0.5, 0.6, 0.95] : s === 'stone' ? [0.6, 0.62, 0.95] : s === 'moss' ? [0.35, 0.95, 0.7] : s === 'dusk' ? [0.6, 0.4, 1] : s === 'sand' || s === 'ruin' ? [1, 0.72, 0.42] : s === 'candy' ? [1, 0.6, 0.85] : s === 'star' ? [1, 0.85, 0.45] : [0.4, 0.8, 1]);
+    const atmCol = s => (s === 'ice' || s === 'crystal' ? [0.45, 0.8, 1] : s === 'lava' ? [1, 0.32, 0.1] : s === 'metal' || s === 'gear' ? [0.5, 0.6, 0.95] : s === 'stone' ? [0.6, 0.62, 0.95] : s === 'moss' ? [0.35, 0.95, 0.7] : s === 'dusk' ? [0.6, 0.4, 1] : s === 'sand' || s === 'ruin' ? [1, 0.72, 0.42] : s === 'candy' ? [1, 0.6, 0.85] : s === 'star' || s === 'bark' ? [1, 0.85, 0.45] : s === 'velvet' || s === 'stage' ? [1, 0.6, 0.4] : s === 'snow' || s === 'onsen' ? [0.8, 0.86, 1] : [0.4, 0.8, 1]);
     function free() { bodyM.forEach(dropBody); bodyM = []; }
     const ID = M.ident(), WHITE = [1, 1, 1], NODF = [0, 0, 0, 0], ORIGIN = [0, 0, 0];
     const inR = (R, v) => [R[0] * v[0] + R[3] * v[1] + R[6] * v[2], R[1] * v[0] + R[4] * v[1] + R[7] * v[2], R[2] * v[0] + R[5] * v[1] + R[8] * v[2]];
@@ -318,7 +333,7 @@
       if (s.dark && fr.focus && !fr.pl && s.look.pl) fr.pl = { p: [fr.focus.p[0] + cam.u[0] * 1.6, fr.focus.p[1] + cam.u[1] * 1.6, fr.focus.p[2] + cam.u[2] * 1.6], c: s.look.pl, r: 9 };
       skyBox(lvl); const xf = fr.xf; st.xfNow = xf; ensureBodies(cam); const pl = frustum(st.vp); st.culled = 0;
       // ものを えらぶ：画面の外は 描かない・小さく見えるものは かるい形・影・すきとおるもの を わける
-      const op = [], al = [], dc = [], all = []; for (const o of fr.objs || []) { if (o.m === 'shadow') { dc.push(o); continue; } const e = meshes[o.m]; if (!e) continue; const m = o.M, sc = Math.max(Math.hypot(m[0], m[1], m[2]), Math.hypot(m[4], m[5], m[6]), Math.hypot(m[8], m[9], m[10])), P = [m[12], m[13], m[14]], d = Math.hypot(P[0] - cam.p[0], P[1] - cam.p[1], P[2] - cam.p[2]), g0 = e.l[0] || e.l[1] || e.l[2], r0 = g0 ? g0.r : 1.2, px = r0 * sc / Math.max(0.1, d) / tn * st.h * 0.5; o.s = sc; o.d = d; const lv = q > 0 ? (px > (e.o.big || 1) * (q === 2 ? 42 : 70) ? 2 : px > Math.min(3, e.o.big || 1) * (q === 2 ? 10 : 20) ? 1 : 0) : px > 40 ? 1 : 0; o.g = geo(o.m, lv); o.gs = e.o.big ? geo(o.m, 0) : lv > 1 ? geo(o.m, 1) : o.g; o.R = o.g.r * sc; if (o.a == null && e.o.a != null) o.a = e.o.a; if (e.o.ns) o.ns = 1; all.push(o); if (!inFrustum(pl, P, o.R + 0.3)) { st.culled++; continue; } (o.a != null && o.a < 0.99 ? al : op).push(o); if (lv && o.g.eyes.length) eyesOf(o, op, lv); }
+      const op = [], al = [], dc = [], all = []; for (const o of fr.objs || []) { if (o.m === 'shadow') { dc.push(o); continue; } const e = meshes[o.m]; if (!e) continue; const m = o.M, sc = Math.max(Math.hypot(m[0], m[1], m[2]), Math.hypot(m[4], m[5], m[6]), Math.hypot(m[8], m[9], m[10])), P = [m[12], m[13], m[14]], d = Math.hypot(P[0] - cam.p[0], P[1] - cam.p[1], P[2] - cam.p[2]), g0 = e.l[0] || e.l[1] || e.l[2], r0 = g0 ? g0.r : 1.2, px = r0 * sc / Math.max(0.1, d) / tn * st.h * 0.5; o.s = sc; o.d = d; const lv = q > 0 ? (px > (e.o.big || 1) * (q === 2 ? 42 : 100) ? 2 : px > Math.min(3, e.o.big || 1) * (q === 2 ? 10 : 28) ? 1 : 0) : px > 40 ? 1 : 0; o.g = geo(o.m, lv); o.gs = e.o.big ? geo(o.m, 0) : lv > 1 ? geo(o.m, 1) : o.g; o.R = o.g.r * sc; if (o.a == null && e.o.a != null) o.a = e.o.a; if (e.o.ns) o.ns = 1; all.push(o); if (!inFrustum(pl, P, o.R + 0.3)) { st.culled++; continue; } (o.a != null && o.a < 0.99 ? al : op).push(o); if (lv && o.g.eyes.length) eyesOf(o, op, lv); }
       const vis = []; for (let i = 0; i < bodyM.length; i++) { const o = bodyM[i]; vis[i] = !!o && o.cur >= 0 && !(fr.on && fr.on[i] === false) && inFrustum(pl, xf[i].p, lvl.bodies[i].br * (lvl.bodies[i].ring ? 2.2 : 1.18) + 0.8); if (o && !vis[i]) st.culled++; if (vis[i]) surfTex(lvl.bodies[i].surf); }
       const P1 = main('body', SH.BVS, SH.BFS), P2 = main('obj', SH.OVS, SH.OFS), sh = q === 2 && P1.q === 2 && shadowPass(fr, all, xf, fr.on), post = q > 0 && postBegin(); if (!post) gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, st.w, st.h); st.passes++;
       gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CCW); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);

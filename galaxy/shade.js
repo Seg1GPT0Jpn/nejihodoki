@@ -22,7 +22,8 @@
     + 'c+=dif*sf*f1*f1*(amb*1.1+uSunC*0.35*max(nl+0.4,0.0));'
     + 'vec3 H=normalize(uSun+V);float nh=max(dot(N,H),0.0);float pw=exp2(2.5+gl*7.0);vec3 F0=mix(vec3(0.04),alb,mt);float fr=f1*f1;fr*=fr;'
     + 'c+=uSunC*sh*step(0.0,nl)*pow(nh,pw)*(0.02+gl*gl*2.6)*mix(vec3(1.0),alb*1.4,mt);'
-    + '\n#if Q>0\nvec3 F=F0+(max(vec3(gl*0.75),F0)-F0)*fr;c+=envAt(Rw,gl)*F*(0.25+gl*1.3);\n#else\nc+=(uHi*0.9)*F0*(0.4+gl)*2.0*(mt+fr);\n#endif\n'
+    + '\n#if Q>1\nvec3 F=F0+(max(vec3(gl*0.75),F0)-F0)*fr;c+=envAt(Rw,gl)*F*(0.25+gl*1.3);\n#elif Q>0\n' // 中画質：うつりこみを 引くのは つやの あるもの・金属だけ。ざらざらは 空の 上下の 色で まにあわせる（いちばん 重い 1回を へらす）
+    + 'vec3 F=F0+(max(vec3(gl*0.75),F0)-F0)*fr;vec3 ev;if(gl>0.45||mt>0.3)ev=envAt(Rw,gl);else{float ra=(2.0*nv*dot(N,uAx)-dot(V,uAx))*0.5+0.5;ev=mix(uLo,uHi,ra*ra)*0.55;}c+=ev*F*(0.25+gl*1.3);\n#else\nc+=(uHi*0.9)*F0*(0.4+gl)*2.0*(mt+fr);\n#endif\n'
     + 'c+=uRimC*f1*f1*f1*(0.22+0.78*smoothstep(-0.35,0.55,nl))*(dif*1.6+0.06);'
     + '\n#if Q>0\nvec3 lp=uPL.xyz-P;float l2=dot(lp,lp);float at=clamp(1.0-l2*uPL.w,0.0,1.0);if(at>0.0)c+=dif*uPLC*at*at*(0.35+0.65*max(dot(N,lp)/sqrt(l2+0.01),0.0));\n#endif\n'
     + 'c+=em;float gw=max(max(em.r,em.g),em.b)*0.55+max(max(c.r,max(c.g,c.b))-1.9,0.0)*0.5;float fg=1.0-exp(-d*uFogK);c=mix(c,uFogC,clamp(fg,0.0,0.88));'
@@ -108,7 +109,7 @@
   const DFS = HP + 'varying vec2 vP,vQ;uniform vec3 uF,uR,uU,uSun,uSunC,uBC;uniform vec4 uB;uniform float uTan,uAsp,uQ,uBR,uT;' + NOI
     + 'void main(){vec3 d=normalize(uF+uR*vP.x*uTan*uAsp+uU*vP.y*uTan);vec3 c=uB.xyz;float s=uB.w;float b=dot(d,c);if(b<0.0){gl_FragColor=vec4(0.0);return;}float q2=1.0-b*b;vec3 K=uBC*uBC;'
     + 'vec3 rn=normalize(vec3(0.22,1.0,0.3));float dr=dot(d,rn);float tr=1e9;float ra=0.0;vec3 rc=vec3(0.0);'
-    + 'if(uBR>0.5&&abs(dr)>0.001){float t=dot(c,rn)/dr;if(t>0.0){vec3 p=d*t-c;float rr=length(p)/s;if(rr>1.3&&rr<2.35){float bd=0.5+0.3*sin(rr*46.0)+0.35*vn(vec3(rr*30.0,1.0,2.0));float gap=smoothstep(1.75,1.8,rr)*(1.0-smoothstep(1.86,1.92,rr));ra=(0.22+0.4*bd)*(1.0-gap*0.9)*smoothstep(1.3,1.38,rr)*(1.0-smoothstep(2.25,2.35,rr));tr=t;'
+    + 'if(uBR>0.5&&abs(dr)>0.001){float t=dot(c,rn)/dr;if(t>0.0){vec3 p=d*t-c;float rr=length(p)/s;if(rr>1.3&&rr<2.35){float bd=0.5+0.3*sin(rr*46.0)+0.35*vn(vec3(rr*30.0,1.0,2.0));float gap=smoothstep(1.75,1.8,rr)*(1.0-smoothstep(1.86,1.92,rr));ra=(0.22+0.4*bd)*(1.0-gap*0.9)*smoothstep(1.3,1.38,rr)*(1.0-smoothstep(2.25,2.35,rr))*smoothstep(0.35,0.72,t);tr=t;'
     + 'float sb=dot(p,uSun);float sl=length(p-uSun*sb)/s;float shd=sb<0.0?smoothstep(0.92,1.04,sl):1.0;rc=mix(K,vec3(0.7,0.66,0.6),0.35)*(0.35+0.75*bd)*uSunC*(0.12+0.88*shd);}}}'
     + 'float disc=s*s-q2;float ts=1e9;vec4 sp=vec4(0.0);'
     + 'if(disc>0.0){ts=b-sqrt(disc);vec3 n=(d*ts-c)/s;float nd=dot(n,uSun);float lit=smoothstep(-0.10,0.55,nd);float bands=0.5;if(uQ>0.5){vec3 q=vec3(n.x*1.6,n.y*6.5,n.z*1.6)+uBC*5.0;float wv=vn(q+3.0)*1.4;bands=vn(q+vec3(wv,wv*0.4,0.0))*0.6+0.4*vn(q*3.1+wv);}'
@@ -134,7 +135,7 @@
     + 'float l=dot(c,vec3(0.3,0.59,0.11));c=mix(vec3(l),c,1.07);c=mix(c,c*c*(3.0-2.0*c),0.22);c*=mix(vec3(1.0),uGr,0.5);float v=dot(vP,vP)*0.5;c*=1.0-uVg*v*v;gl_FragColor=vec4(c,1.0);}';
 
   // ---------- 地面の もようを 焼く（くりかえしても つながる 1まい）。r こさの段・g/b でこぼこの向き・a とくべつな ところ ----------
-  const SURF = { grass: 1, moss: 2, ice: 3, stone: 4, lava: 5, metal: 6, dusk: 7, star: 8, crystal: 9, water: 10, ruin: 11, gear: 12, chess: 13, felt: 14, tile: 15, sand: 16, candy: 17 };
+  const SURF = { grass: 1, moss: 2, ice: 3, stone: 4, lava: 5, metal: 6, dusk: 7, star: 8, crystal: 9, water: 10, ruin: 11, gear: 12, chess: 13, felt: 14, tile: 15, sand: 16, candy: 17, bark: 18, stage: 19, spot: 20, onsen: 21, snow: 22, wall: 23, quilt: 24, jelly: 25, velvet: 26 };
   const BAKE = HP + 'varying vec2 vP;uniform float uS,uN;'
     + 'float h2(vec2 p){p=fract(p*vec2(0.1031,0.1030)+0.07);p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13+p.y*3.71);}'
     + 'float vn(vec2 x,float P){vec2 i=floor(x),f=fract(x);f=f*f*(3.0-2.0*f);vec2 a=mod(i,P),b=mod(i+1.0,P);return mix(mix(h2(a),h2(vec2(b.x,a.y)),f.x),mix(h2(vec2(a.x,b.y)),h2(b),f.x),f.y);}'
@@ -160,6 +161,16 @@
     + 'if(uS<14.5){vec2 q=u*64.0;float wv=sin(q.x*6.283)*sin(q.y*6.283);vec2 g=vec2(u.x+u.y,u.x-u.y)*3.0;vec2 f=abs(fract(g)-0.5);float ln=smoothstep(0.022,0.008,min(f.x,f.y));vec2 i=mod(floor(g),2.0);float al=mod(i.x+i.y,2.0);return vec3(0.4+wv*0.10+fb(u,32.0)*0.2+ln*0.14,0.16+al*0.26+wv*0.06+(n-0.5)*0.25,ln*0.8);}\n'
     + 'if(uS<15.5){vec2 g=u*4.0;vec2 i=mod(floor(g),4.0),f=fract(g);float p=bx(f,0.035,0.05);vec2 c=f-0.5;float t=h2(i+2.0);float m=0.0;if(t>0.62){vec2 q=abs(c);float a=length(q-vec2(0.17));m=smoothstep(0.085,0.07,a);if(t>0.8)m=max(m,smoothstep(0.085,0.07,length(c)));}else if(t>0.38){m=smoothstep(0.035,0.02,abs(length(c)-0.2))+smoothstep(0.075,0.06,length(c));}return vec3(p*0.6-m*0.14,0.18+p*0.5+(t-0.5)*0.1+(n-0.5)*0.14,clamp((1.0-p)+m*0.9,0.0,1.0));}\n'
     + 'if(uS<16.5){vec2 w=vec2(fb(u+0.1,3.0),fb(u+0.6,3.0))-0.5;float r=0.5+0.5*sin((u.y*9.0+u.x*2.0)*6.283+w.x*9.0);r=pow(r,1.6);float gr=vn(u*256.0,256.0);return vec3(r*0.5+n*0.25+gr*0.10,0.26+r*0.32+(n-0.5)*0.4+(gr-0.5)*0.18,0.0);}\n'
+    + 'if(uS>17.5){'
+    + 'if(uS<18.5){vec2 q=vec2(u.x*1.0,u.y);float w=fb(u+0.2,4.0)-0.5;float r=1.0-abs(2.0*vn(vec2(u.x*20.0+w*5.0,u.y*5.0+w*2.0),20.0)-1.0);float r2=1.0-abs(2.0*vn(vec2(u.x*40.0+w*6.0+3.0,u.y*10.0),40.0)-1.0);vec4 k=wo(u+w*0.06,3.0);float kn=step(0.6,k.z)*smoothstep(0.2,0.12,k.x);float rg=kn*(0.5+0.5*sin(k.x*90.0));float h=(1.0-r*r)*0.6+(1.0-r2)*0.25+fb(u,24.0)*0.2;h=mix(h,0.35+rg*0.3,kn);return vec3(h,h*0.72+(n-0.5)*0.4,0.0);}\n'
+    + 'if(uS<19.5){vec2 g=vec2(u.x*8.0,u.y*2.0);float c=mod(floor(g.x),8.0);g.y+=h2(vec2(c,3.0))*2.0;vec2 i=vec2(c,mod(floor(g.y),2.0)),f=fract(g);float p=smoothstep(0.02,0.07,min(f.x,1.0-f.x))*smoothstep(0.004,0.014,min(f.y,1.0-f.y));float w=vn(vec2(u.x*64.0+vn(vec2(u.x*8.0,u.y*4.0),4.0)*3.0,u.y*4.0),64.0);float gr=0.5+0.5*sin(w*18.0+h2(i)*6.0);float nl=smoothstep(0.05,0.03,length((f-vec2(0.5,0.04))*vec2(1.0,4.0)));return vec3(p*0.5+gr*0.05-nl*0.1,0.12+p*(0.3+(h2(i+1.0)-0.5)*0.34)+gr*0.14+(n-0.5)*0.2,0.0);}\n'
+    + 'if(uS<20.5){vec2 g=u*3.0,f=fract(g)-0.5;float r=length(f);float ri=smoothstep(0.03,0.01,abs(r-0.36))+smoothstep(0.02,0.006,abs(r-0.2))*0.7;float st=smoothstep(0.03,0.0,min(abs(f.x),abs(f.y)))*step(r,0.2);return vec3(0.4+ri*0.2,0.5+n*0.2+(0.5-r)*0.3,clamp(ri+st,0.0,1.0)*0.9);}\n'
+    + 'if(uS<21.5){vec2 w=vec2(fb(u+0.1,4.0),fb(u+0.6,4.0))-0.5;float a=fb(u+w*0.3,4.0),b=1.0-abs(2.0*fb(u+w*0.3+0.5,5.0)-1.0);vec4 k=wo(u+w*0.1,9.0);float bu=step(0.72,k.z)*smoothstep(0.16,0.12,k.x)*smoothstep(0.05,0.09,k.x);return vec3(a*0.6+b*b*0.4,0.22+a*0.5+b*b*0.2,bu*0.8+pow(b,6.0)*0.3);}\n'
+    + 'if(uS<22.5){float a=fb(u+0.3,3.0),f=fb(u,40.0);vec4 j=wo(u,40.0);return vec3(a*0.7+f*0.18,0.35+(a-0.5)*1.0+(f-0.5)*0.12,step(0.95,j.z)*smoothstep(0.3,0.1,j.x)*0.7);}\n'
+    + 'if(uS<23.5){vec2 g=vec2(u.x*6.0,u.y*6.0);float st=step(0.5,fract(g.x*0.5));vec2 i=mod(floor(g),6.0),f=fract(g)-0.5;float od=mod(i.x+i.y,2.0);float a=atan(f.y,f.x),r=length(f);float fl=od*smoothstep(0.03,0.0,r-(0.16+0.06*cos(a*5.0)));float ce=od*smoothstep(0.07,0.05,r);float ln=smoothstep(0.04,0.02,abs(fract(g.x*0.5+0.25)-0.5));return vec3(0.3+fl*0.08+fb(u,40.0)*0.1,0.3+st*0.26+ce*0.3+(n-0.5)*0.1,clamp(fl*0.85-ce+ln*0.4,0.0,1.0));}\n'
+    + 'if(uS<24.5){vec2 g=u*4.0;vec2 i=mod(floor(g),4.0),f=fract(g);float t=h2(i+1.0);float e=min(min(f.x,1.0-f.x),min(f.y,1.0-f.y));float pu=smoothstep(0.0,0.3,e);float sl=abs(e-0.09);float da=step(0.5,fract((abs(f.x-0.5)>abs(f.y-0.5)?f.y:f.x)*9.0));float sw=smoothstep(0.02,0.01,sl)*da;float pa=t>0.66?step(0.5,fract(f.x*5.0)):t>0.33?smoothstep(0.17,0.13,length(fract(f*4.0)-0.5)):step(0.5,fract(f.x*4.0))*0.5+step(0.5,fract(f.y*4.0))*0.5;return vec3(pu*0.7-sw*0.1+fb(u,48.0)*0.12,0.1+t*0.62+pa*0.22,sw);}\n'
+    + 'if(uS<25.5){vec4 k=wo(u,6.0);float bu=step(0.5,k.z)*smoothstep(0.24,0.2,k.x);float hi=smoothstep(0.1,0.02,length(vec2(k.w-0.06,k.x-0.1)));return vec3(n*0.5+bu*0.15,0.35+n*0.35+bu*0.16,bu*hi*0.8);}\n'
+    + 'float q=u.x*8.0+0.12*sin(u.y*6.283);float fo=0.5+0.5*sin(q*6.283);fo=pow(fo,0.8);return vec3(fo*1.0+fb(u,40.0)*0.08,0.06+fo*0.62+(n-0.5)*0.12,0.0);}\n'
     + 'vec2 w=vec2(n-0.5,fb(u+0.4,4.0)-0.5);float s=0.5+0.5*sin((u.x*3.0+u.y*3.0)*6.283+w.x*5.0);s=smoothstep(0.40,0.60,s);vec4 k=wo(u+0.1,11.0);float sp=step(0.84,k.z)*smoothstep(0.26,0.18,k.x+abs(k.w)*0.5);return vec3(s*0.25+sp*0.35+n*0.12,mix(0.42,0.08,s)+(n-0.5)*0.1+(s>0.5?0.0:0.05),sp);}'
     + 'void main(){vec3 a=su(vP*0.5+0.5);float h=clamp(a.x*0.5+0.2,0.0,0.999);float k=floor(h*255.0)/255.0;gl_FragColor=vec4(k,(h-k)*255.0,clamp(a.y,0.0,1.0),clamp(a.z,0.0,1.0));}';
   // 2回目：高さ（2つの色に わけて書いた）から かたむきを 出す
@@ -175,6 +186,9 @@
     ruin: { sc: 0.14, gl: 0.16, gv: 0.2, em: 0, bp: 2.6, sf: 0.08, mt: 0 }, gear: { sc: 0.17, gl: 0.58, gv: 0.4, em: 0, bp: 1.7, sf: 0, mt: 0.55 },
     chess: { sc: 1 / 6, gl: 0.72, gv: 0.05, em: 0, bp: 1.2, sf: 0.1, mt: 0 }, felt: { sc: 0.18, gl: 0.05, gv: 0.05, em: 0, bp: 1.2, sf: 0.95, mt: 0 }, tile: { sc: 1 / 4.8, gl: 0.66, gv: 0.25, em: 0, bp: 1.6, sf: 0.15, mt: 0 },
     sand: { sc: 0.16, gl: 0.12, gv: 0.1, em: 0, bp: 2.2, sf: 0.3, mt: 0 }, candy: { sc: 0.15, gl: 0.74, gv: 0.0, em: 0, bp: 1.6, sf: 0.55, mt: 0 },
+    bark: { sc: 0.16, gl: 0.12, gv: 0.15, em: 0, bp: 2.8, sf: 0.15, mt: 0 }, stage: { sc: 0.15, gl: 0.5, gv: 0.2, em: 0, bp: 1.3, sf: 0.1, mt: 0 }, spot: { sc: 0.25, gl: 0.6, gv: 0, em: 1.6, bp: 0.8, sf: 0.3, mt: 0 },
+    onsen: { sc: 0.12, gl: 0.8, gv: -0.25, em: 0.18, bp: 1.2, sf: 0.6, mt: 0, fx: 1 }, snow: { sc: 0.14, gl: 0.22, gv: 0.1, em: 0.5, bp: 1.7, sf: 0.95, mt: 0 }, wall: { sc: 0.16, gl: 0.12, gv: 0, em: 0, bp: 0.8, sf: 0.4, mt: 0 },
+    quilt: { sc: 0.15, gl: 0.06, gv: 0, em: 0, bp: 2.2, sf: 1, mt: 0 }, jelly: { sc: 0.16, gl: 0.92, gv: 0, em: 0.4, bp: 1.0, sf: 0.95, mt: 0 }, velvet: { sc: 0.2, gl: 0.1, gv: 0.1, em: 0, bp: 2.6, sf: 1, mt: 0 },
   };
   const GalaxyShade = { HP, DEF, SURF, MAT, BVS, BFS, OVS, OFS, SVS2, SFS2, AVS, AFS, CVS, CFS, QVS, SKYB, SKYF, STVS, STFS, DVS, DFS, DCVS, DCFS, PVS, PFS, BRFS, BLFS, COFS, BAKE, BAKE2 };
   if (typeof module !== 'undefined' && module.exports) module.exports = GalaxyShade; else root.GalaxyShade = GalaxyShade;
