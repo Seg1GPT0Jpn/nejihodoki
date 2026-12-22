@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ぐるぐる星わたりの通しプレイ（Playwright）。キーボード・タッチ（CDP）・ゲームパッドは本物の入力。?debug の window.__kb / __galaxy は状態を読む・
 // 「手動の刻み」（__galaxy.manual(true) → hold / stepN：ループを止めて、決まった入力で n フレームだけ進める）だけに使う。
-//   node tools/tests/galaxy-play.js [first,hub,keys,proofs,touch,pause,save,gamepad,english,orient,layouts,perf,nogl,settings]
+//   node tools/tests/galaxy-play.js [first,story,hub,keys,proofs,touch,pause,save,gamepad,english,orient,layouts,perf,nogl,settings]
 // 1. 初回のあそびかた→ほしみ台  2. ゲートとミッションえらび・ロック  3. 本物のキーで歩く（星の表面にいる）・ジャンプ・スピン・ドスン  4. 保存した証明（ボットの入力）を、
 // ページの本物のエンジンで全10ミッション再生  5. タッチのスティック・ボタン・カメラ  6. 一時停止  7. 保存と再読み込み  8. ゲームパッド  9. 英語  10. 画面のむき  11. 画面サイズ×ja/en
 // 12. 速さ（FPS・画質の自動調整）  13. WebGL なしの案内  14. せってい（たすけ・うごきをへらす・かるい描画）
@@ -41,6 +41,7 @@ async function startReal(p, gal, mid) {
   await p.evaluate(g => __galaxy.openSelect(g), gal); await wait(p, () => __kb.state().sel);
   await p.locator(`#selBody .qm[data-m="${mid}"]`).click(); await wait(p, () => __kb.state().mode === 'play');
   await p.keyboard.press('Space'); await wait(p, () => !__kb.state().intro, null, 8000);
+  if ((await st(p)).scene) { await p.keyboard.press('Escape'); await wait(p, () => !__kb.state().scene); } // the arrival scene of a galaxy seen for the first time
 }
 const holdKeys = async (p, keys, ms) => { for (const k of keys) await p.keyboard.down(k); await sleep(p, ms); for (const k of keys) await p.keyboard.up(k); };
 
@@ -48,11 +49,58 @@ async function first(env) {
   console.log('1. first visit: how to play, then the Stargazer Deck');
   const s = await open(env, { seed: {} }); const p = s.page; let a = await st(p);
   check('starts on the title with the 3D deck behind it', a.title && a.mode === 'title' && a.tris > 100, a);
-  await p.click('#tGo'); a = await st(p); check('the first start shows how to play', a.howto, a); await shot(p, 'howto');
+  await p.click('#tGo'); await wait(p, () => __kb.state().scene === 'prologue'); check('the first start plays the prologue', true);
+  await p.keyboard.press('Escape'); await wait(p, () => !__kb.state().scene); a = await st(p); check('then shows how to play', a.howto, a); await shot(p, 'howto');
   await p.click('#howtoGo'); await wait(p, () => __kb.state().mode === 'hub'); a = await st(p); check('then the hub (Stargazer Deck)', a.mode === 'hub' && a.gid === 'hub' && a.playing, a);
   check('how-to is remembered', (await p.evaluate(k => localStorage.getItem(k), HOWTO)) === '1');
   check('no page errors', !s.log.pageErrors.length && !s.log.consoleErrors.length, [...s.log.pageErrors, ...s.log.consoleErrors].slice(0, 3)); await s.close();
 }
+
+// おはなし：本物の キー・タッチ・パッドで、プロローグ → とばす → ほしみ台 → 銀河 → シャード
+async function story(env) {
+  console.log('1b. story with real input: prologue, skip, hub talk, book, arrival, star and resolution, no repeats, old saves');
+  const save = p => p.evaluate(k => JSON.parse(localStorage.getItem(k)), SAVE), none = p => wait(p, () => !__kb.state().scene, null, 20000);
+  // Space で 送る：文字が出きる → つぎの せりふ
+  let s = await open(env, { vp: '1024x640', seed: {} }), p = s.page; await p.click('#tGo'); await wait(p, () => __kb.state().line);
+  let l0 = (await st(p)).line, f0 = (await st(p)).frame; await sleep(p, 250); await p.keyboard.press('Space'); await sleep(p, 250); check('Space shows the whole line first', (await p.locator('#dlgTxt').innerText()).length >= l0.length - 1 || (await st(p)).line !== l0, l0);
+  const seen = new Set([l0]); for (let i = 0; i < 60 && seen.size < 4; i++) { await p.keyboard.press('Space'); await sleep(p, 250); const a = await st(p); if (a.line) seen.add(a.line); } check('Space goes on line by line', seen.size >= 4, [...seen]); await shot(p, 'story-prologue');
+  check('the rules stand still during a scene', (await st(p)).frame === f0); await p.keyboard.press('Escape'); await none(p); check('Esc skips to how to play', (await st(p)).howto);
+  await p.click('#howtoGo'); await wait(p, () => __kb.state().mode === 'hub'); check('the prologue is remembered', ((await save(p)).sn.a & 1) === 1, await save(p));
+  // 灯台もりの トモリまで 本当に歩いて、スピンで 話す
+  await p.keyboard.down('KeyW'); try { await wait(p, () => __kb.state().near === 'tomori', null, 15000); } catch (e) {} await p.keyboard.up('KeyW'); check('walking up to the keeper offers to talk', (await st(p)).near === 'tomori' && await p.locator('#talkBtn').isVisible(), await st(p));
+  await sleep(p, 300); await p.keyboard.press('KeyJ', { delay: 90 }); await wait(p, () => __kb.state().scene === 'talk_tomori'); await wait(p, () => __kb.state().line); check('J (spin) talks to her', true); await shot(p, 'story-talk');
+  for (let i = 0; i < 40 && (await st(p)).scene; i++) { await p.keyboard.press('Enter'); await sleep(p, 150); } check('Enter reads to the end and the walk goes on', !(await st(p)).scene && (await st(p)).mode === 'hub'); const fr = (await st(p)).frame; await sleep(p, 400); check('the hub runs again', (await st(p)).frame > fr);
+  // 銀河：であい → 記録した クリアの 入力 → おわりの 場面 → けっか
+  await startAt(p, 'g1', 'g1m1'); await wait(p, () => __kb.state().scene === 'g1_arrive', null, 12000); check('the first visit to a galaxy plays its arrival', true); await wait(p, () => __kb.state().line); await shot(p, 'story-arrive'); await p.keyboard.press('Escape'); await none(p);
+  await clearNow(p, 'g1m1'); await wait(p, () => __kb.state().scene, null, 12000); let a = await st(p); check('taking the star plays the resolution', /^g1m1/.test(a.scene) || /g1/.test(a.scene), a.scene); check('the star is already saved while it plays', (await save(p)).pts === 1, await save(p)); await wait(p, () => __kb.state().line); await shot(p, 'story-resolve');
+  await p.keyboard.press('Escape'); await wait(p, () => __kb.state().resultShown); check('then the result', true);
+  // くりかえさない
+  await startAt(p, 'g1', 'g1m1'); await sleep(p, 700); a = await st(p); check('a retry has no scene before it', !a.scene && a.mode === 'play', a); await clearNow(p, 'g1m1'); await wait(p, () => __kb.state().resultShown, null, 12000); check('and none after the star', !(await st(p)).scene);
+  // ほしみ台に もどると 本すじの つづき。いちど見たら 出ない
+  await p.evaluate(() => __galaxy.enterHub()); await wait(p, () => __kb.state().scene === 'first'); check('the first star brings the next beat of the story to the hub', true); await p.keyboard.press('Escape'); await none(p); await p.evaluate(() => __galaxy.enterHub()); await sleep(p, 500); check('which does not repeat', !(await st(p)).scene);
+  // 一覧から もういちど・絵本
+  await p.evaluate(() => __galaxy.showTitle()); await p.click('#tStory'); check('the story list opens from the title', (await st(p)).story); await p.locator('#stBody .qm[data-s="prologue"]').click(); await wait(p, () => __kb.state().scene === 'prologue'); check('a seen scene plays again', true); await p.keyboard.press('Escape'); await wait(p, () => __kb.state().story);
+  await p.locator('#stTabs [data-t="book"]').click(); await p.locator('#stBody .qm[data-s="c1"]').click(); await wait(p, () => __kb.state().scene === 'c1' && __kb.state().line); check('the first chapter opens in a book frame', await p.evaluate(() => document.body.classList.contains('book'))); await shot(p, 'story-book');
+  for (let i = 0; i < 90 && (await st(p)).scene; i++) { await p.keyboard.press('Space'); await sleep(p, 150); } check('reading to the last page comes back to the list, marked as read', (await st(p)).story && ((await save(p)).sn.b & 1) === 1); await p.click('#stClose'); check('closing returns to the title', (await st(p)).title);
+  const lp = await p.evaluate(() => new Promise(res => { let n = 0; const l = __kb.state().loops, f = () => { if (++n < 12) requestAnimationFrame(f); else res([__kb.state().loops - l, n]); }; requestAnimationFrame(f); })); check('after many scenes there is still one draw loop (one step per frame)', lp[0] <= lp[1] + 1, lp);
+  check('no page errors', !s.log.pageErrors.length && !s.log.consoleErrors.length, [...s.log.pageErrors, ...s.log.consoleErrors].slice(0, 3)); await s.close();
+  // タッチ
+  s = await open(env, { vp: 'ip12', touch: true, seed: {} }); p = s.page; await p.tap('#tGo'); await wait(p, () => __kb.state().line); l0 = (await st(p)).line; for (let i = 0; i < 20 && (await st(p)).line === l0; i++) { await p.touchscreen.tap(180, 300); await sleep(p, 200); } check('[touch] a tap goes on', (await st(p)).line !== l0); await p.tap('#scSkip'); await none(p); check('[touch] the Skip button skips', (await st(p)).howto); check('[touch] no page errors', !s.log.pageErrors.length && !s.log.consoleErrors.length, s.log.pageErrors); await s.close();
+  // ゲームパッド
+  const init = `(() => { const pad = { id: 'Fake Pad', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), timestamp: 1 }; window.__pad = pad; navigator.getGamepads = () => [pad, null, null, null]; })();`;
+  s = await open(env, { vp: '1024x640', seed: {}, initScripts: [init] }); p = s.page; const press = async i => { await p.evaluate(i => { __pad.buttons[i].pressed = true; }, i); await sleep(p, 180); await p.evaluate(i => { __pad.buttons[i].pressed = false; }, i); await sleep(p, 180); };
+  await p.click('#tGo'); await wait(p, () => __kb.state().line); l0 = (await st(p)).line; for (let i = 0; i < 12 && (await st(p)).line === l0; i++) await press(0); check('[pad] A goes on', (await st(p)).line !== l0); await press(1); await none(p); check('[pad] B skips', (await st(p)).howto); check('[pad] no page errors', !s.log.pageErrors.length && !s.log.consoleErrors.length, s.log.pageErrors); await s.close();
+  // 前の版の セーブ（sn なし）：プロローグも、クリアずみの 銀河の 場面も 出ない。記録は そのまま
+  const old = { v: 1, pts: 10, sh: { g1: 31 - 16 + 32, g2: 7, g3: 3 }, lm: {}, bt: { g1m1: 900 }, un: 7, rk: { g1m1: 2 }, cn: 77, cr: 0, stats: { plays: 30, clears: 12, boss: 1 }, set: { sens: 1, ac: 1, tc: 'auto' }, tut: 1 };
+  s = await open(env, { vp: '1024x640', seed: { [HOWTO]: '1', [SAVE]: JSON.stringify(old) } }); p = s.page; const p0 = (await st(p)).save; check('[old save] shards, times, ranks, coins are kept', p0.pts === 10 && p0.bt.g1m1 === 900 && p0.rk.g1m1 === 2 && p0.cn === 77 && p0.sh.g1 === 47, p0);
+  await p.click('#tGo'); await wait(p, () => __kb.state().mode === 'hub'); await sleep(p, 500); a = await st(p); check('[old save] straight to the hub: no prologue, no how-to, no backlog of scenes', !a.scene && !a.howto && a.mode === 'hub', a);
+  await startAt(p, 'g1', 'g1m1'); await sleep(p, 700); a = await st(p); check('[old save] a cleared mission starts without a scene', !a.scene && a.mode === 'play' && !a.intro, a); await p.evaluate(() => { __galaxy.enterHub(); __galaxy.showTitle(); }); check('[old save] the quick route to the galaxies is on the title', await p.locator('#tSel').isVisible()); await p.click('#tSel'); await wait(p, () => __kb.state().sel); check('[old save] and opens the list at once', true);
+  check('[old save] no page errors', !s.log.pageErrors.length && !s.log.consoleErrors.length, [...s.log.pageErrors, ...s.log.consoleErrors].slice(0, 3)); await s.close();
+}
+// 本物のクリックで はじめて、フライインだけ とばす（場面は とばさない）
+async function startAt(p, gal, mid) { await p.evaluate(g => { __galaxy.enterHub({ quiet: true }); __galaxy.openSelect(g); }, gal); await wait(p, () => __kb.state().sel); await p.locator(`#selBody .qm[data-m="${mid}"]`).click(); await wait(p, () => __kb.state().mode === 'play' && __kb.state().intro); await p.keyboard.press('Space'); await wait(p, () => !__kb.state().intro, null, 8000); }
+// 記録した クリアを 同じ 状態から ながす（場面の しるしは そのまま）
+async function clearNow(p, mid) { await p.evaluate(([mid, rec]) => { __galaxy.manual(true); __galaxy.startMission(mid.replace(/m.*/, ''), mid, { noIntro: true }); __galaxy.G.intro = false; __galaxy.runRec(rec); __galaxy.release(); __galaxy.manual(false); }, [mid, E.unrle(PROOFS[mid].rec)]); }
 
 async function hub(env) {
   console.log('2. gates, galaxy list, locks');
@@ -67,7 +115,7 @@ async function hub(env) {
   await p.evaluate(() => __galaxy.manual(false)); await p.keyboard.down('KeyW'); try { await wait(p, () => __kb.state().sel, null, 12000); } catch (e) {} await p.keyboard.up('KeyW');
   a = await st(p); check('walking into the gate opens its missions', a.sel, a); await shot(p, 'select-gate');
   await p.locator('#selBody .qm').first().click(); await wait(p, () => __kb.state().mode === 'play'); a = await st(p); check('a mission starts with the fly-in', a.mid === 'g1m1' && a.intro, a);
-  await sleep(p, 900); await shot(p, 'flyin'); await p.keyboard.press('Space'); await wait(p, () => !__kb.state().intro);
+  await sleep(p, 900); await shot(p, 'flyin'); await p.keyboard.press('Space'); await wait(p, () => !__kb.state().intro); await wait(p, () => __kb.state().scene === 'g1_arrive'); check('the first visit opens with the arrival scene', true);
   check('no page errors', !s.log.pageErrors.length && !s.log.consoleErrors.length, [...s.log.pageErrors, ...s.log.consoleErrors].slice(0, 3)); await s.close();
 }
 
@@ -101,7 +149,7 @@ async function ending(env) {
   const s = await open(env); const p = s.page; const rec = E.unrle(PROOFS.g8m3.rec);
   await p.evaluate(([rec]) => { __galaxy.resetSave(); __galaxy.manual(true); __galaxy.startMission('g8', 'g8m3', { noIntro: true }); __galaxy.skip(); __galaxy.G.intro = false; __galaxy.runRec(rec); __galaxy.stepN(130, { sx: 0, sy: 0, b: 0 }); __galaxy.release(); __galaxy.manual(false); }, [rec]);
   let a = await st(p); check('the final boss result shows "to the ending"', a.resultShown && /エンディング/.test(await p.locator('#rNext').innerText()), await p.locator('#rNext').innerText());
-  await p.click('#rNext'); await wait(p, () => !document.getElementById('ovEnd').hidden); const txt = await p.locator('#endRoll').innerText(); check('the credits roll (no music) with the player\'s stats', /52/.test(txt) && txt.length > 120, txt.slice(0, 200)); await shot(p, 'ending');
+  await p.click('#rNext'); await wait(p, () => __kb.state().scene === 'ending'); check('the ending scene plays before the credits', true); await p.keyboard.press('Escape'); await wait(p, () => !document.getElementById('ovEnd').hidden); const txt = await p.locator('#endRoll').innerText(); check('the credits roll (no music) with the player\'s stats', /52/.test(txt) && txt.length > 120, txt.slice(0, 200)); await shot(p, 'ending');
   const sv = JSON.parse(await p.evaluate(k => localStorage.getItem(k), SAVE)); check('final clear is saved (stat) and the shard counted', sv.stats.final === 1 && sv.pts === 1, sv);
   await p.click('#endGo'); await wait(p, () => __kb.state().mode === 'hub'); check('back on the Stargazer Deck', true);
   await p.evaluate(() => __galaxy.showTitle()); check('the title offers to watch the ending again', await p.locator('#tEnd').isVisible());
@@ -190,6 +238,11 @@ async function orient(env) {
   const s2 = await open(env, { vp: 'ip12', touch: true, seed: { [HOWTO]: '1' } }); await s2.page.click('#tSet'); check('settings has the orientation choice', (await s2.page.locator('#oOri .opt').count()) === 3); await s2.close();
 }
 
+// 場面を さいごまで 送りながら、せりふの箱が 画面と 箱からはみ出さないかを見る
+const sceneBoxes = p => p.evaluate(async () => { const bad = [], ids = new Set(), W = innerWidth, H = innerHeight; const raf = () => new Promise(r => requestAnimationFrame(r)); const t0 = performance.now();
+  while (__galaxy.SC && performance.now() - t0 < 20000) { const s = __kb.state(); if (s.line && !ids.has(s.line) && !document.getElementById('dlg').hidden) { ids.add(s.line); const b = document.getElementById('dlgBox'), q = b.getBoundingClientRect(), k = document.getElementById('scSkip').getBoundingClientRect(); if (q.left < 0 || q.right > W + 1 || q.bottom > H + 1 || q.top < H * 0.25 || b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1 || k.top < 0 || k.right > W + 1 || k.height < 40) bad.push([s.line.slice(0, 30), q.left, q.top, q.right, q.bottom, k.height]); if (ids.size === 6) break; } __galaxy.sceneAdvance(); await raf(); }
+  return { lines: ids.size, bad }; });
+
 async function layouts(env) {
   console.log('11. layouts 320px to tablet, ja and en');
   for (const spec of ['se1', 'a360', 'ip12', 'land', '768x1024', '1024x768']) for (const lang of ['ja', 'en']) {
@@ -200,7 +253,10 @@ async function layouts(env) {
     const box = await p.evaluate(() => { const o = {}; for (const id of ['bJ', 'bS', 'bP', 'pauseBtn', 'hud']) { const e = document.getElementById(id), b = e.getBoundingClientRect(); o[id] = { l: b.left, r: b.right, t: b.top, b: b.bottom, vis: !!(e.offsetWidth || e.offsetHeight) }; } return { o, W: innerWidth, H: innerHeight }; });
     const inside = Object.entries(box.o).filter(([k, b]) => b.vis).every(([k, b]) => b.l >= -1 && b.r <= box.W + 1 && b.t >= -1 && b.b <= box.H + 1); check(`${tag} HUD and pause button are on screen`, inside, box);
     await p.evaluate(() => __galaxy.openSelect('g1')); r = await p.evaluate(`(${layoutProbe})()`); check(`${tag} mission list: primary visible, reachable`, r.offscreen.length === 0 && r.primary.every(x => !x.problems.length), r);
-    await shot(p, `layout-${spec}-${lang}`); check(`${tag} no page errors`, !s.log.pageErrors.length && !s.log.consoleErrors.length, [...s.log.pageErrors, ...s.log.consoleErrors].slice(0, 3)); await s.close();
+    await shot(p, `layout-${spec}-${lang}`);
+    await p.evaluate(() => { document.getElementById('ovSel').hidden = true; __galaxy.setSave({ v: 1, sh: { g1: 31, g2: 27 }, tut: 1 }); __galaxy.openStory('gal'); }); r = await p.evaluate(`(${layoutProbe})()`); check(`${tag} story list: reachable, no sideways scroll`, r.hscroll <= 1 && r.offscreen.length === 0, r); await shot(p, `layout-story-${spec}-${lang}`);
+    await p.evaluate(() => { document.getElementById('ovStory').hidden = true; __galaxy.playScene(__galaxy.ST.scene('truth')); }); const seen = await sceneBoxes(p); check(`${tag} dialogue: every line fits its box, box and Skip are on screen`, seen.lines >= 5 && !seen.bad.length, seen);
+    await shot(p, `layout-scene-${spec}-${lang}`); check(`${tag} no page errors`, !s.log.pageErrors.length && !s.log.consoleErrors.length, [...s.log.pageErrors, ...s.log.consoleErrors].slice(0, 3)); await s.close();
   }
 }
 
@@ -263,7 +319,7 @@ async function museum(env) {
   const env = { server: srv, browser: noGl => { if (!noGl) return browser; return noglBrowser; } };
   noglBrowser = await B.launch({ noGl: true });
   const t0 = Date.now(); const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, museum, hub, keys, proofs, ending, touch, pause, save: saveTest, gamepad, english, orient, layouts, perf, nogl, settings };
+  const all = { first, story, museum, hub, keys, proofs, ending, touch, pause, save: saveTest, gamepad, english, orient, layouts, perf, nogl, settings };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

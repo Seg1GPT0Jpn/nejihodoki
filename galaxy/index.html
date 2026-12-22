@@ -90,7 +90,7 @@ body.playing #hud { display: block; }
 #compass svg { width: 100%; height: 100%; filter: drop-shadow(0 1px 3px rgba(0,0,0,.8)); }
 #labels { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 #labels span { position: absolute; transform: translate(-50%, -100%); padding: 2px 9px; border-radius: 999px; background: rgba(10,10,40,.62); color: #fff; font: 800 12px var(--kb-font-body); white-space: nowrap; }
-#banner { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); z-index: 7; text-align: center; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.8); pointer-events: none; width: 92%; }
+#banner { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); z-index: 7; text-align: center; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.8); pointer-events: none; width: 92%; word-break: keep-all; overflow-wrap: anywhere; }
 #banner b { display: block; font: 400 clamp(20px, 6vw, 34px) var(--kb-font-display); } #banner small { display: block; font-size: 13px; font-weight: 800; opacity: .92; margin-top: 2px; }
 #toastbar { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); z-index: 8; padding: 6px 14px; border-radius: 999px; background: rgba(10,10,40,.82); color: #fff; font: 800 13px var(--kb-font-body); pointer-events: none; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
 #flash { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: #fff; opacity: 0; }
@@ -168,6 +168,30 @@ body.photo header, body.photo #touch, body.photo #pauseBtn, body.photo #mapBtn, 
 #muBody .mugrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } #muBody a { display: grid; justify-items: center; gap: 2px; text-decoration: none; color: inherit; font-size: 11px; line-height: 1.2; text-align: center; padding: 6px 2px; border-radius: 12px; background: rgba(0,0,0,.06); } #muBody .mi { display: block; width: 44px; height: 44px; border-radius: 10px; overflow: hidden; } #muBody .mi svg { width: 44px; height: 44px; display: block; }
 #endRoll .crow { display: flex; align-items: center; gap: 10px; text-align: left; padding: 4px 8px; } #endRoll .crow .mi { flex: none; width: 40px; height: 40px; border-radius: 10px; overflow: hidden; } #endRoll .crow .mi svg { width: 40px; height: 40px; display: block; }
 #alBig { width: 100%; max-height: 52vh; object-fit: contain; border-radius: 8px; background: #000; }
+/* story scenes: letterbox, dialogue with typewriter text, skip. The book adds a paper frame. */
+#scene { position: absolute; inset: 0; z-index: 30; cursor: pointer; touch-action: none; }
+#scFade { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+#scene::before, #scene::after { content: ""; position: absolute; left: 0; right: 0; height: min(7%, 44px); background: #05041a; animation: fade .3s; } #scene::before { top: 0; } #scene::after { bottom: 0; }
+body.talk #scene::before, body.talk #scene::after { display: none; }
+#scSkip { position: absolute; z-index: 3; top: max(8px, var(--kb-sat)); right: 10px; min-width: 76px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.55); background: rgba(10,10,40,.66); color: #fff; font: 800 13px var(--kb-font-body); cursor: pointer; }
+#dlg { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); bottom: max(14px, 4%); width: min(94%, 660px); box-sizing: border-box; padding: 16px 40px 14px 18px; border-radius: 20px; background: rgba(16,14,52,.9); border: 1.5px solid rgba(255,224,131,.6); color: #fff; font: 800 clamp(15px, 2.4vh + 6px, 19px)/1.6 var(--kb-font-body); text-align: left; box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+#dlgBox { word-break: keep-all; overflow-wrap: anywhere; }
+#dlg.nar { text-align: center; border-color: rgba(255,255,255,.28); padding: 14px 32px; font-weight: 500; }
+#dlgWho { position: absolute; left: 14px; top: -15px; padding: 2px 14px; border-radius: 999px; background: #ffd24a; color: #2a1a00; font: 800 14px/1.6 var(--kb-font-body); }
+#dlgBox { position: relative; } #dlgGhost { visibility: hidden; } #dlgTxt { position: absolute; inset: 0; }
+#dlgMore { position: absolute; right: 14px; bottom: 10px; color: #ffd24a; font-size: 14px; animation: nod 1s infinite; } @keyframes nod { 50% { transform: translateY(4px); } }
+#scTitle { position: absolute; z-index: 2; left: 0; right: 0; bottom: 18%; text-align: center; color: #fff; text-shadow: 0 2px 12px #000, 0 0 3px #000; pointer-events: none; padding: 0 12px; animation: rise .4s; } #scTitle b { display: block; font: 400 clamp(26px, 7vw, 46px)/1.25 var(--kb-font-display); } #scTitle small { font-weight: 800; font-size: 14px; }
+body.scene header, body.scene #hud, body.scene #touch, body.scene #pauseBtn, body.scene #mapBtn, body.scene #compass, body.scene #labels, body.scene #radio, body.scene #talkBtn, body.scene #landTip, body.scene #toastbar, body.scene #banner { display: none !important; }
+body.book #cv { filter: sepia(.42) saturate(.92) brightness(1.06); }
+body.book #scene { box-shadow: inset 0 0 0 clamp(8px, 2vmin, 16px) #f3e6c4, inset 0 0 60px 14px rgba(110,70,20,.45); } body.book #scene::before, body.book #scene::after { display: none; }
+body.book #dlg { background: #fbf3dc; color: #3a2a18; border-color: #cbb27a; box-shadow: 0 4px 18px rgba(80,50,10,.35); bottom: max(24px, 5%); width: min(88%, 660px); } body.book #dlgMore { color: #a5681a; }
+body.book #scSkip { top: 22px; right: 22px; }
+#radio { position: absolute; left: 8px; top: 96px; z-index: 5; max-width: min(62%, 330px); padding: 7px 12px; border-radius: 4px 16px 16px 16px; background: rgba(16,14,52,.8); border: 1px solid rgba(255,224,131,.5); color: #fff; font: 500 13px/1.5 var(--kb-font-body); pointer-events: none; animation: rise .25s; } #radio b { display: block; color: #ffd24a; font-size: 12px; }
+#talkBtn { position: absolute; left: 50%; bottom: 23%; transform: translateX(-50%); z-index: 6; min-height: 46px; padding: 0 20px; border-radius: 999px; border: 2px solid #ffd24a; background: rgba(16,14,52,.86); color: #fff; font: 800 15px var(--kb-font-body); cursor: pointer; white-space: nowrap; }
+#labels span.nm { background: rgba(255,210,74,.92); color: #2a1a00; }
+.sth { margin: 12px 0 4px; text-align: left; font-size: 14px; color: var(--kb-accent-text); } .sth small { color: var(--kb-dim); font-weight: 500; }
+body.rm #dlgMore, body.rm #scTitle, body.rm #radio { animation: none; }
+body.photo #radio, body.photo #talkBtn, body.thumb #radio, body.thumb #talkBtn { display: none !important; }
 body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip, body.thumb #hud, body.thumb #labels, body.thumb #banner, body.thumb #compass { display: none !important; }
 </style>
 </head>
@@ -189,7 +213,10 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
     <div id="photoBar" hidden><button id="phOut" type="button" aria-label="−">−</button><button id="phShot" type="button" aria-label="Shutter">●</button><button id="phIn" type="button" aria-label="+">+</button><button id="phAl" type="button" aria-label="Album">▦</button><button id="phX" type="button" aria-label="Close">×</button></div>
     <button id="mapBtn" type="button" aria-label="せいざマップ" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="7" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7.6 8.2l3.2 7.8M16.8 7.8l-3.6 8.4M8 7l8-1"/></svg></button>
     <button id="pauseBtn" type="button" aria-label="一時停止" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
+    <div id="radio" hidden></div>
+    <button id="talkBtn" type="button" hidden></button>
     <div id="toastbar" hidden role="status"></div>
+    <div id="scene" hidden><div id="scFade"></div><div id="scTitle" hidden></div><div id="dlg" hidden><div id="dlgWho"></div><div id="dlgBox"><div id="dlgGhost" aria-hidden="true"></div><div id="dlgTxt" aria-hidden="true"></div></div><div id="dlgMore" aria-hidden="true">▼</div></div><button id="scSkip" type="button" data-i18n>とばす</button></div>
     <div id="touch" aria-label="タッチ操作" data-i18n-attr="aria-label">
       <div id="lookz"></div>
       <div id="stickz"><div id="sbase"><div id="knob"></div></div></div>
@@ -218,6 +245,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
     <div class="scroll" id="tInfo"></div>
     <button class="btn" id="tGo" type="button" data-i18n>ほしみ台へ</button>
     <div class="row2"><button class="btn sub" id="tHow" type="button" data-i18n>あそびかた</button><button class="btn sub" id="tSet" type="button" data-i18n>せってい</button></div>
+    <div class="row2"><button class="btn sub" id="tSel" type="button" data-i18n>ぎんがを えらぶ</button><button class="btn sub" id="tStory" type="button" data-i18n>おはなし</button></div>
     <button class="btn sub" id="tEnd" type="button" hidden></button>
     <button class="btn sub" id="tCred" type="button" hidden></button>
     <a class="btn link" href="../" data-i18n>ゲーム一覧へ</a>
@@ -247,6 +275,15 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
     <h2 id="alTitle"></h2>
     <div class="scroll" id="alBody"></div>
     <button class="btn sub" id="alClose" type="button">×</button>
+  </div>
+</div>
+
+<div class="overlay" id="ovStory" hidden role="dialog" aria-modal="true" aria-labelledby="stTitle">
+  <div class="panel">
+    <h2 id="stTitle"></h2>
+    <div class="gtabs" id="stTabs" role="group"></div>
+    <div class="scroll" id="stBody"></div>
+    <button class="btn sub" id="stClose" type="button" data-i18n>とじる</button>
   </div>
 </div>
 
@@ -305,6 +342,9 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
 <script src="levels.js"></script>
 <script src="gl.js"></script>
 <script src="art.js"></script>
+<script src="cast.js"></script>
+<script src="cine.js"></script>
+<script src="story.js"></script>
 <script src="../common/game.js"></script>
 <script>
 (() => {
@@ -314,14 +354,14 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
 const T = KoboI18n.t;
 KoboI18n.add({ en: {
   'ぐるぐる星わたり': "Pip's Planet Hop", 'ゲーム一覧へ戻る': 'Back to games', 'ゲーム一覧へ': 'All games', 'メニュー': 'Menu', 'サウンド': 'Sound', 'サウンド オン': 'Sound on', 'サウンド オフ': 'Sound off', '言語 / Language': 'Language',
-  'ぐるぐる星わたりの画面': 'Game screen', '一時停止': 'Pause', 'せいざマップ': 'Constellation Map', 'タッチ操作': 'Touch controls', '体力': 'Health', 'ジャンプ': 'Jump', 'スピン': 'Spin', 'ドスン': 'Pound',
+  'ぐるぐる星わたりの画面': 'Game screen', '一時停止': 'Pause', 'せいざマップ': 'Constellation Map', 'タッチ操作': 'Touch controls', '体力': 'Health', 'ジャンプ': 'Jump', 'とばす': 'Skip', 'ぎんがを えらぶ': 'Choose a galaxy', 'おはなし': 'Stories', 'スピン': 'Spin', 'ドスン': 'Pound',
   'ちいさな星をぐるぐる歩いて、重力のむきがかわる宇宙を星わたり！ スターシャードをあつめよう。': 'Run around tiny planets and hop through a universe where gravity changes direction. Collect Star Shards!',
   'ほしみ台へ': 'To the Station', 'あそびかた': 'How to play', 'せってい': 'Settings', 'とじる': 'Close', 'はじめる': 'Start', 'もう一度': 'Again',
   '横向きにすると遊びやすいよ': 'Landscape is easier to play', '横向きにする': 'Rotate the game',
 }});
 const EN = KoboI18n.lang === 'en';
 const L = (ja, en) => (EN ? en : ja);
-const E = window.GalaxyEngine, LV = window.GalaxyLevels, GLR = window.GalaxyGL, ART = window.GalaxyArt;
+const E = window.GalaxyEngine, LV = window.GalaxyLevels, GLR = window.GalaxyGL, ART = window.GalaxyArt, ST = window.GalaxyStory, CI = window.GalaxyCine, CAST = window.GalaxyCast;
 const PF = window.KoboPlatform || null, A = window.KoboAudio || null, UI = window.KoboUI || null;
 const KG = () => window.KoboGame || null;
 const GAME = 'galaxy', SAVE_KEY = 'kusoge.galaxy.save', HOWTO_KEY = 'kusoge.galaxy.howto', TIP_KEY = 'kusoge.galaxy.tip';
@@ -337,22 +377,25 @@ const popc = n => { let c = 0; n = n >>> 0; while (n) { c += n & 1; n >>>= 1; } 
 const GALS = LV.GALAXIES, GNAME = { hub: { ja: 'ほしみ台', en: 'Stargazer Deck' } };
 
 // ---------- save ----------
+// sn: story seen (bits). a = main scenes, b = book pages, g1..g13 = bit 0-7 brief / 8-15 resolution per mission, 16 arrival, 17 boss entrance.
 // sh[galaxy]: bit i = mission i's Star Shard. lm[galaxy]: hidden Lumi bits. bt[missionId]: best time (1/60 s). All only grow (merged on sync).
-function newSave() { return { v: 1, pts: 0, sh: {}, lm: {}, bt: {}, rk: {}, cn: 0, cr: 0, un: 0, stats: {}, set: { sens: 1, ac: 1, iy: 0, ahp: 0, anf: 0, asl: 0, rm: 0, lp: 0, gl: 0, sk: 0, tc: 'auto' }, tut: 0 }; }
+function newSave() { return { v: 1, pts: 0, sh: {}, lm: {}, bt: {}, rk: {}, cn: 0, cr: 0, un: 0, stats: {}, set: { sens: 1, ac: 1, iy: 0, ahp: 0, anf: 0, asl: 0, rm: 0, lp: 0, gl: 0, sk: 0, tc: 'auto' }, tut: 0, sn: { a: 0, b: 0 } }; }
 function recompute(s) { let n = 0; for (const g of GALS) n += popc(s.sh[g.id] | 0); s.pts = n; }
 function readSave() {
   let o = null; try { o = JSON.parse(store.get(SAVE_KEY) || 'null'); } catch (e) {}
-  const s = newSave(); if (!o || typeof o !== 'object') return s;
+  const s = newSave(); if (!o || typeof o !== 'object') { s.sn = migrateStory(s, store.get(HOWTO_KEY) != null); return s; }
   for (const g of GALS) { const n = LV.def(g.id).missions.length; s.sh[g.id] = (o.sh && o.sh[g.id] | 0) & ((1 << n) - 1); s.lm[g.id] = (o.lm && o.lm[g.id] | 0) & 255; }
   if (o.bt && typeof o.bt === 'object') for (const k in o.bt) { const v = Number(o.bt[k]); if (/^g\d{1,2}(m\d|hunt)$/.test(k) && isFinite(v) && v > 0 && v < 6e5) s.bt[k] = v | 0; }
   if (o.rk && typeof o.rk === 'object') for (const k in o.rk) { const v = Number(o.rk[k]); if (/^g\d{1,2}(m\d|hunt)$/.test(k) && v >= 0 && v <= 3) s.rk[k] = v | 0; }
   s.un = (o.un | 0) & 8191; s.cn = clamp(o.cn | 0, 0, 1e9); s.cr = clamp(o.cr | 0, 0, 1e9);
   if (o.stats && typeof o.stats === 'object') for (const k in o.stats) { const v = Number(o.stats[k]); if (isFinite(v) && v >= 0 && /^[a-z0-9_]{1,16}$/.test(k)) s.stats[k] = Math.min(1e9, v | 0); }
   if (o.set && typeof o.set === 'object') { const t = o.set; s.set.sens = [0.6, 1, 1.5].indexOf(+t.sens) >= 0 ? +t.sens : 1; for (const k of ['ac', 'iy', 'ahp', 'anf', 'asl', 'rm', 'lp']) s.set[k] = t[k] ? 1 : 0; if (t.ac === 0) s.set.ac = 0; s.set.gl = [0, 1, 2].indexOf(+t.gl) >= 0 ? +t.gl : 0; s.set.sk = clamp(t.sk | 0, 0, 6); s.set.tc = ['auto', 'on', 'off'].indexOf(t.tc) >= 0 ? t.tc : 'auto'; }
-  s.tut = o.tut ? 1 : 0; recompute(s); return s;
+  s.tut = o.tut ? 1 : 0; recompute(s);
+  if (o.sn && typeof o.sn === 'object') { for (const k of ['a', 'b'].concat(GALS.map(g => g.id))) { const v = o.sn[k] | 0; if (v > 0) s.sn[k] = v & 0x3ffff; } } else { s.sn = migrateStory(s, !!(s.pts || s.tut || s.stats.plays || store.get(HOWTO_KEY) != null)); s.newStory = s.pts > 0; }
+  return s;
 }
 let save = readSave();
-function writeSave() { recompute(save); store.set(SAVE_KEY, JSON.stringify(save)); }
+function writeSave() { recompute(save); const o = Object.assign({}, save); delete o.newStory; store.set(SAVE_KEY, JSON.stringify(o)); }
 const stat = (k, n) => { save.stats[k] = Math.min(1e9, (save.stats[k] || 0) + (n || 0)); };
 let DBG_UNLOCK = false;
 const galUnlocked = id => { const g = GALS.find(x => x.id === id); if (!g || DBG_UNLOCK) return true; if (save.pts < g.need) return false; if (g.reqStats) for (const k in g.reqStats) if ((save.stats[k] || 0) < g.reqStats[k]) return false; return true; };
@@ -377,6 +420,7 @@ const SND = {
   bosswarn: () => tone(200, 0.5, { type: 'sawtooth', vol: 0.06, slide: 500 }), bosslang: () => { noise(0.3, { vol: 0.2, freq: 400 }); tone(70, 0.3, { type: 'sine', vol: 0.14, slide: 35 }); }, bosshit: () => tone(200, 0.22, { type: 'sawtooth', vol: 0.09, slide: 800 }),
   boom: () => { noise(0.5, { vol: 0.2, freq: 450 }); [300, 250, 200, 150, 100].forEach((f, i) => tone(f, 0.16, { type: 'sawtooth', vol: 0.07, delay: i * 0.09 })); }, done: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.09, delay: i * 0.09 })); },
   crumble: () => noise(0.18, { vol: 0.1, freq: 600 }), switch: () => { tone(500, 0.08, { type: 'square', vol: 0.05 }); tone(750, 0.12, { type: 'square', vol: 0.05, delay: 0.07 }); },
+  chime: () => { [784, 1175, 1568].forEach((f, i) => tone(f, 0.5, { type: 'sine', vol: 0.06, delay: i * 0.12 })); }, twinkle: () => { [1568, 2093, 1760, 2349].forEach((f, i) => tone(f, 0.14, { type: 'sine', vol: 0.035, delay: i * 0.1 })); }, drop: () => tone(880, 0.35, { type: 'sine', vol: 0.05, slide: 330 }), whoosh: () => noise(0.6, { vol: 0.09, freq: 1100 }), suck: () => { noise(0.8, { vol: 0.08, freq: 600 }); tone(700, 0.8, { type: 'sine', vol: 0.05, slide: 110 }); }, rumble: () => { noise(0.9, { vol: 0.12, freq: 180 }); tone(55, 0.9, { type: 'sine', vol: 0.12, slide: 40 }); }, flame: () => { noise(0.3, { vol: 0.05, freq: 900 }); tone(330, 0.4, { type: 'sine', vol: 0.05, slide: 520 }); }, ok: () => { tone(660, 0.08, { type: 'triangle', vol: 0.06 }); tone(990, 0.12, { type: 'triangle', vol: 0.06, delay: 0.08 }); }, steam: () => { noise(0.7, { vol: 0.08, freq: 4200 }); tone(1500, 0.6, { type: 'sine', vol: 0.03, slide: 2100 }); }, gear: () => { for (let i = 0; i < 6; i++) tone(260 + (i % 2) * 90, 0.03, { type: 'square', vol: 0.04, delay: i * 0.09 }); }, bubble: () => { [420, 560, 700].forEach((f, i) => tone(f, 0.09, { type: 'sine', vol: 0.06, slide: f * 1.6, delay: i * 0.1 })); }, whale: () => { tone(150, 1.4, { type: 'sine', vol: 0.1, slide: 260 }); tone(260, 1.0, { type: 'sine', vol: 0.05, slide: 170, delay: 0.9 }); }, whale2: () => { tone(230, 1.2, { type: 'sine', vol: 0.06, slide: 390 }); tone(390, 0.9, { type: 'sine', vol: 0.03, slide: 250, delay: 0.8 }); }, golem: () => { noise(0.6, { vol: 0.12, freq: 260 }); [196, 262, 330].forEach(f => tone(f, 0.6, { type: 'sine', vol: 0.03 })); }, song: () => { [523, 587, 659, 698, 784, 880, 988, 1047].forEach((f, i) => tone(f, 0.3, { type: 'triangle', vol: 0.06, delay: i * 0.17 })); },
   fail: () => { [330, 262, 196].forEach((f, i) => tone(f, 0.2, { type: 'sawtooth', vol: 0.06, delay: i * 0.12 })); }, arrive: () => tone(520, 0.3, { type: 'sine', vol: 0.05, slide: 780 }), tap: () => tone(700, 0.05, { type: 'sine', vol: 0.05 }),
 };
 const lastSnd = {};
@@ -387,7 +431,7 @@ const glowMode = () => /[?&]glow=on\b/.test(location.search) ? 1 : DEBUG && !/[?
 const cv = $('cv'); let R = null, fx = new ART.Fx(!!save.set.rm), cw = 320, ch = 200, glOK = true, loadedLv = '';
 function makeRenderer() {
   let r = null; try { r = GLR.create(cv, E, { quality: save.set.lp ? 0 : 2, fixed: !!save.set.lp, preserve: DEBUG }); } catch (e) { r = null; }
-  if (r) { ART.build(r); r.setGlow(glowMode()); loadedLv = ''; }
+  if (r) { ART.build(r); CAST.build(r); r.setGlow(glowMode()); loadedLv = ''; }
   return r;
 }
 function fit() {
@@ -403,7 +447,7 @@ const camV = { pos: null, f: null, u: null, zoom: 0 };
 function assistOpt() { return { hp: save.set.ahp, nofall: save.set.anf, slow: save.set.asl }; }
 function newRun(gid, mid, o) {
   document.body.classList.toggle('inhub', gid === 'hub'); o = o || {}; const Lc = ensureLevel(gid), m = Lc.missions[mid];
-  const S = E.create(Lc, mid, { assist: assistOpt(), seed: o.seed });
+  const S = E.create(Lc, mid, { assist: gid === 'hub' ? { nofall: true } : assistOpt(), seed: o.seed }); if (gid === 'hub') hubFlags(S);
   loadBodies(Lc, S, gid, mid);
   G = { gid, mid, L: Lc, m, S, it: 0, introDur: 0, doneT: 0, resultShown: false, live: true, seen: {}, lastB: S.h.gb, gateLock: true, hold: 0, rec: [], pend: 0 };
   G.seen[S.h.gb] = 1; camV.pos = null; camV.zoom = 0; fx = new ART.Fx(!!save.set.rm); acc = 0; paused = false;
@@ -411,30 +455,18 @@ function newRun(gid, mid, o) {
 }
 function startMission(gid, mid, o) {
   o = o || {}; hideOverlays(); newRun(gid, mid, o); mode = 'play'; document.body.classList.add('playing'); showTouch();
-  G.introDur = o.noIntro || save.set.rm ? 0.6 : 4.2; G.intro = true;
+  G.introDur = o.noIntro || save.set.rm ? 0.6 : 4.2; G.intro = true; G.wantStory = !o.noIntro;
   const m = G.m; showBanner(mname(m), gname(gid) + (m.kind === 'comet' ? L('　★ すいせいチャレンジ', '  ★ Comet challenge') : m.kind === 'boss' ? L('　★ ボス', '  ★ Boss') : ''), G.introDur * 1000 + 900);
   emit('play_start', { mode: 'normal', stage: mid }); stat('plays', 1); snd('arrive'); kick(); landTip(); return true;
 }
 function enterHub(o) {
   o = o || {}; hideOverlays(); newRun('hub', 'free'); mode = 'hub'; document.body.classList.add('playing'); showTouch(); G.intro = false; G.introDur = 0;
-  if (o.from) { const gi = G.L.ents.findIndex(e => e.k === 'gate' && e.gal === o.from); if (gi >= 0) { const p = E.entPos(G.S, gi), up = E.entUp(G.S, gi); G.S.h.x = V.add(p, V.add(V.mul(up, 0.6), V.mul(E.perp(up), 3.2))); G.S.h.up = up.slice(); G.S.cam.up = up.slice(); G.S.h.on = -1; } }
-  if (o.from) G.gateLock = true; unlockCheck(); kick(); landTip(); return true;
+  if (o.from) { const gi = G.L.ents.findIndex(e => e.k === 'gate' && e.gal === o.from); if (gi >= 0) { const p = E.entPos(G.S, gi), up = E.entUp(G.S, gi), bk = G.L.bodies[G.L.ents[gi].bi], sd = bk.k === 'b' ? [0, 0, 1] : bk.k === 'y' ? V.norm(E.projT(V.sub(bk.p, p), up)) : E.perp(up); if (!E.bodyActive(G.S, G.L.ents[gi].bi)) return hubReady(); G.S.h.x = V.add(p, V.add(V.mul(up, 0.6), V.mul(sd, 3.2))); G.S.h.up = up.slice(); G.S.cam.up = up.slice(); G.S.h.on = -1; } }
+  if (o.from) G.gateLock = true; return hubReady(o);
 }
+function hubReady(o) { hubFolk.p = null; kick(); landTip(); if (!(o && o.quiet) && hubBeat()) return true; unlockCheck(); if (save.newStory) { save.newStory = false; toast(L('おはなしが ふえました。メニューの「おはなし」から 見られます', 'New: a story! Watch it any time from Stories in the menu'), 5200); } return true; }
 
-// ---------- hub: NPC hints, unlock animation, constellation map ----------
-function npcHint(k) {
-  const next = GALS.filter(g => !g.secret && g.need > save.pts).sort((a, b) => a.need - b.need)[0];
-  const H = [
-    [L('ガイドライトの さきに 星が あるよ。ゲートに 入ると ミッションを えらべる！', 'Follow the glow to a gate, then pick a mission!'), 0],
-    [next ? L('つぎの ぎんがは ★' + next.need + 'こで ひらく。いま ★' + save.pts + 'こ だよ。', 'The next galaxy opens at ★' + next.need + '. You have ★' + save.pts + '.') : L('ぜんぶの ぎんがが ひらいたね！ ランクSを めざそう', 'Every galaxy is open! Go for rank S.'), 0],
-    [save.stats.idle >= 1 ? L('ひまつぶしの おうさまを たおした きみは ひまつぶしマスター！ ミュージアムで クレジットも みられるよ', 'You beat the Idle King: Idle Master! Watch the credits from the Museum.') : L('すべり台や ジャンプ台、風や じりょくの ゾーンに 気をつけて。ふしぎな 力で 星がうごくよ', 'Watch for wind, magnets and lanes between planets. Each galaxy bends the rules.'), 0]];
-  return H[k % 3][0];
-}
-function hubNpc(S) {
-  const ents = G.L.ents; let near = -1;
-  for (const i of S.act) { const e = ents[i]; if (e.k !== 'npc') continue; if (V.len(V.sub(S.h.x, S.ep[i])) < 6) { near = e.hint | 0; break; } }
-  if (near !== G.npcNear) { G.npcNear = near; if (near >= 0) { snd('tap'); showBanner(npcHint(near), L('うちゅうひこうし', 'Astronaut'), 3200); } }
-}
+// ---------- hub: unlock animation, constellation map ----------
 function unlockCheck() {
   let nu = 0; for (let i = 0; i < GALS.length; i++) if (galUnlocked(GALS[i].id) && GALS[i].need > 0) nu |= 1 << i;
   const fresh = nu & ~save.un; if (!fresh) return;
@@ -473,7 +505,7 @@ function endRun(reason) {
   emit('play_end', { mode: 'normal', score: save.pts, durationMs: Math.round(S.f * STEP), reason: reason === 'clear' ? 'clear' : 'quit', stage: G.mid });
 }
 function onClear() {
-  const S = G.S, r = S.res, m = G.m, gi = G.gid; const hunt = m.kind === 'hunt', idx = m.idx, old = hunt ? (save.lm[gi] | 0) : (save.sh[gi] | 0), first = hunt ? !(old & 128) : !(old & (1 << idx));
+  if (G.result) return; const S = G.S, r = S.res, m = G.m, gi = G.gid; const hunt = m.kind === 'hunt', idx = m.idx, old = hunt ? (save.lm[gi] | 0) : (save.sh[gi] | 0), first = hunt ? !(old & 128) : !(old & (1 << idx));
   if (hunt) { save.lm[gi] = old | 128 | S.lumi; stat('hunts', 1); } else save.sh[gi] = old | (1 << idx);
   if (m.kind === 'boss' && gi === 'g6') stat('boss2', 1); if (m.kind === 'final') stat('final', 1); if (G.mid === 'g8m2') stat('gauntlet', 1); if (G.mid === 'g13m5') { stat('idle', 1); toast(L('ひまつぶしの おうさまを たおした！ きんの ふくと クレジットが ひらいたよ', 'The Idle King is down! A golden costume and the credits are unlocked'), 4200); } if (G.mid === 'g13m2') stat('board', 1); if (G.mid === 'g13m3') stat('arcade', 1); if (G.mid === 'g13m4') stat('puzzle', 1); if (G.mid === 'g13m1') { stat('hima', 1); toast(L('ミュージアムが ひらいたよ！ ポーズメニューから いけるよ', 'The Museum is open! Find it in the pause menu'), 3800); } const ob = save.bt[G.mid] || 0, nb = r.f; const newBest = !ob || nb < ob; if (newBest) save.bt[G.mid] = nb;
   stat('clears', 1); if (r.die === 0) stat('nodie', 1); if (m.kind === 'comet') stat('comets', 1); if (m.kind === 'boss') stat('boss', 1); if (S.as.hp || S.as.nofall || S.as.slow) stat('assist', 1);
@@ -495,8 +527,9 @@ function readPad() {
     const ax = dz(g.axes[0] || 0), ay = dz(g.axes[1] || 0), bx = dz(g.axes[2] || 0), by = dz(g.axes[3] || 0), b = i => g.buttons[i] && g.buttons[i].pressed;
     o.sx += ax + (b(15) ? 1 : 0) - (b(14) ? 1 : 0); o.sy += -ay + (b(12) ? 1 : 0) - (b(13) ? 1 : 0); o.lx += bx + (b(5) ? 0.7 : 0) - (b(4) ? 0.7 : 0); o.ly += -by;
     if (b(0)) o.b |= B.J; if (b(2)) o.b |= B.S; if (b(1) || b(3)) o.b |= B.P;
-    if (b(9) && !padSt.pause) { padSt.pause = 1; if (mode === 'play' || mode === 'hub') openPause(); } if (!b(9)) padSt.pause = 0;
+    if (!padWait && b(9) && !padSt.pause) { padSt.pause = 1; if (mode === 'play' || mode === 'hub') openPause(); } if (!b(9)) padSt.pause = 0;
   }
+  if (padWait) { if (o.b || padBits()) o.b = 0; else padWait = false; }
   return o;
 }
 function readInput() {
@@ -514,6 +547,7 @@ function readInput() {
 document.addEventListener('keydown', e => {
   const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT')) return;
   if (e.altKey || e.metaKey) return;
+  if (SC) { if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); sceneSkip(); } else if (!e.repeat && ['Space', 'Enter', 'KeyJ', 'KeyK', 'KeyX', 'KeyZ', 'ArrowRight', 'ArrowDown'].indexOf(e.code) >= 0) { if (document.activeElement === $('scSkip') && (e.code === 'Enter' || e.code === 'Space')) return; e.preventDefault(); sceneAdvance(); } return; }
   if (G && G.intro && (mode === 'play') && !anyOverlay()) { skipIntro(); }
   if ((mode === 'play' || mode === 'hub') && !anyOverlay() && !(pm && pm.isOpen)) {
     if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); openPause(); return; }
@@ -619,23 +653,184 @@ $('muClose').onclick = () => { $('ovMuseum').hidden = true; if (mode === 'hub' |
 function startFlyby() { if (!G || G.gid === 'hub' || mode !== 'play') return; const kg = KG(); if (kg) kg.menuClosed(); G.fly = true; G.intro = true; G.it = 0; G.introDur = save.set.rm ? 0.6 : 5.5; resumeGame(); }
 function skipIntro() { if (G && G.intro && mode === 'play') { G.it = G.introDur; } }
 
+// ---------- story: scenes, the walkable deck's people, the picture book ----------
+// story.js は せりふと段どり、cine.js は 再生、cast.js は 役者。ここは「いつ はじめるか」と 画面（せりふの箱・とばす・一覧）だけ。
+// 場面のあいだ、ルール（E.step）は 1コマも進まない。だから 記録（proofs）や タイムには 影響しない。
+let SC = null, padPrev = null, padWait = false; const radioSeen = {};
+const howtoSeen = () => store.get(HOWTO_KEY) != null || !!save.tut;
+function prog(s) { s = s || save; const boss = {}, any = {}; for (const g of GALS) { any[g.id] = (s.sh[g.id] | 0) || ((s.lm[g.id] | 0) & 128) ? 1 : 0; const m = LV.def(g.id).missions, i = m.findIndex(x => x.id === ST.bossMid(g.id)); boss[g.id] = (s.sh[g.id] | 0) & (1 << i) ? 1 : 0; } const st = s.stats || {}; const g13 = GALS.find(g => g.id === 'g13'); let sec = s.pts >= g13.need; if (g13.reqStats) for (const k in g13.reqStats) if ((st[k] || 0) < g13.reqStats[k]) sec = false; return { pts: s.pts, final: (st.final || 0) >= 1, idle: (st.idle || 0) >= 1, g13: sec || !!any.g13, boss, any }; }
+// 前の版から 遊んでいる人：もう通りすぎた場面は「見た」にして、とめない（一覧から いつでも見られる）
+function migrateStory(s, had) {
+  const sn = { a: 0, b: 0 }; if (!had) return sn; sn.a = ST.migrate(prog(s));
+  for (const g of GALS) { const ms = LV.def(g.id).missions; let v = 0; ms.forEach((m, i) => { if (m.kind === 'hunt' ? (s.lm[g.id] | 0) & 128 : (s.sh[g.id] | 0) & (1 << i)) v |= (1 << i) | (1 << (i + 8)); }); if (v) { v |= 1 << 16; const bi = ms.findIndex(x => x.id === ST.bossMid(g.id)); if (v & (1 << bi)) v |= 1 << 17; sn[g.id] = v; } }
+  return sn;
+}
+const seenA = bit => !!((save.sn.a | 0) & (1 << bit)), galSeen = (g, bit) => !!((save.sn[g] | 0) & (1 << bit));
+const markA = bit => { save.sn.a = (save.sn.a | 0) | (1 << bit); writeSave(); }, markG = (g, bit) => { save.sn[g] = (save.sn[g] | 0) | (1 << bit); writeSave(); };
+
+// ---- 舞台 ----
+const setLv = {};
+function stageOf(name, place) {
+  const gid = SC.scene.gal, live = SC.live && G; let Lc, S, key, A0;
+  if (name === 'mission' || name === 'boss') {
+    if (live && G.gid === gid) { Lc = G.L; S = G.S; key = ''; }
+    else { Lc = ensureLevel(gid); S = E.create(Lc, SC.mid || Lc.mlist[0].id, {}); if (place === 'goal') for (const f of ['orbs', 'lanterns', 'boss']) S.flag[f] = 1; key = 'scene|' + gid + '|' + S.mid; }
+    let x = S.h.x, fw = S.h.fw, hint = S.h.gb;
+    if (name === 'boss' && S.boss) { x = E.bossPos(S); hint = Lc.ents[S.boss.i].bi; fw = V.sub(S.h.x, x); }
+    else if (!live && place === 'goal') { const m = Lc.missions[S.mid], si = m.shard ? Lc.eidx[m.shard] : null; if (si != null) { x = E.entPos(S, si); hint = Lc.ents[si].bi; } else if (S.boss) { x = E.bossPos(S); hint = Lc.ents[S.boss.i].bi; } fw = null; }
+    const g = CI.groundAt(S, x, hint); A0 = CI.makeAnchor(S, { b: g.b, p: g.p, up: g.b < 0 ? S.h.up : g.up, z: fw });
+  } else if (name === 'talk') { Lc = G.L; S = G.S; key = ''; A0 = SC.anchor; }
+  else if (name.slice(0, 4) === 'deck') {
+    if (live && G.gid === 'hub') { Lc = G.L; S = G.S; } else { Lc = ensureLevel('hub'); S = E.create(Lc, 'free', {}); hubFlags(S); }
+    if (name !== 'deck') { const k = name === 'decknight' ? 'night' : 'dawn'; Lc = Object.assign(Object.create(Object.getPrototypeOf(Lc)), Lc, { sky: CI.SKY[k] }); }
+    key = 'scene|' + name; const la = 66 * Math.PI / 180, up = [0, Math.sin(la), Math.cos(la)]; A0 = CI.makeAnchor(S, { b: Lc.idx ? Lc.idx.deck : 0, p: V.mul(up, 12), up, z: [0, -Math.cos(la), Math.sin(la)] });
+  } else { Lc = setLv[name] || (setLv[name] = E.compile(CI.SETS[name]())); S = E.create(Lc, 'x', {}); key = 'scene|' + name; const r = Lc.bodies[0].r; A0 = CI.makeAnchor(S, { b: 0, p: [0, r, 0], up: [0, 1, 0], z: [0, 0, 1] }); }
+  if (key && R && loadedLv !== key) { R.load(Lc, S.bOn); loadedLv = key; }
+  SC.L = Lc; SC.S = S; SC.stage = name; fx = new ART.Fx(!!save.set.rm); return A0;
+}
+// scene = story.js の場面。o = { live いまのミッションの上で, mid, book 絵本のわく, onEnd(とばしたか), from 今のカメラから つなぐ, anchor }
+function playScene(scene, o) {
+  if (!R || !scene) { if (o && o.onEnd) o.onEnd(true); return false; }
+  o = o || {}; hideOverlays(); padOff(); down.clear(); touchClear(); SC = { scene, id: scene.id, live: !!o.live, mid: o.mid, onEnd: o.onEnd, anchor: o.anchor, book: !!o.book, shown: '' };
+  SC.cine = CI.create(scene, { stage: stageOf, rm: !!save.set.rm, lang: EN ? 'en' : 'ja', aspect: () => cw / Math.max(1, ch), from: o.from || null });
+  document.body.classList.add('scene'); document.body.classList.toggle('book', !!o.book); document.body.classList.toggle('talk', scene.stage === 'talk'); $('scene').hidden = false; $('banner').hidden = true; padPrev = padBits(); drawScene(); kick(); const g = KG(); if (g && !SC.live) g.menuClosed(); return true;
+}
+function endScene() {
+  const s = SC; SC = null; $('scene').hidden = true; $('scFade').style.opacity = '0'; document.body.classList.remove('scene', 'book', 'talk'); padWait = true; padOff(); down.clear(); touchClear(); fx = new ART.Fx(!!save.set.rm); camV.pos = null; acc = 0; last = performance.now();
+  if (G && loadedLv.slice(0, 6) === 'scene|') { loadedLv = ''; loadBodies(G.L, G.S, G.gid, G.mid); } if (G) updateHud();
+  if (s.onEnd) s.onEnd(!!s.cine.skipped); kick();
+}
+function sceneAdvance() { if (!SC) return; const l = SC.cine.line; if (l && l.full) snd('tap'); SC.cine.advance(); drawScene(); }
+function sceneSkip() { if (!SC) return; snd('tap'); SC.cine.skip(); endScene(); }
+function sceneStep(dt) {
+  const c = SC.cine; { const b = padBits(), e = b & ~(padPrev || 0); padPrev = b; if (e & 2) { sceneSkip(); return; } if (e & 1) sceneAdvance(); }
+  c.step(Math.min(0.05, dt));
+  for (const o of c.out.splice(0)) { if (o[0] === 'snd') snd(o[1]); else if (o[0] === 'voice') tone(o[1] * (0.94 + Math.random() * 0.14), 0.035, { type: 'triangle', vol: 0.028 }); else if (o[0] === 'flash') fx.flash = save.set.rm ? 0 : o[1]; else if (o[0] === 'fx') { if (o[1] === 'ring') fx.ringFx(o[2], o[5], o[3], 3, o[4]); else fx.burst(o[2], o[4], o[3], { sp: 5, life: 1, size: 0.5, up: V.mul(o[5], 2) }); } }
+  if (c.done) { endScene(); return; } drawScene();
+}
+function drawScene() {
+  const c = SC.cine, l = c.line, d = $('dlg'), key = l ? l.kind + '|' + l.who + '|' + l.text : ''; $('scFade').style.opacity = String(c.dark.a); $('scFade').style.background = c.dark.col;
+  if (key !== SC.shown) { SC.shown = key; const t = l && l.kind === 'title'; d.hidden = !l || t; $('scTitle').hidden = !t; if (t) { $('scTitle').innerHTML = '<b>' + esc(l.text) + '</b><small>' + esc(l.sub) + '</small>'; } else if (l) { const nm = l.kind === 'nar' ? '' : l.who === 'BOSS' ? L(ST.TALES[SC.scene.gal].boss.ja, ST.TALES[SC.scene.gal].boss.en) : L(ST.NAMES[l.who].ja, ST.NAMES[l.who].en); $('dlgWho').textContent = nm; $('dlgWho').hidden = !nm; d.classList.toggle('nar', !nm); $('dlgGhost').textContent = l.text; $('live').textContent = (nm ? nm + ': ' : '') + l.text; } }
+  if (l && l.kind !== 'title') { const s = l.text.slice(0, Math.floor(l.n)); if ($('dlgTxt').textContent !== s) $('dlgTxt').textContent = s; $('dlgMore').style.visibility = l.full ? 'visible' : 'hidden'; }
+}
+function padBits() { let v = 0; for (const g of pads()) { const b = i => g.buttons[i] && g.buttons[i].pressed; if (b(0) || b(2)) v |= 1; if (b(1) || b(9)) v |= 2; } return v; }
+function touchClear() { touch.sx = touch.sy = touch.b = touch.lx = touch.ly = 0; }
+$('scene').addEventListener('pointerdown', e => { if (e.target.closest('#scSkip')) return; e.preventDefault(); sceneAdvance(); });
+$('scSkip').addEventListener('click', e => { e.stopPropagation(); sceneSkip(); });
+
+// ---- ミッションの はじめ・とちゅう・おわり ----
+const storyOn = () => R && !MANUAL && G && G.gid !== 'hub' && !G.noStory;
+function arriveStory() { // フライインの あと
+  if (!storyOn() || !G.wantStory) return; G.wantStory = false; const g = G.gid, i = G.m.idx; let sc = null;
+  if (!galSeen(g, 16)) sc = ST.arriveScene(g); else if (!galSeen(g, i)) sc = ST.briefScene(G.mid); if (!sc) return;
+  markG(g, i); markG(g, 16); playScene(sc, { live: true, mid: G.mid, onEnd: () => { G.wantStory = false; showBanner(mname(G.m), '', 1300); } });
+}
+const cpList = S => S.act.filter(i => S.L.ents[i].k === 'cp');
+function midStory(S) { // 通過点の ひとこと（遊びは とめない）
+  if (!storyOn() || galSeen(G.gid, 8 + G.m.idx) || S.cp < 0 || G.lastCp === S.cp) return; G.lastCp = S.cp; const k = cpList(S).indexOf(S.cp) + 1, mo = ST.moment(G.mid, k); if (!mo || radioSeen[G.mid + k]) return; radioSeen[G.mid + k] = 1; radio(mo.who, L(mo.ja, mo.en));
+}
+let radioT = 0; function radio(who, text) { const el = $('radio'); clearTimeout(radioT); el.innerHTML = '<b>' + esc(L(ST.NAMES[who].ja, ST.NAMES[who].en)) + '</b>' + esc(text); el.hidden = false; tone(CAST.KINDS[who].voice, 0.06, { type: 'triangle', vol: 0.05 }); radioT = setTimeout(() => { el.hidden = true; }, 5200); }
+function bossStory(S) { const bo = S.boss; if (!storyOn() || !bo || bo.st === 'gone' || bo.st === 'dead' || galSeen(G.gid, 17) || S.h.on < 0 || S.h.gb !== S.L.ents[bo.i].bi) return false; const sc = ST.bossScene(G.mid); if (!sc) return false; markG(G.gid, 17); return playScene(sc, { live: true, mid: G.mid }); }
+// シャードを とった：先に記録してから、場面 → けっか
+function clearStory() {
+  if (!storyOn()) return false; const g = G.gid, i = G.m.idx, isB = G.mid === ST.bossMid(g); if (galSeen(g, 8 + i)) return false; const fin = G.m.kind === 'final', sc = fin ? ST.scene('climax') : ST.resolveScene(G.mid, isB); if (!sc) return false;
+  onClear(); markG(g, 8 + i); if (fin) markA(sc.bit); return playScene(sc, { live: !fin, mid: G.mid, onEnd: () => showResult() });
+}
+
+// ---- ほしみ台の 人たち ----
+let folkC = null; const PROPS_AT = [];
+function hubFlags(S) { if (DBG_UNLOCK || save.pts >= ST.WINGS.w2) S.flag.sww2 = 1; if (DBG_UNLOCK || save.pts >= ST.WINGS.w3) S.flag.sww3 = 1; }
+function hubPlace(S, at) { const Lh = S.L, bi = Lh.bodies.findIndex(b => b.id === at[0]), b = Lh.bodies[bi]; let l; if (Array.isArray(at[1])) l = at[1]; else { const la = at[1] * Math.PI / 180, lo = at[2] * Math.PI / 180; l = [Math.cos(la) * Math.sin(lo) * b.r, Math.sin(la) * b.r, Math.cos(la) * Math.cos(lo) * b.r]; } const p = V.add(S.xf[bi].p, l), r = E.sdfW(S, bi, p), n = [r[1], r[2], r[3]], up = at[0] === 'pier' || at[0] === 'cove' ? [0, 1, 0] : n; return { bi, up, p: Array.isArray(at[1]) && Math.abs(r[0]) > 2 ? p : V.sub(p, V.mul(n, r[0])) }; }
+function hubFolk(S) {
+  if (folkC && folkC.L === S.L) return folkC; const north = u => { const n = E.projT([0, 1, 0], u); return V.len(n) > 0.3 ? V.norm(n) : [0, 0, -1]; };
+  const mk = (o, k, i) => { const q = hubPlace(S, o.at), z = V.mul(north(q.up), -1), f = V.dot(q.up, [0, 1, 0]) > 0.99 && (o.at[0] === 'pier' || o.at[0] === 'cove') ? [0, 0, 1] : z; return { d: o, a: { k, p: q.p, up: q.up, fw: V.rodr(f, q.up, (o.yaw || 0) * Math.PI / 180), s: 1, anim: 'idle', at: 0, ph: i * 1.9, north: o.north }, bi: q.bi, home: f }; };
+  folkC = { L: S.L, folk: ST.HUB.folk.map((f, i) => mk(f, f.who, i)), props: ST.HUB.props.map((f, i) => mk(f, f.k, i + 20)) }; return folkC;
+}
+const folkHere = (f, p, S) => (!f.d.when || f.d.when(p)) && (!f.d.gal || p.any[f.d.gal]) && E.bodyActive(S, f.bi);
+const wickFlame = p => (p.final ? 1 : p.pts >= 22 ? 0.6 : p.pts >= 17 ? 0.5 : p.pts >= 12 ? 0.65 : p.pts >= 5 ? 0.52 : p.pts >= 1 ? 0.45 : 0.32);
+function drawHubFolk(objs, S, t, hide) {
+  const H = hubFolk(S), p = hubFolk.p || (hubFolk.p = prog()), eye = SC ? SC.cine.A.p : S.h.x; hubFolk.t = (hubFolk.t || 0) + 1; if (hubFolk.t % 60 === 0) hubFolk.p = prog();
+  for (const f of H.props) { if (!E.bodyActive(S, f.bi)) continue; const bob = f.d.bob ? Math.sin(t * 1.2) * 0.25 : 0; CAST.draw(objs, fx, bob ? Object.assign({}, f.a, { p: V.add(f.a.p, V.mul(f.a.up, bob)) }) : f.a, t); if (f.a.k === 'lamp') fx.glow(V.add(f.a.p, V.mul(f.a.up, 1.76)), [1, 0.78, 0.4], 3.4, 0.4); }
+  const lampK = p.final ? 1 : Math.min(1, 0.35 + p.pts / 40), top = [0, 18.9, 0], w = t * 0.35; if (!(SC && SC.cine.ac.bl)) { objs.push({ m: 'k_towerlamp_body', M: CAST.frame(top, [0, 0, 1], [0, 1, 0], 1), tint: [0.5 + lampK * 0.6, 0.5 + lampK * 0.55, 0.6 + lampK * 0.4], emis: 0.9, rim: null }); fx.glow(top, [1, 0.8, 0.42], 5 + lampK * 6, 0.45 + lampK * 0.35); const n = 8 + Math.round(lampK * 10); for (const s of [0, Math.PI]) CAST.beam(fx, top, V.norm([Math.sin(w + s), 0.04, Math.cos(w + s)]), n + 8, [1, 0.86, 0.5], 0.18 + lampK * 0.18, 2.2); }
+  for (const f of H.folk) { if (!folkHere(f, p, S) || (hide && hide(f))) continue; const a = f.a, dd = V.sub(S.h.x, a.p), d = V.len(dd); if (V.len(V.sub(eye, a.p)) > 34) continue; const near = !SC && d < 5.5, want = near ? E.projT(dd, a.up) : f.home; if (V.len(want) > 0.3) { let q = V.add(V.mul(a.fw, 0.9), V.mul(want, 0.1)); if (V.len(q) < 0.15) q = V.add(q, V.mul(V.cross(a.up, a.fw), 0.4)); a.fw = V.norm(E.projT(q, a.up)); } if (near && !f.near) { f.near = 1; f.wt = t; CAST.setAnim(a, 'wave', t); } else if (!near && d > 7) f.near = 0; if (a.anim === 'wave' && t - f.wt > 1.8) CAST.setAnim(a, 'idle', t); if (a.k === 'tomori') a.flame = wickFlame(p); CAST.draw(objs, fx, a, t); }
+}
+// 話しかける：そばで スピン（または「はなす」を タップ）。せりふは 進みぐあいで かわる
+function hubNear(S) {
+  if (S.h.on < 0) { if (G.near) setNear(null); return; } const H = hubFolk(S), p = hubFolk.p || prog(); let b = null, bd = 2.7;
+  for (const f of H.folk) { if (!folkHere(f, p, S)) continue; const d = V.len(V.sub(S.h.x, f.a.p)); if (d < bd) { bd = d; b = f; } }
+  const bk = H.props.find(f => f.a.k === 'bigbook'); if (V.len(V.sub(S.h.x, bk.a.p)) < 2.6 && !b) b = bk; if (G.near !== b) setNear(b);
+  const sp = S.h.spin > 0; if (sp && !G.spinPrev && b) interact(); G.spinPrev = sp;
+}
+function setNear(f) { G.near = f; const b = $('talkBtn'); b.hidden = !f; if (f) { b.textContent = f.a.k === 'bigbook' ? L('絵本を よむ', 'Read the book') : L(ST.NAMES[f.a.k].ja + 'と はなす', 'Talk to ' + ST.NAMES[f.a.k].en); b.dataset.k = f.a.k; } }
+function interact() { const f = G && G.near; if (!f || SC || mode !== 'hub' || paused) return; if (f.a.k === 'bigbook') { openStory('book'); return; } startTalk(f); }
+$('talkBtn').addEventListener('click', interact);
+function startTalk(f) {
+  const S = G.S, a = f.a, g = CI.groundAt(S, a.p, f.bi), to = E.projT(V.sub(S.h.x, a.p), a.up), x = V.len(to) > 0.3 ? V.norm(to) : E.perp(a.up), d = Math.max(1.7, Math.min(2.6, V.len(V.sub(S.h.x, a.p)))), who = a.k, lines = ST.hubLines(f.d, prog());
+  const cp = camV.pos ? { p: camV.pos.slice(), l: S.h.x.slice(), up: S.h.up.slice(), fov: 1 } : null;
+  const steps = [['cast', { [who]: { at: [0, 0], face: 'pip', flame: a.flame == null ? 1 : a.flame, north: f.d.north }, pip: { at: [d, 0], face: who } }], ['cam', 'two:' + who + ',pip', 0.55]];
+  lines.forEach((l, i) => { if (i === 1) steps.push(['cam', 'mid:' + who, 0.8, { az: 28 }]); steps.push(['say', who, l[0], l[1], { a: l[2], e: l[3] }]); }); stat('talks', 1);
+  playScene({ id: 'talk_' + who, stage: 'talk', steps }, { live: true, anchor: CI.makeAnchor(S, { b: f.bi, p: a.p, up: g.b === f.bi ? g.up : a.up, z: V.cross(x, a.up) }), from: cp });
+}
+function hubBeat() { if (!R || MANUAL || mode !== 'hub' || SC || !ST) return false; const s = ST.nextBeat(prog(), save.sn.a | 0); if (!s) return false; markA(s.bit); return playScene(s, { live: true, onEnd: () => { hubFolk.p = null; unlockCheck(); } }); }
+
+// ---- 場面を えがく ----
+function renderScene(dt) {
+  const S = SC.S, t = performance.now() / 1000, objs = [], c = SC.cine, nm = SC.stage, isDeck = nm === 'talk' || nm.slice(0, 4) === 'deck';
+  if (nm === 'mission' || nm === 'boss' || isDeck) for (const o of ART.scene(S, t, fx, { noHero: true, noBoss: nm !== 'boss', bossDraw, locked: lockedMap(), unlockAnim: 0 })) { if (nm === 'mission' && Math.hypot(o.M[12] - c.A.p[0], o.M[13] - c.A.p[1], o.M[14] - c.A.p[2]) < 6.5) continue; /* 舞台の まわりの 箱やコインは よけておく */ objs.push(o); }
+  if (isDeck) drawHubFolk(objs, S, t, f => !!c.ac[f.a.k] || (nm !== 'talk' && V.len(V.sub(f.a.p, c.A.p)) < 9));
+  if (nm === 'boss') CAST.draw(objs, fx, { k: 'pip', p: V.sub(S.h.x, V.mul(S.h.up, E.HR || 0.5)), up: S.h.up, fw: S.h.fw, s: 1, anim: 'idle', eye: 'j', at: 0 }, t);
+  c.draw(objs, fx); const cam = c.cam(), parts = fx.fill(); $('flash').style.opacity = fx.flash > 0 ? String(Math.min(0.55, fx.flash * 0.6)) : '0';
+  const at0 = R.state.atmo; R.state.wide = false; R.state.blur = 0; R.state.atmo = false; /* 低いカメラでは 大気の うすい膜が 人にかぶるので 出さない */ R.render({ cam, t: save.set.rm ? 0 : t, xf: S.xf, objs, parts, on: SC.L.bodies.map((b, i) => E.bodyActive(S, i)) }); R.state.atmo = at0; $('labels').hidden = true;
+}
+// ほしの おうさまは、場面と おなじ すがたで たたかう（当たりの大きさは そのまま）
+const kingA = { k: 'king', anim: 'idle', at: 0, s: 1.05, gnd: 0 };
+function bossDraw(objs, S, t) {
+  const bo = S.boss, e = S.L.ents[bo.i]; if (e.look !== 'king') return false; const bp = E.bossPos(S), up = V.norm(V.mv(S.xf[e.bi].R, bo.d)), to = E.projT(V.sub(S.h.x, bp), up), dead = bo.st === 'dead' ? Math.max(0, bo.t / 2.2) : 1; kingA.p = V.sub(bp, V.mul(up, 1.5)); kingA.up = up; if (V.len(to) > 0.3) kingA.fw = V.norm(to); kingA.s = 1.05 * dead; CAST.setAnim(kingA, bo.st === 'stun' ? 'dizzy' : bo.st === 'jump' ? 'roar' : bo.st === 'dead' ? 'scared' : 'angry', t); kingA.eye = bo.st === 'stun' ? 'x' : bo.st === 'dead' ? 's' : 'a'; kingA.tint = bo.flash > 0 && Math.floor(t * 20) % 2 === 0 ? [2, 2, 2] : null; CAST.draw(objs, fx, kingA, t);
+  return true;
+}
+// 通過点の そばに、その ひとことを言う 住人が 立っている
+function drawMidFolk(objs, S, t) {
+  if (!storyOn() || galSeen(G.gid, 8 + G.m.idx)) return; const cps = G.cps || (G.cps = cpList(S)); cps.forEach((i, n) => { const mo = ST.moment(G.mid, n + 1); if (!mo) return; const p = S.ep[i]; if (V.len(V.sub(p, S.h.x)) > 30) return; const up = E.entUp(S, i), side = V.norm(V.cross(up, E.perp(up))), q = V.add(p, V.mul(side, 1.7)), bi = S.L.ents[i].bi; if (bi < 0) return; const r = E.sdfW(S, bi, q), nn = [r[1], r[2], r[3]]; if (r[0] > 1.4 || V.dot(nn, up) < 0.8) return; const fp = V.sub(q, V.mul(nn, r[0])), to = E.projT(V.sub(S.h.x, fp), nn); const a = (G.midA = G.midA || {})[i] || (G.midA[i] = { k: mo.who, s: 1, anim: 'idle', at: 0, ph: i, flame: 0.6 }); a.p = fp; a.up = nn; a.fw = V.len(to) > 0.3 ? V.norm(to) : side; CAST.setAnim(a, S.cp === i ? 'cheer' : V.len(V.sub(S.h.x, fp)) < 12 ? 'wave' : 'idle', t); CAST.draw(objs, fx, a, t); });
+}
+
+// ---- おはなしの 一覧（本すじ・絵本・銀河）。見た場面・よんだページは いつでも もういちど ----
+let stTab = 'main', stFrom = 'title';
+function openStory(tab) { stFrom = mode; paused = true; padOff(); if (tab) stTab = tab; drawStory(); hideOverlays(); $('ovStory').hidden = false; $('ovStory').querySelector('.scroll').scrollTop = 0; snd('tap'); const g = KG(); if (g && (mode === 'hub' || mode === 'play')) g.menuOpened(); }
+function closeStory() { $('ovStory').hidden = true; if (stFrom === 'hub' || stFrom === 'play') { const g = KG(); if (g) g.menuClosed(); resumeGame(); } else showTitle(); }
+function replay(sc, o) { const back = stFrom; playScene(sc, Object.assign({ onEnd: () => { stFrom = back; drawStory(); $('ovStory').hidden = false; } }, o || {})); }
+function drawStory() {
+  const p = prog(), tabs = [['main', L('ものがたり', 'Story')], ['book', L('絵本', 'Picture book')], ['gal', L('銀河の はなし', 'Galaxy tales')]]; $('stTitle').textContent = L('おはなし', 'Stories');
+  $('stTabs').innerHTML = tabs.map(t => '<button type="button" data-t="' + t[0] + '" aria-pressed="' + (t[0] === stTab) + '">' + esc(t[1]) + '</button>').join(''); $('stTabs').querySelectorAll('button').forEach(b => { b.onclick = () => { stTab = b.dataset.t; drawStory(); }; });
+  const row = (id, ti, sub, ok, done) => '<button class="qm' + (done ? ' done' : '') + '" type="button" data-s="' + id + '"' + (ok ? '' : ' disabled') + '><span><b>' + esc(ti) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="go" aria-hidden="true">' + (ok ? '▶' : '・') + '</span></button>'; let h = '';
+  if (stTab === 'main') { h = '<p>' + esc(L('見た場面を、もういちど 見られます。', 'Watch any scene you have reached again.')) + '</p>'; for (const s of ST.SCENES.slice().sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id))) { const ok = DBG_UNLOCK || seenA(s.bit); h += row(s.id, ok ? L(s.name.ja, s.name.en) : L('？？？', '???'), ok ? '' : L('まだ 見ていない 場面', 'Not reached yet'), ok, ok); } }
+  else if (stTab === 'book') { h = '<p>' + esc(L('「ちいさな ランプの はなし」 スターシャードが あつまると、つづきが よめます。', '"The Little Lamp". More pages open as Star Shards come home.')) + '</p>'; for (const c of ST.BOOK) { const ok = DBG_UNLOCK || ST.chapterOpen(c, p), rd = !!((save.sn.b | 0) & (1 << c.bit)); h += row(c.id, ok ? L(c.name.ja, c.name.en) : L('まだ ひらかない ページ', 'A page still closed'), ok ? (rd ? '' : L('あたらしい ページ', 'New page')) : p.pts < c.need ? L('★' + c.need + 'こで ひらく', 'Opens at ★' + c.need) : L('ものがたりが すすむと ひらく', 'Opens as the story goes on'), ok, rd); } }
+  else { let any = false; for (const g of GALS) { const v = save.sn[g.id] | 0; if (!v && !DBG_UNLOCK) continue; any = true; const t = ST.TALES[g.id]; h += '<h3 class="sth">' + esc(gname(g.id)) + '　<small>' + esc(L(ST.NAMES[t.who].ja, ST.NAMES[t.who].en)) + '</small></h3>'; if (v & (1 << 16) || DBG_UNLOCK) h += row('A:' + g.id, L('であい', 'The meeting'), '', true, true); LV.def(g.id).missions.forEach((m, i) => { if (!(v & (1 << (i + 8))) && !DBG_UNLOCK) return; if (ST.briefScene(m.id)) h += row('B:' + m.id, mname(m), L('はじまり', 'Before'), true, true); if (m.kind !== 'final' && ST.resolveScene(m.id, m.id === ST.bossMid(g.id))) h += row('R:' + m.id, mname(m), L('おわり', 'After'), true, true); }); } if (!any) h = '<p>' + esc(L('銀河の人に であうと、ここに のこります。', 'The people you meet in each galaxy will be remembered here.')) + '</p>'; }
+  $('stBody').innerHTML = h; $('stBody').querySelectorAll('.qm').forEach(b => { b.onclick = () => { const id = b.dataset.s, k = id.slice(0, 2), mid = id.slice(2); if (stTab === 'main') replay(ST.scene(id)); else if (stTab === 'book') { const c = ST.chapter(id); save.sn.b = (save.sn.b | 0) | (1 << c.bit); stat('pages', 0); writeSave(); replay(c, { book: true }); } else if (k === 'A:') replay(ST.arriveScene(mid), {}); else if (k === 'B:') replay(ST.briefScene(mid), { mid }); else replay(ST.resolveScene(mid, mid === ST.bossMid(ST.missionOf(mid).g)), { mid }); }; });
+}
+const ORDER = ['prologue', 'first', 'shadow', 'pier', 'flicker', 'truth', 'climax', 'ending', 'cove', 'nightmare', 'idledoor', 'epilogue'];
+$('stClose').onclick = () => closeStory();
+
 // ---------- loop ----------
 function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+// 1コマの とちゅうで 場面がおわると kick() も よばれる。輪が 2本に ふえないように、よやくは いつも 1つだけ
+function again() { if (!raf) raf = requestAnimationFrame(frame); }
+let loops = 0;
 function frame(ts) {
-  raf = 0; const rawDt = ts - last, dt = Math.min(100, rawDt); last = ts;
+  raf = 0; loops++; const rawDt = ts - last, dt = Math.min(100, rawDt); last = ts;
   if (R) R.adapt(clamp(rawDt, 4, 100));
   if (R) R.state.wide = !!(G && G.intro);
+  if (SC) { sceneStep(dt / 1000); if (SC) { fx.update(dt / 1000); renderScene(dt / 1000); again(); return; } }
   if ((mode === 'play' || mode === 'hub') && G && !paused && !MANUAL) {
-    if (G.intro) { G.it += dt / 1000; if (G.it >= G.introDur) { G.intro = false; if (!G.fly) showBanner(mname(G.m), '', 1300); G.fly = false; camV.pos = null; } }
+    if (G.intro) { G.it += dt / 1000; if (G.it >= G.introDur) { G.intro = false; if (!G.fly) showBanner(mname(G.m), '', 1300); const fl = G.fly; G.fly = false; camV.pos = null; if (!fl) arriveStory(); } }
     else {
       acc += dt; let n = 0; padIn = readPad();
-      while (acc >= STEP && n < 5) { stepOnce(); acc -= STEP; n++; if (mode !== 'play' && mode !== 'hub') break; }
+      while (acc >= STEP && n < 5) { stepOnce(); acc -= STEP; n++; if (SC) break; if (mode !== 'play' && mode !== 'hub') break; }
       if (n === 5) acc = 0;
     }
   } else if (G && mode === 'result') { fx.update(dt / 1000); }
   if (G && mode === 'title' && !save.set.rm) { const c = G.S.cam; c.fw = V.rodr(c.fw, c.up, dt / 1000 * 0.12); }
   if (G) { fx.update(dt / 1000); render(dt / 1000); hudT += dt; if (hudT > 80) { hudT = 0; updateHud(); } }
-  if (glOK || mode !== 'title') raf = requestAnimationFrame(frame);
+  if (glOK || mode !== 'title') again();
 }
 function stepOnce() {
   const S = G.S, inp = readInput();
@@ -644,11 +839,13 @@ function stepOnce() {
   if (S.ev.length) onEvents(S);
   if (S.over) {
     G.doneT++; if (G.doneT === 1 && S.res.ok) { /* shard sound came with the event */ }
+    if (S.res.ok && G.doneT === 48 && clearStory()) { G.resultShown = true; return; }
     if (G.doneT > (S.res.ok ? 100 : 40) && !G.resultShown) { G.resultShown = true; showResult(); }
   } else if (G.gid === 'hub') {
-    hubNpc(S); if (G.unlockAnim > 0) G.unlockAnim--;
+    if (!MANUAL || G.near !== undefined) hubNear(S); if (G.unlockAnim > 0) G.unlockAnim--;
     if (S.gate >= 0 && S.h.on >= 0 && !(S.L.ents[S.gate].secret && !galUnlocked(S.L.ents[S.gate].gal))) { if (!G.gateLock) { const gal = S.L.ents[S.gate].gal; G.gateLock = true; openSelect(gal); } } else G.gateLock = false;
   } else {
+    if (!MANUAL) { midStory(S); if (bossStory(S)) return; }
     const gb = S.h.gb; if (S.h.on >= 0 && gb !== G.lastB && gb >= 0) { G.lastB = gb; if (!G.seen[gb]) { G.seen[gb] = 1; camV.zoom = 1; snd('arrive'); { const tb = G.m.tribute && tribute(gb); if (tb) { const hn = G.m.hints && G.m.hints[tb.k]; showBanner(tb.t, hn ? L(hn.ja, hn.en) : L('のオマージュ', 'tribute'), hn ? 3200 : 1800); } else showBanner(L('あたらしい 星に とうちゃく！', 'New planet reached!'), '', 1300); } } }
   }
 }
@@ -663,7 +860,7 @@ function onEvents(S) {
 }
 function render(dt) {
   if (!R || !G) return; const S = G.S, t = performance.now() / 1000;
-  const cam = camera(S, dt, t), objs = ART.scene(S, t, fx, { locked: lockedMap(), unlockAnim: G.unlockAnim | 0, skin: curSkin() });
+  const cam = camera(S, dt, t), objs = ART.scene(S, t, fx, { locked: lockedMap(), unlockAnim: G.unlockAnim | 0, skin: curSkin(), bossDraw }); if (G.gid === 'hub') drawHubFolk(objs, S, t); else drawMidFolk(objs, S, t);
   const parts = fx.fill(); if (fx.flash > 0) $('flash').style.opacity = String(Math.min(0.55, fx.flash * 0.6)); else if ($('flash').style.opacity !== '0') $('flash').style.opacity = '0';
   R.state.blur = save.set.rm ? 0 : Math.min(1, (camV.lz || 0) * 1.1); R.render({ cam, t: save.set.rm ? 0 : t, xf: S.xf, objs, parts, on: S.L.bodies.map((b, bi) => E.bodyActive(S, bi)) });
   if (G.gid === 'hub') { $('labels').hidden = false; hubLabels(); } else $('labels').hidden = true;
@@ -692,9 +889,12 @@ function camera(S, dt, t) {
 }
 function hubLabels() {
   const el = $('labels'); if (!R || !G) return; const S = G.S; const ents = G.L.ents;
-  const ng = G.L.ents.filter(e => e.k === 'gate').length; if (el.childElementCount !== ng) { el.innerHTML = '<span></span>'.repeat(ng); }
+  const ng = G.L.ents.filter(e => e.k === 'gate').length, H = hubFolk(S), names = H.folk.concat(H.props.filter(f => f.a.k === 'bigbook')); if (el.childElementCount !== ng + names.length) { el.innerHTML = '<span></span>'.repeat(ng) + '<span class="nm"></span>'.repeat(names.length); }
+  names.forEach((f, i) => { const sp = el.children[ng + i], bk = f.a.k === 'bigbook', hh = bk ? 2.3 : CAST.KINDS[f.a.k].h + (CAST.KINDS[f.a.k].float || 0) + 0.45, a = f.a, d = V.len(V.sub(S.h.x, a.p)); const pp = d < 9 && mode !== 'title' && (bk || folkHere(f, hubFolk.p || prog(), S)) ? R.project(a.p[0] + a.up[0] * hh, a.p[1] + a.up[1] * hh, a.p[2] + a.up[2] * hh) : null; if (!pp || !pp.in) { sp.style.display = 'none'; return; } sp.style.display = ''; sp.style.left = pp.x + 'px'; sp.style.top = pp.y + 'px'; const tx = bk ? L('絵本', 'Picture book') : L(ST.NAMES[a.k].ja, ST.NAMES[a.k].en); if (sp.textContent !== tx) sp.textContent = tx; });
   let k = 0; for (const i of S.act) { const e = ents[i]; if (e.k !== 'gate') continue; const sp = el.children[k++]; if (!sp) break; const p = S.ep[i], pr = R.project(p[0] + S.h.up[0] * 0, p[1], p[2]); const up = E.entUp(S, i); const pp = R.project(p[0] + up[0] * 3.4, p[1] + up[1] * 3.4, p[2] + up[2] * 3.4);
-    if (!pp || !pp.in || V.len(V.sub(S.h.x, p)) > 26) { sp.style.display = 'none'; continue; } sp.style.display = ''; sp.style.left = pp.x + 'px'; sp.style.top = pp.y + 'px'; const g = GALS.find(x => x.id === e.gal), ok = galUnlocked(e.gal); if (g.secret && !ok) { sp.style.display = 'none'; continue; } const txt = gname(e.gal) + (ok ? '' : L('（あと★', ' (need ★') + Math.max(0, g.need - save.pts) + (EN ? ')' : '）')); if (sp.textContent !== txt) sp.textContent = txt; sp.style.opacity = ok ? '1' : '.7'; }
+    if (!pp || !pp.in || V.len(V.sub(S.h.x, p)) > 26 || !E.bodyActive(S, e.bi)) { sp.style.display = 'none'; continue; } sp.style.display = ''; sp.style.left = pp.x + 'px'; sp.style.top = pp.y + 'px'; const g = GALS.find(x => x.id === e.gal), ok = galUnlocked(e.gal); if (g.secret && !ok) { sp.style.display = 'none'; continue; } const txt = gname(e.gal) + (ok ? '' : L('（あと★', ' (need ★') + Math.max(0, g.need - save.pts) + (EN ? ')' : '）')); if (sp.textContent !== txt) sp.textContent = txt; sp.style.opacity = ok ? '1' : '.7'; }
+  // かさなった ふだは、人 → ゲートの じゅんで 先の ものだけ のこす
+  const kept = [[0, 0, 130, 62]]; for (const sp of [...el.children].slice(ng).concat([...el.children].slice(0, ng))) { if (sp.style.display === 'none') continue; if (sp.dataset.t !== sp.textContent) { sp.dataset.t = sp.textContent; sp.dataset.w = sp.offsetWidth; } const w = +sp.dataset.w / 2, x = parseFloat(sp.style.left), y = parseFloat(sp.style.top), b = [x - w, y - 20, x + w, y]; if (kept.some(k => b[0] < k[2] && b[2] > k[0] && b[1] < k[3] && b[3] > k[1])) sp.style.display = 'none'; else kept.push(b); }
 }
 function updateHud() {
   const S = G.S, h = S.h; let s = ''; for (let i = 0; i < S.hpMax; i++) s += '<i class="' + (i < h.hp ? '' : 'off') + '">♥</i>'; const he = $('hearts'); if (he.dataset.k !== s) { he.innerHTML = s; he.dataset.k = s; }
@@ -719,21 +919,24 @@ function compass() {
 }
 
 // ---------- overlays ----------
-const OVS = ['ovTitle', 'ovMuseum', 'ovAlbum', 'ovMap', 'ovSel', 'ovResult', 'ovSet', 'howto', 'ovNoGl', 'ovEnd'];
+const OVS = ['ovTitle', 'ovMuseum', 'ovAlbum', 'ovMap', 'ovStory', 'ovSel', 'ovResult', 'ovSet', 'howto', 'ovNoGl', 'ovEnd'];
 function hideOverlays() { OVS.forEach(id => { $(id).hidden = true; }); }
 const anyOverlay = () => OVS.some(id => !$(id).hidden);
 function showTitle() {
   mode = 'title'; hideOverlays(); document.body.classList.remove('playing'); $('ovTitle').hidden = false; padOff();
   const done = save.pts; $('tInfo').innerHTML = '<p><b>★ ' + done + ' / ' + LV.total() + '</b>　' + esc(L('スターシャード', 'Star Shards')) + '　●' + save.cn + '</p>';
-  $('tCred').hidden = !(save.stats.idle >= 1); $('tCred').textContent = L('★ ひまつぶしマスター：クレジット', '★ Idle Master: credits'); $('tCred').onclick = () => showCredits(); $('tEnd').hidden = !(save.stats.final >= 1); $('tEnd').textContent = L('エンディングをみる', 'Watch the ending'); $('tEnd').onclick = () => showEnding();
+  $('tCred').hidden = !(save.stats.idle >= 1); $('tCred').textContent = L('★ ひまつぶしマスター：クレジット', '★ Idle Master: credits'); $('tCred').onclick = () => showCredits(); $('tEnd').hidden = !(save.stats.final >= 1); $('tEnd').textContent = L('エンディングをみる', 'Watch the ending'); $('tEnd').onclick = () => watchEnding(true); $('tSel').parentElement.hidden = !(done || seenA(0) && howtoSeen()); $('tSel').hidden = !done;
   $('tGo').textContent = done ? L('ほしみ台へ', 'To the Station') : L('はじめる', 'Start'); try { $('tGo').focus({ preventScroll: true }); } catch (e) {}
   if (R && (!G || G.gid !== 'hub' || !G.live)) { newRun('hub', 'free'); G.intro = false; G.introDur = 0; }
   kick();
 }
-$('tGo').onclick = () => { if (A && A.ctx) A.ctx(); if (store.get(HOWTO_KEY) == null && !save.tut) { showHowto(true); return; } enterHub(); };
+$('tGo').onclick = () => { if (A && A.ctx) A.ctx(); const go = () => { if (!howtoSeen()) { showHowto(true); return; } enterHub(); }; if (!seenA(0)) { playScene(ST.scene('prologue'), { onEnd: () => { markA(0); go(); } }); return; } go(); };
+$('tSel').onclick = () => { if (A && A.ctx) A.ctx(); enterHub({ quiet: true }); openSelect(lastGal()); };
+$('tStory').onclick = () => { if (A && A.ctx) A.ctx(); openStory(); };
+function lastGal() { let g = 'g1'; for (const x of GALS) if (!x.secret && galUnlocked(x.id) && popc(save.sh[x.id] | 0) < LV.def(x.id).missions.filter(m => m.kind !== 'hunt').length) g = x.id; return g; }
 function showHowto(first) {
   hideOverlays(); const t = coarse || document.body.classList.contains('touch');
-  $('howBody').innerHTML = '<h3>' + esc(L('めあて', 'Goal')) + '</h3><ul><li>' + esc(L('ちいさな星をぐるぐる歩いて、スターシャード★をあつめよう。ほしみ台の「ゲート」に入ると、銀河とミッションをえらべます。', 'Run around tiny planets and collect Star Shards ★. Step into a gate on the Stargazer Deck to pick a galaxy and a mission.')) + '</li><li>' + esc(L('重力は、星の中心（四角い星は一番ちかい面）に向かいます。星のうらがわも、かべも歩けます。空にとび出すと、近くの星に引っぱられます。', 'Gravity pulls toward the planet (the nearest surface on boxy worlds). You can run on the underside and up walls. Leave a planet and a nearby one pulls you in.')) + '</li></ul>'
+  $('howBody').innerHTML = '<h3>' + esc(L('めあて', 'Goal')) + '</h3><ul><li>' + esc(L('ちいさな星をぐるぐる歩いて、スターシャード★をあつめよう。ほしみ台の「ゲート」に入ると、銀河とミッションをえらべます。', 'Run around tiny planets and collect Star Shards ★. Step into a gate on the Stargazer Deck to pick a galaxy and a mission.')) + '</li><li>' + esc(L('ほしみ台の 人に 近づいて「はなす」を おす（または スピン）と、おはなしできます。場面は タップで すすみ、「とばす」で とばせます。あとから「おはなし」で 見なおせます。', 'Walk up to people on the deck and press Talk (or spin). Tap to move a scene on, or press Skip. You can watch scenes again under Stories.')) + '</li><li>' + esc(L('重力は、星の中心（四角い星は一番ちかい面）に向かいます。星のうらがわも、かべも歩けます。空にとび出すと、近くの星に引っぱられます。', 'Gravity pulls toward the planet (the nearest surface on boxy worlds). You can run on the underside and up walls. Leave a planet and a nearby one pulls you in.')) + '</li></ul>'
     + '<h3>' + esc(L('そうさ', 'Controls')) + '</h3><ul>' + (t ? '<li>' + esc(L('左がわをなぞる：うごく（スティック）／右がわをなぞる：カメラ', 'Left side: move (floating stick). Drag the right side: look around.')) + '</li><li>' + esc(L('ジャンプ（長おしで高く）／スピン（てきをたおす・箱をこわす）／ドスン（空中でおすと、まっすぐ落ちてドスン）', 'Jump (hold to go higher) / Spin (beats foes, breaks crates) / Pound (in the air: slam down).')) + '</li>' : '')
     + '<li>' + esc(L('キーボード：矢印かWASDでうごく、Space／Kでジャンプ、J／Xでスピン、L／Cでドスン、Q・E・R・Fでカメラ、Escで一時停止。マウスは、ドラッグでカメラ。', 'Keyboard: arrows / WASD move, Space or K jump, J or X spin, L or C pound, Q E R F camera, Esc pause. Mouse: drag to look.')) + '</li>'
     + '<li>' + esc(L('ゲームパッド：スティックでうごく、Aジャンプ、Xスピン、Bドスン、右スティックでカメラ。', 'Gamepad: stick to move, A jump, X spin, B pound, right stick to look.')) + '</li></ul>'
@@ -775,7 +978,7 @@ $('setClose').onclick = () => { $('ovSet').hidden = true; const p = $('ovSet').d
 
 function showResult() {
   const S = G.S, ok = S.res.ok; mode = 'result'; padOff();
-  if (ok) onClear(); else { endRun('fail'); G.result = { ok: false, why: S.res.why }; }
+  $('radio').hidden = true; if (ok) onClear(); else { endRun('fail'); G.result = { ok: false, why: S.res.why }; }
   const r = G.result; hideOverlays(); $('ovResult').hidden = false;
   $('rTitle').textContent = ok ? (G.m.kind === 'hunt' ? L('ルミ みつけた！', 'Lumi Found!') : L('ミッション クリア！', 'Mission Clear!')) : (r.why === 'time' ? L('じかんぎれ…', 'Out of time…') : L('ざんねん…', 'Not this time…'));
   $('rShard').innerHTML = ok ? '<svg viewBox="0 0 24 24" class="pop"><path d="M12 1.5l3 7.3 7.8.6-6 5.1 1.9 7.6L12 17.8 5.3 22.1l1.9-7.6-6-5.1 7.8-.6z" stroke-width="1.2"/></svg>' : '';
@@ -785,14 +988,15 @@ function showResult() {
   $('rKv').innerHTML = kv.map(a => '<span>' + esc(a[0]) + '</span><span>' + esc(a[1]) + '</span>').join('');
   $('rNote').textContent = ok ? (G.gid !== 'hub' && galUnlockedNew() ? L('あたらしい銀河が ひらいたよ！ ほしみ台のゲートへ', 'A new galaxy has opened! Check the gates on the Deck.') : '') : (r.why === 'time' ? L('たすけの せっていで、時間を 1.6ばいに できます', 'You can give yourself 1.6x time in Settings (Assist).') : L('もう一度 ちょうせんしよう', 'Give it another go!'));
   const nx = nextMission(), fin = ok && G.m.kind === 'final', fin2 = ok && G.mid === 'g13m5'; const bn = $('rNext'); bn.textContent = fin ? L('エンディングへ', 'To the ending') : fin2 ? L('クレジットへ', 'To the credits') : ok ? (nx ? L('つぎの ミッション', 'Next mission') : L('ほしみ台へ', 'To the Station')) : L('もう一度', 'Try again');
-  bn.onclick = () => { if (fin) showEnding(); else if (fin2) showCredits(); else if (!ok) restartMission(); else if (nx) startMission(nx.gid, nx.mid); else enterHub({ from: G.gid }); };
+  bn.onclick = () => { if (fin) watchEnding(false); else if (fin2) showCredits(); else if (!ok) restartMission(); else if (nx) startMission(nx.gid, nx.mid); else enterHub({ from: G.gid }); };
   $('rAgain').onclick = () => restartMission(); $('rHub').onclick = () => { const g = G.gid; enterHub({ from: g }); };
   try { bn.focus({ preventScroll: true }); } catch (e) {}
 }
+function watchEnding(always) { const s = ST.scene('ending'); if (!R || MANUAL || (seenA(s.bit) && !always)) { showEnding(); return; } markA(s.bit); mode = 'result'; playScene(s, { onEnd: () => showEnding() }); }
 function showEnding() {
   hideOverlays(); mode = 'result'; $('ovEnd').hidden = false; $('endTitle').textContent = L('おしまい。ありがとう！', 'The End. Thank you!');
   const sec = (h, ps) => '<h3>' + esc(h) + '</h3>' + ps.map(p => '<p>' + esc(p) + '</p>').join('');
-  $('endRoll').innerHTML = sec(L('ほしの おうさまは ねむりについた', 'The Star King sleeps again'), [L('ピップは すべての 星ぐんの シャードを つなげて、', 'Pip joined the shards of every galaxy,'), L('宇宙に ひかりが もどりました。', 'and light returned to the universe.')])
+  $('endRoll').innerHTML = sec(L('あかりは みんなの ところへ', 'The lights went home'), [L('わけた火は、だれかの 中で つづきます。', 'A flame you share lives on in someone else.'), L('おやすみ、ヒカ。', 'Good night, Glim.')])
     + sec(L('きみの ぼうけん', 'Your adventure'), [L('スターシャード ', 'Star Shards ') + save.pts + ' / ' + LV.total(), L('コイン ', 'Coins ') + save.cn, L('クリスタル ', 'Crystals ') + save.cr, L('ルミ ', 'Lumi ') + GALS.reduce((n, g) => n + popc((save.lm[g.id] | 0) & 7), 0) + ' / ' + GALS.length * 3])
     + sec(L('つくった人', 'Made by'), [L('ひまつぶし工房', 'Himatsubushi Kobo'), L('ゲームデザイン・プログラム・えがく・さくせい', 'Design, code and art')])
     + sec(L('ぜんぶ オリジナル', 'All original'), [L('キャラクター・星・しかけ・ことば', 'Characters, planets, gadgets and words'), L('音楽は ありません。ひろうも ばくちも ありません', 'No music, no ads, no gambling')])
@@ -832,13 +1036,14 @@ $('selClose').onclick = () => closeSelect();
 
 // ---------- pause menu, sound, theme ----------
 function openPause() {
-  if (!UI || (mode !== 'play' && mode !== 'hub') || (pm && pm.isOpen)) return;
+  if (SC || !UI || (mode !== 'play' && mode !== 'hub') || (pm && pm.isOpen)) return;
   paused = true; padOff(); down.clear();
   const extra = [];
   if (G && G.gid !== 'hub' && !G.S.over) extra.push({ label: L('ぎんがを みわたす', 'Galaxy view'), icon: 'menu', onClick: () => { pm.close(); startFlyby(); } });
   if (G && G.gid !== 'hub') extra.push({ label: L('ほしみ台へ もどる', 'Back to the Station'), icon: 'menu', onClick: () => { pm.close(); const g = G.gid; endRun('quit'); enterHub({ from: g }); } });
   else { extra.push({ label: L('ぎんがを えらぶ', 'Choose a galaxy'), icon: 'menu', onClick: () => { pm.close(); openSelect(selG); } }); extra.push({ label: L('せいざマップ', 'Constellation Map'), icon: 'menu', onClick: () => { pm.close(); openMap(); } }); }
   if (G && !(G.intro)) extra.push({ label: L('しゃしんモード', 'Photo mode'), icon: 'menu', onClick: () => { pm.close(); startPhoto(); } });
+  extra.push({ label: L('おはなし', 'Stories'), icon: 'menu', onClick: () => { pm.close(); openStory(); } });
   extra.push({ label: L('フォトアルバム', 'Photo album'), icon: 'menu', onClick: () => { pm.close(); showAlbum(); } });
   if (galUnlocked('g13')) extra.push({ label: L('ひまつぶし ミュージアム', 'Idle Hours Museum'), icon: 'menu', onClick: () => { pm.close(); openMuseum(); } });
   extra.push({ label: L('せってい', 'Settings'), icon: 'settings', onClick: () => { pm.close(); showSettings(); } });
@@ -876,13 +1081,13 @@ if (!R) showNoGl();
 else { const k = KG(); if (k && k.watchGL) k.watchGL(cv, { onLost() { paused = true; }, onRestored() { R = makeRenderer(); if (R) { fit(); loadedLv = ''; if (G) { loadBodies(G.L, G.S, G.gid, G.mid); } paused = false; acc = 0; kick(); } else showNoGl(); } }); }
 KG() && KG().register({
   id: GAME,
-  pause() { if (mode === 'play' || mode === 'hub') paused = true; padOff(); down.clear(); },
-  resume(reason) { if (reason === 'menu') { paused = false; acc = 0; kick(); return; } if ((mode === 'play' || mode === 'hub') && !(pm && pm.isOpen) && !anyOverlay()) { paused = true; openPause(); } else kick(); },
+  pause() { if (SC) return; if (mode === 'play' || mode === 'hub') paused = true; padOff(); down.clear(); },
+  resume(reason) { if (SC) { kick(); return; } if (reason === 'menu') { paused = false; acc = 0; kick(); return; } if ((mode === 'play' || mode === 'hub') && !(pm && pm.isOpen) && !anyOverlay()) { paused = true; openPause(); } else kick(); },
   save() { persistNow(); },
-  isIdle: () => !(G && G.live && mode === 'play'),
+  isIdle: () => !SC && !(G && G.live && mode === 'play'),
   dispose() { cancelAnimationFrame(raf); if (R) R.dispose(); },
 });
-if (R) { showTitle(); kick(); }
+if (R) { showTitle(); if (G) updateHud(); kick(); } // さいしょの1コマが おそくても、星の数は すぐ出す
 
 // ---------- test hooks (?debug) ----------
 if (DEBUG) {
@@ -890,7 +1095,7 @@ if (DEBUG) {
     ready: () => true,
     state() {
       const S = G && G.S, h = S && S.h;
-      return { mode, gid: G ? G.gid : '', mid: G ? G.mid : '', playing: !!(G && (mode === 'play' || mode === 'hub')), paused, over: !!(S && S.over), ok: !!(S && S.res && S.res.ok), frame: S ? S.f : 0, intro: !!(G && G.intro), x: h ? h.x : [0, 0, 0], v: h ? h.v : [0, 0, 0], up: h ? h.up : [0, 1, 0], on: h ? h.on : -1, gb: h ? h.gb : -1, hp: h ? h.hp : 0, pw: h && h.pw ? h.pw.k : null, spin: h ? h.spin : 0, pound: h ? h.pound : 0,
+      return { mode, gid: G ? G.gid : '', mid: G ? G.mid : '', playing: !!(G && (mode === 'play' || mode === 'hub')), paused, over: !!(S && S.over), ok: !!(S && S.res && S.res.ok), frame: S ? S.f : 0, intro: !!(G && G.intro), loops, scene: SC ? SC.id : '', line: SC && SC.cine.line ? SC.cine.line.text : '', near: G && G.near ? G.near.a.k : '', story: !$('ovStory').hidden, x: h ? h.x : [0, 0, 0], v: h ? h.v : [0, 0, 0], up: h ? h.up : [0, 1, 0], on: h ? h.on : -1, gb: h ? h.gb : -1, hp: h ? h.hp : 0, pw: h && h.pw ? h.pw.k : null, spin: h ? h.spin : 0, pound: h ? h.pound : 0,
         coin: S ? S.cnt.coin : 0, orb: S ? S.cnt.orb : 0, jumps: S ? S.cnt.jump : 0, spins: S ? S.cnt.spin : 0, pounds: S ? S.cnt.pound : 0, launches: S ? S.cnt.launch : 0, tl: S ? S.tl : 0, bossHp: S && S.boss ? S.boss.hp : -1, bossSt: S && S.boss ? S.boss.st : '', gate: S ? S.gate : -1, cp: S ? S.cp : -1,
         save: JSON.parse(JSON.stringify(save)), title: !$('ovTitle').hidden, sel: !$('ovSel').hidden, resultShown: !$('ovResult').hidden, howto: !$('howto').hidden, settings: !$('ovSet').hidden, nogl: !$('ovNoGl').hidden, touch: document.body.classList.contains('touch'),
         pauseOpen: !!(pm && pm.isOpen), q: R ? R.state.q : -1, tris: R ? Math.round(R.state.tris) : 0, ms: R ? +R.state.ms.toFixed(2) : 0, cw, ch, hud: { hearts: $('hearts').textContent, shard: $('hShard').textContent, coin: $('hCoin').textContent, timer: $('hTimer').hidden ? '' : $('hTimer').textContent } };
@@ -898,13 +1103,13 @@ if (DEBUG) {
   };
   window.__kb = Object.assign(window.__kb || {}, api);
   window.__galaxy = {
-    api, E, LV, ART, get G() { return G; }, get S() { return G && G.S; }, get save() { return save; }, get R() { return R; }, enterHub, startMission, showTitle, showSettings, showHowto, openPause, openMuseum, showCredits, openSelect, skipIntro,
+    api, E, LV, ART, get G() { return G; }, get S() { return G && G.S; }, get save() { return save; }, get R() { return R; }, enterHub, startMission, showTitle, showSettings, showHowto, openPause, openMuseum, showCredits, openSelect, skipIntro, openStory, playScene, sceneSkip, sceneAdvance, ST, CI, CAST, get SC() { return SC; }, prog,
     resetSave() { store.del(SAVE_KEY); save = readSave(); }, unlockAll() { DBG_UNLOCK = true; },
     hold(o) { dbg.sx = o.sx || 0; dbg.sy = o.sy || 0; dbg.b = o.b | 0; dbg.on = 1; }, release() { dbg.on = 0; }, manual(on) { MANUAL = !!on; acc = 0; kick(); },
     stepN(n, inp) { for (let i = 0; i < n && G && (mode === 'play' || mode === 'hub') && !G.intro; i++) { if (inp) { dbg.sx = inp.sx || 0; dbg.sy = inp.sy || 0; dbg.b = inp.b | 0; dbg.on = 1; } stepOnce(); } render(0.016); return G ? G.S.f : 0; },
     setPos(p, up) { const h = G.S.h; h.x = p.slice(); h.v = [0, 0, 0]; h.on = -1; if (up) { h.up = up.slice(); G.S.cam.up = up.slice(); } },
     runRec(rec) { for (const n of rec) { const u = E.unpack(n); dbg.sx = u.sx; dbg.sy = u.sy; dbg.b = u.b; dbg.on = 1; stepOnce(); if (G.S.over) break; } render(0.016); return G.S.f; },
-    give(k) { G.S.h.pw = { k, t: 60 }; G.S.h.hov = 3; }, setSave(o) { save = Object.assign(newSave(), o); recompute(save); writeSave(); }, fit, render: () => render(0.016), skip() { if (G) G.it = G.introDur; },
+    give(k) { G.S.h.pw = { k, t: 60 }; G.S.h.hov = 3; }, setSave(o) { save = Object.assign(newSave(), o); recompute(save); if (!o.sn) save.sn = migrateStory(save, true); writeSave(); }, fit, render: () => render(0.016), skip() { if (G) { G.it = G.introDur; G.noStory = true; } if (SC) sceneSkip(); },
     thumbScene() { store.set(HOWTO_KEY, '1'); document.body.classList.add('thumb', 'playing'); hideOverlays(); startMission('g1', 'g1m2', { noIntro: true }); G.intro = false; fit(); const S = G.S, i = S.L.eidx.L1, p = S.ep[i], h = S.h; const up = E.entUp(S, i); h.x = V.add(p, V.add(V.mul(up, 2.2), V.mul(E.perp(up), 2.4))); h.up = up.slice(); S.cam.up = up.slice(); h.on = -1; h.v = [0, 0, 0]; S.cam.pitch = 0.5; S.cam.fw = V.norm(V.sub(V.add(S.xf[1].p, [0, 0, 0]), h.x)); S.cam.fw = E.projT(S.cam.fw, up); camV.pos = null; paused = true; render(0.016); render(0.016); },
   };
 }

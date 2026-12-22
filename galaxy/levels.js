@@ -48,15 +48,27 @@
   // ================== ほしみ台（ハブ） ==================
   function hub() {
     const b = Builder('hub', T('ほしみ台', 'Stargazer Deck'), 'hub', { n1: [0.1, 0.14, 0.45], n2: [0.6, 0.3, 0.7], band: [0.3, 0.9, 0.3], sun: [0.5, 0.55, -0.65], sunc: [1, 0.9, 0.7], stars: 1 });
+    // まんなかの星（灯台）・書庫の星・ひかりの さんばし（★12）・とおい いりえ（★24）。sw の星と req のしかけは、index.html が 旗（sww2 / sww3）を立てるまで 出ない
     b.sph('deck', [0, 0, 0], 12, { surf: 'metal' });
     b.sph('moon', [0, 0, 0], 2, { surf: 'stone', mv: [{ t: 'orbit', c: [0, 0, 0], a: [0.3, 1, 0.1], T: 24 }], g: 1 }); b.d.bodies[1].p = [17, 3, 0]; b.d.bodies[1].mv[0].c = [0, 0, 0];
-    ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8', 'g9', 'g10', 'g11', 'g12'].forEach((g, i) => { const row = Math.floor(i / 4), col = i % 4; b.ent('gate', 'deck', b.ll('deck', [36, 8, -22][row], col * 90 + row * 30, 0.9), { id: 'gate' + (i + 1), gal: g }); });
-    b.ent('gate', 'deck', b.ll('deck', -54, 205, 0.9), { id: 'gate13', gal: 'g13', secret: 1 });
-    [[62, 50], [-45, 200], [20, 330]].forEach((c, i) => b.ent('npc', 'deck', b.ll('deck', c[0], c[1], 0.5), { id: 'npc' + i, hint: i }));
+    b.sph('lib', [-9, 21, -22], 5, { surf: 'moss' });
+    b.box('pier', [32, 11, 0], [11.5, 0.9, 3.8], { rr: 0.5, surf: 'tile', sw: 'w2' });
+    b.cyl('cove', [-30, 12, 4], 9, 1, { surf: 'grass', sw: 'w3' });
+    b.cyl('tw1', [0, 13.1, 0], 1.05, 1.2, { surf: 'metal', g: 0 }); b.cyl('tw2', [0, 16, 0], 0.7, 1.8, { surf: 'metal', g: 0 }); b.cyl('stand', [-9, 26.4, -22], 0.5, 0.5, { surf: 'metal', g: 0 });
+    b.sph('base2', [23.6, 9.0, 1.4], 0.9, { surf: 'stone' }); b.sph('base3', [-26.4, 9.5, 2.2], 0.9, { surf: 'stone' }); // さんばしと いりえの どだい石：できる前から ういていて、着地点に いつも 重力がある
+    const W2 = { req: 'sww2' }, W3 = { req: 'sww3' }, gate = (g, i, bid, l, o) => b.ent('gate', bid, l, Object.assign({ id: 'gate' + i, gal: g }, o || {}));
+    [[36, 35], [36, -35], [16, 125], [16, 235]].forEach((c, i) => gate('g' + (i + 1), i + 1, 'deck', b.ll('deck', c[0], c[1], 0.9)));
+    [-7.5, -2.5, 2.5, 7.5].forEach((x, i) => gate('g' + (i + 5), i + 5, 'pier', [x, 1.8, -2.2], W2));
+    [[6.4, 0], [0, 6.4], [-6.4, 0], [0, -6.4]].forEach((c, i) => gate('g' + (i + 9), i + 9, 'cove', [c[0], 1.9, c[1]], W3));
+    gate('g13', 13, 'deck', b.ll('deck', -54, 205, 0.9), { secret: 1 });
+    const hop = (id, from, l, to, tl, o) => b.ent('launch', from, l, Object.assign({ id, mode: 'star', T: 1.5, arc: 5, to: { b: to, l: tl } }, o || {}));
+    hop('hLib', 'deck', b.ll('deck', 48, 202, 0.9), 'lib', b.ll('lib', 20, 60, 1.8)); hop('hLibB', 'lib', b.ll('lib', 6, 10, 0.9), 'deck', b.ll('deck', 40, 8, 1.8));
+    hop('hPier', 'deck', b.ll('deck', 26, 88, 0.9), 'pier', [-8.4, 2.6, 1.6], W2); hop('hPierB', 'pier', [-10.4, 1.8, 0.4], 'deck', b.ll('deck', 40, 62, 1.8), W2);
+    hop('hCove', 'deck', b.ll('deck', 26, 278, 0.9), 'cove', [1.5, 2.8, 1.5], W3); hop('hCoveB', 'cove', [5.6, 1.9, -5.0], 'deck', b.ll('deck', 40, 300, 1.8), W3);
     for (let i = 0; i < 6; i++) b.ent('coin', 'deck', b.ll('deck', -20 + (i % 3) * 8, 60 + i * 20, 1), {});
     b.ent('coin', 'moon', b.at('moon', [0, 1, 0], 1), {}); b.ent('crystal', 'moon', b.at('moon', [1, 0, 0], 1), {});
-    b.ent('crate', 'deck', b.ll('deck', 62, 40, 0.7), { id: 'hc1', drop: 'heart' });
-    b.mission({ id: 'free', name: T('ほしみ台', 'Stargazer Deck'), start: { b: 'deck', l: b.ll('deck', 40, 180, 0.5), fw: [0, 0, 1] }, free: 1 });
+    b.ent('crate', 'deck', b.ll('deck', 62, 88, 0.7), { id: 'hc1', drop: 'heart' });
+    b.mission({ id: 'free', name: T('ほしみ台', 'Stargazer Deck'), start: { b: 'deck', l: b.ll('deck', 30, 0, 0.5), fw: [0, 0.5, -0.87] }, free: 1 });
     b.d.deco = [{ dir: [-0.6, 0.35, -0.7], r: 38, col: [0.95, 0.65, 0.35], ring: 1 }, { dir: [0.7, 0.2, 0.6], r: 24, col: [0.4, 0.7, 0.95] }, { dir: [0.1, 0.8, -0.5], r: 12, col: [0.9, 0.5, 0.7] }];
     return b.d;
   }
