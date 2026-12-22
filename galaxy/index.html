@@ -340,6 +340,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
 
 <script src="engine.js"></script>
 <script src="levels.js"></script>
+<script src="shade.js"></script>
 <script src="gl.js"></script>
 <script src="art.js"></script>
 <script src="cast.js"></script>
@@ -689,10 +690,12 @@ function stageOf(name, place) {
   SC.L = Lc; SC.S = S; SC.stage = name; fx = new ART.Fx(!!save.set.rm); return A0;
 }
 // scene = story.js の場面。o = { live いまのミッションの上で, mid, book 絵本のわく, onEnd(とばしたか), from 今のカメラから つなぐ, anchor }
+// せりふの箱（名札ふくむ）が 画面の下を どれだけ かくすか。場面の中では 大きくなるだけ（カメラが ふらふらしないように）
+let dlgH = 0; function dlgFrac() { const d = $('dlg'); if (!d.hidden) dlgH = Math.max(dlgH, d.offsetHeight); return Math.min(0.46, (Math.max(dlgH, 84) + Math.max(14, ch * 0.04) + 16) / Math.max(1, ch)); }
 function playScene(scene, o) {
   if (!R || !scene) { if (o && o.onEnd) o.onEnd(true); return false; }
-  o = o || {}; hideOverlays(); padOff(); down.clear(); touchClear(); SC = { scene, id: scene.id, live: !!o.live, mid: o.mid, onEnd: o.onEnd, anchor: o.anchor, book: !!o.book, shown: '' };
-  SC.cine = CI.create(scene, { stage: stageOf, rm: !!save.set.rm, lang: EN ? 'en' : 'ja', aspect: () => cw / Math.max(1, ch), from: o.from || null });
+  o = o || {}; dlgH = 0; hideOverlays(); padOff(); down.clear(); touchClear(); SC = { scene, id: scene.id, live: !!o.live, mid: o.mid, onEnd: o.onEnd, anchor: o.anchor, book: !!o.book, shown: '' };
+  SC.cine = CI.create(scene, { stage: stageOf, rm: !!save.set.rm, lang: EN ? 'en' : 'ja', aspect: () => cw / Math.max(1, ch), box: dlgFrac, from: o.from || null });
   document.body.classList.add('scene'); document.body.classList.toggle('book', !!o.book); document.body.classList.toggle('talk', scene.stage === 'talk'); $('scene').hidden = false; $('banner').hidden = true; padPrev = padBits(); drawScene(); kick(); const g = KG(); if (g && !SC.live) g.menuClosed(); return true;
 }
 function endScene() {
@@ -775,18 +778,12 @@ function hubBeat() { if (!R || MANUAL || mode !== 'hub' || SC || !ST) return fal
 
 // ---- 場面を えがく ----
 function renderScene(dt) {
-  const S = SC.S, t = performance.now() / 1000, objs = [], c = SC.cine, nm = SC.stage, isDeck = nm === 'talk' || nm.slice(0, 4) === 'deck';
-  if (nm === 'mission' || nm === 'boss' || isDeck) for (const o of ART.scene(S, t, fx, { noHero: true, noBoss: nm !== 'boss', bossDraw, locked: lockedMap(), unlockAnim: 0 })) { if (nm === 'mission' && Math.hypot(o.M[12] - c.A.p[0], o.M[13] - c.A.p[1], o.M[14] - c.A.p[2]) < 6.5) continue; /* 舞台の まわりの 箱やコインは よけておく */ objs.push(o); }
+  const S = SC.S, t = performance.now() / 1000, objs = [], c = SC.cine; { const q = c.camNow; fx.eye = q ? q.p : null; fx.low = R.state.q === 0; } const nm = SC.stage, isDeck = nm === 'talk' || nm.slice(0, 4) === 'deck';
+  if (nm === 'mission' || nm === 'boss' || isDeck) for (const o of ART.scene(S, t, fx, { noHero: true, noBoss: nm !== 'boss', locked: lockedMap(), unlockAnim: 0 })) { if (nm === 'mission' && Math.hypot(o.M[12] - c.A.p[0], o.M[13] - c.A.p[1], o.M[14] - c.A.p[2]) < 6.5) continue; /* 舞台の まわりの 箱やコインは よけておく */ objs.push(o); }
   if (isDeck) drawHubFolk(objs, S, t, f => !!c.ac[f.a.k] || (nm !== 'talk' && V.len(V.sub(f.a.p, c.A.p)) < 9));
-  if (nm === 'boss') CAST.draw(objs, fx, { k: 'pip', p: V.sub(S.h.x, V.mul(S.h.up, E.HR || 0.5)), up: S.h.up, fw: S.h.fw, s: 1, anim: 'idle', eye: 'j', at: 0 }, t);
+  if (nm === 'boss') CAST.draw(objs, fx, Object.assign(fx.mem.sp || (fx.mem.sp = { k: 'pip', s: 1, anim: 'idle', eye: 'j', at: 0 }), { p: V.sub(S.h.x, V.mul(S.h.up, E.HR || 0.5)), up: S.h.up, fw: S.h.fw }), t);
   c.draw(objs, fx); const cam = c.cam(), parts = fx.fill(); $('flash').style.opacity = fx.flash > 0 ? String(Math.min(0.55, fx.flash * 0.6)) : '0';
-  const at0 = R.state.atmo; R.state.wide = false; R.state.blur = 0; R.state.atmo = false; /* 低いカメラでは 大気の うすい膜が 人にかぶるので 出さない */ R.render({ cam, t: save.set.rm ? 0 : t, xf: S.xf, objs, parts, on: SC.L.bodies.map((b, i) => E.bodyActive(S, i)) }); R.state.atmo = at0; $('labels').hidden = true;
-}
-// ほしの おうさまは、場面と おなじ すがたで たたかう（当たりの大きさは そのまま）
-const kingA = { k: 'king', anim: 'idle', at: 0, s: 1.05, gnd: 0 };
-function bossDraw(objs, S, t) {
-  const bo = S.boss, e = S.L.ents[bo.i]; if (e.look !== 'king') return false; const bp = E.bossPos(S), up = V.norm(V.mv(S.xf[e.bi].R, bo.d)), to = E.projT(V.sub(S.h.x, bp), up), dead = bo.st === 'dead' ? Math.max(0, bo.t / 2.2) : 1; kingA.p = V.sub(bp, V.mul(up, 1.5)); kingA.up = up; if (V.len(to) > 0.3) kingA.fw = V.norm(to); kingA.s = 1.05 * dead; CAST.setAnim(kingA, bo.st === 'stun' ? 'dizzy' : bo.st === 'jump' ? 'roar' : bo.st === 'dead' ? 'scared' : 'angry', t); kingA.eye = bo.st === 'stun' ? 'x' : bo.st === 'dead' ? 's' : 'a'; kingA.tint = bo.flash > 0 && Math.floor(t * 20) % 2 === 0 ? [2, 2, 2] : null; CAST.draw(objs, fx, kingA, t);
-  return true;
+  const fd = V.len(V.sub(cam.l, cam.p)); R.state.wide = false; R.state.blur = 0; R.render({ cam, t: save.set.rm ? 0 : t, xf: S.xf, objs, parts, focus: { p: cam.l, r: clamp(fd * 0.95, 3.5, 18) }, on: SC.L.bodies.map((b, i) => E.bodyActive(S, i)) }); $('labels').hidden = true;
 }
 // 通過点の そばに、その ひとことを言う 住人が 立っている
 function drawMidFolk(objs, S, t) {
@@ -824,13 +821,24 @@ function frame(ts) {
     if (G.intro) { G.it += dt / 1000; if (G.it >= G.introDur) { G.intro = false; if (!G.fly) showBanner(mname(G.m), '', 1300); const fl = G.fly; G.fly = false; camV.pos = null; if (!fl) arriveStory(); } }
     else {
       acc += dt; let n = 0; padIn = readPad();
-      while (acc >= STEP && n < 5) { stepOnce(); acc -= STEP; n++; if (SC) break; if (mode !== 'play' && mode !== 'hub') break; }
+      while (acc >= STEP && n < 5) { if (acc < STEP * 2 || n === 4) keepPrev(G.S); stepOnce(); acc -= STEP; n++; if (SC) break; if (mode !== 'play' && mode !== 'hub') break; }
       if (n === 5) acc = 0;
     }
   } else if (G && mode === 'result') { fx.update(dt / 1000); }
   if (G && mode === 'title' && !save.set.rm) { const c = G.S.cam; c.fw = V.rodr(c.fw, c.up, dt / 1000 * 0.12); }
   if (G) { fx.update(dt / 1000); render(dt / 1000); hudT += dt; if (hudT > 80) { hudT = 0; updateHud(); } }
   if (glOK || mode !== 'title') again();
+}
+// 画面が 60Hz でなくても なめらかに：ひとつ前と いまの あいだを、のこり時間のぶんだけ まぜて描く（計算は 60Hz のまま。ルールにも 記録にも さわらない）
+const IP = { S: null, ep: new Float64Array(0) };
+function keepPrev(S) { const h = S.h, c = S.cam, n = S.L.ents.length * 3; IP.S = S; IP.x = h.x.slice(); IP.up = h.up.slice(); IP.fw = h.fw.slice(); IP.v = h.v.slice(); IP.cf = c.fw.slice(); IP.cu = c.up.slice(); IP.cp = c.pitch; IP.tm = S.t; if (IP.ep.length < n) IP.ep = new Float64Array(n); for (const i of S.act) { const p = S.ep[i], o = i * 3; if (p) { IP.ep[o] = p[0]; IP.ep[o + 1] = p[1]; IP.ep[o + 2] = p[2]; } else IP.ep[o] = NaN; } if (S.boss) { IP.bd = S.boss.d.slice(); IP.bo = S.boss.off; } }
+const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], far3 = (a, b, m) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) > m, unit = (a, b, k) => { const q = lerp3(a, b, k); return V.len(q) > 0.2 ? V.norm(q) : b; };
+function smoothView(S) {
+  if (MANUAL || IP.S !== S || (mode !== 'play' && mode !== 'hub') || far3(IP.x, S.h.x, 4)) return S; const k = clamp(acc / STEP, 0, 1); if (k > 0.98) return S;
+  const o = Object.create(S), h = o.h = Object.create(S.h), c = o.cam = Object.create(S.cam); h.x = lerp3(IP.x, S.h.x, k); h.up = unit(IP.up, S.h.up, k); h.fw = unit(IP.fw, S.h.fw, k); h.v = lerp3(IP.v, S.h.v, k); c.fw = unit(IP.cf, S.cam.fw, k); c.up = unit(IP.cu, S.cam.up, k); c.pitch = IP.cp + (S.cam.pitch - IP.cp) * k; o.t = IP.tm + (S.t - IP.tm) * k;
+  o.xf = S.xf.map((b, i) => { const a = S.xp[i]; if (a === b || a.p === b.p || far3(a.p, b.p, 6)) return b; const R2 = new Array(9); for (let j = 0; j < 9; j++) R2[j] = a.R[j] + (b.R[j] - a.R[j]) * k; return { p: lerp3(a.p, b.p, k), R: R2 }; });
+  o.ep = S.ep.slice(); for (const i of S.act) { const p = S.ep[i], j = i * 3, q = IP.ep; if (!p || !(q[j] === q[j]) || (q[j] === p[0] && q[j + 1] === p[1] && q[j + 2] === p[2])) continue; const a = [q[j], q[j + 1], q[j + 2]]; if (!far3(a, p, 5)) o.ep[i] = lerp3(a, p, k); }
+  if (S.boss && IP.bd) { const b = o.boss = Object.create(S.boss); b.d = unit(IP.bd, S.boss.d, k); b.off = IP.bo + (S.boss.off - IP.bo) * k; } return o;
 }
 function stepOnce() {
   const S = G.S, inp = readInput();
@@ -859,10 +867,10 @@ function onEvents(S) {
   }
 }
 function render(dt) {
-  if (!R || !G) return; const S = G.S, t = performance.now() / 1000;
-  const cam = camera(S, dt, t), objs = ART.scene(S, t, fx, { locked: lockedMap(), unlockAnim: G.unlockAnim | 0, skin: curSkin(), bossDraw }); if (G.gid === 'hub') drawHubFolk(objs, S, t); else drawMidFolk(objs, S, t);
+  if (!R || !G) return; const S = smoothView(G.S), t = performance.now() / 1000;
+  const cam = camera(S, dt, t); fx.eye = cam.p; fx.low = R.state.q === 0; const objs = ART.scene(S, t, fx, { locked: lockedMap(), unlockAnim: G.unlockAnim | 0, skin: curSkin() }); if (G.gid === 'hub') drawHubFolk(objs, S, t); else drawMidFolk(objs, S, t);
   const parts = fx.fill(); if (fx.flash > 0) $('flash').style.opacity = String(Math.min(0.55, fx.flash * 0.6)); else if ($('flash').style.opacity !== '0') $('flash').style.opacity = '0';
-  R.state.blur = save.set.rm ? 0 : Math.min(1, (camV.lz || 0) * 1.1); R.render({ cam, t: save.set.rm ? 0 : t, xf: S.xf, objs, parts, on: S.L.bodies.map((b, bi) => E.bodyActive(S, bi)) });
+  R.state.blur = save.set.rm ? 0 : Math.min(1, (camV.lz || 0) * 1.1); R.render({ cam, t: save.set.rm ? 0 : t, xf: S.xf, objs, parts, focus: { p: V.add(S.h.x, V.mul(cam.f, 2.5)), r: 12 }, on: S.L.bodies.map((b, bi) => E.bodyActive(S, bi)) });
   if (G.gid === 'hub') { $('labels').hidden = false; hubLabels(); } else $('labels').hidden = true;
 }
 const lockedMap = () => { const o = {}; for (const g of GALS) o[g.id] = !galUnlocked(g.id); return o; };
