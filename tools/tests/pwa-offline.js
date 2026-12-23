@@ -323,6 +323,18 @@ async function runBase(browser, base) {
       check(U, '…and gets it once the game is idle', !!later);
       await g2.close();
     }
+    // the same while the page is still loading: ui.js runs before game.js / cloud.js, so at first nobody can say "busy" (five loads, every toast is noted the moment it appears)
+    {
+      let early = 0; const seen = [];
+      for (let i = 0; i < 5; i++) {
+        const g3 = await ctx.newPage();
+        await g3.addInitScript(() => new MutationObserver((_, o) => { if (document.querySelector('.kb-toast--update')) { o.disconnect(); window.__toastAt = { state: document.readyState, game: !!window.KoboGame }; } }).observe(document, { childList: true, subtree: true, attributes: true }));
+        await g3.goto(site + 'blocks/', { waitUntil: 'load' }); await sleep(600);
+        const at = await g3.evaluate(() => window.__toastAt || null); if (at) { seen.push(at); if (!at.game || at.state !== 'complete') early++; }
+        await g3.close();
+      }
+      check(U, 'the toast never comes before the page has loaded and the game can say it is busy', early === 0, early + '/5 ' + JSON.stringify(seen));
+    }
     const oldKeys = await page.evaluate(() => caches.keys());
     await page.click('.kb-toast--update .kb-toast__btn');
     await page.waitForEvent('load', { timeout: 20000 }).catch(() => {});

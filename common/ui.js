@@ -363,7 +363,8 @@
     };
     const offer = reg => {
       if (shown || !reg || !reg.waiting || !sw.controller) return;
-      if (!document.body || !idle()) { clearTimeout(waitT); waitT = setTimeout(() => offer(reg), 4000); return; }
+      // 読みこみの とちゅうは、遊んでいるか 答える 部品（game.js・cloud.js）が まだ 来ていないことがある
+      if (document.readyState !== 'complete' || !idle()) { clearTimeout(waitT); waitT = setTimeout(() => offer(reg), 4000); return; }
       shown = true;
       toast(T('新しいバージョンがあります'), { sticky: true, action: { label: T('更新'), onClick: () => {
         const w = reg.waiting; if (!w) { location.reload(); return; }
