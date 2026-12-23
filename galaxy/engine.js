@@ -7,6 +7,7 @@
 //   当たりは「ぜんぶ解析的」：球・箱（丸み rr つき）・筒・カプセルの符号つき距離 sdf。主人公は半径 HR の球。
 (function (root) {
   'use strict';
+  const GM = root.GalaxyGimmicks || require('./gimmicks.js'); // 場所ごとの しかけ（なければ ここで とまる）
   // 決まった答えを出す sin/cos/exp/acos（Node と Chromium で Math.sin・Math.cos・Math.exp の最後のけたがずれて、記録したプレイが再生でずれるのを防ぐ。足し算・かけ算だけで作る）
   const sinD = x => { const PI = 3.141592653589793; x -= 6.283185307179586 * Math.round(x / 6.283185307179586); if (x > PI / 2) x = PI - x; else if (x < -PI / 2) x = -PI - x; const x2 = x * x; let t = x, s = x; for (let n = 1; n <= 11; n++) { t = -t * x2 / ((2 * n) * (2 * n + 1)); s += t; } return s; };
   const cosD = x => sinD(x + 1.5707963267948966);
@@ -70,13 +71,17 @@
         if (ol > 0) return [ol - rr, cr * ox / ol, Math.sign(y || 1) * oy / ol, sr * ox / ol];
         if (dx > dy) return [dx - rr, cr, 0, sr]; return [dy - rr, 0, Math.sign(y || 1), 0];
       }
+      case 'h': { // 中が からっぽの 玉。r は かわの まんなか・th は かわの あつさの はんぶん・口は 上（+Y）で 角度の sin・cos が sa・ca。ふちは まるい
+        const l = hypotD(x, y, z) || 1e-9; if (y < l * b.ca) { const s = l >= b.r ? 1 : -1; return [Math.abs(l - b.r) - b.th, s * x / l, s * y / l, s * z / l]; }
+        const rho = hypotD(x, z), u = rho - b.r * b.sa, w = y - b.r * b.ca, m = hypotD(u, w) || 1e-9, cr = rho > 1e-9 ? x / rho : 1, sr = rho > 1e-9 ? z / rho : 0; return [m - b.th, cr * u / m, w / m, sr * u / m];
+      }
       default: { // 'p'
         const c = clamp(y, -b.hl, b.hl), vy = y - c, l = hypotD(x, vy, z) || 1e-9; return [l - b.r, x / l, vy / l, z / l];
       }
     }
   }
-  const boundR = b => (b.k === 's' ? b.r : b.k === 'b' ? hypotD(b.h[0], b.h[1], b.h[2]) : b.k === 'y' ? hypotD(b.r, b.hh) : b.hl + b.r);
-  const sizeOf = b => (b.k === 's' ? b.r : b.k === 'b' ? Math.max(b.h[0], b.h[1], b.h[2]) : b.k === 'y' ? Math.max(b.r, b.hh) : b.hl + b.r);
+  const boundR = b => (b.k === 's' ? b.r : b.k === 'h' ? b.r + b.th : b.k === 'b' ? hypotD(b.h[0], b.h[1], b.h[2]) : b.k === 'y' ? hypotD(b.r, b.hh) : b.hl + b.r);
+  const sizeOf = b => (b.k === 's' ? b.r : b.k === 'h' ? b.r + b.th : b.k === 'b' ? Math.max(b.h[0], b.h[1], b.h[2]) : b.k === 'y' ? Math.max(b.r, b.hh) : b.hl + b.r);
 
   // ---------- コンパイル（定義 → 実行用） ----------
   const copy = o => JSON.parse(JSON.stringify(o));
@@ -94,12 +99,14 @@
       const e = copy(e0); e.i = i; e.bi = e.b == null ? -1 : (typeof e.b === 'string' ? L.idx[e.b] : e.b); e.m = e.m || null;
       if (e.bi < 0 && e.p == null) e.p = [0, 0, 0];
       if (e.to && typeof e.to.b === 'string') e.to.b = L.idx[e.to.b];
+      if (e.tos) e.tos.forEach(q => { if (typeof q.b === 'string') q.b = L.idx[q.b]; });
       if (e.to && e.to.lift && e.to.b != null) { const r = sdf(L.bodies[e.to.b], e.to.l); e.to.l = [e.to.l[0] + r[1] * e.to.lift, e.to.l[1] + r[2] * e.to.lift, e.to.l[2] + r[3] * e.to.lift]; }
       if (e.ax) e.ax = norm(e.ax);
       // 面の外向き（ローカル or 世界）
       if (e.bi >= 0) { const l0 = e.l0 || e.l; const r = sdf(L.bodies[e.bi], l0); e.n = [r[1], r[2], r[3]]; } else { const g = gravAt(S0, e.p, -1); e.n = g.up || [0, 1, 0]; }
       if (e.id) L.eidx[e.id] = i; L.ents.push(e);
     });
+    L.gm = GM.scan(L);
     L.cards = L.bodies.some(b => b.fs != null); L.hooks = L.ents.some(e => e.k === 'hook' || (e.k === 'boss' && e.bk === 'moth'));
     (def.missions || []).forEach((m0, i) => { const m = copy(m0); m.idx = i; L.missions[m.id] = m; L.mlist.push(m); });
     return L;
@@ -162,6 +169,7 @@
     Object.defineProperty(S, 'xp', { value: L.bodies.map(b => xfAt(b, 0)), writable: true, enumerable: false });
     Object.defineProperty(S, 'ep', { value: [], writable: true, enumerable: false });
     Object.defineProperty(S, 'bOn', { value: L.bodies.map(b => !b.m || b.m.indexOf(am) >= 0), writable: true, enumerable: false });
+    if (L.gm) { S.g = GM.init(); for (const f of (L.missions[am] || m).flags || []) { S.flag[f] = 1; S.g.v[f] = 1; } L.bodies.forEach((b, i) => { if (b.gw || b.roll) { S.xf[i] = GM.xf(S, b, S.xf[i]); S.xp[i] = S.xf[i]; } }); }
     S.act = []; L.ents.forEach((e, i) => { if ((!e.m || e.m.indexOf(am) >= 0) && !(e.bi >= 0 && !S.bOn[e.bi])) { S.act.push(i); if (e.k === 'orb') S.need.orb++; if (e.k === 'lantern') { S.need.lan++; S.lg[e.grp || ''] = (S.lg[e.grp || ''] || 0) + 1; } } });
     S.tl = m.timer ? Math.max(m.timer * DIF.timer[dif], (m.tmin || 0)) * (S.as.slow ? 1.6 : 1) : m.limit ? m.limit * (S.as.slow ? 1.6 : 1) : 0;
     const bl = S.act.filter(i => L.ents[i].k === 'boss').sort((a, b) => (L.ents[a].bq || 0) - (L.ents[b].bq || 0)), bs = bl.length ? bl[0] : -1; if (bl.length > 1) S.bq = bl;
@@ -201,7 +209,7 @@
   const wAng = (e, t) => { if (e.dash) { const T = e.dash.T, d = e.dash.d, u = t / T + (e.dash.o || 0), f = Math.floor(u); return e.w * T * (f + Math.min((u - f) / d, 1)); } return e.w * t; };
   const foeOn = (S, e) => !e.pulse || ((S.t / e.pulse.T + (e.pulse.o || 0)) % 1) < e.pulse.d;
   function entLocal(e, t) { if (e.k === 'walker') { if (e.pat) return add(e.l0, mul(e.pat.d, sinD(TAU * t / e.pat.T + (e.ph || 0)))); if (e.c) return add(e.c, rodr(sub(e.l0, e.c), e.ax, (e.ph || 0) + wAng(e, t))); return rodr(e.l0, e.ax, (e.ph || 0) + wAng(e, t)); } return e.l; }
-  function entPos(S, i) { const e = S.L.ents[i]; if (e.room && S.tb && S.tb[i]) return S.tb[i].p; if (e.k === 'beam') return beamAt(S, e, S.t) || [1e4, 1e4, 1e4]; if (e.k === 'ball' && S.bl && S.bl[i]) return S.bl[i].p; if (e.k === 'fish' || e.k === 'drift') return add(e.p, mul(e.ax || [1, 0, 0], (e.amp || 4) * sinD(TAU * S.t / (e.T || 4) + (e.ph || 0)))); if (e.k === 'chaser') { const tr = S.trail || [], d = e.delay || 130; return tr.length > d ? tr[tr.length - 1 - d] : S.h.x; } if (e.bi >= 0) { const p = bodyAt(S, e.bi, entLocal(e, e.shy ? (S.sh && S.sh[i]) || 0 : S.t * (e.k === 'walker' ? S.wk : 1))); if (e.k === 'walker' && (e.hop || e.alt)) { const off = (e.alt || 0) + (e.hop ? e.hop.h * Math.abs(sinD(Math.PI * (e.shy ? (S.sh && S.sh[i]) || 0 : S.t * S.wk) / e.hop.T + (e.ph || 0))) : 0); return add(p, mul(entUp(S, i), off)); } return p; } return e.p; }
+  function entPos(S, i) { const e = S.L.ents[i]; if (S.g && (GM.MOVE[e.k] || e.ai != null)) { const p = GM.pos(S, e.ai != null ? e.ai : i); if (p) return p; } if (e.room && S.tb && S.tb[i]) return S.tb[i].p; if (e.k === 'beam') return beamAt(S, e, S.t) || [1e4, 1e4, 1e4]; if (e.k === 'ball' && S.bl && S.bl[i]) return S.bl[i].p; if (e.k === 'fish' || e.k === 'drift') return add(e.p, mul(e.ax || [1, 0, 0], (e.amp || 4) * sinD(TAU * S.t / (e.T || 4) + (e.ph || 0)))); if (e.k === 'chaser') { const tr = S.trail || [], d = e.delay || 130; return tr.length > d ? tr[tr.length - 1 - d] : S.h.x; } if (e.bi >= 0) { const p = bodyAt(S, e.bi, entLocal(e, e.shy ? (S.sh && S.sh[i]) || 0 : S.t * (e.k === 'walker' ? S.wk : 1))); if (e.k === 'walker' && (e.hop || e.alt)) { const off = (e.alt || 0) + (e.hop ? e.hop.h * Math.abs(sinD(Math.PI * (e.shy ? (S.sh && S.sh[i]) || 0 : S.t * S.wk) / e.hop.T + (e.ph || 0))) : 0); return add(p, mul(entUp(S, i), off)); } return p; } return e.p; }
   function entUp(S, i) { const e = S.L.ents[i]; if (e.k === 'chaser') return S.h.up; if (e.room) return mul(roomDir(S, e.room), -1); if (e.bi >= 0) { const n = e.n; if (e.flat) return mv(S.xf[e.bi].R, n); if (e.side) { const l = entLocal(e, S.t * S.wk); return mv(S.xf[e.bi].R, norm([l[0], 0, l[2]])); } if (e.k === 'walker') return mv(S.xf[e.bi].R, norm(entLocal(e, e.shy ? (S.sh && S.sh[i]) || 0 : S.t * S.wk))); return mv(S.xf[e.bi].R, n); } return e.n; }
   function refreshEnts(S, dt) {
     S.ep.length = S.L.ents.length;
@@ -258,7 +266,7 @@
     }
   }
   function bodyVelAt(S, i, q) {
-    const a = S.xp[i], b = S.xf[i]; if (a === b || (a.p === b.p)) return [0, 0, 0];
+    const a = S.xp[i], b = S.xf[i]; if (a === b || (a.p === b.p) || S.L.bodies[i].roll) return [0, 0, 0]; // ころがる 月は 足もとが すべる（はこばず、月の ほうが ついてくる）
     const p0 = add(a.p, mv(a.R, q)), p1 = add(b.p, mv(b.R, q)); return mul(sub(p1, p0), 1 / DT);
   }
 
@@ -286,7 +294,7 @@
   // 動く足場：崩れる（cr）・ひっこむ（ph：T 周期の d 割だけ出る）・スイッチで出る（sw）
   function bAct(S, i) {
     if (!S.bOn[i]) return false; const b = S.L.bodies[i];
-    if (S.dis[i] > 0) return false;
+    if (S.dis[i] > 0) return false; if (b.gw && GM.hidden(S, b)) return false;
     if (b.ph) { const x = ((S.t / b.ph.T + (b.ph.o || 0)) % 1 + 1) % 1; if (x >= b.ph.d) return false; }
     if (b.sw != null && !S.flag['sw' + b.sw]) return false; if (b.lit && !inBeam(S, S.xf[i].p, b.lit)) return false; if (b.un != null && S.flag['sw' + b.un]) return false;
     if (b.fs != null && b.fs !== (S.fs | 0)) return false; // かるた：ジャンプの たびに うらがえる
@@ -503,6 +511,7 @@
     { S.gate = -1; for (const i of S.act) { const e = L.ents[i]; if (e.k === 'gate' && h.on >= 0 && len(sub(h.x, S.ep[i])) < 2.4) { S.gate = i; break; } } }
     if (h.spin > 0) spinHit(S);
     if (S.rule && S.rule.shades) shades(S);
+    if (S.g) GM.step(S);
     if (S.boss) bossStep(S);
     // 空に出てしまった
     { const dd = nearestD(S, h.x); if (dd > K.VOID) voidOut(S); }
@@ -514,7 +523,8 @@
   const floatXf = (S, b, f) => { const k = (S.tv && S.tv[b.fl.g]) || 0; return { p: add(f.p, mul(b.fl.d, k)), R: f.R }; };
   function moveBodies(S) {
     if (S.td) for (const g in S.td) { const v = (S.tv[g] || 0), d = S.td[g] - v; S.tv[g] = Math.abs(d) < DT / 2.4 ? S.td[g] : v + Math.sign(d) * DT / 2.4; }
-    for (let i = 0; i < S.L.bodies.length; i++) { const b = S.L.bodies[i]; S.xp[i] = S.xf[i]; if (b.fl) S.xf[i] = floatXf(S, b, xfAt(b, S.t + DT * rate(S))); else S.xf[i] = b.mv.length ? xfAt(b, S.t + DT * rate(S)) : S.xf[i]; }
+    if (S.g) GM.values(S);
+    for (let i = 0; i < S.L.bodies.length; i++) { const b = S.L.bodies[i]; S.xp[i] = S.xf[i]; if (b.gw || b.roll) S.xf[i] = GM.xf(S, b, xfAt(b, S.t + DT * rate(S))); else if (b.fl) S.xf[i] = floatXf(S, b, xfAt(b, S.t + DT * rate(S))); else S.xf[i] = b.mv.length ? xfAt(b, S.t + DT * rate(S)) : S.xf[i]; }
   }
   function nearestD(S, x) { let d = 1e9; for (let i = 0; i < S.L.bodies.length; i++) { if (!bAct(S, i)) continue; const f = S.xf[i], b = S.L.bodies[i]; const c = len(sub(x, f.p)) - b.br; if (c > d + 60) continue; const r = sdfW(S, i, x)[0]; if (r < d) d = r; } return d; }
   function voidOut(S) {
@@ -528,6 +538,7 @@
     const e = S.L.ents[i], h = S.h, p0 = S.ep[i], up = entUp(S, i);
     let tp = e.to.p; if (e.to.b != null) tp = e.to.b;
     h.lau = { i, t: 0, p0: p0.slice(), u: up.slice(), T: e.T || 1.4, pre: e.mode === 'cannon' ? 0.55 : e.mode === 'pipe' ? 0.25 : 0.12, arc: e.arc == null ? 7 : e.arc, last: p0.slice() };
+    if (e.tos) h.lau.to = e.tos[GM.aim(S, e)]; // 行き先が じゅんばんに かわる はっしゃ星
     h.x = p0.slice(); h.v = [0, 0, 0]; h.on = -1; noTrick(h); h.pound = 0; h.spin = 0; h.lcd = 1.0; if (h.car) dropNut(S); if (S.rule) S.trail = []; h.hk = 0; h.lp = -1; if (e.lane) { h.pw = null; S.fs = 0; } S.cnt.launch++; S.ev.push(['launch', p0[0], p0[1], p0[2], e.mode === 'cannon' ? 1 : e.mode === 'pipe' ? 2 : 0]);
   }
   function launchTarget(S, e) { if (e.to.b != null) return bodyAt(S, e.to.b, e.to.l); return e.to.p; }
@@ -535,7 +546,7 @@
     const h = S.h, e = S.L.ents[lau.i]; lau.t += DT; h.inv = Math.max(h.inv, 0.2);
     const sRaw = (lau.t - lau.pre) / lau.T, s = clamp(sRaw, 0, 1);
     if (sRaw < 0) { h.x = lau.p0.slice(); h.v = [0, 0, 0]; h.vis = e.mode === 'pipe' ? 0 : 1; return; }
-    const tp = launchTarget(S, e), ease = s * s * (3 - 2 * s), np = add(add(lau.p0, mul(sub(tp, lau.p0), ease)), mul(lau.u, lau.arc * 4 * s * (1 - s)));
+    const tp = launchTarget(S, lau.to ? lau : e), ease = s * s * (3 - 2 * s), np = add(add(lau.p0, mul(sub(tp, lau.p0), ease)), mul(lau.u, lau.arc * 4 * s * (1 - s)));
     h.v = mul(sub(np, h.x), 1 / DT); h.x = np; h.vis = 1; h.on = -1;
     const g = gravAt(S, h.x, h.gb); h.gb = g.i; if (g.up) h.up = slerpN(h.up, g.up, 1 - expD(-8 * DT));
     if (s >= 1) { h.lau = null; h.lcd = 0.8; h.v = mul(h.v, 0.6); h.inv = Math.max(h.inv, 0.5); }
@@ -554,7 +565,7 @@
     if (S.boss && S.boss.st === 'stun') { const bp = bossPos(S); if (len(sub(bp, h.x)) < R0 + 1.6) bossHit(S); }
   }
   function poundHit(S) {
-    const h = S.h, L = S.L;
+    const h = S.h, L = S.L; if (S.g) GM.pound(S);
     for (const i of S.act) { const e = L.ents[i]; if (S.e[i]) continue; if ((e.k === 'walker' || e.k === 'crate') && foeOn(S, e) && !e.bnc) { if (len(sub(S.ep[i], h.x)) < K.POUND_R) hitEnt(S, i, 'pound'); } }
     if (S.boss && S.boss.st === 'stun') { const bp = bossPos(S); if (len(sub(bp, h.x)) < K.POUND_R + 1.6) bossHit(S); }
   }
@@ -576,7 +587,7 @@
       else { S.cnt.coin += 3; S.ev.push(['coin', p[0], p[1], p[2]]); }
     }
   }
-  function givePower(S, k, p) { if (S.h.car) dropNut(S); const ck = 'p' + k.slice(0, 2); S.cnt[ck] = (S.cnt[ck] || 0) + 1; S.h.pw = { k, t: k === 'glow' ? 13 : k === 'frost' ? 24 : K.POWER_T }; S.h.hov = K.HOVER; S.h.aj = 0; S.ev.push(['power', p[0], p[1], p[2], k]); }
+  function givePower(S, k, p) { if (S.h.car) dropNut(S); const ck = 'p' + k.slice(0, 2); S.cnt[ck] = (S.cnt[ck] || 0) + 1; S.h.pw = { k, t: k === 'glow' ? 13 : k === 'frost' ? 24 : k === 'wet' ? 600 : K.POWER_T }; S.h.hov = K.HOVER; S.h.aj = 0; S.ev.push(['power', p[0], p[1], p[2], k]); }
   function pickups(S) {
     const h = S.h, L = S.L;
     for (const i of S.act) {
@@ -591,13 +602,13 @@
         case 'crystal': if (d < 1.3 * DIF.pick[S.dif] + magR(S)) { S.e[i] = 1; S.cnt.crystal++; S.cnt.coin += 5; S.ev.push(['crystal', p[0], p[1], p[2]]); } break;
         case 'heart': if (d < 1.3) { S.e[i] = 1; h.hp = Math.min(S.hpMax, h.hp + 1); S.ev.push(['heart', p[0], p[1], p[2]]); } break;
         case 'orb': if (d < 1.5 * DIF.pick[S.dif] + magR(S)) { S.e[i] = 1; S.cnt.orb++; S.ev.push(['orb', p[0], p[1], p[2]]); if (S.cnt.orb >= S.need.orb) { S.flag.orbs = 1; S.ev.push(['banner', 'orbs']); } } break;
-        case 'lumi': if (d < 1.5 * DIF.pick[S.dif] + magR(S)) { S.e[i] = 1; S.cnt.lumi++; S.lumi |= 1 << (e.n2 || 0); S.ev.push(['lumi', p[0], p[1], p[2], e.n2 || 0]); const m = L.missions[S.mid]; if (m.kind === 'hunt' && S.cnt.lumi >= (m.lumi || 3)) finish(S, true, 'lumi'); } break;
+        case 'lumi': if (d < 1.5 * DIF.pick[S.dif] + magR(S)) { S.e[i] = 1; S.cnt.lumi++; S.lumi |= 1 << (e.n2 || 0); S.flag['lumi' + (e.n2 || 0)] = 1; S.ev.push(['lumi', p[0], p[1], p[2], e.n2 || 0]); const m = L.missions[S.mid]; if (m.kind === 'hunt' && S.cnt.lumi >= (m.lumi || 3)) finish(S, true, 'lumi'); } break;
         case 'crate': if (h.pw && h.pw.k === 'drill' && d < 1.55) hitEnt(S, i, 'roll'); else if (h.dsh > 0 && d < 1.55) hitEnt(S, i, 'dash'); break;
         case 'slowb': if (d < 1.6 && !(S.sl > (e.dur || 7) - 1.5)) { S.sl = e.dur || 7; S.ev.push(['slow', p[0], p[1], p[2]]); } break;
         case 'cue': if (d < 1.5 && h.on === e.bi) { if (!S.cue) S.cue = {}; if (S.cue[e.grp] !== e.cue) { S.cue[e.grp] = e.cue; S.ev.push(['switch', p[0], p[1], p[2]]); } } break;
         case 'switch': if (d < 1.4 && S.lit.indexOf(i) < 0) { S.lit.push(i); S.flag['sw' + (e.n2 || 0)] = 1; S.ev.push(['switch', p[0], p[1], p[2]]); } break;
         case 'lantern': if (d < 1.7 && S.lit.indexOf(i) < 0) { S.lit.push(i); S.ev.push(['lantern', p[0], p[1], p[2]]); const gp = e.grp || ''; let nl = 0; for (const j of S.lit) if ((L.ents[j].grp || '') === gp) nl++; if (nl >= S.lg[gp]) { S.flag['lanterns' + gp] = 1; S.flag.lanterns = S.flag.lanterns || (S.lit.length >= S.need.lan ? 1 : 0); S.ev.push(['banner', 'lanterns']); } } break;
-        case 'power': if (d < 1.5) { S.e[i] = 1; givePower(S, e.type, p); if (e.re) { if (!S.nt) S.nt = {}; S.nt[i] = e.re; } } break;
+        case 'power': if (e.type === 'wet' && h.pw && h.pw.k === 'wet') break; if (d < (e.rad || 1.5)) { S.e[i] = 1; givePower(S, e.type, p); if (e.re) { if (!S.nt) S.nt = {}; S.nt[i] = e.re; } } break;
         case 'cp': if (DIF.cp[S.dif] && d < 1.8 && S.cp !== i) { S.cp = i; S.ev.push(['cp', p[0], p[1], p[2]]); } break;
         case 'shard': if (d < 1.7) { S.e[i] = 1; S.ev.push(['shard', p[0], p[1], p[2]]); const m = L.missions[S.mid]; if (e.alt) S.alt = e.alt; if (m.kind !== 'hunt' && (e.alt || !m.shard || m.shard === e.id)) finish(S, true, 'shard'); } break;
         case 'launch': if (d < DIF.launchR[S.dif] && !h.lau && h.lcd <= 0 && S.h.dead === 0) startLaunch(S, i); break;
@@ -688,6 +699,8 @@
     setPhase(S); if (bo.hp > 0 && L_(S).armor) bo.ar = L_(S).armor + ((S.L.ents[bo.i].phs ? bo.hp === 1 : bo.hp0 - bo.hp > 1) ? 1 : 0); if (bo.hp <= 0) { const q = S.bq ? S.bq.indexOf(bo.i) : -1; if (q >= 0) S.flag['bq' + q] = 1; if (q < 0 || q === S.bq.length - 1) { S.flag.boss = 1; S.ev.push(['banner', 'boss']); } }
   }
   // phs：あてた かずで きまりが かわる ボス。つなげて たたかう ときは bq の じゅん
+  // まうらから くいで つつく：dv の 近くに いたら 目を まわす
+  function jab(S, dv, r) { const bo = S.boss; if (bo.st === 'stun' || bo.st === 'hurt' || bo.st === 'dead' || bo.st === 'gone' || bo.st === 'jump') return; const p = bossPos(S); if (geod(norm(bo.d), dv) > r) { S.ev.push(['miss', p[0], p[1], p[2]]); return; } const e = S.L.ents[bo.i], nd = e.layers ? e.layers[Math.min(e.layers.length - 1, (e.hp || 3) - bo.hp)] : 1; bo.jb = (bo.jb || 0) + 1; if (bo.jb < nd) { bo.st = 'walk'; bo.t = 1.1; bo.ring = -1; S.ev.push(['crack', p[0], p[1], p[2]]); return; } bo.jb = 0; /* トゲの かさなり：なんまいか はがすと 目を まわす */ bo.st = 'stun'; bo.t = Math.max(3, (L_(S).stun || 5) * DIF.stun[S.dif]); bo.ring = -1; bo.off = 0; S.ev.push(['flashlit', p[0], p[1], p[2]]); }
   function L_(S) { const e = S.L.ents[S.boss.i]; if (!e.phs) return e; const k = Math.min(e.phs.length - 1, S.boss.pk || 0); if (!S.L.pc) S.L.pc = {}; const id = S.boss.i + ':' + k; return S.L.pc[id] || (S.L.pc[id] = Object.assign({}, e, e.phs[k])); }
   function setPhase(S) { const bo = S.boss, e = S.L.ents[bo.i]; if (!e.phs) return; const n = e.phs.length; let k = 0, c = 0; for (let q = 0; q < n; q++) { c += e.phs[q].hits || 1; if (bo.hp0 - bo.hp >= c) k = q + 1; } bo.pk = Math.min(k, n - 1); for (let q = 0; q < n; q++) S.flag['bp' + q] = q === bo.pk ? 1 : 0; const f = L_(S); bo.ar = f.armor || 0; }
   function mkBoss(S, bs) { const L = S.L, e = L.ents[bs], dif = S.dif; S.boss = { i: bs, hp: (e.hp || 3) + (e.bq == null ? DIF.bhp[dif] : 0), hp0: (e.hp || 3) + (e.bq == null ? DIF.bhp[dif] : 0), xh: e.bq == null ? DIF.bhp[dif] : 0, st: 'walk', t: 2, d: norm(e.l), tg: norm(e.l), ring: -1, rt: 0, flash: 0, off: 0 }; bossInit(S, e); setPhase(S); }
@@ -700,7 +713,7 @@
     if (e.bk === 'moth') return mothStep(S, bo, e); if (e.bk === 'eel') return eelStep(S, bo, e); if (e.bk === 'horse') return horseStep(S, bo, e); if (e.bk === 'cat') return catStep(S, bo, e); if (e.bk === 'box') return boxStep(S, bo, e);
     const F = !!e.flat, lh = mtv(S.xf[e.bi].R, sub(h.x, S.xf[e.bi].p)), FR = F ? (e.rim || 11) / FN : 0; let hq = norm(lh); if (F) { hq = [lh[0] / FN, 0, lh[2] / FN]; const l = len(hq); if (l > FR) hq = mul(hq, FR / l); }
     // tired：ドスンの あとに 目を まわすか。からの ある・あかりが いる・すなに おとす ボスは、べつの やりかたで しか まわらない
-    const slow = 1, tired = !(e.armor || e.pits || e.dark || e.deck), idle = () => { bo.st = 'walk'; bo.t = 1.5 + rnd(S) * 0.8; bo.ring = -1; }, dizzy = () => { bo.st = 'stun'; bo.t = Math.max(1.6, (e.stun || 5) * DIF.stun[S.dif]); bo.ring = -1; bo.off = 0; };
+    const slow = 1, tired = !(e.armor || e.pits || e.dark || e.deck || e.peg), idle = () => { bo.st = 'walk'; bo.t = e.peg ? 6.4 - 0.5 * ((e.hp || 3) - bo.hp) : 1.5 + rnd(S) * 0.8; bo.ring = -1; }, dizzy = () => { bo.st = 'stun'; bo.t = Math.max(1.6, (e.stun || 5) * DIF.stun[S.dif]); bo.ring = -1; bo.off = 0; };
     if (e.dark && bo.st !== 'stun' && bo.st !== 'hurt' && bo.st !== 'dead' && bo.st !== 'gone') { const p = bossPos(S); for (const b of S.bm) if (S.L.ents[b.i].k === 'spotsw' && len(projOff(p, b.p, bossUp(S))) < b.r + 0.5) { dizzy(); S.ev.push(['flashlit', p[0], p[1], p[2]]); break; } }
     // かるたの 上の ボス：足もとの ふだが うらがえると、あなに おちて 目を まわす
     if (e.deck) { if (bo.st === 'walk' || bo.st === 'aim' || bo.st === 'land' || bo.st === 'charge') { bo.hole = 0; const g = bossGround(S, bo.d); let on = false; for (let i = 0; i < L.bodies.length; i++) { const q = L.bodies[i]; if (q.fs == null || !q.h || !bAct(S, i)) continue; const w = sub(g, S.xf[i].p); if (Math.abs(w[0]) < q.h[0] + 0.2 && Math.abs(w[2]) < q.h[2] + 0.2 && Math.abs(w[1]) < 2) { on = true; break; } } if (!on) { dizzy(); bo.sunk = 1; const p = bossPos(S); S.ev.push(['sink', p[0], p[1], p[2]]); } } if (bo.st === 'stun' || bo.st === 'hurt') bo.hole = Math.min(liftOf(S), (bo.hole || 0) + 14 * DT); else bo.hole = 0; }
@@ -841,6 +854,7 @@
   function unrle(s) { const o = []; if (!s) return o; for (const t of s.split(',')) { const p = t.split(':'), v = parseInt(p[0], 36), n = parseInt(p[1], 36); for (let i = 0; i < n; i++) o.push(v); } return o; }
   function replay(L, mid, rec, opt) { const S = create(L, mid, opt); for (let i = 0; i < rec.length && !S.over; i++) step(S, unpack(rec[i])); return S; }
 
+  GM.use({ DT, K, projT, sinD, cosD, acosD, sdf, bodyAt, bAct, perp, slerpN, hitEnt, givePower, jab, vec: { add, sub, mul, dot, cross, len, norm, rodr, mv, mtv, axM, mulM, clamp } });
   const E = { bodyActive: bAct, bodyWindow: bWin, DT, HR, B, K, DIF, rank, RANK_REWARD, SURF, compile, create, clone, hash, step, sdf, sdfW, xfAt, gravAt, entPos, entUp, bossPos, bossUp, bossGround, foeFw, roomDir, bossE: L_, airOf, slowRate: rate, hookPick, beamAt, FN, camFrame, camPose, stickCurve, quant, pack, unpack, rle, unrle, replay, projT, perp, nearestD, hurt, respawn, finish, geod, vec: { add, sub, mul, dot, cross, len, norm, rodr, mv, mtv, axM, mulM, clamp, slerpN }, isOn };
   if (typeof module !== 'undefined' && module.exports) module.exports = E; else root.GalaxyEngine = E;
 })(typeof window !== 'undefined' ? window : globalThis);

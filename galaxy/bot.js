@@ -24,6 +24,7 @@
     }
     function go(S, p, o) {
       o = o || {}; const h = S.h, d = V.sub(p, h.x), up = h.up, t = V.sub(d, V.mul(up, V.dot(d, up))), l = V.len(t);
+      if (S.g && h.on >= 0 && V.dot(d, up) < -3.4 && (l < (V.dot(d, up) < -6 ? 3 : 2) || bot.apt > S.f)) { if (!(bot.apt > S.f)) { bot.apt = S.f + (L.bodies[h.on].k === 's' ? 50 : 110); bot.apw = V.len(h.v) > 3 ? h.v : E.perp(up); } const w = V.sub(bot.apw, V.mul(up, V.dot(bot.apw, up))); return stick(S, V.len(w) > 0.1 ? w : E.perp(up), 1); } // まうら：どちらへ まわっても おなじ。きめた ほうへ 走りきる
       if (l < (o.stop || 0.12)) return { sx: 0, sy: 0 };
       const fast = o.mag == null ? 1 : o.mag; let mag = Math.min(fast, Math.max(0.4, l / 1.5)); if (h.on >= 0 && L.bodies[h.on].fr < 0.5) mag = Math.min(mag, l < 4 ? 0.5 : 1);
       return stick(S, t, mag);
@@ -32,9 +33,12 @@
     const can = (S, i, e) => (e.arm === 'cold' ? !!(S.h.pw && S.h.pw.k === 'frost') : e.arm === 'hop' ? E.airOf(S, e) > 0.6 : e.arm === 'back' ? V.dot(V.norm(V.sub(S.h.x, S.ep[i])), E.foeFw(S, i)) < 0.1 : !e.arm);
     function reflex(S, inp) {
       const h = S.h; if (h.dead || h.lau) return;
+      if (S.g) { bot.stk = h.on >= 0 && Math.hypot(inp.sx, inp.sy) > 0.35 && V.len(h.v) < 0.8 ? (bot.stk | 0) + 1 : 0; if (bot.stk > 30) { bot.stk = 0; bot.uj = 14; } if (bot.uj > 0) { bot.uj--; inp.b |= B.J; } for (const i of S.act) { const e = L.ents[i]; if (e.k !== 'chaser' || !S.ep[i] || !((S.trail || []).length > (e.delay || 130))) continue; const d = V.sub(S.ep[i], h.x), l = V.len(d); if (l < 3.2 && l > 0.5 && h.on >= 0 && !(S.pb & B.J) && V.dot(V.norm(h.v), V.norm(d)) > 0.2) bot.uj = 14; } } // すみに ひっかかったら とぶ
       for (const i of S.act) { const e = L.ents[i]; if (!e.arm || S.e[i] || !S.ep[i] || can(S, i, e) || (e.arm === 'lit' && S.bm.length)) continue; const d = V.sub(S.ep[i], h.x), l = V.len(d); if (l < 3.4 && l > 1.2 && h.on >= 0 && !(S.pb & B.J) && V.dot(V.norm(h.v), V.norm(d)) > 0.5) { bot.hop = 14; } }
       if (S.cnt.die && !(bot.hop > 0) && h.on >= 0 && !(S.pb & B.J)) for (const i of S.act) { const e = L.ents[i]; if (e.k !== 'spike' || S.e[i] || !S.ep[i]) continue; const d = V.sub(S.ep[i], h.x), l = V.len(d); if (l < 2.9 && V.dot(V.norm(h.v), V.norm(d)) > 0.8) { if (h.pw && h.pw.k === 'fire') { if (h.scd <= 0 && !(S.pb & B.S)) inp.b |= B.S; } else bot.hop = 14; break; } } // 1かい やられたら、トゲは とびこす（火の 力が あれば とかす）
       if (bot.hop > 0) { bot.hop--; inp.b |= B.J; }
+      if (S.g && ((h.pw && h.pw.k === 'wet') || (S.g.fo && S.g.fo.length) || (route[bot.i] && route[bot.i].calm))) { // スピンできない とき（水を はこぶ・ちょうちょを つれている・そうっと）は、とびこえる
+        for (const i of S.act) { const e = L.ents[i]; if (e.k !== 'walker' || S.e[i] || !S.ep[i] || (e.pulse && (((S.t + 0.45) / e.pulse.T + (e.pulse.o || 0)) % 1) >= e.pulse.d)) continue; const d = V.sub(S.ep[i], h.x), l = V.len(d); if (l < 3.3 && l > 0.9 && h.on >= 0 && !(S.pb & B.J) && V.dot(V.norm(h.v), V.norm(d)) > 0.35) bot.hop = 14; } return; }
       for (const i of S.act) { const e = L.ents[i]; if ((e.k !== 'walker' && e.k !== 'crate' && !(e.k === 'drift' && !e.shot)) || S.e[i] || !S.ep[i] || (e.arm && !can(S, i, e)) || h.car) continue; if (V.len(V.sub(S.ep[i], h.x)) < 2.5 && h.scd <= 0 && !(S.pb & B.S) && h.inv <= 0) { inp.b |= B.S; return; } }
     }
     const near = (S, ids) => { let b = null, bd = 1e9; for (const k of ids) { const i = L.eidx[k], p = S.ep[i]; if (S.e[i] || !p) continue; const d = V.len(V.sub(p, S.h.x)); if (d < bd) { bd = d; b = p; } } return b; };
@@ -85,6 +89,12 @@
         const o = go(S, bp, { stop: 0.5 }); inp.sx = o.sx; inp.sy = o.sy;
         if (dd < 3.1 && h.scd <= 0 && !(S.pb & B.S)) inp.b |= B.S;
       } else if (bo.st === 'dead' || bo.st === 'gone') { /* wait for the shard */ }
+      else if (e.peg) { // まうらの くい：ボスの はんたいがわに ある くいへ 走って、着いたら ドスン
+        const near = Math.abs(dist - bo.ring) < 3.2 || (bo.nr > 1 && Math.abs(dist - (bo.ring - 5)) < 3.2); if (bot.pj > 0 && bot.pi != null) { bot.pj--; if (h.on < 0) { if (bot.pj < 22 && h.pound === 0 && !(S.pb & B.P) && V.dot(h.v, h.up) < 6) inp.b |= B.P; else if (bot.pj >= 22) inp.b |= B.J; } return inp; }
+        const bd = bo.st === 'jump' ? bo.tg : bo.d; let b = bot.pk != null && !S.flag[L.ents[bot.pk].fl] && bot.pks === bo.st && bo.st !== 'jump' ? bot.pk : -1, bs = 1e9; if (b < 0) { for (const i of S.act) { const q = L.ents[i]; if (q.k !== 'peg' || S.flag[q.fl]) continue; const n = V.norm(q.l), s = E.geod(n, hq) * R + E.geod(V.mul(n, -1), V.norm(bd)) * R * 1.6 + (E.geod(n, V.norm(bd)) < 0.9 ? 20 : 0) - (S.g.ch[i] > 0 ? 6 : 0); if (s < bs) { bs = s; b = i; } } bot.pk = b; bot.pks = bo.st; }
+        if (b >= 0) { const q = L.ents[b], n = V.norm(q.l), l = V.len(V.sub(S.ep[b], h.x)), ph = q.wrap && q.wrap.some(f => S.flag[f]) && !(S.g.ch[b] > 0); if (l > 1.2) { const o = go(S, S.ep[b], { stop: 0.05 }); inp.sx = o.sx; inp.sy = o.sy; } if (l < 2.3 && ph && h.scd <= 0 && !(S.pb & B.S)) inp.b |= B.S; else if (l < 1.3 && !ph && bo.st !== 'jump' && E.geod(V.mul(n, -1), bo.d) < q.boss - 0.12 && h.on >= 0 && !(bo.st === 'land' && near)) { bot.pi = b; bot.pj = 40; inp.b |= B.J; return inp; } }
+        if (bo.st === 'land' && bo.ring > 0 && h.on >= 0 && near && !(S.pb & B.J)) bot.hop = 14; if (dd < 4.5) { const o = go(S, V.add(h.x, V.mul(V.norm(V.sub(h.x, bp)), 6)), { stop: 0.1 }); inp.sx = o.sx; inp.sy = o.sy; } if (bot.hop > 0) { bot.hop--; inp.b |= B.J; }
+      }
       else if (bo.st === 'aim' || bo.st === 'charge') {
         const side = V.norm(V.cross(h.up, V.norm(V.sub(bp, h.x)))); const sg = V.dot(side, V.sub(h.x, c)) >= 0 ? 1 : -1; const o = go(S, V.add(h.x, V.mul(side, 7 * sg)), { stop: 0.1 }); inp.sx = o.sx; inp.sy = o.sy;
       } else {
@@ -101,6 +111,30 @@
       const s = V.dot(V.cross(dh, th), up), c = V.dot(dh, th); inp.sx = Math.max(-1, Math.min(1, -(c < 0 ? (s >= 0 ? 1 : -1) : s) * 7)); const err = V.dot(V.norm(tv), up) - V.dot(d, up); inp.sy = Math.max(-1, Math.min(1, -err * 7)); return inp; };
     // 切りかえした すぐあとに とぶと 横宙返りに なる：ふつうに とびたい ときは その すこし あとに
     const flips = (S, i) => { const h = S.h, m = Math.hypot(i.sx, i.sy) || 1; return S.f - h.sf <= E.K.SF_F || (S.f - h.sr <= 14 && (i.sx * h.sx + i.sy * h.sy) / m < -0.4); };
+    // 場所ごとの しかけ（gimmicks.js）を つかう 手順。すすんだら 1、入力を きめたら それ、かかわりなければ null
+    function gimmick(S, st, inp, next) {
+      const h = S.h, g = S.g, set = o => { inp.sx = o.sx; inp.sy = o.sy; }, E_ = id => L.eidx[id], dist = i => V.len(V.sub(S.ep[i] || h.x, h.x)), spin = () => { if (h.scd <= 0 && !(S.pb & B.S)) inp.b |= B.S; };
+      const hit = () => { if (bot.pj > 0) { bot.pj--; if (h.on < 0 && bot.pj < 22) { if (h.pound === 0 && !(S.pb & B.P) && V.dot(h.v, h.up) < 6) inp.b |= B.P; } else if (h.on >= 0 && bot.pj > 34) inp.b |= B.J; else if (h.on < 0) inp.b |= B.J; } else if (h.on >= 0 && h.pound === 0) { bot.pj = 40; inp.b |= B.J; } }; // その場で とんで ドスン
+      if (st.flag) { if (S.flag[st.flag] && (!st.v || (g.v[st.flag] || 0) > 0.98)) { next(); return 1; } return inp; }
+      if (st.peg) { const i = E_(st.peg), e = L.ents[i]; if (S.e[i] || (e.fl && S.flag[e.fl])) { if (h.on >= 0 && h.pound === 0) { bot.pj = 0; bot.pi = null; next(); return 1; } return inp; } const d = dist(i); if (d < 2.3 && e.wrap && !(g.ch[i] > 0) && e.wrap.some(f => S.flag[f])) { spin(); return inp; } if (d > 1.3 && !(bot.pj > 0)) { set(go(S, S.ep[i], { stop: 0.05 })); reflex(S, inp); } else hit(); return inp; }
+      if (st.soak) { if (h.pw && h.pw.k === 'wet') { next(); return 1; } set(go(S, S.ep[E_(st.soak)] || E.entPos(S, E_(st.soak)), { stop: 0.05 })); reflex(S, inp); return inp; }
+      if (st.water) { const i = E_(st.water), e = L.ents[i]; if (S.flag[e.fl]) { next(); return 1; } if (h.pw && h.pw.k === 'wet') { const d = dist(i); set(go(S, S.ep[i], { stop: 0.4 })); if (d < 2.7) spin(); else reflex(S, inp); return inp; } if (st.rain) { const cl = L.ents.find(q => q.k === 'cloud' && S.act.indexOf(q.i) >= 0); if (dist(i) > 1.8) { set(go(S, S.ep[i], { stop: 0.4 })); reflex(S, inp); } void cl; return inp; } if (bot.i > 0) { while (bot.i > 0 && !route[bot.i].soak) bot.i--; bot.sf = 0; return 1; } return inp; } // こぼしたら 池から
+      if (st.catch) { const i = E_(st.catch), e = L.ents[i], t = g.th[i]; if (S.flag[e.fl] || (st.n && t && t.n >= st.n && !(t.d > 0))) { next(); return 1; } if (!S.ep[i] || (t && t.d > 0)) return inp; set(go(S, S.ep[i], { stop: 0.05 })); if (dist(i) < 2.4) spin(); else reflex(S, inp); return inp; }
+      if (st.core) { const b = L.idx[st.core]; if (h.on === b) { next(); return 1; } const c = S.xf[b].p; if (h.on >= 0 && !(S.pb & B.J) && bot.sf % 60 > 8) bot.jh = 22; if (bot.jh > 0) { bot.jh--; inp.b |= B.J; } void c; return inp; } // 中の かべから しんへ：いちばん 高い 所で「した」が いれかわる
+      if (st.roll) { const b = L.idx[st.on], k = g.v[st.roll] || 0, c = S.xf[b].p, top = V.add(c, [0, L.bodies[b].r, 0]); if (k >= (st.k || 0.985)) { next(); return 1; }
+        if (h.on === b || (h.on < 0 && V.len(V.sub(h.x, c)) < 7 && bot.jumped)) { bot.jumped = true; const side = V.sub(h.x, top), s = V.sub(side, V.add(V.mul(st.d, V.dot(side, st.d)), [0, side[1], 0])), a = V.dot(side, st.d); const n = V.norm(E.vec.sub(L.bodies[b].roll.d, [0, 0, 0])); void n; set(go(S, V.add(h.x, V.add(V.mul(st.d, 6 - Math.max(-1, Math.min(2.4, a)) * 2.3), V.mul(s, -2.2))), { stop: 0.05 }));
+          for (const i of S.act) { const e = L.ents[i]; if (e.k !== 'drift' || S.e[i] || !S.ep[i]) continue; const d = V.sub(S.ep[i], h.x), f = V.dot(d, st.d); if (f > -0.5 && V.len(d) < 2.4) spin(); }
+          return inp; }
+        if (h.on >= 0) { const d = V.len(V.sub(c, h.x)); set(go(S, top, { stop: 0.05 })); if (d < L.bodies[b].r + 3.4 && !(S.pb & B.J)) bot.jh = 14; reflex(S, inp); } else set(go(S, top, { stop: 0.05 })); if (bot.jh > 0) { bot.jh--; inp.b |= B.J; } return inp; }
+      if (st.blow) { const i = E_(st.blow), e = L.ents[i]; if (g.t[e.v] === 1 && (st.down ? (g.v[e.v] || 0) > 0.5 : 1)) { next(); return 1; } if (g.t[e.v] === 1) return inp; const d = dist(i); set(go(S, S.ep[i], { stop: 0.6 })); if (d < 2.4) spin(); else reflex(S, inp); return inp; }
+      if (st.ride2) { const b = L.idx[st.on]; if (h.on !== b && h.on >= 0) { while (bot.i > 0 && !route[bot.i].blow) bot.i--; bot.sf = 0; bot.jumped = false; return 1; } const k = g.v[st.ride2] || 0; if (st.k < 0.5 ? k <= st.k && !g.t[st.ride2] : k >= st.k) { next(); return 1; } set(go(S, S.xf[b].p, { stop: 0.4 })); return inp; }
+      if (st.aim) { const i = E_(st.aim), e = L.ents[i]; if (h.lau) { bot.launched = true; return inp; } if (bot.launched) { if (h.on >= 0) next(); return inp; } const d = V.sub(S.ep[i], h.x), l = V.len(d), tt = (S.t + Math.max(0, (l - 1.5) / 7)) / e.cyc, ok = Math.floor(tt) % e.tos.length === st.n && Math.floor(tt + 0.12 / e.cyc) === Math.floor(tt) && (tt % 1) > 0.05; if (l > 3.4 || ok) set(go(S, S.ep[i], { stop: 0.05 })); reflex(S, inp); return inp; } // やじるしが 行きたい ほうを さしたら とびこむ
+      if (st.burst) { const i = E_(st.burst); if (S.e[i]) { next(); return 1; } set(go(S, S.ep[i], { stop: 0.4 })); if (dist(i) < 2.3) spin(); return inp; }
+      if (st.stab) { if (S.flag[st.fl]) { next(); return 1; } let b = -1, bs = 1e9; if (h.pound || bot.pj > 0) { if (bot.pi != null) hit(); return inp; } for (const k of st.pegs) { const i = E_(k), q = V.sub(V.mul(S.xf[L.ents[i].bi].p, 2), S.ep[i]); for (const w of st.stab) { const j = E_(w); if (S.e[j]) continue; const t0 = S.t, D = dist(i) / 7 + 0.45; S.t = t0 + D; const p = E.entPos(S, j); S.t = t0; const m = V.len(V.sub(p, q)); if (L.ents[i].wrap && !(g.ch[i] > 0) && L.ents[i].wrap.some(f => S.flag[f])) { if (dist(i) < 2.3) { spin(); return inp; } } else if (dist(i) < 1.2 && m < 2.6) { bot.pi = i; hit(); return inp; } const s = dist(i) + m * 2.5; if (s < bs) { bs = s; b = i; } } }
+        for (const w of st.stab) { const j = E_(w); if (!S.e[j] && S.ep[j] && dist(j) < 3.4 && h.on >= 0 && !(S.pb & B.J)) bot.hop = 14; } if (bot.hop > 0) { bot.hop--; inp.b |= B.J; } if (b >= 0) set(go(S, S.ep[b], { stop: 0.5 })); return inp; }
+      if (st.until) { if (S.flag[st.until]) { next(); return 1; } if (st.gn && ((g.fo || []).length + ((g.n || {})[st.grp] || 0)) < st.gn) { if (Object.keys(g.bf).some(k => g.bf[k] < 0)) return inp; bot.i -= st.back; bot.sf = 0; bot.jumped = false; return 1; } const p = target(S, st).p; set(go(S, p, { stop: st.tol || 0.5 })); if (V.len(V.sub(p, h.x)) > 3) reflex(S, inp); if (st.j != null && h.on >= 0 && V.len(V.sub(p, h.x)) < st.j && V.len(V.sub(p, h.x)) > 1.5 && !(S.pb & B.J)) bot.jh = 18; if (bot.jh > 0) { bot.jh--; inp.b |= B.J; } return inp; }
+      return null;
+    }
     bot.act = function (S) {
       const h = S.h, inp = { sx: 0, sy: 0, b: 0 };
       if (S.over || h.dead) return inp;
@@ -135,7 +169,7 @@
         const o2 = go(S, [bl.p[0], h.x[1], bl.p[2]], { stop: 0.05 }); inp.sx = o2.sx * 0.3; inp.sy = o2.sy * 0.3; if (h.scd <= 0 && !(S.pb & B.S)) inp.b |= B.S; return inp;
       }
       if (st.hit) { const i = L.eidx[st.hit]; if (S.e[i] || (st.fl && S.flag[st.fl])) { nextStep(); return inp; } if (S.pr && S.pr.some(q => q.k === 'nut')) return inp; const o = hurl(S, S.ep[i], st.r || 12, st.nuts); reflex(S, o); return o; }
-      if (st.carry) { const i = L.eidx[st.carry]; if (h.car) bot.stayN = 1; const f = (S.fc || {})[L.ents[i].grp] || 0; if (bot.c0 == null) bot.c0 = f; if (f > bot.c0 || S.flag['sw' + L.ents[i].grp]) { bot.c0 = null; nextStep(); return inp; } const p = h.car ? S.ep[i] : near(S, st.nuts); if (p) { const o = go(S, p, { stop: 0.05 }); inp.sx = o.sx; inp.sy = o.sy; if (h.car) reflex(S, inp); else reflex(S, inp); } return inp; }
+      if (st.carry) { const i = L.eidx[st.carry]; if (h.car) bot.stayN = 1; const f = (S.fc || {})[L.ents[i].grp] || 0; if (bot.c0 == null) bot.c0 = f; if (f > bot.c0 || S.flag['sw' + L.ents[i].grp]) { bot.c0 = null; nextStep(); return inp; } const p = h.car ? S.ep[i] : near(S, st.nuts); if (p) { const o = go(S, p, { stop: 0.05 }); inp.sx = o.sx; inp.sy = o.sy; if (st.up && h.on >= 0 && V.len(h.v) < 0.6 && (bot.cs = (bot.cs | 0) + 1) > 40) { bot.cs = 0; bot.uj = 14; } if (h.car) reflex(S, inp); else reflex(S, inp); } return inp; }
       if (st.hook) { const i = L.eidx[st.hook], p = S.ep[i], d = V.len(V.sub(p, h.x)); // みかづき：ねらって おしつづけ、ちかづいたら はなす
         if (h.hk === i + 1) { bot.jumped = true; const nx = st.nx && target(S, { to: st.nx }).p, o = nx ? go(S, nx, { stop: 0.05 }) : { sx: 0, sy: 0 }; inp.sx = o.sx; inp.sy = o.sy; if (d < 1.9 && h.hkt > 0.2 && (!st.stay || (bot.stayN = (bot.stayN || 0) + 1) > st.stay)) { nextStep(); return inp; } inp.b |= B.S; return inp; }
         if (h.hk) return inp; const o = go(S, p, { stop: 0.05 }); if (h.on >= 0 && d > (st.r || 14.5)) { inp.sx = o.sx; inp.sy = o.sy; reflex(S, inp); return inp; } const l = Math.hypot(o.sx, o.sy) || 1; inp.sx = o.sx / l; inp.sy = o.sy / l; if (bot.sf > 2 && !(S.pb & B.S) && !(h.hkc > S.f) && !(h.inv > 0.9 && h.on < 0)) inp.b |= B.S; return inp; }
@@ -163,7 +197,10 @@
       if (st.fr && !(h.pw && h.pw.k === 'frost' && (h.pw.t > 1.5 || h.ic))) { const ids = kindIds('power').filter(k => { const q = L.ents[L.eidx[k]]; return q.type === 'frost'; }), p = near(S, ids); if (p && V.len(V.sub(p, h.x)) < 14) { const o = go(S, p, { stop: 0.05 }); inp.sx = o.sx; inp.sy = o.sy; reflex(S, inp); return inp; } }
       if ((st.rise || st.off) && h.on >= 0) { // ふきあげの 石：つぎの 石が ひくいとき（のる）・いまの 石が たかいとき（おりる）に とぶ
         const li = L.idx[st.rise || st.off], ly = S.xf[li].p[1]; if (st.rise ? h.on !== li && ly > h.x[1] + 0.4 && !bot.jumped : ly < st.y && h.on === li) return inp; }
-      const tg = target(S, st);
+      if (S.g) { const q = gimmick(S, st, inp, nextStep); if (q) return q === 1 ? bot.act(S) : q; }
+      if (st.miss && h.on === L.idx[st.miss] && (bot.jumped || bot.sf < 4) && !(bot.jh > 0)) { bot.i = Math.max(0, bot.i - (st.back || 1)); bot.sf = 0; bot.jumped = false; return bot.act(S); } // おちたら、まえの 手順から
+      if (st.run && h.on === L.idx[st.runb] && !(bot.jh > 0)) { const p = target(S, st).p, d = V.len(V.sub(p, h.x)); if (bot.jumped || (d < st.run * 0.6 && !bot.bk)) { bot.bk = 1; bot.jumped = false; } if (bot.bk) { if (d > st.run) bot.bk = 0; else { const o = go(S, V.add(h.x, V.mul(V.norm(E.projT(V.sub(h.x, p), h.up)), 4))); inp.sx = o.sx; inp.sy = o.sy; reflex(S, inp); return inp; } } } // とどかなかったら、下がって もういちど
+      const tg = target(S, st); if (st.at === 1) tg.gone = V.len(V.sub(tg.p, h.x)) < (st.tol || 1.0); if (st.got && S.g.bf[tg.i] > 0) tg.gone = true;
       if (st.launch) {
         // はっしゃ台まで歩き、飛んで、着地するまで
         if (h.lau) { bot.launched = true; return inp; }
@@ -193,7 +230,7 @@
         if (st.land && (h.on < 0 || bot.jh > 0)) { const o = go(S, bot.lastP, { stop: 0.1 }); inp.sx = o.sx; inp.sy = o.sy; if (bot.jh > 0) { bot.jh--; inp.b |= B.J; } else if (st.hold && h.on < 0) inp.b |= B.J; return inp; }
         nextStep(); return bot.act(S);
       }
-      const o = go(S, tg.p, { stop: 0.15 }); inp.sx = o.sx; inp.sy = o.sy;
+      const o = go(S, tg.p, { stop: 0.15, mag: st.mag }); inp.sx = o.sx; inp.sy = o.sy;
       if (st.aero && h.fl) return aeroSteer(S, inp, tg.p);
       if (st.swim && h.sw && bot.sf > 360 && bot.sf % 200 < 70) { inp.sx = bot.sf % 400 < 200 ? 1 : -1; inp.sy = bot.sf % 800 < 400 ? 1 : 0; return inp; }
       if (st.swim && h.sw) { const above = V.dot(V.sub(tg.p, h.x), h.up), vu = V.dot(h.v, h.up); if (above > -0.2 && vu < 1.2 && !(S.pb & B.J)) inp.b |= B.J; return inp; }

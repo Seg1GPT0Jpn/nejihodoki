@@ -369,30 +369,8 @@
     b.mission({ id: mid, redo: meta.redo, rev: meta.rev, tribute: meta.tribute, hints: meta.hints, phaseNames: meta.phaseNames, mech: Array.from(new Set(specs.map(q => q.k))), goal: (() => { const c = {}; specs.forEach(q => { if (q.k !== 'walk') c[q.k] = (c[q.k] || 0) + 1; }); let best = 'walk', n = 0; for (const k of Object.keys(c)) if (c[k] > n) { n = c[k]; best = k; } return best; })(), name: meta.name, desc: meta.desc, kind: meta.kind, timer: meta.timer, need: meta.need, lumi: meta.kind === 'hunt' ? 3 : undefined, start: { b: secs[0].entry.b, l: secs[0].entry.l, fw: [0, 0, 1] }, shard: meta.kind === 'hunt' ? undefined : mid + 's', pts, route, par: meta.par || 150, long: meta.kind === 'comet' || meta.kind === 'hunt' ? 0 : 1 });
   }
 
-  // ================== 1. みどりのポコ星ぐん ==================
-  function g1() {
-    const b = Builder('g1', T('みどりのポコ星ぐん', 'Meadow Orbit'), 'grass', { n1: [0.32, 0.62, 1.0], n2: [1.0, 0.88, 0.62], band: [0.2, 0.9, 0.4], sun: [0.6, 0.5, -0.5], sunc: [1, 0.95, 0.8], stars: 0.12 });
-    const LG = ['_x'];
-    b.sph('home', [0, 0, 0], 7, { surf: 'grass', m: LG }); b.sph('p2', [20, 6, 0], 4.5, { surf: 'moss', m: LG }); b.sph('p3', [34, -2, 12], 3.5, { surf: 'grass', m: LG });
-    for (let i = 0; i < 4; i++) b.sph('mo' + (i + 1), [-24, 0, -8 * i], 2.4, { surf: 'grass', m: LG });
-    course(b, 'g1m1', [{ k: 'walk', r: 9, laps: 3, w: 3 }, { k: 'hop', n: 5 }, { k: 'pods' }, { k: 'walk', r: 10, laps: 3, w: 4, surf: 'moss' }, { k: 'stones', n: 10 }, { k: 'walk', r: 8, laps: 2, w: 2 }, { k: 'hop', n: 6 }, { k: 'walk', r: 11, laps: 4, w: 4 }], { scenery: 'grass', name: T('はじめの たび', 'The First Journey'), desc: T('6つの星を レーンでつないで、ながい たび。ちいさな星を ぐるぐる、月を ぴょんぴょん、石を ジャンプ！', 'A long trip over six sections joined by star lanes: spiral around planets, hop tiny moons, jump stones.'), par: 150 });
-    course(b, 'g1m2', [{ k: 'pods' }, { k: 'walk', r: 10, laps: 4, w: 4 }, { k: 'stones', n: 10, surf: 'moss' }, { k: 'hop', n: 6 }, { k: 'pods', surf: 'moss' }, { k: 'walk', r: 9, laps: 3, w: 3 }, { k: 'hop', n: 6 }, { k: 'walk', r: 11, laps: 4, w: 4 }], { secret: { id: 'g1x1', k: 1, trig: 'gold', sec: { k: 'logs', n: 5 }, name: T('いたずらっこの まるた橋', 'The Pranksters\' Log Bridge'), desc: T('金いろの いたずらっこ 3びきが、なにかを かくしている', 'Three golden pranksters are hiding something.'), hint: T('金いろの てきを 3びき おいかけて', 'Chase down three golden foes') }, scenery: 'grass', name: T('ふわふわ ほしわたり', 'Launch Star Hop'), desc: T('はっしゃスターと レーンで ほしを つなぐ ながい コース', 'A long course linked by launch stars and star lanes.'), par: 160 });
-    course(b, 'g1m3', [{ k: 'stones', n: 10 }, { k: 'walk', r: 9, laps: 3, w: 3 }, { k: 'stones', n: 8, RR: 11.8, j: 8.4 }, { k: 'pods' }, { k: 'stones', n: 10 }, { k: 'walk', r: 10, laps: 3, w: 4, surf: 'moss' }, { k: 'stones', n: 10 }, { k: 'walk', r: 11, laps: 4, w: 4 }], { scenery: 'grass', name: T('ちいさなお月さま ぴょんぴょん', 'Tiny Moon Hops'), desc: T('ちいさな月を ぴょんぴょん わたる 長い コース', 'A long course of tiny moon hops and more.'), par: 160 });
-    // m4：みどりの すいせい（みじかい「すいせい」。じかんぎれはなく、はやいほど ランクが よい）
-    const m4 = ['g1m4'];
-    [[-25, 100], [-25, 150], [-25, 200], [-25, 250], [-25, 300], [-25, 350]].forEach((c, i) => b.ent('orb', 'home', b.ll('home', c[0], c[1], 1.0), { m: m4, id: 'o' + (i + 1) }));
-    b.ent('launch', 'home', b.ll('home', 16.7, 90, 0.9), { m: m4.concat('g1hunt'), id: 'L1c', mode: 'star', T: 1.0, arc: 5, to: { b: 'p2', l: b.at('p2', b.to('p2', 'home'), 2.4) } });
-    b.ent('shard', 'p2', b.at('p2', b.to('p2', 'home'), 1.0), { m: m4, id: 's4', req: 'orbs' });
-    // かくれルミ3つを さがす
-    b.ent('launch', 'home', b.ll('home', 16.7, 90, 0.9), { m: ['g1hunt'], id: 'L1', mode: 'star', T: 1.3, arc: 6, to: { b: 'p2', l: b.at('p2', b.to('p2', 'home'), 2.4) } });
-    b.ent('launch', 'p2', b.at('p2', b.to('p2', 'p3'), 0.9), { m: ['g1hunt'], id: 'L2', mode: 'star', T: 1.3, arc: 6, to: { b: 'p3', l: b.at('p3', b.to('p3', 'p2'), 2.4) } });
-    b.ent('lumi', 'home', b.ll('home', -50, 200, 1.2), { id: 'lu1', n2: 0 }); b.ent('lumi', 'p2', b.at('p2', [0.2, -1, 0.3], 1.2), { id: 'lu2', n2: 1 }); b.ent('lumi', 'p3', b.at('p3', [0.5, 1, 0.3], 1.3), { id: 'lu3', n2: 2 });
-    b.d.deco = [{ dir: [-0.5, 0.3, -0.8], r: 40, col: [0.55, 0.8, 0.45], ring: 0 }, { dir: [0.7, 0.4, -0.5], r: 18, col: [0.95, 0.75, 0.4], ring: 1 }, { dir: [0.2, -0.3, 0.9], r: 26, col: [0.5, 0.65, 0.95] }];
-    course(b, 'g1m4', [{ k: 'walk', r: 9, laps: 2, w: 1, orb: 1 }, { k: 'pods' }, { k: 'walk', r: 9, laps: 2, w: 1, orb: 1 }, { k: 'walk', r: 8, laps: 2, orb: 1 }], { kind: 'comet', timer: 90, name: T('みどりの すいせい', 'Meadow Comet'), desc: T('すいせいのかけらを あつめて ゴールへ。はやいほど ランクが アップ（じかんぎれは ありません）', 'Collect the comet orbs and reach the goal. Faster means a better rank (no time limit).'), par: 90 });
-    course(b, 'g1hunt', [{ k: 'walk', r: 9, laps: 3, w: 2, lumi: 0 }, { k: 'hop', n: 5 }, { k: 'walk', r: 9, laps: 3, w: 2, lumi: 1 }, { k: 'pods' }, { k: 'stones', n: 10 }, { k: 'walk', r: 9, laps: 3, w: 2 }, { k: 'walk', r: 10, laps: 4, w: 3, lumi: 2, li: 26 }], { kind: 'hunt', name: T('かくれルミを さがせ', 'Hidden Lumi Hunt'), desc: T('星々に かくれている ルミを3ひき みつけよう', 'Find the 3 hidden Lumi across the planets.'), par: 150 });
-    course(b, 'g1m5', [{ k: 'walk', r: 10, laps: 3, w: 3 }, { k: 'hop', n: 6 }, { k: 'stones', n: 10 }, { k: 'pods' }, { k: 'walk', r: 10, laps: 4, w: 4 }, { k: 'hop', n: 6 }, { k: 'walk', r: 10, laps: 4, w: 4 }, { k: 'stones', n: 10 }, { k: 'flowerball', boss: { hp: 3, spd: 0.4, rs: 11, stun: 5, look: 'plant' } }], { rev: 2, kind: 'boss', hz: 0.3, name: T('ボス トゲトゲ花', 'Boss: Thorn Blossom'), desc: T('おおきな花の ボス！ つるの わは ジャンプか、花びらの 上で よけて、スキに 3かい', 'A giant flower boss! Jump its vine rings or stand on a raised petal, then hit it 3 times when it is dazed.'), par: 210 });
-    return b.d;
-  }
+  // ================== 1. みどりのポコ星ぐん（places/meadow.js） ==================
+  const g1 = (root.GalaxyPlacesMeadow || require('./places/meadow.js')).make({ Builder, T, dir, WORLDS });
 
   // ================== 2. こおりのひんやり星ぐん ==================
   function g2() {
@@ -747,7 +725,7 @@
   const TIER = { hub: 0, g1: 1, g2: 1, g3: 1, g4: 2, g5: 2, g6: 2, g7: 3, g8: 3, g9: 2, g10: 2, g11: 3, g12: 3, g13: 3, g14: 2, g15: 2, g16: 2, g17: 3, g18: 1, g19: 2, g20: 2, g21: 2, g22: 2, g23: 3 };
   // ちょうせん：もとの ミッションと おなじ 場所で、あそびかたの きまりだけ かわる（時間せいげんは ない）
   const VARIANTS = {
-    g1: [{ id: 'g1v1', as: 'g1m3', rule: { shades: 2 }, name: T('ちょうせん：うしろの 正面', 'Challenge: Who Is Behind You'), desc: T('じぶんの かげが 2つ、とおった 道を そのまま おいかけてくる。立ちどまると つかまるよ', 'Two shadows retrace your exact steps. Stand still and they catch you.'), par: 200 }],
+    g1: [{ id: 'g1v1', as: 'g1m3', leg: 3, rule: { shades: 2 }, name: T('ちょうせん：うしろの 正面', 'Challenge: Who Is Behind You'), desc: T('じぶんの かげが 2つ、とおった 道を そのまま おいかけてくる。立ちどまると つかまるよ', 'Two shadows retrace your exact steps. Stand still and they catch you.'), par: 200 }],
     g2: [{ id: 'g2v1', as: 'g2m3', rule: { nospin: 1 }, name: T('ちょうせん：くるくる きんし', 'Challenge: No Spinning'), desc: T('スピンが つかえない。てきは よけるか、ふんづけて すすもう', 'You cannot spin. Dodge the foes, or stomp on them.'), par: 190 }],
     g3: [{ id: 'g3v1', as: 'g3m2', rule: { moon: 0.5 }, name: T('ちょうせん：月の 重さ', 'Challenge: Moon Weight'), desc: T('重さが はんぶん。ジャンプは たかく ながく、おりるのも ゆっくり。とびすぎに ちゅうい', 'Half gravity. Jumps soar and falls are slow, so mind where you land.'), par: 210 }],
     g4: [{ id: 'g4v1', as: 'g4m4', rule: { coins: 70 }, name: T('ちょうせん：ほしくず そうじ', 'Challenge: Star-bit Sweep'), desc: T('ゴールは ない。コースの どこからでも、ほしくずを 70こ あつめたら おしまい', 'There is no goal line. Gather 70 star bits from anywhere on the course.'), par: 160 }],
@@ -755,7 +733,7 @@
     g7: [{ id: 'g7v1', as: 'g7m3', rule: { nospin: 1 }, name: T('ちょうせん：しずかな 夜', 'Challenge: Quiet Night'), desc: T('スピンを つかわずに、おばけを よけて ちょうちんと かけらを あつめよう', 'Light the lanterns and gather the orbs without a single spin.'), par: 100 }],
     g8: [{ id: 'g8v1', as: 'g8m2', rule: { moon: 0.5 }, name: T('ちょうせん：ふわふわ ガントレット', 'Challenge: Weightless Gauntlet'), desc: T('重さが はんぶんの ガントレット。ひととびが とても ながい', 'The gauntlet at half gravity. Every leap goes a long way.'), par: 150 }],
     g10: [{ id: 'g10v1', as: 'g10m1', rule: { coins: 100 }, name: T('ちょうせん：さばくの たからさがし', 'Challenge: Desert Treasure'), desc: T('すきな 所を まわって、ほしくずを 100こ あつめたら おしまい', 'Roam where you like. The run ends when you have 100 star bits.'), par: 150 }] };
-  function applyPar(d) { if (d.extra) { d.missions.push(...d.extra); d.extra = null; } (VARIANTS[d.id] || []).forEach(v => { if (d.missions.some(m => m.id === v.id)) return; const a = d.missions.find(m => m.id === v.as); d.missions.push(Object.assign({}, a, v, { kind: 'variant', timer: undefined, long: 0, mech: ['variant'], goal: 'variant', rev: undefined, need: undefined })); }); for (const m of d.missions) m.dif = m.dif0 != null ? m.dif0 : TIER[d.id] == null ? 3 : TIER[d.id]; (d.deco || []).forEach((x, i) => { if (i === 0 && !x.big) { x.r *= 2.4; x.big = 1; } }); return d; }
+  function applyPar(d) { if (d.extra) { d.missions.push(...d.extra); d.extra = null; } (VARIANTS[d.id] || []).forEach(v => { if (d.missions.some(m => m.id === v.id)) return; const a = d.missions.find(m => m.id === v.as); const g = v.leg != null && a.legs ? a.legs[v.leg] : null; d.missions.push(Object.assign({}, a, v, g ? { start: { b: g.st.b, l: g.st.l.slice(), fw: [0, 0, 1] }, route: a.route.slice(g.i) } : {}, { kind: 'variant', timer: undefined, long: 0, mech: ['variant'], goal: 'variant', rev: undefined, need: undefined })); }); for (const m of d.missions) m.dif = m.dif0 != null ? m.dif0 : TIER[d.id] == null ? 3 : TIER[d.id]; (d.deco || []).forEach((x, i) => { if (i === 0 && !x.big) { x.r *= 2.4; x.big = 1; } }); return d; }
   const G = { GALAXIES, def, compile, ids: ['hub'].concat(GALAXIES.map(g => g.id)), dir, total: () => GALAXIES.reduce((n, g) => n + def(g.id).missions.filter(m => m.kind !== 'hunt').length, 0) };
   if (typeof module !== 'undefined' && module.exports) module.exports = G; else root.GalaxyLevels = G;
 })(typeof window !== 'undefined' ? window : globalThis);
