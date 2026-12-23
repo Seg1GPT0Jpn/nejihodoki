@@ -373,46 +373,7 @@
   const g1 = (root.GalaxyPlacesMeadow || require('./places/meadow.js')).make({ Builder, T, dir, WORLDS });
 
   // ================== 2. こおりのひんやり星ぐん ==================
-  function g2() {
-    const b = Builder('g2', T('こおりの ひんやり星ぐん', 'Frost Drift'), 'ice', { n1: [0.06, 0.22, 0.55], n2: [0.55, 0.85, 0.95], band: [0.7, 0.6, 0.2], sun: [-0.5, 0.45, -0.7], sunc: [0.85, 0.95, 1], stars: 1, aur: [0.3, 1, 0.7] });
-    b.sph('ice1', [0, 0, 0], 9, { surf: 'ice' });
-    b.box('slab', [40, 0, 0], [10, 1.5, 10], { rr: 1, surf: 'stone' });
-    b.box('ceil', [40, 18, 0], [8, 1, 8], { rr: 0.8, surf: 'stone' });
-    b.sph('ice2', [-30, 10, 12], 6, { surf: 'ice', ring: 1 });
-    b.sph('ice3', [-48, -2, -8], 4.5, { surf: 'stone' });
-    // --- ミッション1：つるつる スケート
-    const m1 = ['g2m1'];
-    const E1 = (k, ll, o) => b.ent(k, 'ice1', b.ll('ice1', ll[0], ll[1], ll[2] == null ? 1 : ll[2]), Object.assign({ m: m1 }, o || {}));
-    E1('coin', [40, 30], { id: 'a1' }); E1('coin', [15, 30], { id: 'a2' }); E1('coin', [-10, 30], { id: 'a3' }); E1('coin', [-35, 30], { id: 'a4' });
-    b.ent('spike', 'ice1', b.ll('ice1', 0, 40, 0.5), { m: m1, id: 'sp1' }); b.ent('spike', 'ice1', b.ll('ice1', -22, 22, 0.5), { m: m1, id: 'sp2' });
-    E1('shard', [-58, 30], { id: 's1' });
-    // --- ミッション2：さかさま ステーション
-    const m2 = ['g2m2'];
-    b.ent('coin', 'slab', [-4, 2.5, 4], { m: m2, id: 'c1' }); b.ent('coin', 'slab', [0, 2.5, 0], { m: m2, id: 'c2' });
-    b.ent('crystal', 'ceil', [3, -2.2, 3], { m: m2, id: 'c3' });
-    b.ent('shard', 'ceil', [0, -2.0, -3], { m: m2, id: 's2' });
-    // --- ミッション3：こおりの たび（大砲とパイプ）
-    const m3 = ['g2m3'];
-    b.ent('launch', 'ice1', b.ll('ice1', 12, 290, 0.9), { m: m3, id: 'C1', mode: 'cannon', T: 1.9, arc: 8, to: { b: 'ice2', l: b.at('ice2', b.to('ice2', 'ice1'), 2.6) } });
-    b.ent('coin', 'ice2', b.at('ice2', b.to('ice2', 'ice1'), 1.2), { m: m3, id: 'd1' });
-    b.ent('launch', 'ice2', b.at('ice2', b.to('ice2', 'ice3'), 0.9), { m: m3, id: 'P1', mode: 'pipe', T: 1.4, arc: 3, to: { b: 'ice3', l: b.at('ice3', b.to('ice3', 'ice2'), 2.6) } });
-    b.ent('crystal', 'ice3', b.at('ice3', b.to('ice3', 'ice2'), 1.2), { m: m3, id: 'd2' });
-    b.ent('shard', 'ice3', b.at('ice3', [0, 1, 0.3], 1.0), { m: m3, id: 's3' });
-    b.ent('crate', 'ice2', b.at('ice2', [0.3, 1, 0.1], 0.7), { m: m3, id: 'cr1', drop: 'dash' });
-    b.d.ents.forEach(e => { if (e.id === 'C1' || e.id === 'P1') e.m = e.m.concat('g2hunt'); });
-    b.ent('lumi', 'ice1', b.ll('ice1', -20, 100, 1.2), { id: 'lu1', n2: 0 }); b.ent('lumi', 'ice3', b.at('ice3', [-0.4, 0.5, 1], 1.2), { id: 'lu3', n2: 2 });
-    b.ent('cp', 'ice1', b.ll('ice1', -30, 180, 0.2), { id: 'cp1' });
-    b.ent('lumi', 'ice2', b.at('ice2', [0.8, 0.3, 0.5], 1.2), { id: 'lu2', n2: 1 });
-    b.d.deco = [{ dir: [-0.4, 0.3, -0.85], r: 46, col: [0.65, 0.85, 0.98], ring: 1 }, { dir: [0.8, 0.3, 0.45], r: 16, col: [0.9, 0.95, 1] }, { dir: [0.0, 0.9, 0.4], r: 22, col: [0.55, 0.7, 0.95] }];
-    const scope = (ids, m) => b.d.bodies.forEach(bd => { if (ids.indexOf(bd.id) >= 0) bd.m = (bd.m || []).concat(m); });
-    scope(['ice1', 'ice2', 'ice3'], ['_x']); scope(['slab', 'ceil'], ['_x']);
-    course(b, 'g2m1', [{ k: 'slide' }, { k: 'slide' }, { k: 'slalom' }, { k: 'stones', n: 10, surf: 'stone' }, { k: 'walk', r: 10, laps: 4, w: 3 }, { k: 'flip' }, { k: 'pods' }], { secret: { id: 'g2x1', k: 4, trig: 'button', sec: { k: 'yudama', r: 7, laps: 2 }, name: T('こおりの下の ゆげ', 'Steam under the Ice'), desc: T('まるい 氷の星の うらに、まだ ひらかない つぼみが あるらしい', 'Behind a round ice planet, a bud is waiting to open.'), hint: T('まるい星の うらがわの つぼみ', 'A bud on the far side of a round planet') }, scenery: 'ice', hz: 0.15, surf: 'ice', name: T('つるつる スケート', 'Slippery Skate'), desc: T('すべる こおりの星を めぐる ながい たび。ブレーキは むずかしい！', 'A long trip over slippery ice worlds. Braking is hard!'), par: 160 });
-    course(b, 'g2m2', [{ k: 'flip' }, { k: 'slide' }, { k: 'flip' }, { k: 'hop', n: 6, surf: 'stone' }, { k: 'stones', n: 10, surf: 'stone' }, { k: 'flip' }, { k: 'slalom' }, { k: 'pods', modes: ['cannon', 'pipe'] }, { k: 'slide' }, { k: 'walk', r: 10, laps: 3, w: 3 }], { scenery: 'ice', hz: 0.15, surf: 'ice', name: T('さかさま ステーション', 'Upside-Down Station'), desc: T('ジャンプして 光のゾーンに入ると、重力が さかさまに！ 天井を あるいて すすむ ながい コース', 'Jump into glowing zones to flip gravity and walk on ceilings, over a long course.'), par: 160 });
-    course(b, 'g2m3', [{ k: 'slalom' }, { k: 'slide' }, { k: 'pods', modes: ['pipe', 'cannon'] }, { k: 'stones', n: 10, surf: 'stone' }, { k: 'hop', n: 6, surf: 'stone' }, { k: 'flip' }, { k: 'slalom' }, { k: 'slalom' }, { k: 'stones', n: 10, surf: 'stone' }, { k: 'walk', r: 9, laps: 3, w: 3 }], { scenery: 'ice', hz: 0.15, surf: 'ice', name: T('こおりの たび', 'Cannon & Pipe'), desc: T('大砲とパイプで 星から星へ。こおりの星ぐんを ぐるっと 長い たび', 'A long journey by cannon and pipe through the ice worlds.'), par: 165 });
-    course(b, 'g2hunt', [{ k: 'walk', r: 9, laps: 3, w: 2, lumi: 0 }, { k: 'pods', modes: ['cannon', 'pipe'] }, { k: 'walk', r: 9, laps: 3, w: 2, lumi: 1 }, { k: 'flip' }, { k: 'stones', n: 10, surf: 'stone' }, { k: 'walk', r: 9, laps: 3, w: 2 }, { k: 'walk', r: 10, laps: 4, w: 3, lumi: 2, li: 26 }], { kind: 'hunt', surf: 'ice', hz: 0.15, name: T('かくれルミを さがせ', 'Hidden Lumi Hunt'), desc: T('こおりの星々に かくれた ルミを みつけよう', 'Find the Lumi hiding on the ice worlds.'), par: 150 });
-    course(b, 'g2m4', [{ k: 'slide' }, { k: 'walk', r: 10, laps: 3, w: 3 }, { k: 'slalom' }, { k: 'pods', modes: ['cannon', 'pipe'] }, { k: 'flip' }, { k: 'slide' }, { k: 'walk', r: 10, laps: 4, w: 3 }, { k: 'slalom' }, { k: 'stones', n: 10, surf: 'stone' }, { k: 'walk', r: 10, laps: 3, w: 3 }, { k: 'hop', n: 6, surf: 'stone' }, { k: 'boss', r: 11, surf: 'ice', boss: { hp: 3, spd: 0.35, charge: 1, rs: 11, stun: 8, look: 'slider' } }], { kind: 'boss', hz: 0.3, name: T('ボス ツルツルすべり王', 'Boss: Slide King'), desc: T('つるつるの氷の アリーナ！ とっしんを ひらりとよけて、スキに 3かい', 'A slippery ice arena! Dodge the sliding charges and strike when it is dazed.'), par: 220 });
-    return b.d;
-  }
+  const g2 = (root.GalaxyPlacesIce || require('./places/ice.js')).make({ Builder, T, dir, WORLDS });
 
   // ================== 3. ようがんぐつぐつ星ぐん（ボスつき） ==================
   function g3() {
@@ -726,7 +687,7 @@
   // ちょうせん：もとの ミッションと おなじ 場所で、あそびかたの きまりだけ かわる（時間せいげんは ない）
   const VARIANTS = {
     g1: [{ id: 'g1v1', as: 'g1m3', leg: 3, rule: { shades: 2 }, name: T('ちょうせん：うしろの 正面', 'Challenge: Who Is Behind You'), desc: T('じぶんの かげが 2つ、とおった 道を そのまま おいかけてくる。立ちどまると つかまるよ', 'Two shadows retrace your exact steps. Stand still and they catch you.'), par: 200 }],
-    g2: [{ id: 'g2v1', as: 'g2m3', rule: { nospin: 1 }, name: T('ちょうせん：くるくる きんし', 'Challenge: No Spinning'), desc: T('スピンが つかえない。てきは よけるか、ふんづけて すすもう', 'You cannot spin. Dodge the foes, or stomp on them.'), par: 190 }],
+    g2: [{ id: 'g2v1', as: 'g2m3', leg: 2, rule: { nospin: 1 }, name: T('ちょうせん：くるくる きんし', 'Challenge: No Spinning'), desc: T('スピンが つかえない。われる 氷を 一筆で わたり、雪だまは からだだけで おしていこう', 'You cannot spin. Cross the breaking ice in one stroke, then roll the snowball with your body alone.'), par: 190 }],
     g3: [{ id: 'g3v1', as: 'g3m2', rule: { moon: 0.5 }, name: T('ちょうせん：月の 重さ', 'Challenge: Moon Weight'), desc: T('重さが はんぶん。ジャンプは たかく ながく、おりるのも ゆっくり。とびすぎに ちゅうい', 'Half gravity. Jumps soar and falls are slow, so mind where you land.'), par: 210 }],
     g4: [{ id: 'g4v1', as: 'g4m4', rule: { coins: 70 }, name: T('ちょうせん：ほしくず そうじ', 'Challenge: Star-bit Sweep'), desc: T('ゴールは ない。コースの どこからでも、ほしくずを 70こ あつめたら おしまい', 'There is no goal line. Gather 70 star bits from anywhere on the course.'), par: 160 }],
     g5: [{ id: 'g5v1', as: 'g5m1', rule: { shades: 1 }, name: T('ちょうせん：ながれを さかのぼる かげ', 'Challenge: Shadow in the Current'), desc: T('海の コースを、じぶんの かげに おいかけられながら すすもう', 'Cross the ocean course while your own shadow follows your wake.'), par: 190 }],

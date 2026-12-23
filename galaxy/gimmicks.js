@@ -8,14 +8,16 @@
 // このファイルが ないと engine.js は 読みこみの とちゅうで とまる（古い ページで 半分だけ うごかないように）。
 (function (root) {
   'use strict';
-  let A = null, V = null; const KIND = { peg: 1, sprout: 1, sunf: 1, bud: 1, bfly: 1, bloom: 1, thief: 1, dand: 1, cloud: 1, mound: 1, hbud: 1, all: 1, sleeper: 1, lull: 1 }, MOVE = { bfly: 1, thief: 1, cloud: 1 };
-  const use = a => { A = a; V = a.vec; };
+  const FZ = root.GalaxyFrost || (typeof require !== 'undefined' ? require('./frost.js') : null); if (!FZ) throw new Error('frost.js is missing'); // 古い ページで 半分だけ うごかないように
+  let A = null, V = null; const KIND = Object.assign({ peg: 1, sprout: 1, sunf: 1, bud: 1, bfly: 1, bloom: 1, thief: 1, dand: 1, cloud: 1, mound: 1, hbud: 1, all: 1, sleeper: 1, lull: 1 }, FZ.KIND), MOVE = Object.assign({ bfly: 1, thief: 1, cloud: 1 }, FZ.MOVE);
+  const use = a => { A = a; V = a.vec; FZ.use(a); };
   // 銀河に しかけが あるか。値の 名前と 時間を あつめる
   function scan(L) {
     const m = { T: {}, roll: [], k: {} }; let any = false;
     L.bodies.forEach((b, i) => { if (b.gw) { any = true; if (m.T[b.gw.v] == null) m.T[b.gw.v] = b.gw.T || 1.2; } if (b.roll) { any = true; m.roll.push(i); b.roll.n = V.norm(b.roll.d); b.roll.len = V.len(b.roll.d); b.roll.ax = V.norm(V.cross([0, 1, 0], b.roll.n)); } });
     L.ents.forEach((e, i) => { if (KIND[e.k]) { any = true; (m.k[e.k] = m.k[e.k] || []).push(i); } if (e.k === 'bask' && e.gv) { any = true; (m.k.bask = m.k.bask || []).push(i); } if (e.k === 'lumi' && e.at) e.ai = L.eidx[e.at]; if (e.q) e.q.b = L.idx[e.q.b]; });
     for (const i of m.k.sunf || []) { const e = L.ents[i]; e.bi2 = (e.buds || []).map(q => L.eidx[q]); if (e.look) e.li = [].concat(e.look).map(q => L.eidx[q]); }
+    if (Object.keys(FZ.KIND).some(k => m.k[k])) FZ.scan(L, m);
     return any ? m : null;
   }
   const init = () => ({ v: {}, t: {}, h: {}, r: {}, sf: {}, ch: {}, bf: {}, th: {}, cl: {}, pb: {}, q: {}, ns: 0, sp: 0 });
@@ -39,7 +41,7 @@
   const hidden = (S, b) => !!(b.gw && b.gw.hide && !(val(S, b) > 0));
   // うごく ものの 場所
   function pos(S, i) {
-    const e = S.L.ents[i], g = S.g; if (e.k === 'thief') { const t = g.th[i]; return t ? A.bodyAt(S, t.b, t.p) : null; } if (e.k === 'cloud') return g.cl[i] || null;
+    const e = S.L.ents[i], g = S.g; if (FZ.MOVE[e.k]) return FZ.pos(S, i); if (e.k === 'thief') { const t = g.th[i]; return t ? A.bodyAt(S, t.b, t.p) : null; } if (e.k === 'cloud') return g.cl[i] || null;
     const q = g.bf[i] || 0, o = A.bodyAt(S, e.bi, e.l), up = V.mv(S.xf[e.bi].R, e.n), w = S.t * 1.7 + i * 2.1; if (q > 1) { const b = S.ep[q - 2]; return b ? V.add(b, V.add(V.mul(up, 1.1), [0.7 * A.cosD(w), 0.3 * A.sinD(w * 1.3), 0.7 * A.sinD(w)])) : o; }
     if (q > 0) { const tr = S.trail, n = tr.length, k = (g.fo || []).indexOf(i), p = tr[Math.max(0, n - 1 - 13 * (k + 1))] || S.h.x; return V.add(p, V.add(V.mul(S.h.up, 1.0 + 0.25 * A.sinD(w * 2)), V.mul(A.perp(S.h.up), 0.5 * A.sinD(w)))); }
     const t = A.perp(up); return V.add(o, V.add(V.mul(t, 0.6 * A.cosD(w)), V.mul(V.cross(up, t), 0.6 * A.sinD(w))));
@@ -52,6 +54,7 @@
   function through(S, e) { if (e.q) return A.bodyAt(S, e.q.b, e.q.l); const b = S.L.bodies[e.bi], n = V.norm(e.l), q = V.mul(n, -(b.k === 'p' ? b.r : b.r) - 0.5); return A.bodyAt(S, e.bi, q); }
   // ドスンが 当たった とき
   function pound(S) {
+    if (S.L.gm.fz) FZ.pound(S);
     each(S, 'peg', (i, e) => { if (S.flag[e.fl] || !near(S, i, 2.4)) return; if (e.wrap && !(S.g.ch[i] > 0) && e.wrap.some(f => S.flag[f])) { say(S, 'clang', S.ep[i]); return; }
       S.flag[e.fl] = 1; if (e.back) S.g.pb[e.fl] = e.back; S.g.ch[i] = 0; const p = S.ep[i], q = through(S, e); S.ev.push(['peg', p[0], p[1], p[2], q[0], q[1], q[2]]);
       for (const j of S.act) { const f = S.L.ents[j]; if (f.k === 'walker' && f.arm === 'peg' && !S.e[j] && V.len(V.sub(S.ep[j], q)) < 3.4) A.hitEnt(S, j, 'peg'); }
@@ -67,12 +70,13 @@
     each(S, 'dand', (i, e) => { if (!near(S, i, 2.7)) return; S.g.t[e.v] = 1; S.g.h[e.v] = e.hold || 6; say(S, 'fluff', S.ep[i]); });
     each(S, 'hbud', (i, e) => { if (!near(S, i, 2.6)) return; S.e[i] = 1; if (e.fl) S.flag[e.fl] = 1; else S.cnt.coin += 2; say(S, 'mound', S.ep[i], e.fl ? 1 : 0); });
     each(S, 'peg', (i, e) => { if (e.wrap && !(S.g.ch[i] > 0) && e.wrap.some(f => S.flag[f]) && near(S, i, 2.6)) { S.g.ch[i] = 1; say(S, 'melt', S.ep[i]); } });
-    scatter(S);
+    scatter(S); if (S.L.gm.fz) FZ.spinStart(S);
   }
   function step(S) {
     const g = S.g, L = S.L, h = S.h, m = L.gm, D = A.DT; if (S.ev.some(e => e[0] === 'hurt' || e[0] === 'void' || e[0] === 'launch')) { if (S.ev.some(e => e[0] !== 'launch')) loseWater(S); scatter(S); }
     if (h.spin > 0 && !(g.sp > 0)) spinStart(S); g.sp = h.spin;
     for (const i of m.k.bask || []) { const e = L.ents[i]; g.t[e.gv] = Math.min(1, ((S.fc && S.fc[e.grp]) || 0) / e.gn); }
+    if (m.fz) FZ.step(S);
     if (m.k.sleeper) hush(S);
     each(S, 'all', (i, e) => { if (!S.flag[e.fl] && e.of.every(q => S.flag[q])) { S.flag[e.fl] = 1; say(S, 'ready', h.x); } });
     // ひまわり：近くの 人の ほうを ゆっくり むく。ひとが 遠いと、気になる もの（look）を 見る
@@ -97,6 +101,7 @@
     each(S, 'lull', (i, e) => { if (!near(S, i, 1.5)) return; S.e[i] = 1; g.q[i] = 1; const n = (L.gm.k.lull || []).filter(j => g.q[j] && L.ents[j].grp === e.grp).length; say(S, 'lull', S.ep[i], n); if (n >= e.gn) { S.flag[e.fl] = 1; say(S, 'ready', h.x); } });
   }
   const aim = (S, e) => Math.floor(S.t / (e.cyc || 1.6)) % e.tos.length;
-  const api = { use, scan, init, values, xf, val, hidden, pos, MOVE, pound, step, aim, through, live };
+  const fr = S => (S.L.gm.fz ? FZ.fr(S) : S.L.bodies[S.h.on].fr);
+  const api = { fr, rail: FZ.rail, charge: FZ.charge, along: FZ.along, use, scan, init, values, xf, val, hidden, pos, MOVE, pound, step, aim, through, live };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GalaxyGimmicks = api;
 })(typeof window !== 'undefined' ? window : globalThis);

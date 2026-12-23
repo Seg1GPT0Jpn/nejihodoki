@@ -393,16 +393,19 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
 </div>
 <div class="sr" id="live" role="status" aria-live="polite"></div>
 
+<script src="frost.js"></script>
 <script src="gimmicks.js"></script>
 <script src="engine.js"></script>
 <script src="worlds.js"></script>
 <script src="worlds2.js"></script>
 <script src="rooms.js"></script>
 <script src="places/meadow.js"></script>
+<script src="places/ice.js"></script>
 <script src="levels.js"></script>
 <script src="shade.js"></script>
 <script src="gl.js"></script>
 <script src="art2.js"></script>
+<script src="frostart.js"></script>
 <script src="gimart.js"></script>
 <script src="art.js"></script>
 <script src="cast.js"></script>
@@ -514,6 +517,10 @@ const mname = m => L(m.name.ja, m.name.en);
 const tone = (f, d, o) => { if (A) A.tone(f, d, o); };
 const noise = (d, o) => { if (A && A.noise) A.noise(d, o); };
 const SND = {
+  snowfall: () => { noise(0.3, { vol: 0.1, freq: 700 }); tone(260, 0.16, { type: 'sine', vol: 0.05, slide: 120 }); }, puckgo: () => { noise(0.2, { vol: 0.07, freq: 2400 }); tone(300, 0.14, { type: 'triangle', vol: 0.05, slide: 520 }); }, icelit: () => { [880, 1175, 1568].forEach((f, i) => tone(f, 0.24, { type: 'sine', vol: 0.06, delay: i * 0.07 })); }, icehole: () => { noise(0.18, { vol: 0.15, freq: 2600 }); tone(620, 0.34, { type: 'sine', vol: 0.07, slide: 190 }); }, fishy: () => tone(300, 0.18, { type: 'sine', vol: 0.06, slide: 170 }),
+  twincall: () => { tone(988, 0.16, { type: 'sine', vol: 0.05, slide: 1319 }); tone(1319, 0.2, { type: 'sine', vol: 0.035, slide: 988, delay: 0.1 }); }, icecrack: () => { noise(0.09, { vol: 0.12, freq: 3200 }); tone(1500, 0.08, { type: 'triangle', vol: 0.03, slide: 700 }); }, ding: () => tone(1047, 0.16, { type: 'sine', vol: 0.05 }), thaw: () => { noise(0.12, { vol: 0.12, freq: 3000 }); tone(700, 0.14, { type: 'triangle', vol: 0.05, slide: 420 }); }, lockice: () => { [1760, 1397, 1175].forEach((f, i) => tone(f, 0.18, { type: 'sine', vol: 0.045, delay: i * 0.05 })); }, icefall: () => { noise(0.4, { vol: 0.12, freq: 420 }); tone(180, 0.4, { type: 'sine', vol: 0.08, slide: 70, delay: 0.2 }); },
+  plug: () => { noise(0.2, { vol: 0.14, freq: 500 }); [392, 523, 784].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.07, delay: 0.08 + i * 0.07 })); }, small: () => tone(740, 0.18, { type: 'sine', vol: 0.06, slide: 520 }), big: () => tone(220, 0.22, { type: 'triangle', vol: 0.08, slide: 160 }), hiss: () => noise(0.35, { vol: 0.05, freq: 5200 }), glim: () => tone(1175, 0.16, { type: 'sine', vol: 0.055, slide: 1568 }), glimlost: () => { [784, 587, 440].forEach((f, i) => tone(f, 0.14, { type: 'sine', vol: 0.05, delay: i * 0.08 })); }, chick: () => { [1568, 1976, 1568, 2093].forEach((f, i) => tone(f, 0.07, { type: 'square', vol: 0.03, delay: i * 0.08 })); },
+  railon: () => { tone(660, 0.3, { type: 'sine', vol: 0.06, slide: 1320 }); noise(0.3, { vol: 0.04, freq: 3600 }); }, lever: () => { tone(330, 0.08, { type: 'square', vol: 0.045 }); tone(660, 0.14, { type: 'triangle', vol: 0.06, delay: 0.09 }); }, icebreak: () => { noise(0.4, { vol: 0.2, freq: 2200 }); tone(130, 0.35, { type: 'sine', vol: 0.12, slide: 50 }); }, wiped: () => noise(0.16, { vol: 0.05, freq: 900 }),
   peg: () => { noise(0.12, { vol: 0.12, freq: 900 }); tone(150, 0.2, { type: 'triangle', vol: 0.12, slide: 70 }); tone(330, 0.28, { type: 'triangle', vol: 0.06, slide: 720, delay: 0.28 }); }, mound: () => { noise(0.2, { vol: 0.1, freq: 420 }); tone(220, 0.14, { type: 'triangle', vol: 0.05, slide: 520 }); }, spill: () => { noise(0.2, { vol: 0.07, freq: 2600 }); tone(900, 0.16, { type: 'sine', vol: 0.05, slide: 300 }); }, shoo: () => { [1400, 1700, 2000].forEach((f, i) => tone(f, 0.05, { type: 'sine', vol: 0.03, delay: i * 0.04 })); },
   grow: () => { [392, 494, 587, 784, 988].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.06, delay: i * 0.06, slide: f * 1.06 })); }, thirsty: () => tone(420, 0.24, { type: 'sine', vol: 0.05, slide: 260 }), fluff: () => { noise(0.5, { vol: 0.07, freq: 1500 }); tone(520, 0.4, { type: 'sine', vol: 0.04, slide: 1040 }); }, ready: () => { tone(587, 0.09, { type: 'triangle', vol: 0.07 }); tone(784, 0.09, { type: 'triangle', vol: 0.07, delay: 0.09 }); tone(1175, 0.2, { type: 'triangle', vol: 0.07, delay: 0.18 }); },
   flutter: () => { tone(1200, 0.06, { type: 'sine', vol: 0.045, slide: 1600 }); tone(1500, 0.08, { type: 'sine', vol: 0.045, slide: 1900, delay: 0.07 }); }, caught: () => { tone(700, 0.08, { type: 'square', vol: 0.04, slide: 1100 }); tone(500, 0.12, { type: 'square', vol: 0.04, slide: 900, delay: 0.09 }); }, dock: () => { [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.4, { type: 'triangle', vol: 0.07, delay: i * 0.09 })); }, lull: () => { tone(1319, 0.5, { type: 'sine', vol: 0.045 }); tone(1976, 0.5, { type: 'sine', vol: 0.02, delay: 0.03 }); }, woke: () => { tone(260, 0.5, { type: 'triangle', vol: 0.09, slide: 520 }); noise(0.3, { vol: 0.1, freq: 500 }); },
@@ -859,7 +866,7 @@ function midStory(S) { // 通過点の ひとこと（遊びは とめない）
 // 場所の しごとが おわって 道が ひらいたら 知らせる（やじるしは compass）
 function wayOpen(S) { if (!G.m.legs) return; const w = G.way = G.way || {}; for (const i of S.act) { const e = S.L.ents[i]; if (e.k !== 'launch' || !e.lane || !e.req || w[i] != null) continue; if (S.flag[e.req]) { w[i] = S.f; toast(L('はっしゃ星が 目を さました！', 'The Launch Star woke up!'), 1800); snd('ready'); } } }
 // しばらく なにも おきないと、この銀河の 住人が ヒントを くれる（時間は せかさない。遊びの 計算とは べつ）
-const STUCK = 45 * 60, MOVED_ON = { cp: 1, peg: 1, mound: 1, grow: 1, ready: 1, flutter: 1, caught: 1, dock: 1, lull: 1, lantern: 1, launch: 1, orb: 1, lumi: 1, banner: 1, bosshit: 1, crack: 1, grab: 1, kill: 1 };
+const STUCK = 45 * 60, MOVED_ON = { cp: 1, snowfall: 1, icelit: 1, icehole: 1, thaw: 1, lockice: 1, plug: 1, chick: 1, railon: 1, lever: 1, icebreak: 1, peg: 1, mound: 1, grow: 1, ready: 1, flutter: 1, caught: 1, dock: 1, lull: 1, lantern: 1, launch: 1, orb: 1, lumi: 1, banner: 1, bosshit: 1, crack: 1, grab: 1, kill: 1 };
 const curLeg = S => (S.cp < 0 ? G.m.leg || 0 : cpList(S).indexOf(S.cp) + 1); // いま どの 場所か（通過点の 数）
 function stuckTip(S) { if (!G.m.legs || S.over) return; if (G.stkF == null || S.ev.some(e => MOVED_ON[e[0]])) { G.stkF = S.f; return; } if (S.f - G.stkF < STUCK) return; G.stkF = S.f + 900; const t = ST.tip(G.m.as || G.mid, curLeg(S)); if (t) radio('potta', L(t.ja, t.en)); }
 let radioT = 0; function radio(who, text) { const el = $('radio'); clearTimeout(radioT); el.innerHTML = '<b>' + esc(L(ST.NAMES[who].ja, ST.NAMES[who].en)) + '</b>' + esc(text); el.hidden = false; tone(CAST.KINDS[who].voice, 0.06, { type: 'triangle', vol: 0.05 }); radioT = setTimeout(() => { el.hidden = true; }, 5200); }
@@ -1021,6 +1028,19 @@ function drawYard(objs, S, t) {
   if (V.len(V.sub(fx.eye || S.h.x, y.bell)) < 4.5) return; const a = E.perp(y.a.up), w = save.set.rm ? 0 : Math.sin(t * 9) * 0.35 * y.sw / 3; O('bellm', V.add(y.bell, V.mul(y.a.up, 0.5)), a, V.norm(V.add(y.a.up, V.mul(a, w))), 0.95, null, 0.14); fx.glow(y.bell, [1, 0.8, 0.35], 4, 0.25);
 }
 const TIP1 = {
+  snowfall: ['雪が つもった！ 雪の 上なら 止まれるよ', 'Fresh snow! You can stop on it'],
+  fishy: ['さかなの 影だった！', 'That was only a fish'],
+  icehole: ['氷を ぬけて うらがわへ！', 'Through the ice to the far side!'],
+  small: ['まだ 小さい。もっと ころがそう', 'Too small. Roll it some more'],
+  big: ['大きすぎる！ あつい 所で とかそう', 'Too big! Melt it on a hot patch'],
+  hiss: ['あつい！ 雪だまが とけていく', 'Hot! The snowball is melting'],
+  glimlost: ['止まると 玉は もとに もどるよ', 'Stop, and the lights fly home'],
+  icecrack: ['ふんだ 氷は もう わたれないよ', 'That tile is gone for good'],
+  twincall: ['スピンで ふたごが もどってきた', 'A spin calls your twin back'],
+  lockice: ['氷が その場で こおりついた！', 'Frozen in place!'],
+  railon: ['ジャンプ＋よこで となりの レールへ', 'Jump and steer to switch rails'],
+  wiped: ['ボウラーが 雪を けしちゃった！', 'A bowler wiped out your snow!'],
+  icebreak: ['ぶつかった！ いまだ、スピン！', 'He crashed! Spin at him now!'],
   peg: ['くいが 星を つきぬけて、まうらへ 出た！', 'The peg went right through and out the far side!'],
   thirsty: ['しおれている。ぬれた スカーフで スピンすると、水が かかるよ', 'It is wilting. Spin with a wet scarf to water it'],
   spill: ['あっ、水が こぼれた。もういちど ぬらそう', 'Oops, the water spilled. Soak your scarf again'],
@@ -1058,6 +1078,8 @@ function camera(S, dt, t) {
   const out = S.over && S.res && S.res.ok ? Math.min(1, G.doneT / 90) : 0; const lz = S.h.lau && S.L.ents[S.h.lau.i].lane && S.h.lau.t > S.h.lau.pre ? 1 : 0; camV.lz = (camV.lz || 0) + (lz - (camV.lz || 0)) * Math.min(1, dt * 3); const want = 7.6 + camV.zoom * 4.2 + camV.lz * 11 + (photo ? photoZ : 0) + out * 16 + (S.h.pw && S.h.pw.k === 'bee' ? 0.5 : 0); let pose = E.camPose(S, want, S.cam.pitch);
   // 頭の すぐ上に 板や てんじょうが あると、上からの カメラは 近づきすぎて 何も 見えない：そのあいだは 低い 角度から 見る
   camV.low = Math.max(0, (camV.low || 0) - dt); if (pose.dist < 4 || camV.low > 0) for (const pt of [S.cam.pitch * 0.5, 0.1, -0.08, 0.85, 1.2]) { if (pt <= S.cam.pitch ? pt === S.cam.pitch : pose.dist >= 4) continue; /* 低くしても だめ（うしろに 大きな 玉が ある）なら、高い 角度から 見下ろす */ const q = E.camPose(S, want, pt); if (q.dist > pose.dist + 1.2) { if (pose.dist < 4) camV.low = 0.7; pose = q; if (q.dist > 5) break; } }
+  // 大きな 雪だまが カメラと ピップの あいだに 入ったら、上から 見る
+  if (S.g && S.g.z && !S.h.lau) { const big = []; for (const i of (S.L.gm.k.snb || [])) { const q = S.g.z.sb[i]; if (q && S.ep[i] && S.act.indexOf(i) >= 0 && V.len(V.sub(S.ep[i], S.h.x)) < 7) big.push([S.ep[i], q.r + 0.4]); } const hid = p => big.some(([c, r]) => { const d = V.sub(S.h.x, p.pos), l = V.len(d) || 1, k = V.clamp(V.dot(V.sub(c, p.pos), d) / (l * l), 0, 1); return V.len(V.sub(c, V.add(p.pos, V.mul(d, k)))) < r; }); camV.snow = Math.max(0, (camV.snow || 0) - dt); if (big.length && (hid(pose) || camV.snow > 0)) for (const pt of [0.75, 1.0, 1.25]) { const q = E.camPose(S, want, Math.max(S.cam.pitch, pt)); if (!hid(q) || pt > 1.2) { if (hid(pose)) camV.snow = 0.6; pose = q; break; } } }
   camV.zoom = Math.max(0, camV.zoom - dt * 0.9); if (S.h.jk > 2 && S.h.jk !== 4 && S.h.on < 0) camV.up = Math.min(1, (camV.up || 0) + dt * 3); else camV.up = Math.max(0, (camV.up || 0) - dt * 2); if (camV.up > 0 && !camV.low) { const q = E.camPose(S, want, S.cam.pitch + 0.2 * camV.up); if (q.dist >= pose.dist - 0.3) pose = q; } // 高い ジャンプの あいだは すこし 上から。着地する 所が 見える
   // the camera pulls in at once when a wall is behind it, and eases back out slowly
   const dirv = V.norm(V.sub(pose.pos, pose.tgt)); camV.d = camV.d == null || !camV.pos ? pose.dist : (pose.dist < camV.d ? pose.dist : Math.min(pose.dist, camV.d + dt * 5));
@@ -1096,7 +1118,7 @@ function updateHud() {
   $('slow').classList.toggle('on', S.sl > 0); { const pl = h.on >= 0 ? L('しゃがむ', 'Crouch') : L('ドスン', 'Pound'), pe = $('bP').firstElementChild; if (pe.textContent !== pl) pe.textContent = pl; }
   compass();
 }
-const legOf = (S, i) => { const b = String(S.L.bodies[S.L.ents[i].bi].id).slice(0, 3); return G.m.legs.findIndex(q => String(typeof q.st.b === 'number' ? S.L.bodies[q.st.b].id : q.st.b).slice(0, 3) === b); }; // はっしゃ星が どの 場所の ものか
+const legOf = (S, i) => { if (S.L.ents[i].bi < 0) { let k = 0, m = 1e9; G.m.legs.forEach((q, j) => { const x = S.xf[typeof q.st.b === 'number' ? q.st.b : S.L.idx[q.st.b]].p, d = V.len(V.sub(x, S.ep[i])); if (d < m) { m = d; k = j; } }); return k; } /* 体に ついていない はっしゃ星（線路の 上）は いちばん 近い 場所 */ const b = String(S.L.bodies[S.L.ents[i].bi].id).slice(0, 3); return G.m.legs.findIndex(q => String(typeof q.st.b === 'number' ? S.L.bodies[q.st.b].id : q.st.b).slice(0, 3) === b); }; // はっしゃ星が どの 場所の ものか
 function compass() {
   const c = $('compass'); if (!R || !G || G.gid === 'hub' || G.intro || G.S.over) { c.style.display = 'none'; return; }
   const S = G.S, L0 = S.L; let tp = null;

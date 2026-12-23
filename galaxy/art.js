@@ -214,7 +214,7 @@
         case 'gale': this.shake = this.rm ? 0 : 0.5; break;
         case 'clang': this.burst(p, 7, white, { sp: 5, life: 0.3, size: 0.25 }); break;
         case 'melt': this.burst(p, 16, orange, { sp: 4, life: 0.7, size: 0.5 }); break;
-        default: break;
+        default: GA.event(this, e[0], p, S, e[4]); break;
       }
     }
   };

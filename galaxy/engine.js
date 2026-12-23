@@ -90,7 +90,7 @@
     (def.bodies || []).forEach((b0, i) => {
       const b = copy(b0); b.i = i; b.R0 = eulerM(b.rot || [0, 0, 0]); b.g = b.g == null ? 1 : b.g; b.br = boundR(b); b.sz = sizeOf(b);
       if (b.gr == null) b.gr = clamp(5 + b.sz * 0.5, 6, 18);
-      b.surf = b.surf || 'grass'; b.fr = (SURF[b.surf] || SURF.grass).fr; b.mv = (b.mv || []).map(m => Object.assign({ ph: 0 }, m, m.a ? { a: norm(m.a) } : {}));
+      b.surf = b.surf || 'grass'; b.fr = b.slk || (SURF[b.surf] || SURF.grass).fr; b.mv = (b.mv || []).map(m => Object.assign({ ph: 0 }, m, m.a ? { a: norm(m.a) } : {}));
       b.p = b.p.slice(); L.bodies.push(b); if (b.id) L.idx[b.id] = i;
     });
     (def.zones || []).forEach(z0 => { const z = copy(z0); if (typeof z.b === 'string') z.b = L.idx[z.b]; if (z.dir) z.dir = norm(z.dir); if (z.rot) z.rot.a = norm(z.rot.a); L.zones.push(z); });
@@ -288,7 +288,7 @@
     if (S.cp >= 0) { const e = L.ents[S.cp], p = entPos(S, S.cp), up = entUp(S, S.cp); h.x = add(p, mul(up, 1.2)); h.up = up.slice(); }
     else { place(S, S.stCfg); }
     S.trail = []; h.ht = 0; h.ic = 0; if (h.car) dropNut(S); if (S.gd) S.gd = {}; if (S.cue) S.cue = {}; h.hk = 0; h.lp = -1; S.fs = 0; unpaint(S); if (S.td) for (const g in S.td) S.td[g] = 0; // さかさまの 部屋も、切りかえた あかりも はじめから
-    h.v = [0, 0, 0]; h.on = -1; h.lau = null; noTrick(h); h.lost = 0; h.pound = 0; h.spin = 0; h.dead = 0; h.inv = DIF.inv[S.dif]; if (h.hp <= 0) h.hp = S.hpMax;
+    if (h.rl) h.rl = null; h.v = [0, 0, 0]; h.on = -1; h.lau = null; noTrick(h); h.lost = 0; h.pound = 0; h.spin = 0; h.dead = 0; h.inv = DIF.inv[S.dif]; if (h.hp <= 0) h.hp = S.hpMax;
     const g = gravAt(S, h.x, -1); h.gb = g.i; if (g.up) h.up = g.up.slice(); S.ev.push(['respawn', h.x[0], h.x[1], h.x[2]]);
   }
   // 動く足場：崩れる（cr）・ひっこむ（ph：T 周期の d 割だけ出る）・スイッチで出る（sw）
@@ -364,6 +364,7 @@
     if (h.dead) { h.dead -= DT; if (h.dead <= 0) { if (S.cnt.die >= S.lives && !S.res) { finish(S, false, 'ko'); } else respawn(S); } camStep(S, inp, 0); return S; }
     // ---- 打ち上げ中 ----
     if (h.lau) { launchStep(S, h.lau); pickups(S); camStep(S, inp, 0); S.h.sp = len(h.v); return S; }
+    if (h.rl) { const f = camFrame(S), m = hypotD(sx, sy); GM.rail(S, { jp, sp, dir: m > 0.3 ? norm(add(mul(f.f, sy), mul(f.r, sx))) : [0, 0, 0] }); h.sp = len(h.v); if (h.rl) { pickups(S); if (h.lau) h.rl = null; else { if (h.spin > 0) spinHit(S); GM.step(S); if (S.boss) bossStep(S); } } camStep(S, inp, 0); return S; } // 光の 線路に のっている（frost.js）
     // ---- 重力 ----
     const g = gravAt(S, h.x, h.gb, h.jk > 1 && h.fa < 4 ? K.EXT : 0); h.gb = g.i; if (S.rule && S.rule.moon) g.gm *= S.rule.moon;
     const gu = g.up || h.up;
@@ -394,7 +395,7 @@
     if (grounded0) {
       if (h.cr) dirW = len(h.v) > 2.4 ? [0, 0, 0] : mul(dirW, 0.28);
       let dsr = sub(dirW, mul(n0, dot(dirW, n0))); dsr = mul(dsr, speed);
-      const vn = dot(v, n0), vt = sub(v, mul(n0, vn)), surf = (h.ic ? 0.32 : 1) * L.bodies[h.on].fr * (h.pw && h.pw.k === 'skate' ? 0.55 : h.pw && h.pw.k === 'drill' ? 0.4 : 1);
+      const vn = dot(v, n0), vt = sub(v, mul(n0, vn)), surf = (h.ic ? 0.32 : 1) * (S.g ? GM.fr(S) : L.bodies[h.on].fr) * (h.pw && h.pw.k === 'skate' ? 0.55 : h.pw && h.pw.k === 'drill' ? 0.4 : 1);
       let diff = sub(dsr, vt); const dl = len(diff), lim = (h.cr ? (len(vt) > K.RUN ? 30 : 9) : mag2 ? K.ACC_G : K.FRIC) * surf * DT;
       const nv = dl <= lim ? dsr : add(vt, mul(diff, lim / dl));
       v = add(nv, mul(n0, Math.min(vn, 0)));
@@ -597,7 +598,7 @@
         case 'coin': if (d < (e.rad || 1.15) * DIF.pick[S.dif] + magR(S)) { S.e[i] = 1; S.cnt.coin++; S.ev.push(['coin', p[0], p[1], p[2]]); if (S.rule && S.rule.coins) { S.cnt.pk = (S.cnt.pk || 0) + 1; if (S.cnt.pk >= S.rule.coins) finish(S, true, 'sweep'); } } break;
         case 'nut': if (d < 1.4 && !h.car && !h.lau && !(h.ncd > S.t) && h.spin <= 0) { h.car = i + 1; S.e[i] = 1; S.ev.push(['grab', p[0], p[1], p[2]]); } break;
         case 'bask': if (d < 2.4 && h.car && !S.flag['sw' + e.grp]) { const j = h.car - 1; h.car = 0; h.ncd = S.t + 0.4; S.fc[e.grp] = (S.fc[e.grp] || 0) + 1; S.cnt.coin += 3; if (!L.ents[j].one) { if (!S.nt) S.nt = {}; S.nt[j] = 1.2; } S.ev.push(['orb', p[0], p[1], p[2]]); if (S.fc[e.grp] >= e.gn) { S.flag['sw' + e.grp] = 1; S.ev.push(['banner', 'basket']); } } break;
-        case 'garrow': if (d < 1.5 && h.on >= 0 && h.lcd <= 0 && dot(roomDir(S, e.grp), e.to3) < 0.9) { if (!S.gd) S.gd = {}; S.gd[e.grp] = e.to3.slice(); h.lcd = 0.5; h.on = -1; S.flag['gd' + e.grp] = 1; if (e.fl) S.flag[e.fl] = 1; S.ev.push(['grav', p[0], p[1], p[2]]); } break;
+        case 'garrow': if (d < 1.5 && h.on >= 0 && h.lcd <= 0 && dot(roomDir(S, e.grp), e.to3) < 0.9) { if (!S.gd) S.gd = {}; S.gd[e.grp] = e.to3.slice(); h.lcd = 0.5; h.on = -1; if (e.calm) h.v = mul(h.v, 0.3); S.flag['gd' + e.grp] = 1; if (e.fl) S.flag[e.fl] = 1; S.ev.push(['grav', p[0], p[1], p[2]]); } break;
         case 'spotsw': if (!S.sp) S.sp = {}; if (d < 1.4 && !(S.sp[i] > 0)) { S.sp[i] = SPOT_ON + SPOT_CD; S.ev.push(['switch', p[0], p[1], p[2]]); } break;
         case 'crystal': if (d < 1.3 * DIF.pick[S.dif] + magR(S)) { S.e[i] = 1; S.cnt.crystal++; S.cnt.coin += 5; S.ev.push(['crystal', p[0], p[1], p[2]]); } break;
         case 'heart': if (d < 1.3) { S.e[i] = 1; h.hp = Math.min(S.hpMax, h.hp + 1); S.ev.push(['heart', p[0], p[1], p[2]]); } break;
@@ -708,12 +709,12 @@
   function bossStep(S) {
     if (S.boss.st === 'gone' && S.bq) { const q = S.bq.indexOf(S.boss.i); if (q >= 0 && q < S.bq.length - 1) mkBoss(S, S.bq[q + 1]); }
     const bo = S.boss, h = S.h, L = S.L, e = L_(S), b = L.bodies[e.bi], R = b.r;
-    if ((e.flat || e.bk) && !bo.met) { if (len(sub(h.x, S.xf[e.bi].p)) > 34 || h.lau) return; bo.met = 1; } // 台に ついてから うごきだす
+    if (e.bump && !bo.met) { if (h.lau || h.gb !== e.bi) return; bo.met = 1; bo.t = 1.6; } if ((e.flat || e.bk) && !bo.met) { if (len(sub(h.x, S.xf[e.bi].p)) > 34 || h.lau) return; bo.met = 1; } // 台に ついてから うごきだす
     bo.t -= DT; bo.flash = Math.max(0, bo.flash - DT);
     if (e.bk === 'moth') return mothStep(S, bo, e); if (e.bk === 'eel') return eelStep(S, bo, e); if (e.bk === 'horse') return horseStep(S, bo, e); if (e.bk === 'cat') return catStep(S, bo, e); if (e.bk === 'box') return boxStep(S, bo, e);
     const F = !!e.flat, lh = mtv(S.xf[e.bi].R, sub(h.x, S.xf[e.bi].p)), FR = F ? (e.rim || 11) / FN : 0; let hq = norm(lh); if (F) { hq = [lh[0] / FN, 0, lh[2] / FN]; const l = len(hq); if (l > FR) hq = mul(hq, FR / l); }
     // tired：ドスンの あとに 目を まわすか。からの ある・あかりが いる・すなに おとす ボスは、べつの やりかたで しか まわらない
-    const slow = 1, tired = !(e.armor || e.pits || e.dark || e.deck || e.peg), idle = () => { bo.st = 'walk'; bo.t = e.peg ? 6.4 - 0.5 * ((e.hp || 3) - bo.hp) : 1.5 + rnd(S) * 0.8; bo.ring = -1; }, dizzy = () => { bo.st = 'stun'; bo.t = Math.max(1.6, (e.stun || 5) * DIF.stun[S.dif]); bo.ring = -1; bo.off = 0; };
+    const slow = 1, tired = !(e.bump || e.armor || e.pits || e.dark || e.deck || e.peg), idle = () => { bo.st = 'walk'; bo.t = e.peg ? 6.4 - 0.5 * ((e.hp || 3) - bo.hp) : 1.5 + rnd(S) * 0.8; bo.ring = -1; }, dizzy = () => { bo.st = 'stun'; bo.t = Math.max(1.6, (e.stun || 5) * DIF.stun[S.dif]); bo.ring = -1; bo.off = 0; };
     if (e.dark && bo.st !== 'stun' && bo.st !== 'hurt' && bo.st !== 'dead' && bo.st !== 'gone') { const p = bossPos(S); for (const b of S.bm) if (S.L.ents[b.i].k === 'spotsw' && len(projOff(p, b.p, bossUp(S))) < b.r + 0.5) { dizzy(); S.ev.push(['flashlit', p[0], p[1], p[2]]); break; } }
     // かるたの 上の ボス：足もとの ふだが うらがえると、あなに おちて 目を まわす
     if (e.deck) { if (bo.st === 'walk' || bo.st === 'aim' || bo.st === 'land' || bo.st === 'charge') { bo.hole = 0; const g = bossGround(S, bo.d); let on = false; for (let i = 0; i < L.bodies.length; i++) { const q = L.bodies[i]; if (q.fs == null || !q.h || !bAct(S, i)) continue; const w = sub(g, S.xf[i].p); if (Math.abs(w[0]) < q.h[0] + 0.2 && Math.abs(w[2]) < q.h[2] + 0.2 && Math.abs(w[1]) < 2) { on = true; break; } } if (!on) { dizzy(); bo.sunk = 1; const p = bossPos(S); S.ev.push(['sink', p[0], p[1], p[2]]); } } if (bo.st === 'stun' || bo.st === 'hurt') bo.hole = Math.min(liftOf(S), (bo.hole || 0) + 14 * DT); else bo.hole = 0; }
@@ -736,7 +737,7 @@
       if (bo.t <= 0 && e.gale) { bo.st = 'blow'; bo.t = 2.6; S.ev.push(['gale']); }
       else if (bo.t <= 0 && e.toss) { bo.st = 'land'; bo.cn = 0; bo.ring = -99; bo.t = 0.8; const u = bossUp(S), p = add(bossPos(S), mul(u, 1.5)), q = bossGround(S, bo.tg); if (!S.pr) S.pr = []; for (let k = 0; k < e.toss; k++) { const T = 1.05 + 0.25 * k, a = (k - (e.toss - 1) / 2) * 0.4, d = sub(q, p), s = rodr(d, u, a); S.pr.push({ k: 'bur', p: p.slice(), v: add(mul(s, 1 / T), mul(u, 8 * T)), u: u.slice(), t: 0 }); } S.ev.push(['throw', p[0], p[1], p[2]]); }
       else if (bo.t <= 0 && F) { bo.st = 'charge'; bo.t = 0.95; bo.from = bo.d.slice(); const d = sub(bo.tg, bo.d); bo.ax = len(d) > 0.05 ? norm(d) : [1, 0, 0]; }
-      else if (bo.t <= 0) { bo.st = 'charge'; bo.t = 0.95; bo.from = bo.d.slice(); let ax = cross(bo.from, bo.tg); ax = len(ax) > 1e-3 ? norm(ax) : perp(bo.from); bo.ax = ax; }
+      else if (bo.t <= 0) { bo.st = 'charge'; bo.t = e.bump ? 2.1 : 0.95; bo.from = bo.d.slice(); let ax = cross(bo.from, bo.tg); ax = len(ax) > 1e-3 ? norm(ax) : perp(bo.from); bo.ax = ax; }
     } else if (bo.st === 'blow') { // 大風：岩の かげに いないと、台の 外へ ふきとばされる
       const c = bossPos(S), u = bossUp(S), d = projOff(h.x, c, u), l = len(d); let hid = false; for (const r of e.rocks || []) { const q = bodyAt(S, e.bi, r), t = projOff(q, c, u), n = l > 0 ? mul(d, 1 / l) : d, al = dot(t, n); if (al > 0 && al < l && len(sub(t, mul(n, al))) < 1.7) hid = true; } bo.hid = hid ? 1 : 0;
       if (!hid && !h.lau && !h.dead && l > 0.1) h.v = add(h.v, mul(mul(d, 1 / l), (h.on >= 0 ? 78 : 26) * DT)); if (bo.t <= 0) dizzy();
@@ -745,7 +746,7 @@
       for (const q of e.pits || []) if (hypotD(q[0] - bo.d[0] * FN, q[1] - bo.d[2] * FN) < q[2] - 0.6) { bo.d = [q[0] / FN, 0, q[1] / FN]; dizzy(); bo.sunk = 1; const p = bossPos(S); S.ev.push(['sink', p[0], p[1], p[2]]); return; }
       if (bo.t <= 0) { if (tired) dizzy(); else idle(); }
     } else if (bo.st === 'charge') {
-      bo.d = norm(rodr(bo.d, bo.ax, 1.2 * DIF.boss[S.dif] * DT)); if (bo.t <= 0) { bo.st = 'stun'; bo.t = Math.max(1.6, (e.stun || 5) * DIF.stun[S.dif]); bo.ring = -1; }
+      bo.d = norm(rodr(bo.d, bo.ax, (e.bump ? 1.15 : 1.2) * DIF.boss[S.dif] * DT)); if (e.bump) { const k = GM.charge(S, bo, e); if (k === 1 && (bo.jb = (bo.jb || 0) + 1) >= (e.layers ? e.layers[Math.min(e.layers.length - 1, bo.hp0 - bo.hp)] : 1)) { bo.jb = 0; dizzy(); } else if (k || bo.t <= 0) { idle(); bo.t = 1.2; if (k === 1) { const p = bossPos(S); S.ev.push(['crack', p[0], p[1], p[2]]); } } } else if (bo.t <= 0) { bo.st = 'stun'; bo.t = Math.max(1.6, (e.stun || 5) * DIF.stun[S.dif]); bo.ring = -1; }
     } else if (bo.st === 'stun') {
       if (bo.t <= 0) { bo.st = 'walk'; bo.sunk = 0; if (e.armor) bo.ar = e.armor + (S.L.ents[bo.i].phs && bo.hp === 1 ? 1 : 0); bo.t = 3.2 + rnd(S) * 1.2; }
     } else if (bo.st === 'hurt') {
@@ -854,7 +855,7 @@
   function unrle(s) { const o = []; if (!s) return o; for (const t of s.split(',')) { const p = t.split(':'), v = parseInt(p[0], 36), n = parseInt(p[1], 36); for (let i = 0; i < n; i++) o.push(v); } return o; }
   function replay(L, mid, rec, opt) { const S = create(L, mid, opt); for (let i = 0; i < rec.length && !S.over; i++) step(S, unpack(rec[i])); return S; }
 
-  GM.use({ DT, K, projT, sinD, cosD, acosD, sdf, bodyAt, bAct, perp, slerpN, hitEnt, givePower, jab, vec: { add, sub, mul, dot, cross, len, norm, rodr, mv, mtv, axM, mulM, clamp } });
+  GM.use({ DT, K, expD, sdfW, roomDir, projT, sinD, cosD, acosD, sdf, bodyAt, bAct, perp, slerpN, hitEnt, givePower, jab, vec: { add, sub, mul, dot, cross, len, norm, rodr, mv, mtv, axM, mulM, clamp } });
   const E = { bodyActive: bAct, bodyWindow: bWin, DT, HR, B, K, DIF, rank, RANK_REWARD, SURF, compile, create, clone, hash, step, sdf, sdfW, xfAt, gravAt, entPos, entUp, bossPos, bossUp, bossGround, foeFw, roomDir, bossE: L_, airOf, slowRate: rate, hookPick, beamAt, FN, camFrame, camPose, stickCurve, quant, pack, unpack, rle, unrle, replay, projT, perp, nearestD, hurt, respawn, finish, geod, vec: { add, sub, mul, dot, cross, len, norm, rodr, mv, mtv, axM, mulM, clamp, slerpN }, isOn };
   if (typeof module !== 'undefined' && module.exports) module.exports = E; else root.GalaxyEngine = E;
 })(typeof window !== 'undefined' ? window : globalThis);
