@@ -93,9 +93,9 @@
   function event(fx, n, p, S, x) {
     const wh = [0.95, 1, 1.1], cy = [0.5, 0.95, 1.2], go = [1.2, 0.95, 0.4];
     switch (n) {
-      case 'snowfall': fx.burst(p, 26, wh, { sp: 5, life: 0.9, size: 0.5, up: S.h.up }); return true; case 'puckgo': fx.burst(p, 10, wh, { sp: 4, life: 0.4, size: 0.32 }); return true;
+      case 'snowfall': case 'dug': case 'snowoff': case 'snowstop': fx.burst(p, 26, wh, { sp: 5, life: 0.9, size: 0.5, up: S.h.up }); return true; case 'puckgo': fx.burst(p, 10, wh, { sp: 4, life: 0.4, size: 0.32 }); return true;
       case 'icelit': fx.burst(p, 24, go, { sp: 5, life: 0.9, size: 0.42 }); fx.ringFx(p, S.h.up, go, 7, 22); return true; case 'icehole': fx.burst(p, 34, cy, { sp: 8, life: 0.9, size: 0.5 }); fx.shake = fx.rm ? 0 : 0.3; return true;
-      case 'fishy': fx.burst(p, 14, [0.3, 0.5, 0.9], { sp: 5, life: 0.6, size: 0.4 }); return true; case 'twincall': fx.ringFx(p, S.h.up, cy, 4, 16); return true; case 'icecrack': fx.burst(p, 14, cy, { sp: 4, life: 0.6, size: 0.35 }); return true;
+      case 'fishy': fx.burst(p, 14, [0.3, 0.5, 0.9], { sp: 5, life: 0.6, size: 0.4 }); return true; case 'twincall': fx.ringFx(p, S.h.up, cy, 4, 16); return true; case 'tileback': case 'icecrack': fx.burst(p, 14, cy, { sp: 4, life: 0.6, size: 0.35 }); return true;
       case 'thaw': fx.burst(p, 16, [1, 0.8, 0.5], { sp: 4, life: 0.5, size: 0.35 }); return true; case 'lockice': fx.burst(p, 20, cy, { sp: 3, life: 0.8, size: 0.4 }); fx.ringFx(p, S.h.up, cy, 5, 18); return true;
       case 'plug': fx.burst(p, 40, wh, { sp: 7, life: 1, size: 0.55 }); fx.ringFx(p, S.h.up, go, 8, 24); fx.shake = fx.rm ? 0 : 0.25; return true; case 'hiss': fx.burst(p, 8, wh, { sp: 2.5, life: 0.9, size: 0.5 }); return true;
       case 'glim': fx.burst(p, 10 + 2 * (x || 0), go, { sp: 4, life: 0.6, size: 0.35 }); return true; case 'chick': fx.burst(p, 30, wh, { sp: 6, life: 0.9, size: 0.45 }); fx.ringFx(p, S.h.up, go, 6, 20); return true;

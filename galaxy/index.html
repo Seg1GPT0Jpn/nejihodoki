@@ -517,7 +517,8 @@ const mname = m => L(m.name.ja, m.name.en);
 const tone = (f, d, o) => { if (A) A.tone(f, d, o); };
 const noise = (d, o) => { if (A && A.noise) A.noise(d, o); };
 const SND = {
-  snowfall: () => { noise(0.3, { vol: 0.1, freq: 700 }); tone(260, 0.16, { type: 'sine', vol: 0.05, slide: 120 }); }, puckgo: () => { noise(0.2, { vol: 0.07, freq: 2400 }); tone(300, 0.14, { type: 'triangle', vol: 0.05, slide: 520 }); }, icelit: () => { [880, 1175, 1568].forEach((f, i) => tone(f, 0.24, { type: 'sine', vol: 0.06, delay: i * 0.07 })); }, icehole: () => { noise(0.18, { vol: 0.15, freq: 2600 }); tone(620, 0.34, { type: 'sine', vol: 0.07, slide: 190 }); }, fishy: () => tone(300, 0.18, { type: 'sine', vol: 0.06, slide: 170 }),
+  clink: () => { noise(0.05, { vol: 0.08, freq: 3000 }); tone(1250, 0.1, { type: 'triangle', vol: 0.04, slide: 900 }); }, tileback: () => { [440, 554, 659].forEach((f, i) => tone(f, 0.12, { type: 'sine', vol: 0.05, delay: i * 0.07 })); },
+  snowfall: () => { noise(0.3, { vol: 0.1, freq: 700 }); tone(260, 0.16, { type: 'sine', vol: 0.05, slide: 120 }); }, dug: () => noise(0.22, { vol: 0.09, freq: 800 }), snowoff: () => { noise(0.25, { vol: 0.1, freq: 900 }); tone(523, 0.14, { type: 'triangle', vol: 0.05, slide: 784 }); }, snowstop: () => { noise(0.4, { vol: 0.14, freq: 500 }); tone(330, 0.3, { type: 'sine', vol: 0.06, slide: 165 }); }, puckgo: () => { noise(0.2, { vol: 0.07, freq: 2400 }); tone(300, 0.14, { type: 'triangle', vol: 0.05, slide: 520 }); }, icelit: () => { [880, 1175, 1568].forEach((f, i) => tone(f, 0.24, { type: 'sine', vol: 0.06, delay: i * 0.07 })); }, icehole: () => { noise(0.18, { vol: 0.15, freq: 2600 }); tone(620, 0.34, { type: 'sine', vol: 0.07, slide: 190 }); }, fishy: () => tone(300, 0.18, { type: 'sine', vol: 0.06, slide: 170 }),
   twincall: () => { tone(988, 0.16, { type: 'sine', vol: 0.05, slide: 1319 }); tone(1319, 0.2, { type: 'sine', vol: 0.035, slide: 988, delay: 0.1 }); }, icecrack: () => { noise(0.09, { vol: 0.12, freq: 3200 }); tone(1500, 0.08, { type: 'triangle', vol: 0.03, slide: 700 }); }, ding: () => tone(1047, 0.16, { type: 'sine', vol: 0.05 }), thaw: () => { noise(0.12, { vol: 0.12, freq: 3000 }); tone(700, 0.14, { type: 'triangle', vol: 0.05, slide: 420 }); }, lockice: () => { [1760, 1397, 1175].forEach((f, i) => tone(f, 0.18, { type: 'sine', vol: 0.045, delay: i * 0.05 })); }, icefall: () => { noise(0.4, { vol: 0.12, freq: 420 }); tone(180, 0.4, { type: 'sine', vol: 0.08, slide: 70, delay: 0.2 }); },
   plug: () => { noise(0.2, { vol: 0.14, freq: 500 }); [392, 523, 784].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.07, delay: 0.08 + i * 0.07 })); }, small: () => tone(740, 0.18, { type: 'sine', vol: 0.06, slide: 520 }), big: () => tone(220, 0.22, { type: 'triangle', vol: 0.08, slide: 160 }), hiss: () => noise(0.35, { vol: 0.05, freq: 5200 }), glim: () => tone(1175, 0.16, { type: 'sine', vol: 0.055, slide: 1568 }), glimlost: () => { [784, 587, 440].forEach((f, i) => tone(f, 0.14, { type: 'sine', vol: 0.05, delay: i * 0.08 })); }, chick: () => { [1568, 1976, 1568, 2093].forEach((f, i) => tone(f, 0.07, { type: 'square', vol: 0.03, delay: i * 0.08 })); },
   railon: () => { tone(660, 0.3, { type: 'sine', vol: 0.06, slide: 1320 }); noise(0.3, { vol: 0.04, freq: 3600 }); }, lever: () => { tone(330, 0.08, { type: 'square', vol: 0.045 }); tone(660, 0.14, { type: 'triangle', vol: 0.06, delay: 0.09 }); }, icebreak: () => { noise(0.4, { vol: 0.2, freq: 2200 }); tone(130, 0.35, { type: 'sine', vol: 0.12, slide: 50 }); }, wiped: () => noise(0.16, { vol: 0.05, freq: 900 }),
@@ -866,7 +867,7 @@ function midStory(S) { // 通過点の ひとこと（遊びは とめない）
 // 場所の しごとが おわって 道が ひらいたら 知らせる（やじるしは compass）
 function wayOpen(S) { if (!G.m.legs) return; const w = G.way = G.way || {}; for (const i of S.act) { const e = S.L.ents[i]; if (e.k !== 'launch' || !e.lane || !e.req || w[i] != null) continue; if (S.flag[e.req]) { w[i] = S.f; toast(L('はっしゃ星が 目を さました！', 'The Launch Star woke up!'), 1800); snd('ready'); } } }
 // しばらく なにも おきないと、この銀河の 住人が ヒントを くれる（時間は せかさない。遊びの 計算とは べつ）
-const STUCK = 45 * 60, MOVED_ON = { cp: 1, snowfall: 1, icelit: 1, icehole: 1, thaw: 1, lockice: 1, plug: 1, chick: 1, railon: 1, lever: 1, icebreak: 1, peg: 1, mound: 1, grow: 1, ready: 1, flutter: 1, caught: 1, dock: 1, lull: 1, lantern: 1, launch: 1, orb: 1, lumi: 1, banner: 1, bosshit: 1, crack: 1, grab: 1, kill: 1 };
+const STUCK = 45 * 60, MOVED_ON = { cp: 1, icelit: 1, thaw: 1, lockice: 1, plug: 1, chick: 1, icebreak: 1, peg: 1, mound: 1, grow: 1, ready: 1, flutter: 1, caught: 1, dock: 1, lull: 1, lantern: 1, launch: 1, orb: 1, lumi: 1, banner: 1, bosshit: 1, crack: 1, grab: 1, kill: 1 };
 const curLeg = S => (S.cp < 0 ? G.m.leg || 0 : cpList(S).indexOf(S.cp) + 1); // いま どの 場所か（通過点の 数）
 function stuckTip(S) { if (!G.m.legs || S.over) return; if (G.stkF == null || S.ev.some(e => MOVED_ON[e[0]])) { G.stkF = S.f; return; } if (S.f - G.stkF < STUCK) return; G.stkF = S.f + 900; const t = ST.tip(G.m.as || G.mid, curLeg(S)); if (t) radio('potta', L(t.ja, t.en)); }
 let radioT = 0; function radio(who, text) { const el = $('radio'); clearTimeout(radioT); el.innerHTML = '<b>' + esc(L(ST.NAMES[who].ja, ST.NAMES[who].en)) + '</b>' + esc(text); el.hidden = false; tone(CAST.KINDS[who].voice, 0.06, { type: 'triangle', vol: 0.05 }); radioT = setTimeout(() => { el.hidden = true; }, 5200); }
@@ -1029,6 +1030,8 @@ function drawYard(objs, S, t) {
 }
 const TIP1 = {
   snowfall: ['雪が つもった！ 雪の 上なら 止まれるよ', 'Fresh snow! You can stop on it'],
+  dug: ['からっぽだ。足あとの おわりを さがそう', 'Empty. Follow a trail to its end'],
+  snowstop: ['雪で 止まった！ 柱の まえの 雪を どけよう', 'Snow stopped him! Clear it away first'],
   fishy: ['さかなの 影だった！', 'That was only a fish'],
   icehole: ['氷を ぬけて うらがわへ！', 'Through the ice to the far side!'],
   small: ['まだ 小さい。もっと ころがそう', 'Too small. Roll it some more'],
@@ -1036,18 +1039,19 @@ const TIP1 = {
   hiss: ['あつい！ 雪だまが とけていく', 'Hot! The snowball is melting'],
   glimlost: ['止まると 玉は もとに もどるよ', 'Stop, and the lights fly home'],
   icecrack: ['ふんだ 氷は もう わたれないよ', 'That tile is gone for good'],
+  tileback: ['床が ぜんぶ もどった。もう いちど！', 'The tiles are back. Try again!'],
   twincall: ['スピンで ふたごが もどってきた', 'A spin calls your twin back'],
   lockice: ['氷が その場で こおりついた！', 'Frozen in place!'],
   railon: ['ジャンプ＋よこで となりの レールへ', 'Jump and steer to switch rails'],
   wiped: ['ボウラーが 雪を けしちゃった！', 'A bowler wiped out your snow!'],
   icebreak: ['ぶつかった！ いまだ、スピン！', 'He crashed! Spin at him now!'],
   peg: ['くいが 星を つきぬけて、まうらへ 出た！', 'The peg went right through and out the far side!'],
-  thirsty: ['しおれている。ぬれた スカーフで スピンすると、水が かかるよ', 'It is wilting. Spin with a wet scarf to water it'],
+  thirsty: ['しおれている。ぬれた スカーフで スピンしよう', 'It is wilting. Spin with a wet scarf to water it'],
   spill: ['あっ、水が こぼれた。もういちど ぬらそう', 'Oops, the water spilled. Soak your scarf again'],
   flutter: ['ちょうちょが ついてくる！ スピンすると にげちゃうよ', 'A butterfly follows you! Spinning scares it away'],
   shoo: ['ちょうちょが びっくりして にげちゃった', 'You startled the butterflies'],
   fluff: ['わたげが うかんだ！ おちる まえに のろう', 'The fluff is floating! Hop on before it sinks'],
-  woke: ['月の子が おきちゃった！ すずは もとの 場所へ。しずかに あるこう', 'You woke the little moon! The bells went back. Walk softly'],
+  woke: ['月の子が おきちゃった！ しずかに あるこう', 'You woke the little moon! The bells went back. Walk softly'],
   clang: ['そのままじゃ うごかない。まず なにかで ほどかないと', 'It will not budge. Something has to come loose first'],
   cards: ['ジャンプすると、赤い ふだと 青い ふだが いれかわるよ', 'Every jump swaps the red cards and the blue cards'],
   hook: ['スピンを おしたまま つかまって、はなすと とんでいくよ', 'Hold spin to hang on, let go to fly off'],

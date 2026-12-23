@@ -70,9 +70,9 @@
   function shake(S, r) {
     const z = Z(S), h = S.h; each(S, 'fir', (i, e) => { if (!near(S, i, r + 0.4)) return; if (z.sn.some(s => s.f === i)) return; snow(S, e.bi, e.l, e.r || 2.6, 1); z.sn[z.sn.length - 1].f = i; say(S, 'snowfall', S.ep[i]); });
     each(S, 'icic', (i, e) => { if (!near(S, i, e.at || r + 1.2)) return; if (e.tog) { if (z.tg > S.t) return; z.tg = S.t + 0.9; S.flag[e.fl] = S.flag[e.fl] ? 0 : 1; say(S, S.flag[e.fl] ? 'thaw' : 'lockice', S.ep[i]); } else if (!S.flag[e.fl]) { S.flag[e.fl] = 1; say(S, 'thaw', S.ep[i]); } });
-    each(S, 'rlev', (i, e) => { if (!near(S, i, h.rl ? 4.2 : r + 0.4) || z.lc > S.t) return; const n = e.go.length; let k = z.lv[e.lv] || 0; for (let j = 0; j < n; j++) { k = (k + 1) % n; if (on(S, S.L.eidx[e.go[k]])) break; } if (k === (z.lv[e.lv] || 0)) { say(S, 'clang', S.ep[i]); return; } z.lv[e.lv] = k; z.lc = S.t + 0.5; say(S, 'lever', S.ep[i], k); });
-    each(S, 'pile', (i, e) => { if (!near(S, i, r + 0.4)) return; S.e[i] = 1; if (e.fl) { S.flag[e.fl] = 1; say(S, 'chick', S.ep[i]); } else say(S, 'snowfall', S.ep[i]); });
-    each(S, 'brk', (i, e) => { if (near(S, i, r + 1)) { S.e[i] = 1; say(S, 'snowfall', S.ep[i]); } });
+    each(S, 'rlev', (i, e) => { if (!near(S, i, h.rl ? 4.2 : r + 0.4) || z.lc > S.t) return; const n = e.go.length; let k = z.lv[e.lv] || 0; for (let j = 0; j < n; j++) { k = (k + 1) % n; if (on(S, S.L.eidx[e.go[k]])) break; } if (k === (z.lv[e.lv] || 0)) { say(S, 'clink', S.ep[i]); return; } z.lv[e.lv] = k; z.lc = S.t + 0.5; say(S, 'lever', S.ep[i], k); });
+    each(S, 'pile', (i, e) => { if (!near(S, i, r + 0.4)) return; S.e[i] = 1; if (e.fl) { S.flag[e.fl] = 1; say(S, 'chick', S.ep[i]); } else say(S, 'dug', S.ep[i]); });
+    each(S, 'brk', (i, e) => { if (near(S, i, r + 1)) { S.e[i] = 1; say(S, 'snowoff', S.ep[i]); } });
   }
   function pound(S) {
     const h = S.h, z = Z(S), b = h.on >= 0 ? h.on : h.gb; shake(S, 2.8); let done = false; if (b < 0) return; const q = loc(S, b, h.x);
@@ -99,7 +99,7 @@
       for (const o of e.blk) { const ax = t.x - o[0], az = t.z - o[1], l = hy(ax, az) || 1e-6; if (l < o[2] + 0.45) { t.x = o[0] + ax / l * (o[2] + 0.45); t.z = o[1] + az / l * (o[2] + 0.45); t.b = S.t; } } const l = hy(t.x, t.z), m = b.r - 0.9; if (l > m) { t.x *= m / l; t.z *= m / l; }
       each(S, 'pair', (j, p) => { if (S.flag[p.fl]) return; const ok = hy(q[0] - p.l[0], q[2] - p.l[2]) < 1.25 && hy(t.x - p.c[0], t.z - p.c[1]) < 1.25; const c = z.pl[j] = V.clamp((z.pl[j] || 0) + (ok ? D / 0.5 : -D), 0, 1); if (c >= 1) { S.flag[p.fl] = 1; say(S, 'icelit', S.ep[j], 0); } }); });
     // 一筆の 床：のりうつると、まえの 床が しずむ
-    each(S, 'onep', (i, e) => { const q = z.on[i] || (z.on[i] = { k: -1, v: [] }); if (S.flag[e.fl]) return; const top = S.xf[e.si].p[1]; if (h.on >= 0) { const k = e.ti.indexOf(h.on); if (k >= 0 && k !== q.k) { if (q.k >= 0) { S.flag[e.v + q.k] = 1; say(S, 'icecrack', S.xf[e.ti[q.k]].p); } q.k = k; if (q.v.indexOf(k) < 0) q.v.push(k); say(S, 'ding', S.xf[h.on].p, q.v.length); if (q.v.length >= e.ti.length) { S.flag[e.fl] = 1; for (let j = 0; j < e.ti.length; j++) S.flag[e.v + j] = 0; say(S, 'ready', h.x); } } else if ((h.on === e.si || h.on === e.gi) && q.k >= 0) { reset(S, e, q); say(S, 'wrong', h.x); } }
+    each(S, 'onep', (i, e) => { const q = z.on[i] || (z.on[i] = { k: -1, v: [] }); if (S.flag[e.fl]) return; const top = S.xf[e.si].p[1]; if (h.on >= 0) { const k = e.ti.indexOf(h.on); if (k >= 0 && k !== q.k) { if (q.k >= 0) { S.flag[e.v + q.k] = 1; say(S, 'icecrack', S.xf[e.ti[q.k]].p); } q.k = k; if (q.v.indexOf(k) < 0) q.v.push(k); say(S, 'ding', S.xf[h.on].p, q.v.length); if (q.v.length >= e.ti.length) { S.flag[e.fl] = 1; for (let j = 0; j < e.ti.length; j++) S.flag[e.v + j] = 0; say(S, 'ready', h.x); } } else if ((h.on === e.si || h.on === e.gi) && q.k >= 0) { reset(S, e, q); say(S, 'tileback', h.x); } }
       else if (q.k >= 0 && (e.cl ? h.x[1] > top + 5 : h.x[1] < top - 5)) { reset(S, e, q); h.x = A.bodyAt(S, e.si, e.sl); h.v = [0, 0, 0]; h.pound = 0; h.fa = 0; h.inv = Math.max(h.inv, 0.6); say(S, 'splash', h.x); } });
     // つらら：ゆるんだ ものは、いまの 重力の ほうへ おちる
     each(S, 'icic', (i, e) => { const up = A.roomDir(S, e.gk)[1] > 0 ? 1 : 0, v = S.g.t[e.v]; if (S.g.t[e.v] == null) S.g.v[e.v] = S.g.t[e.v] = e.at0 || 0; if (S.flag[e.fl] && v !== up) { S.g.t[e.v] = up; say(S, 'icefall', S.ep[i]); } });
@@ -129,13 +129,13 @@
     if (s < 0.5 && !h.lau && !h.dead && !(q.k > S.t)) { const hv = V.dot(V.mtv(B.R, h.v), u), k = h.spin > 0 && l < 2.4 ? 12.2 : l < 1.3 && hv > 1.5 ? 8.6 : 0; if (k) { let w = u, g = 0.94; each(S, 'mark', (j, m) => { if (S.flag[m.fl] || m.bi !== e.bi) return; const t = A.projT(V.mtv(B.R, V.sub(S.ep[j], c)), q.n), d = V.dot(t, u); if (d > g) { g = d; w = t; } }); /* 印の ほうへ 20度まで 手つだう */ q.v = V.mul(w, k); q.k = S.t + 0.5; s = k; say(S, 'puckgo', c); } }
     if (s <= 0) return; let dish = 0; each(S, 'mark', (j, m) => { if (!S.flag[m.fl] && m.bi === e.bi && V.len(V.sub(S.ep[j], c)) < (m.rad || 1.9) - 0.2) dish = 1; }); /* 印は くぼみ：ゆっくりなら おさまる */ const ns = Math.max(0, s - (dish && s < 7 ? 22 : 4) * D), ds = ns * D; if (ns <= 0) { q.v = [0, 0, 0]; let got = 0; each(S, 'mark', (j, m) => { if (got || S.flag[m.fl] || m.bi !== e.bi || V.len(V.sub(S.ep[j], c)) > (m.rad || 1.9) + 0.3) return; got = 1; q.in = 1; S.flag[m.fl] = 1; say(S, 'icelit', S.ep[j], 0); }); return; }
     const d = V.mul(q.v, 1 / s), ax = V.cross(q.n, d), a = ds / R; q.n = V.norm(V.rodr(q.n, ax, a)); q.v = V.mul(V.rodr(d, ax, a), ns); q.a += ds; const c2 = A.bodyAt(S, e.bi, V.mul(q.n, R)), hit = bump(S, e.bi, c2, 0.6);
-    if (hit) { let n = V.mtv(B.R, [hit[0], hit[1], hit[2]]); n = V.sub(n, V.mul(q.n, V.dot(n, q.n))); if (V.len(n) > 0.05) { n = V.norm(n); q.n = V.norm(V.add(V.mul(q.n, R), V.mul(n, hit[3]))); const w = V.dot(q.v, n); if (w < 0) { q.v = V.sub(q.v, V.mul(n, w * 1.9)); say(S, 'clang', c2); } } }
+    if (hit) { let n = V.mtv(B.R, [hit[0], hit[1], hit[2]]); n = V.sub(n, V.mul(q.n, V.dot(n, q.n))); if (V.len(n) > 0.05) { n = V.norm(n); q.n = V.norm(V.add(V.mul(q.n, R), V.mul(n, hit[3]))); const w = V.dot(q.v, n); if (w < 0) { q.v = V.sub(q.v, V.mul(n, w * 1.9)); say(S, 'clink', c2); } } }
     each(S, 'crack', (j, m) => { if (q.t > 0 || m.bi !== e.bi || V.len(V.sub(S.ep[j], c2)) > (m.rad || 1.3)) return; q.t = 1.2; say(S, 'splash', S.ep[j]); });
   }
   // ---------- すべり王：とっしんが 氷の 柱に あたると 目を まわす。雪の 上では とまってしまう ----------
   function charge(S, bo, e) {
     const R = S.L.bodies[e.bi].r; let hit = 0; each(S, 'post', (i, p) => { if (hit || S.flag[p.fl] || V.dot(V.norm(p.l), bo.d) < A.cosD(2.3 / R)) return; hit = 1; S.flag[p.fl] = 1; S.g.pb[p.fl] = 7; say(S, 'icebreak', S.ep[i]); });
-    if (!hit) each(S, 'brk', (i, p) => { if (hit || V.dot(V.norm(p.l), bo.d) < A.cosD((p.rad || 1.8) / R)) return; hit = 2; S.e[i] = 1; say(S, 'snowfall', S.ep[i]); }); return hit;
+    if (!hit) each(S, 'brk', (i, p) => { if (hit || V.dot(V.norm(p.l), bo.d) < A.cosD((p.rad || 1.8) / R)) return; hit = 2; S.e[i] = 1; say(S, 'snowstop', S.ep[i]); }); return hit;
   }
   const scan = (L, m) => { m.fz = 1; m.k.wipe = L.ents.map((e, i) => (e.wipe ? i : -1)).filter(i => i >= 0); prep(L, m); };
   const api = { use, KIND, MOVE, scan, pos, fr, pound, spinStart, step, rail, along, nearest, shadeAt, charge, Z };
