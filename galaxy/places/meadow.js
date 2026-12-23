@@ -247,7 +247,7 @@
       function placeZ() {
         const c = [350, 30, -60], rt = []; body('zs0p', 's', c, { r: 11.5, surf: 'moss' }); const pg = [[62, 0], [-62, 180], [5, 60], [-5, 150], [5, 240], [-5, 330]]; pg.forEach((q, i) => ent('peg', 'zs0p', ll('zs0p', q[0], q[1], 0.5), { id: 'zp' + i, fl: 'z' + i, back: 5, boss: 0.8, wrap: ['ph2', 'ph3'] }));
         for (let i = 0; i < 6; i++) ent('spike', 'zs0p', ll('zs0p', 34 * (i % 2 ? 1 : -1), i * 60 + 20, 0.5), { look: 'snap', pulse: { T: 5, d: 0.35, o: i / 6 } });
-        ent('boss', 'zs0p', on('zs0p', [0, 1, 0], 0), { id: 'boss', rad: 1.7, hp: 3, spd: 0.07, rs: 11, stun: 6, look: 'plant', peg: 1, layers: [1, 2, 2], dblAt: 1 }); ent('heart', 'zs0p', ll('zs0p', -80, 0, 1), {}); ent('heart', 'zs0p', ll('zs0p', 30, 120, 1), {});
+        ent('boss', 'zs0p', on('zs0p', [0, 1, 0], 0), { id: 'boss', rad: 1.7, hp: 3, spd: 0.07, rs: 11, stun: 6, look: 'plant', peg: 1, cam: 1, layers: [1, 2, 2], dblAt: 1 }); ent('heart', 'zs0p', ll('zs0p', -80, 0, 1), {}); ent('heart', 'zs0p', ll('zs0p', 30, 120, 1), {});
         rt.push({ boss: 1, max: 12000, pegs: pg.map((q, i) => pre + 'zp' + i) }); ent('shard', 'zs0p', on('zs0p', [0.2, 1, 0.1], 1), { id: 's', req: 'boss' }); return { entry: { b: 'g1zs0p', l: r3(on('zs0p', [-0.6, -0.5, 0.6], 0.5)) }, rt, last: pre + 's' };
       }
 

@@ -1,12 +1,12 @@
 // ぐるぐる星わたり：g2 こおりの ひんやり星ぐんの 場所。window.GalaxyPlacesIce
 // ---------------------------------------------------------------------------------
 // テーマは「すべると とまらない。だから、止める ものを 自分で 用意する」。設計は docs/galaxy-stage-plan.md。
-//   a つるつるの 星 / d 雪だまの 丘 / b かがみの みずうみ / t われる 氷の 道 / c つらら工場 / e オーロラの レール / z すべり王の 玉座
+//   a つるつるの 星 / d 雪だまの 丘 / b かがみの みずうみ / t われる 氷の 道 / c つらら工場 / e オーロラの レール / v まっくらな 村 / z すべり王の 玉座
 // 体（bodies）の id は 'g2' + 場所の 文字 + 's0' + 名前。しかけは frost.js。
 (function (root) {
   'use strict';
   function make({ Builder, T, dir, WORLDS }) {
-    const { sinD, cosD, r3 } = WORLDS.help, D = Math.PI / 180, add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], nrm = a => mul(a, 1 / Math.sqrt(dot(a, a))), rotN = (la, lo) => [(90 - la) * D, lo * D, 0];
+    const { sinD, cosD, r3 } = WORLDS.help, D = Math.PI / 180, add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s], TAU6 = Math.PI / 3, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], nrm = a => mul(a, 1 / Math.sqrt(dot(a, a))), rotN = (la, lo) => [(90 - la) * D, lo * D, 0];
 
     function build() {
       const b = Builder('g2', T('こおりの ひんやり星ぐん', 'Frost Drift'), 'ice', { n1: [0.06, 0.22, 0.55], n2: [0.55, 0.85, 0.95], band: [0.7, 0.6, 0.2], sun: [-0.5, 0.45, -0.7], sunc: [0.85, 0.95, 1], stars: 1, aur: [0.3, 1, 0.7] }), B = b.B;
@@ -169,11 +169,21 @@
       function placeN(id, p) { const H = 1.0; body(id + 's0p', 'y', p, { r: 9, hh: H, rr: 0.8, surf: 'ice', slk: 0.3 }); const sh = (n, r, w, ph, o) => ent('shade', id + 's0p', [r, H + 0.05, 0], Object.assign({ id: n, c: [0, 0], r, w, ph }, o || {})); [[3, 0.5, 0], [3, 0.5, 3.1], [6.6, -0.3, 1], [6.6, -0.3, 4.2]].forEach((q, i) => sh('nf' + i, q[0], q[1], q[2], { look: 'star' })); ent('shade', id + 's0p', [4.4, H + 0.05, 2.6], { id: 'ns', c: [4.4, 2.6], fl: 'nx', look: 'star' }); ent('shade', id + 's0p', [-5.4, H + 0.05, -2], { id: 'nt', c: [-5.4, -2], fl: 'ny', req: 'nx', side: -1, look: 'star' }); ent('shade', id + 's0p', [5.4, H + 0.05, 0], { id: 'nu', c: [0, 0], r: 5, w: -0.24, ph: 0.5, fl: 'nz', req: 'ny', look: 'star' }); ent('shard', id + 's0p', [0, -H - 1, 0], { id: 's', req: 'nz' }); for (let i = 0; i < 5; i++) ent('coin', id + 's0p', [7 * cosD(i * 1.25), H + 1, 7 * sinD(i * 1.25)]);
         return { entry: { b: 'g2' + id + 's0p', l: [-5, H + 0.5, 0] }, rt: [{ dive: pre + 'ns' }, { dive: pre + 'nt' }, { dive: pre + 'nu' }], last: pre + 's' }; }
 
+      // ================== v：まっくらな 村（たき火の 火を、風を よけながら 3げんの だんろへ） ==================
+      function placeV(p) {
+        const H = 1.0, Q = 6.6, W = [], rt = [], P = [[-12, 0], [0, 12], [12, 0], [0, -12]]; body('vs0p', 'y', p, { r: 17, hh: H, rr: 0.8, surf: 'ice', slk: 0.3 }); const Y = (x, y, z) => add(p, [x, H + y, z]);
+        [[-1, 1], [1, 1], [1, -1], [-1, -1]].forEach((q, i) => { const x = q[0] * Q, z = q[1] * Q; [[0.45, 2.4], [2.4, 0.45]].forEach((h, j) => { body('vs0w' + i + j, 'b', Y(x, 0.8, z), { h: [h[0], 0.8, h[1]], rr: 0.3, surf: 'snow', g: 0 }); W.push([x, z, h[0], h[1]]); }); });
+        ent('fire', 'vs0p', [P[0][0], H + 0.5, P[0][1]], { id: 'f0' }); ['va', 'vb', 'vc'].forEach((f, i) => { const q = P[i + 1], k = 15 / 12; body('vs0h' + i, 'b', Y(q[0] * k, 1, q[1] * k), { h: [1.3, 1.1, 1.3], rr: 0.2, surf: 'board', g: 0 }); ent('fire', 'vs0p', [q[0], H + 0.5, q[1]], { id: 'f' + (i + 1), fl: f, hut: [q[0] * k, H, q[1] * k] }); rt.push({ ember: pre + 'f' + (i + 1) }); });
+        ent('squall', 'vs0p', [0, H + 5, 0], { id: 'sq', of: ['va', 'vb', 'vc'], fl: 'vz', W, top: H + 2.4, dirs: [[[-1, 0]], [[0, 1]], [[-1, 0], [0, -1]]] }); // 1けんめは むかい風、2けんめは よこ風、3げんめは むきが かわりばんこ
+        ent('shard', 'vs0p', [0, H + 1.2, 0], { id: 's', req: 'vz' }); for (let i = 0; i < 6; i++) ent('coin', 'vs0p', [3.2 * cosD(i * TAU6), H + 1, 3.2 * sinD(i * TAU6)]); ent('heart', 'vs0p', [-8.6, H + 1, -8.6], {});
+        return { entry: { b: 'g2vs0p', l: [-14.5, H + 0.5, 0] }, rt, last: pre + 's' };
+      }
+
       // ================== z：すべり王の 玉座（自分では 止まれない 王さま） ==================
       function placeZ() {
         const c = [250, 40, 60], R = 12, rt = []; body('zs0p', 's', c, { r: R, surf: 'ice', slk: 0.35 }); const Q = [[0, 0], [0, 72], [0, 144], [0, 216], [0, 288]].map((q, i) => [i % 2 ? 24 : -24, q[1]]);
-        Q.forEach((q, i) => { const n = dir(q[0], q[1]); body('zs0q' + i, 'y', add(c, mul(n, R + 1.2)), { r: 0.95, hh: 2.2, rr: 0.35, surf: 'crystal', g: 0, rot: rotN(q[0], q[1]), gw: { v: 'zq' + i, a: 1, b: 0, d: r3(mul(n, 4.6)), T: 0.5, hide: 1 } }); ent('post', 'zs0p', mul(n, R + 0.5), { id: 'zp' + i, fl: 'zq' + i }); if (i % 2 === 0) ent('brk', 'zs0p', mul(nrm(add(n, mul(dir(q[0] > 0 ? -20 : 30, q[1] + 6), 0.55))), R + 0.3), { id: 'zb' + i, rad: 2, req: 'ph2' }); }); // 2かいめから：柱の まえに 雪。どけないと 王さまは 止まれてしまう
-        ent('boss', 'zs0p', on('zs0p', [0, 1, 0], 0), { id: 'boss', rad: 1.7, hp: 3, spd: 0.3, charge: 2, bump: 1, layers: [1, 2, 2], rs: 11, stun: 7, look: 'slider' }); ent('heart', 'zs0p', ll('zs0p', -84, 0, 1), {}); ent('heart', 'zs0p', ll('zs0p', 60, 120, 1), {}); coins('zs0p', [[-50, 0], [-50, 90], [-50, 180], [-50, 270]]);
+        Q.forEach((q, i) => { const n = dir(q[0], q[1]); body('zs0q' + i, 'y', add(c, mul(n, R + 0.8)), { r: 0.95, hh: 1.6, rr: 0.35, surf: 'crystal', g: 0, rot: rotN(q[0], q[1]), gw: { v: 'zq' + i, a: 1, b: 0, d: r3(mul(n, 4.6)), T: 0.5, hide: 1 } }); ent('post', 'zs0p', mul(n, R + 0.5), { id: 'zp' + i, fl: 'zq' + i }); if (i % 2 === 0) ent('brk', 'zs0p', mul(nrm(add(n, mul(dir(q[0] > 0 ? -20 : 30, q[1] + 6), 0.55))), R + 0.3), { id: 'zb' + i, rad: 2, req: 'ph2' }); }); // 2かいめから：柱の まえに 雪。どけないと 王さまは 止まれてしまう
+        ent('boss', 'zs0p', on('zs0p', [0, 1, 0], 0), { id: 'boss', rad: 1.7, hp: 3, spd: 0.3, charge: 2, bump: 1, cam: 1, layers: [1, 2, 2], rs: 11, stun: 7, look: 'slider' }); ent('heart', 'zs0p', ll('zs0p', -84, 0, 1), {}); ent('heart', 'zs0p', ll('zs0p', 60, 120, 1), {}); coins('zs0p', [[-50, 0], [-50, 90], [-50, 180], [-50, 270]]);
         rt.push({ boss: 1, max: 14000, posts: Q.map((q, i) => pre + 'zp' + i) }); ent('shard', 'zs0p', on('zs0p', [0.2, 1, 0.1], 1), { id: 's', req: 'boss' }); return { entry: { b: 'g2zs0p', l: r3(on('zs0p', [-0.6, -0.7, 0.4], 0.5)) }, rt, last: pre + 's' };
       }
 
@@ -191,7 +201,7 @@
       trip('g2m1', [() => placeA('stop'), () => placeK('one'), () => placeD('grow'), () => placeB('shadow'), () => placeC('drop'), () => placeP('home')], { mech: ['snowbrake', 'curling', 'snowball', 'iceshadow', 'icicle', 'footprint'], goal: 'stop', name: T('つるつる スケート', 'Slippery Skate'), desc: T('とまれないなら、雪を まこう。雪だまを そだて、氷の下の 影を よんで、つららを 橋に', 'If you can\'t stop, spread snow! Grow a snowball, read the shadows under the ice, and drop icicles for a bridge.') },
         { id: 'g2x1', after: 2, pl: 'g2ds0p', o: [96, 12, 10], trig: 'button', dz: -80, sec: { k: 'yudama', r: 7, laps: 2 }, name: T('こおりの下の ゆげ', 'Steam under the Ice'), desc: T('まるい 雪の星の うらに、まだ ひらかない つぼみが あるらしい', 'Behind a round snowy planet, a bud is waiting to open.'), hint: T('雪だまの 丘の うらがわの つぼみ', 'A bud on the far side of the snowball hill') });
       trip('g2m2', [() => placeB('twin'), () => placeP('chick'), () => placeC('flip'), () => placeT('ceil'), () => placeE('rings'), () => placeN('n', [440, 44, -40])], { flags: ['c1', 'c2', 'cw', 'cw2', 'cok'], mech: ['icetwin', 'footprint', 'icefreeze', 'onestroke', 'aurora'], goal: 'flip', name: T('さかさま ステーション', 'Upside-Down Station'), desc: T('氷の むこうの「かがみの ふたご」と 歩き、重力で うごく 氷を こおりつけて、オーロラの レールへ', 'Walk with your mirror twin beyond the ice, freeze the blocks that fall when gravity flips, then ride the aurora rails.') });
-      trip('g2m3', [() => placeE('switch'), () => placeK('mark'), () => placeT(), () => placeD('melt'), () => placeN('q', [150, 50, 60])], { mech: ['railswitch', 'curling', 'onestroke', 'melt'], goal: 'route', name: T('こおりの たび', 'Frozen Journey'), desc: T('レバーで 線路を えらび、われる 氷を 一筆で わたる。雪だまは とけて 小さくなるよ', 'Throw levers to choose your rail, cross breaking ice in a single stroke, and melt a snowball down to size.') });
+      trip('g2m3', [() => placeE('switch'), () => placeK('mark'), () => placeT(), () => placeD('melt'), () => placeV([150, 50, 60])], { mech: ['railswitch', 'curling', 'onestroke', 'melt', 'firstfire'], goal: 'route', name: T('こおりの たび', 'Frozen Journey'), desc: T('レバーで 線路を えらび、われる 氷を 一筆で わたる。さいごは 風を よけて、まっくらな 村へ 火を', 'Throw levers to choose your rail, cross breaking ice in one stroke, then carry a flame through the wind to a dark village.') });
       trip('g2hunt', [() => placeD('man'), () => placeK('face'), () => placeB('fish'), () => placeA('glide')], { kind: 'hunt', mech: ['snowman', 'curling', 'iceshadow', 'glide'], goal: 'hunt', name: T('かくれルミを さがせ', 'Hidden Lumi Hunt'), desc: T('あたまの ない 雪だるま、1ぴきだけ 逆に およぐ 影、止まると きえる ながれ玉。3びきの ルミを みつけよう', 'Headless snowmen, one shadow that swims the wrong way, and lights that vanish if you stop. Find all 3 hidden Lumi.'), par: 180 });
       trip('g2m4', [() => placeA('king'), () => placeT('king'), () => placeE('king'), placeZ], { kind: 'boss', mech: ['snowbrake', 'onestroke', 'aurora', 'slideking'], goal: 'boss', name: T('ボス ツルツルすべり王', 'Boss: Slide King'), desc: T('王さまは 自分では 止まれない。氷の 柱の まえに 立って おびきよせ、ぶつかった スキに 3かい', 'The king cannot stop himself. Lure him into an ice pillar, then strike while he is dazed. 3 hits!'), par: 240 });
       return b.d;

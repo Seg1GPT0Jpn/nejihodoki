@@ -5,11 +5,12 @@
 //   shade 氷ごしの 影（まうえで ドスンすると 氷を ぬけて うらへ）・twin かがみの ふたご と pair ふたつで 1くみの 印・onep 一筆の 床（はなれた 床は しずむ）・icic つらら（重力の むきへ おちる）
 //   curl カーリングの 石（からだで おすと 近くへ、スピンで うつと 遠くへ すべって 止まる）と mark 印（上で 止まれば 光る）と crack われめ（石が おちて もとへ）
 //   prints 足あと（みるだけ）と pile 雪の 山（スピンで ほる：fl が あれば なかに だれか いる）
+//   fire 火の もと（たき火。家の だんろは fl：火を もっていくと ともり、つぎの 火の もとに なる）と squall かぜの うなり（もっている 火は、かべの かざしもに いないと 消える）
 //   snb 雪だま（おすと そだつ。hotp あつい 所で とける）と vent 穴（ちょうどの 大きさで ふさがる）・rail 光の 線路・rlev 線路の レバー・rbell すず・post 氷の 柱 と brk 雪の ブレーキ（すべり王）
 // このファイルが ないと gimmicks.js は 読みこみの とちゅうで とまる。
 (function (root) {
   'use strict';
-  let A = null, V = null; const KIND = { fir: 1, puck: 1, plate: 1, glim: 1, shade: 1, twin: 1, pair: 1, onep: 1, icic: 1, snb: 1, hotp: 1, vent: 1, rail: 1, rlev: 1, rbell: 1, post: 1, brk: 1, curl: 1, mark: 1, crack: 1, prints: 1, pile: 1 }, MOVE = { curl: 1, puck: 1, shade: 1, twin: 1, snb: 1 }, UP = [0, 1, 0];
+  let A = null, V = null; const KIND = { fir: 1, puck: 1, plate: 1, glim: 1, shade: 1, twin: 1, pair: 1, onep: 1, icic: 1, snb: 1, hotp: 1, vent: 1, rail: 1, rlev: 1, rbell: 1, post: 1, brk: 1, curl: 1, mark: 1, crack: 1, prints: 1, pile: 1, fire: 1, squall: 1 }, MOVE = { curl: 1, puck: 1, shade: 1, twin: 1, snb: 1 }, UP = [0, 1, 0];
   const use = a => { A = a; V = a.vec; };
   const Z = S => S.g.z || (S.g.z = { sn: [], ho: [], pk: {}, sb: {}, tw: {}, on: {}, lv: {}, pl: {}, n: {}, rc: 0, gs: 0 });
   const say = (S, n, p, x) => S.ev.push(x == null ? [n, p[0], p[1], p[2]] : [n, p[0], p[1], p[2], x]);
@@ -84,7 +85,7 @@
   // ---------- まいコマ ----------
   function step(S) {
     const h = S.h, L = S.L, D = A.DT, z = Z(S), sp = V.len(h.v), back = S.ev.some(e => e[0] === 'respawn' || e[0] === 'launch');
-    if (back) { z.tw = {}; for (const i in z.on) reset(S, L.ents[i], z.on[i]); }
+    if (back) { z.em = 0; z.tw = {}; for (const i in z.on) reset(S, L.ents[i], z.on[i]); }
     // 雪だんご：おした むきへ まっすぐ。ぶつかるか、すべりきると くだけて 広い 雪に なる
     each(S, 'puck', (i, e) => { const R = L.bodies[e.bi].r + 0.6; let q = z.pk[i]; if (!q) q = z.pk[i] = { p: V.mul(V.norm(e.l), R), d: null, s: 0, w: 0, t: 0 }; if (q.t > 0) { q.t -= D; if (q.t <= 0) z.pk[i] = null; return; }
       if (!q.d) { const c = A.bodyAt(S, e.bi, q.p), dv = V.sub(c, h.x), l = V.len(dv); if ((l < 1.35 && sp > 1.6) || (h.spin > 0 && l < 2.5)) { q.d = A.projT(loc(S, e.bi, V.add(S.xf[e.bi].p, dv)), V.norm(q.p)); q.s = e.dist || 13; q.w = 0; say(S, 'puckgo', c); } return; }
@@ -103,6 +104,7 @@
       else if (q.k >= 0 && (e.cl ? h.x[1] > top + 5 : h.x[1] < top - 5)) { reset(S, e, q); h.x = A.bodyAt(S, e.si, e.sl); h.v = [0, 0, 0]; h.pound = 0; h.fa = 0; h.inv = Math.max(h.inv, 0.6); say(S, 'splash', h.x); } });
     // つらら：ゆるんだ ものは、いまの 重力の ほうへ おちる
     each(S, 'icic', (i, e) => { const up = A.roomDir(S, e.gk)[1] > 0 ? 1 : 0, v = S.g.t[e.v]; if (S.g.t[e.v] == null) S.g.v[e.v] = S.g.t[e.v] = e.at0 || 0; if (S.flag[e.fl] && v !== up) { S.g.t[e.v] = up; say(S, 'icefall', S.ep[i]); } });
+    each(S, 'squall', (i, e) => squall(S, e, z));
     each(S, 'snb', (i, e) => ball(S, i, e, z));
     each(S, 'curl', (i, e) => stone(S, i, e, z));
     each2(S, 'rbell', (i, e) => { if (S.e[i] || (e.req && !S.flag[e.req]) || !near(S, i, 1.7)) return; S.e[i] = 1; z.n[e.grp] = (z.n[e.grp] || 0) + 1; if (e.fl1) S.flag[e.fl1] = 1; say(S, 'lull', S.ep[i], z.n[e.grp]); if (z.n[e.grp] >= e.gn) { S.flag[e.fl] = 1; say(S, 'ready', h.x); } });
@@ -110,6 +112,18 @@
   }
   const each2 = (S, k, f) => { for (const i of S.L.gm.k[k] || []) if (S.act.indexOf(i) >= 0) f(i, S.L.ents[i]); };
   function reset(S, e, q) { if (!e || S.flag[e.fl]) return; q.k = -1; q.v = []; for (let j = 0; j < e.ti.length; j++) S.flag[e.v + j] = 0; }
+  // ひだね：たき火に さわると もてる。村の だんろに さわると ともる。風が ふく あいだは かべの かざしもへ。じかんぎれは ない
+  const SQ = { calm: 2.0, warn: 0.9, blow: 1.4 }, sqT = SQ.calm + SQ.warn + SQ.blow;
+  const sqDir = (S, e, n) => { let k = 0; for (const f of e.of) if (S.flag[f]) k++; const d = e.dirs[Math.min(k, e.dirs.length - 1)]; return d[n % d.length]; };
+  const sqPh = t => (t < SQ.calm ? 0 : t < SQ.calm + SQ.warn ? 1 : 2);
+  // x, z（みずうみの 上の 位置）が かざしもか：風かみへ 5 までの ところに かべが ある
+  function lee(e, x, z, d) { for (const w of e.W) { const ax = d[0] ? 0 : 1, o = ax ? w[1] - z : w[0] - x, s = ax ? w[0] - x : w[1] - z, dir = ax ? d[1] : d[0]; if (Math.abs(s) < w[3 - ax] - 0.15 && o * -dir > 0 && o * -dir < 5) return true; } return false; }
+  function squall(S, e, z) {
+    const h = S.h, D = A.DT; if (h.gb !== e.bi || h.lau || h.dead) { z.sq = null; return; } const all = e.of.every(f => S.flag[f]), q = loc(S, e.bi, h.x), s = z.sq || (z.sq = { t: 0, n: 0, x: 0, d: sqDir(S, e, 0) });
+    if (all) { s.t = 0; z.em = 0; return; } const p0 = sqPh(s.t); s.t += D; if (s.t >= sqT) { s.t -= sqT; s.n++; s.d = sqDir(S, e, s.n); } const p = sqPh(s.t); if (p === 1 && p0 === 0) { if (z.em) say(S, 'windwarn', h.x); } else if (p === 2 && p0 === 1) say(S, 'windblow', h.x);
+    let warm = 0; each(S, 'fire', (i, f) => { if (f.bi !== e.bi || !near(S, i, 2)) return; if (f.fl && !S.flag[f.fl]) { if (z.em) { S.flag[f.fl] = 1; warm = 1; S.cnt.coin += 2; let n = 0; for (const g of e.of) if (S.flag[g]) n++; if (n >= e.of.length) { S.flag[e.fl] = 1; say(S, 'ready', h.x); } say(S, 'hearth', S.ep[i], n); s.t = 0; s.n = 0; s.d = sqDir(S, e, 0); } return; } warm = 1; if (!z.em) { z.em = 1; say(S, 'ember', S.ep[i]); } });
+    s.x = p === 2 && z.em && !warm && !(q[1] < e.top && lee(e, q[0], q[2], s.d)) ? s.x + D : 0; if (s.x > 0.2) { z.em = 0; s.x = 0; say(S, 'emberout', h.x); }
+  }
   // 雪だま：おすと ころがり、ころがった ぶんだけ 大きくなる
   function ball(S, i, e, z) {
     const h = S.h, D = A.DT, L = S.L, b = L.bodies[e.bi], R = b.r; let q = z.sb[i]; if (!q) q = z.sb[i] = { n: V.norm(e.l), r: e.r0 || 0.6, v: [0, 0, 0], t: 0, a: 0 }; if (q.t > 0) { q.t -= D; if (q.t <= 0) z.sb[i] = null; return; }
@@ -138,6 +152,6 @@
     if (!hit) each(S, 'brk', (i, p) => { if (hit || V.dot(V.norm(p.l), bo.d) < A.cosD((p.rad || 1.8) / R)) return; hit = 2; S.e[i] = 1; say(S, 'snowstop', S.ep[i]); }); return hit;
   }
   const scan = (L, m) => { m.fz = 1; m.k.wipe = L.ents.map((e, i) => (e.wipe ? i : -1)).filter(i => i >= 0); prep(L, m); };
-  const api = { use, KIND, MOVE, scan, pos, fr, pound, spinStart, step, rail, along, nearest, shadeAt, charge, Z };
+  const api = { use, KIND, MOVE, scan, pos, fr, pound, spinStart, step, rail, along, nearest, shadeAt, charge, Z, lee, sqPh, SQ };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GalaxyFrost = api;
 })(typeof window !== 'undefined' ? window : globalThis);
