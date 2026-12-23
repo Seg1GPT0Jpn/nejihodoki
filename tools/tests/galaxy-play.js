@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ぐるぐる星わたりの通しプレイ（Playwright）。キーボード・タッチ（CDP）・ゲームパッドは本物の入力。?debug の window.__kb / __galaxy は状態を読む・
 // 「手動の刻み」（__galaxy.manual(true) → hold / stepN：ループを止めて、決まった入力で n フレームだけ進める）だけに使う。
-//   node tools/tests/galaxy-play.js [first,story,hub,keys,proofs,touch,jumps,pause,save,files,volume,gamepad,english,orient,layouts,perf,nogl,settings]
+//   node tools/tests/galaxy-play.js [first,story,hub,rooms,keys,proofs,touch,jumps,pause,save,files,volume,gamepad,english,orient,layouts,perf,nogl,settings]
 // 1. 初回のあそびかた→ほしみ台  2. ゲートとミッションえらび・ロック  3. 本物のキーで歩く（星の表面にいる）・ジャンプ・スピン・ドスン  4. 保存した証明（ボットの入力）を、
 // ページの本物のエンジンで全10ミッション再生  5. タッチのスティック・ボタン・カメラ  6. 一時停止  7. 保存と再読み込み  8. ゲームパッド  9. 英語  10. 画面のむき  11. 画面サイズ×ja/en
 // 12. 速さ（FPS・画質の自動調整）  13. WebGL なしの案内  14. せってい（たすけ・うごきをへらす・かるい描画）
@@ -50,6 +50,8 @@ async function startReal(p, gal, mid) {
   await p.keyboard.press('Space'); await wait(p, () => !__kb.state().intro, null, 8000);
   if ((await st(p)).scene) { await p.keyboard.press('Escape'); await wait(p, () => !__kb.state().scene); } // the arrival scene of a galaxy seen for the first time
 }
+// ほしみ台の 門（ドア・あおぼし）の d だけ 手前に 立って、そちらを 向く
+const put = (p, id, d) => p.evaluate(([id, d]) => { const G = __galaxy, S = G.S, E = G.E, V = E.vec, i = S.L.eidx[id], e = S.L.ents[i], q = S.ep[i], u = E.entUp(S, i), room = S.m.id !== 'free', o = e.door ? S.xf[S.L.idx['h' + e.door]].p : null, s = V.norm(o ? E.projT(V.sub(q, o), u) : room ? [0, 0, 1] : E.perp(u)); const h = E.sdfW(S, e.bi, q)[0]; G.setPos(V.add(q, V.add(V.mul(u, 0.55 - h), V.mul(s, d))), u); S.cam.fw = V.norm(E.projT(V.sub(q, S.h.x), u)); S.cam.up = u.slice(); }, [id, d]);
 const holdKeys = async (p, keys, ms) => { for (const k of keys) await p.keyboard.down(k); await sleep(p, ms); for (const k of keys) await p.keyboard.up(k); };
 
 async function first(env) {
@@ -116,14 +118,59 @@ async function hub(env) {
   check('galaxy 1 lists 5 missions, the Lumi hunt, the hidden star and the challenge', (await p.locator('#selBody .qm').count()) === 8); check('22 galaxy tabs', (await p.locator('#selTabs button').count()) === 22);
   await p.locator('#selTabs button[data-g="g2"]').click(); check('the ice galaxy is locked at first', (await p.locator('#selBody .qm:disabled').count()) === (await p.locator('#selBody .qm').count()) && (await p.locator('#selBody .qm').count()) === 6, await p.locator('#selBody').innerText());
   await shot(p, 'select-locked'); await p.click('#selClose'); a = await st(p); check('closing resumes the hub', !a.sel && !a.paused && a.mode === 'hub', a);
-  // walk to a gate for real: the gate stands on the deck
-  const gate = await p.evaluate(() => { const S = __galaxy.S, i = S.L.ents.findIndex(e => e.k === 'gate'); return { p: S.ep[i], up: __galaxy.E.entUp(S, i) }; });
-  await p.evaluate(g => { const S = __galaxy.S, E = __galaxy.E, V = E.vec, pe = E.perp(g.up); __galaxy.setPos(g.p.map((v, k) => v + g.up[k] * 0.6 + pe[k] * 4), g.up); S.cam.fw = E.projT(V.sub(g.p, S.h.x), g.up); S.cam.up = g.up.slice(); }, gate);
-  await p.evaluate(() => __galaxy.manual(false)); await p.keyboard.down('KeyW'); try { await wait(p, () => __kb.state().sel, null, 12000); } catch (e) {} await p.keyboard.up('KeyW');
-  a = await st(p); check('walking into the gate opens its missions', a.sel, a); await shot(p, 'select-gate');
+  // walk for real: the deck → the boathouse door → the blue star → its galaxies → the missions
+  await put(p, 'doorr1', 4.2); await p.keyboard.down('KeyW'); try { await wait(p, () => __kb.state().room === 'r1', null, 12000); } catch (e) {} await p.keyboard.up('KeyW'); a = await st(p); check('walking into a door leads into its room', a.room === 'r1' && a.mode === 'hub', a); await sleep(p, 400); await shot(p, 'room-door');
+  await p.keyboard.down('KeyW'); try { await wait(p, () => __kb.state().sky, null, 12000); } catch (e) {} await p.keyboard.up('KeyW'); a = await st(p); check('walking on under the star touches it and it lifts you', a.sky && a.sky.id === 'r1', a);
+  await wait(p, () => __kb.state().sky.ph === 'view'); a = await st(p); check('only the galaxies of this room come into view', a.sky.gals.join() === 'g1,g2,g3,g4', a.sky); const tx = await p.locator('#skGrid').innerText(); check('locked ones say how many more shards they need', /あと ★3 こで ひらく/.test(tx) && /あと ★8 こで ひらく/.test(tx), tx); await sleep(p, 500); await shot(p, 'select-gate');
+  await p.locator('#skGrid [data-g="g2"]').click(); await sleep(p, 200); check('a locked galaxy does not start', (await st(p)).sky.ph === 'view'); await p.locator('#skGrid [data-g="g1"]').click(); await wait(p, () => __kb.state().sel); a = await st(p); check('choosing one flies there and opens its missions', a.sel && a.sky.ph === 'sel', a);
   await p.locator('#selBody .qm').first().click(); await wait(p, () => __kb.state().mode === 'play'); a = await st(p); check('a mission starts with the fly-in', a.mid === 'g1m1' && a.intro, a);
   await sleep(p, 900); await shot(p, 'flyin'); await p.keyboard.press('Space'); await wait(p, () => !__kb.state().intro); await wait(p, () => __kb.state().scene === 'g1_arrive'); check('the first visit opens with the arrival scene', true);
   check('no page errors', !s.log.pageErrors.length && !s.log.consoleErrors.length, [...s.log.pageErrors, ...s.log.consoleErrors].slice(0, 3)); await s.close();
+}
+
+// へや：ぜんぶの へやと 銀河へ、キー・ゆび・パッドで 行けること。もどる 場所・むかしの データ・画面の 大きさ
+async function rooms(env) {
+  console.log('2b. rooms and blue stars: every room and galaxy, by keys, finger and pad; returning; old saves; layouts');
+  const RM = require('../../galaxy/rooms.js'), full = { v: 1, sh: {}, tut: 1, cn: 3000, stats: { gauntlet: 1, final: 1 }, sn: { a: 0x3ffff } }; for (const g of LV.GALAXIES) if (g.id !== 'g13') full.sh[g.id] = (1 << LV.def(g.id).missions.length) - 1;
+  const pad = `(() => { const pad = { id: 'Fake Pad', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), timestamp: 1 }; window.__pad = pad; navigator.getGamepads = () => [pad, null, null, null]; })();`;
+  const calm = async p => { for (let i = 0; i < 12; i++) { const a = await st(p); if (!a.scene) return; await p.keyboard.press('Escape'); await sleep(p, 250); } };
+  for (const io of ['keys', 'touch', 'pad']) {
+    const s = await open(env, { vp: io === 'touch' ? 'ip12' : '1024x640', touch: io === 'touch', initScripts: io === 'pad' ? [pad] : [], seed: { [HOWTO]: '1', [SAVE]: JSON.stringify(full) } }), p = s.page; await go(p, { touch: io === 'touch' }); await wait(p, () => __kb.state().mode === 'hub'); await calm(p); await p.evaluate(() => __galaxy.R.setQuality(0, true));
+    let cdp = null, z = null; if (io === 'touch') { cdp = await s.ctx.newCDPSession(p); z = await p.evaluate(() => { const q = document.getElementById('stickz').getBoundingClientRect(); return { x: q.left + q.width * 0.45, y: q.top + q.height * 0.6 }; }); }
+    const fwd = async on => { if (io === 'keys') return on ? p.keyboard.down('KeyW') : p.keyboard.up('KeyW'); if (io === 'pad') return p.evaluate(v => { __pad.axes[1] = v; }, on ? -1 : 0); if (on) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: z.x, y: z.y, id: 1 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: z.x, y: z.y - 60, id: 1 }] }); } else await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
+    const press = async b => { await p.evaluate(i => { __pad.buttons[i].pressed = true; }, b); await sleep(p, 160); await p.evaluate(i => { __pad.buttons[i].pressed = false; }, b); await sleep(p, 160); }, until = async (f, arg) => { try { await wait(p, f, arg, 15000); return true; } catch (e) { return false; } };
+    const lost = [], wrong = [], back = [];
+    for (const pl of RM.PLACES) {
+      if (pl.room) { await p.evaluate(() => __galaxy.enterHub({ quiet: true })); await sleep(p, 120); await put(p, 'door' + pl.id, 4); await fwd(true); const ok = await until(id => __kb.state().room === id, pl.id); await fwd(false); if (!ok) { lost.push(pl.id); continue; } await sleep(p, 250); } else { await p.evaluate(() => __galaxy.enterHub({ quiet: true })); await sleep(p, 120); await put(p, 'star' + pl.id, 4); }
+      await fwd(true); const ok = await until(() => !!__kb.state().sky); await fwd(false); if (!ok) { lost.push('star ' + pl.id); continue; }
+      await until(() => __kb.state().sky && __kb.state().sky.ph === 'view'); if (io === 'keys') { await sleep(p, 350); await shot(p, 'sky-' + pl.id); }
+      if ((await st(p)).sky.gals.join() !== pl.gals.join()) wrong.push(pl.id);
+      for (let k = 0; k < pl.gals.length; k++) { const g = pl.gals[k];
+        if (io === 'touch') { await p.tap(`#skGrid [data-g="${g}"]`); } else if (io === 'keys') { for (let t = 0; t < 8 && (await p.evaluate(() => document.activeElement.dataset.g)) !== g; t++) await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter'); } else { for (let t = 0; t < 8 && (await p.evaluate(() => document.activeElement.dataset.g)) !== g; t++) await press(15); await press(0); }
+        const seen = await until(() => __kb.state().sel); if (!seen || (await p.locator('#selTitle').innerText()) !== LV.GALAXIES.find(x => x.id === g).name.ja) { lost.push(g); if (!seen) continue; }
+        if (io === 'touch') await p.tap('#selClose'); else if (io === 'keys') await p.keyboard.press('Escape'); else await press(1); if (!(await until(() => __kb.state().sky && __kb.state().sky.ph === 'view'))) back.push('list ' + g); }
+      if (io === 'touch') await p.tap('#skyClose'); else if (io === 'keys') await p.keyboard.press('Escape'); else await press(1); await until(() => !__kb.state().sky); await sleep(p, 350); const a = await st(p); if (a.sky || a.mode !== 'hub' || a.room !== (pl.room ? pl.id : 'free') || a.paused) back.push(pl.id);
+      if (pl.room) { await put(p, 'exit' + pl.id, 4); await p.evaluate(() => { const S = __galaxy.S, V = __galaxy.E.vec, i = S.act.find(i => S.L.ents[i].exit), q = S.ep[i]; __galaxy.setPos([q[0], 0.55, q[2] - 4], [0, 1, 0]); S.cam.fw = [0, 0, 1]; S.cam.up = [0, 1, 0]; }); await fwd(true); const out = await until(() => __kb.state().room === 'free'); await fwd(false); if (!out) back.push('exit ' + pl.id); else { await sleep(p, 500); if ((await st(p)).room !== 'free') back.push('bounced ' + pl.id); } }
+    }
+    check(`[${io}] all 6 rooms, 10 blue stars and 23 galaxies can be reached`, !lost.length, lost); check(`[${io}] each star shows only its own galaxies`, !wrong.length, wrong); check(`[${io}] closing goes back one step at a time: list, galaxies, room, outside`, !back.length, back); check(`[${io}] no page errors`, !s.log.pageErrors.length && !s.log.consoleErrors.length, [...s.log.pageErrors, ...s.log.consoleErrors].slice(0, 3)); await s.close();
+  }
+  // ミッションから 同じ へやへ もどる・メニューから へやへ・とばす
+  let s = await open(env, { vp: '1024x640', seed: { [HOWTO]: '1', [SAVE]: JSON.stringify(full) } }), p = s.page; await go(p); await wait(p, () => __kb.state().mode === 'hub'); await calm(p);
+  for (const g of ['g9', 'g12', 'g8']) { await p.evaluate(g => { __galaxy.startMission(g, g + 'm1', { noIntro: true }); }, g); await calm(p); await p.evaluate(() => __galaxy.enterHub({ from: __galaxy.G.gid })); await sleep(p, 700); const a = await st(p), q = RM.placeOf(g); check(`after ${g} you are back ${q.room ? 'in its room' : 'at its star'}, not lifted again`, a.room === (q.room ? q.id : 'free') && !a.sky && a.mode === 'hub', a); }
+  await p.keyboard.press('Escape'); await wait(p, () => __kb.state().pauseOpen); await p.getByText('へやと せいざマップ').first().click(); check('the menu lists the rooms', (await p.locator('#mapRooms button:not(:disabled)').count()) === 7); await shot(p, 'map-rooms'); await p.locator('#mapRooms [data-r="r5"]').click(); await wait(p, () => __kb.state().room === 'r5'); await sleep(p, 300); check('and takes you there at once', !(await st(p)).paused);
+  await p.evaluate(() => __galaxy.touchStar('r5')); await sleep(p, 100); check('the lift plays', (await st(p)).sky.ph === 'lift'); await p.keyboard.press('Space'); await sleep(p, 120); check('and a press skips it', (await st(p)).sky.ph === 'view'); await p.keyboard.press('Escape'); await sleep(p, 300);
+  const t0 = Date.now(); await p.evaluate(() => { __galaxy.setSave(Object.assign(JSON.parse(JSON.stringify(__galaxy.save)), {})); __galaxy.save.set.rm = 1; __galaxy.touchStar('r5'); }); await sleep(p, 120); check('reduced motion: no lift, the galaxies are there at once', (await st(p)).sky.ph === 'view', Date.now() - t0); await s.close();
+  // しまっている ドア
+  s = await open(env, { vp: '1024x640' }); p = s.page; await go(p); await wait(p, () => __kb.state().mode === 'hub'); await calm(p); await put(p, 'doorr2', 3.5); await p.keyboard.down('KeyW'); await sleep(p, 1800); await p.keyboard.up('KeyW'); check('a shut door says who can open it', (await st(p)).room === 'free' && /ボスを たすけるか、★を 10こ/.test(await p.locator('#toastbar').innerText()), await p.locator('#toastbar').innerText()); check('its room cannot be chosen from the menu', await p.evaluate(() => { __galaxy.openMap(); const r = [...document.querySelectorAll('#mapRooms button:disabled')].length; return r === 5; })); await s.close();
+  // むかしの セーブ（0・5・20・45・84）
+  for (const pts of [0, 5, 20, 45, 84]) { const o = { v: 1, sh: {}, tut: 1, sn: pts ? { a: 0x7fff } : undefined }; let n = pts; for (const g of LV.GALAXIES) { if (g.id === 'g13' || !n) continue; const ms = LV.def(g.id).missions; for (let i = 0; i < ms.length && n; i++) if (ms[i].kind !== 'hunt') { o.sh[g.id] = o.sh[g.id] | (1 << i); n--; } } if (!pts) { delete o.sn; }
+    s = await open(env, { vp: '1024x640', seed: { [HOWTO]: '1', [SAVE]: JSON.stringify(o) } }); p = s.page; const real = (await st(p)).save.pts; await go(p); await wait(p, () => __kb.state().mode === 'hub', null, 20000).catch(() => {}); await sleep(p, 700); const sc = []; for (let i = 0; i < 8; i++) { const a = await st(p); if (!a.scene) break; sc.push(a.scene); await p.keyboard.press('Escape'); await sleep(p, 500); }
+    const r = await p.evaluate(() => { const G = __galaxy, op = G.roomInfo().open, bad = []; for (const g of G.LV.GALAXIES) { if (g.secret || g.story || g.coins || G.save.pts < g.need) continue; const q = G.RM.placeOf(g.id); if (!op[q.id]) bad.push(g.id); } return { bad, open: Object.keys(op).filter(k => op[k]) }; }); check(`[old save ${pts}] every galaxy it could open is in an open place`, real === pts && !r.bad.length, [real, r]); check(`[old save ${pts}] ${pts ? 'only the "rebuilt" scene, once' : 'no such scene'}`, sc.join() === (pts ? 'rebuilt' : ''), sc);
+    await p.evaluate(() => __galaxy.enterHub()); await sleep(p, 500); check(`[old save ${pts}] which does not repeat`, !(await st(p)).scene, (await st(p)).scene); check(`[old save ${pts}] no page errors`, !s.log.pageErrors.length, s.log.pageErrors); await s.close(); }
+  // 画面の 大きさ
+  for (const vp of ['se1', 'a360', 'ip12', 'land', '768x1024', '1024x768']) for (const lang of ['ja', 'en']) { s = await open(env, { vp, lang, touch: !/^\d+x/.test(vp) }); p = s.page; await go(p); await wait(p, () => __kb.state().mode === 'hub'); await calm(p); const bad = [];
+    for (const id of ['r2', 'r1', 's8']) { await p.evaluate(id => { __galaxy.enterHub({ room: id[0] === 'r' ? id : '', quiet: true }); __galaxy.touchStar(id); }, id); await p.waitForTimeout(120); await p.evaluate(() => { if (__kb.state().sky.ph === 'lift') __galaxy.skySkip(); }); await sleep(p, 350); const q = await p.evaluate(() => { const W = innerWidth, H = innerHeight, o = []; for (const b of [...document.querySelectorAll('#skGrid .sg'), document.getElementById('skyClose')]) { const r = b.getBoundingClientRect(); if (r.left < -1 || r.right > W + 1 || r.top < 0 || r.bottom > H + 1 || r.height < 44 || r.width < 44 || b.scrollWidth > b.clientWidth + 1) o.push([b.dataset.g || b.id, r.left | 0, r.top | 0, r.right | 0, r.bottom | 0, b.scrollWidth, b.clientWidth]); } return o; }); if (q.length) bad.push([id, q]); if (id === 'r2') { await shot(p, `layout-sky-${vp}-${lang}`); if (lang === 'en') { const jp = await p.evaluate(`(${jpScan})(true)`); if (jp.length) bad.push(['jp', jp.slice(0, 4)]); } } await p.evaluate(() => __galaxy.skyBack()); }
+    check(`[${vp} ${lang}] the galaxies of a room fit the screen`, !bad.length, bad); check(`[${vp} ${lang}] no page errors`, !s.log.pageErrors.length && !s.log.consoleErrors.length, [...s.log.pageErrors, ...s.log.consoleErrors].slice(0, 3)); await s.close(); }
 }
 
 async function keys(env) {
@@ -399,7 +446,7 @@ async function nogl(env) {
   for (const lang of ['ja', 'en']) {
     const s = await open(env, { noGl: true, lang }); const p = s.page; await sleep(p, 500);
     const t = await p.evaluate(() => (document.getElementById('ovNoGl').hidden ? '' : document.getElementById('ovNoGl').innerText)); check(`[${lang}] the needs-WebGL screen is shown`, /WebGL/.test(t), t);
-    check(`[${lang}] a way back to the games list`, (await p.locator('#ngHome').getAttribute('href')) === '../'); if (lang === 'en') { const jp = await p.evaluate(`(${jpScan})(true)`); check('[en] no Japanese', jp.length === 0, jp); }
+    check(`[${lang}] a list of every place and galaxy with what opens it`, (await p.locator('#ngList h3').count()) === 9 && (await p.locator('#ngList li').count()) === 22, await p.locator('#ngList').innerText()); check(`[${lang}] a way back to the games list`, (await p.locator('#ngHome').getAttribute('href')) === '../'); if (lang === 'en') { const jp = await p.evaluate(`(${jpScan})(true)`); check('[en] no Japanese', jp.length === 0, jp); }
     check(`[${lang}] no page errors`, !s.log.pageErrors.length, s.log.pageErrors); await s.close();
   }
 }
@@ -443,7 +490,7 @@ async function museum(env) {
   const env = { server: srv, browser: noGl => { if (!noGl) return browser; return noglBrowser; } };
   noglBrowser = await B.launch({ noGl: true });
   const t0 = Date.now(); const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, story, museum, hub, keys, proofs, ending, touch, jumps, pause, save: saveTest, files, volume, gamepad, english, orient, layouts, perf, nogl, settings };
+  const all = { first, story, museum, hub, rooms, keys, proofs, ending, touch, jumps, pause, save: saveTest, files, volume, gamepad, english, orient, layouts, perf, nogl, settings };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

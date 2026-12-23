@@ -1441,7 +1441,7 @@ if (DEBUG) {
   };
   window.__kb = Object.assign(window.__kb || {}, api);
   window.__galaxy = {
-    api, E, LV, ART, RM, touchStar, goRoom, skyBack, skyPick, roomInfo, hubPlace, get G() { return G; }, get S() { return G && G.S; }, get save() { return save; }, get R() { return R; }, enterHub, startMission, showTitle, showSettings, showHowto, openPause, openMuseum, showCredits, openSelect, skipIntro, openStory, playScene, sceneSkip, sceneAdvance, ST, CI, CAST, get SC() { return SC; }, prog,
+    api, E, LV, ART, RM, touchStar, goRoom, skyBack, skySkip, skyPick, openMap, roomInfo, hubPlace, get G() { return G; }, get S() { return G && G.S; }, get save() { return save; }, get R() { return R; }, enterHub, startMission, showTitle, showSettings, showHowto, openPause, openMuseum, showCredits, openSelect, skipIntro, openStory, playScene, sceneSkip, sceneAdvance, ST, CI, CAST, get SC() { return SC; }, prog,
     resetSave() { store.del(SAVE_KEY); store.del(FILES_KEY); save = readSave(); }, unlockAll() { DBG_UNLOCK = true; },
     hold(o) { dbg.sx = o.sx || 0; dbg.sy = o.sy || 0; dbg.b = o.b | 0; dbg.on = 1; }, release() { dbg.on = 0; }, manual(on) { MANUAL = !!on; acc = 0; kick(); },
     stepN(n, inp) { for (let i = 0; i < n && G && (mode === 'play' || mode === 'hub') && !G.intro; i++) { if (inp) { dbg.sx = inp.sx || 0; dbg.sy = inp.sy || 0; dbg.b = inp.b | 0; dbg.on = 1; } stepOnce(); } render(0.016); return G ? G.S.f : 0; },
