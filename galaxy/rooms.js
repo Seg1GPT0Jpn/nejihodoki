@@ -93,7 +93,7 @@
       b.box(id + 'top', [0, 13.2, 0], [15.4, 0.5, 15.4], I({ surf: 'stone', hid: 1 }));
       FURN[id].forEach((q, i) => b.box(id + 'k' + i, [q[0], q[1], q[2]], [q[3], q[4], q[5]], I({ surf: id === 'r4' && i === 4 ? 'velvet' : 'stone', hid: 1, rr: 0.05 })));
       b.ent('gate', f, [0, H + 2.2, 0], { id: 'star' + id, star: id }); b.ent('gate', f, [0, H + 0.9, D - 0.4], { id: 'exit' + id, exit: id });
-      const lf = LOFT[id]; b.ent('crystal', null, [lf[0], lf[1] + 1.0, lf[2]], { m: M, id: id + 'cy' }); for (let i = 0; i < 4; i++) b.ent('coin', f, [cr(Math.sin(i * 1.7 + 0.7) * 6.4, 100), H + 1, cr(Math.cos(i * 1.7 + 0.7) * 6.4, 100)], { id: id + 'co' + i });
+      const lf = LOFT[id]; b.ent('crystal', null, [lf[0], lf[1] + 1.0, lf[2]], { m: M, id: id + 'cy' }); const c0 = id === 'r3' ? 1.05 : id === 'r5' ? 1.4 : 0.7; /* かまの たる・はぐるまを よける */ for (let i = 0; i < 4; i++) b.ent('coin', f, [cr(Math.sin(i * 1.7 + c0) * 6.4, 100), H + 1, cr(Math.cos(i * 1.7 + c0) * 6.4, 100)], { id: id + 'co' + i });
       b.mission({ id, name: p.name, start: { b: f, l: [0, H + 0.5, D - 5.2], fw: [0, 0, -1] }, free: 1 });
     }
     // へやごとの しくみ：池の 水位と うき葉／ねんどの たいこ／はりさし／はぐるま／こづつみの 台車
