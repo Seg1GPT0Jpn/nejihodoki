@@ -296,6 +296,10 @@ function humanBits(seat) {
   return b | (s << B.SUP);
 }
 
+// 1フレームぶんの入力を使ったあとに、かならず呼ぶ：短いタップの しるしを消す（消さないと 押しっぱなしになる）。ふつうの試合は stepOnce、オンラインは onlineHost.bits から
+function inputUsed() { for (let s = 0; s < 2; s++) if (supFrames[s] > 0) supFrames[s]--; clearTaps(); }
+function clearTaps() { latch.clear(); blatch[0] = {}; blatch[1] = {}; }
+
 // ---------------------------------------------------------------- 画面（canvas）
 const cv = $('cv'), ctx = cv.getContext('2d');
 let KS = 1;        // canvas のピクセル ÷ 論理の幅
@@ -361,8 +365,7 @@ function frameInputs() {
     else if (s === M.side && M.kind !== 'demo') ins[s] = humanBits(0);
     else ins[s] = 0;
   }
-  for (let s = 0; s < 2; s++) if (supFrames[s] > 0) supFrames[s]--;
-  latch.clear(); blatch[0] = {}; blatch[1] = {};
+  inputUsed();
   return ins;
 }
 function stepOnce() {
@@ -634,7 +637,7 @@ function bindPads() {
   ctl.addEventListener('contextmenu', e => e.preventDefault());
 }
 bindPads();
-function releaseAll() { for (const b of btn) for (const k in b) b[k] = 0; document.querySelectorAll('.tb.on').forEach(x => x.classList.remove('on')); keys.clear(); supFrames[0] = supFrames[1] = 0; }
+function releaseAll() { for (const b of btn) for (const k in b) b[k] = 0; document.querySelectorAll('.tb.on').forEach(x => x.classList.remove('on')); keys.clear(); clearTaps(); supFrames[0] = supFrames[1] = 0; }
 
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -821,6 +824,7 @@ function onlineResult(out) {
     if (peer && !s2.on[peer] && !rb.disabled) { rb.disabled = true; rb.textContent = L('相手が出ました', 'Your opponent left'); }
   }, 500);
 }
+function takeOnlineBits() { const b = humanBits(0); inputUsed(); return b; }   // netcode の tick が、進める1フレームごとに1回だけ呼ぶ
 const onlineHost = {
   hideAll() { if (ovOpen()) hideOv(); },
   sfx(n) { if (A) A.sfx(n === 'tap' ? 'tap' : n); },
@@ -831,13 +835,13 @@ const onlineHost = {
   myChar: () => save.set.ch, setMyChar(id) { save.set.ch = id; writeSave(); }, cos: () => HM.cosArray(save.m, save.set.ch),
   load: () => save.set.load.slice(), setLoad(l) { if (l && l.length) { save.set.load = l.slice(0, C.SUP.slotsMax); writeSave(); } },
   playCpu(o) { startMatch({ kind: 'cpu', ch: save.set.ch, lv: o.lv, stage: o.stage, len: o.len, sup: o.sup, slots: o.slots, load: save.set.load }); },
-  bits: () => (DEBUG && window.__hkBot ? (window.__hkBot(M.st, M.net.me) | 0) : humanBits(0)),
+  bits: () => (DEBUG && window.__hkBot ? (window.__hkBot(M.st, M.net.me) | 0) : takeOnlineBits()),
   beginMatch(m) {
     stopMatch(); if (ovOpen()) hideOv();
     const st = m.st(), chIds = m.create.fighters.map(f => f.ch);
     M = { cos: (m.go.cs || []).map(a => (Array.isArray(a) ? a : null)), chIds, kind: 'online', net: m, st, side: m.me, lv: 0, ai: [null, null], stageIdx: m.stage | 0, o: {}, rec: [], particles: [], trail: [], shake: 0, msgs: [], flash: 0, paused: false, finished: false, ex: [0, 0], goalLag: 0, texts: [], tut: null, sc: [0, 0], minLead: 0, secsLeft: -1, names: m.names.slice(), supUse: [0, 0], count: 3 };
     mode2p = false; document.body.classList.add('playing'); document.body.classList.remove('two'); buildPads(); showTouch(); fit();
-    emit('play_start', { mode: 'versus' }); keys.clear(); try { cv.focus({ preventScroll: true }); } catch (e) {}
+    emit('play_start', { mode: 'versus' }); releaseAll(); try { cv.focus({ preventScroll: true }); } catch (e) {}
     if (DEBUG) window.__hkM = M;
     ON.showHud($('stage'));
   },
