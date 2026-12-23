@@ -10,7 +10,9 @@ const slab = (o) => Object.assign({ id: 'f', k: 'b', p: [0, 0, 0], h: [16, 1, 16
 const evs = (S, n, f) => { const o = []; for (let i = 0; i < n && !S.over; i++) { E.step(S, typeof f === 'function' ? f(i, S) : f || {}); for (const e of S.ev) o.push(e[0] === 'banner' ? 'banner:' + e[1] : e[0]); } return o; };
 const face = (S, d) => { S.h.fw = V.norm(d); S.cam.fw = V.norm(d); };
 const foe = (look, arm, l, o) => Object.assign({ k: 'walker', b: 'f', l, l0: l, ax: [0, 1, 0], flat: 1, w: 0, look, arm, id: 'x' }, o || {});
-const NEW = ['g14', 'g15', 'g16', 'g17'];
+const NEW = ['g14', 'g15', 'g16', 'g17', 'g18', 'g19', 'g20', 'g21', 'g22'];
+// g23（あさやけの みち）と g8m3 は「いままで おぼえた ことの おさらい」なので、かぶりを しらべる ときは のぞく。g22 は ボスの いない 銀河
+const RECAP = { g23: 1 }, RECAPM = { g8m3: 1 }, NOBOSS = { g22: 1 };
 
 test('carry and throw: a nut is picked up by touch, thrown with spin, cracks a burr that shrugs off the spin, and grows back', () => {
   const L = mk([slab()], [foe('burr', 'throw', [0, 1.7, -8]), { k: 'nut', id: 'n', b: 'f', l: [0, 1.7, 0] }], [downZ]);
@@ -42,18 +44,20 @@ test('doll house: an arrow plate turns which way is down for the whole room, and
   const L2 = mk([slab()], [foe('daruma', 'drop', [0, 1.7, -1.8])], [downZ]), S2 = E.create(L2, 'm'); const ev = evs(S2, 10, i2 => ({ b: i2 === 1 ? B.S : 0 })); ok(ev.includes('clang') && !S2.e[0], 'a spin does nothing');
 });
 test('each new galaxy rests on its own idea: at least 4 kinds of section, foes and hazards nobody else has, a boss and a look of its own', () => {
-  const all = {}; for (const g of LV.GALAXIES) { const d = LV.def(g.id), s = new Set(); d.missions.forEach(m => { if (m.kind !== 'secret' && m.kind !== 'variant') (m.mech || []).forEach(k => s.add(k)); }); all[g.id] = { s, d }; }
-  for (const id of NEW) { const own = [...all[id].s].filter(k => LV.GALAXIES.every(g => g.id === id || !all[g.id].s.has(k))); ok(own.length >= 4, id + ' own sections ' + own); ok(own.length === all[id].s.size, id + ' borrows nothing: ' + [...all[id].s]);
-    const boss = all[id].d.ents.filter(e => e.k === 'boss'); eq(boss.length, 1); ok(LV.GALAXIES.every(g => g.id === id || !all[g.id].d.ents.some(e => e.k === 'boss' && e.look === boss[0].look)), id + ' boss look');
+  const all = {}; for (const g of LV.GALAXIES) { const d = LV.def(g.id), s = new Set(); d.missions.forEach(m => { if (m.kind !== 'secret' && m.kind !== 'variant' && !RECAPM[m.id]) (m.mech || []).forEach(k => s.add(k)); }); all[g.id] = { s, d }; }
+  for (const id of NEW) { const own = [...all[id].s].filter(k => LV.GALAXIES.every(g => g.id === id || RECAP[g.id] || !all[g.id].s.has(k))); ok(own.length >= 4, id + ' own sections ' + own); ok(own.length === all[id].s.size, id + ' borrows nothing: ' + [...all[id].s]);
+    const boss = all[id].d.ents.filter(e => e.k === 'boss'); if (NOBOSS[id]) { eq(boss.length, 0); ok(!all[id].d.missions.some(m => m.kind === 'boss')); } else { eq(boss.length, 1); } ok(NOBOSS[id] || LV.GALAXIES.every(g => g.id === id || RECAP[g.id] || !all[g.id].d.ents.some(e => e.k === 'boss' && e.look === boss[0].look)), id + ' boss look');
     // ミッションどうしが 同じ ならびに ならない（形・リズム）
     const ms = all[id].d.missions.filter(m => m.mech && m.long).map(m => JSON.stringify(m.route.length) + m.mech.join()); eq(new Set(ms).size, ms.length, id + ' missions differ'); const starts = all[id].d.missions.filter(m => m.mech && m.kind !== 'hunt').map(m => m.mech[0]); ok(new Set(starts).size >= 2, id + ' openings ' + starts); }
+  // おさらいの 銀河は、新しい 銀河の しかけを 5つ以上の 銀河から あつめ、いままでの ボスを つづけて 出す
+  const src = new Set(); for (const k of all.g23.s) for (const id of NEW) if (all[id].s.has(k)) src.add(id); ok(src.size >= 6, 'the last road recalls ' + [...src]);
 });
-test('at least four new ordinary foes need different handling: throw, light, back, frost, gravity', () => {
-  const arms = {}; for (const id of NEW) for (const e of LV.def(id).ents) if (e.k === 'walker' && e.arm) (arms[e.arm] = arms[e.arm] || new Set()).add(e.look); eq(Object.keys(arms).sort().join(), 'back,cold,drop,lit,throw'); eq(new Set(Object.values(arms).map(s => [...s].join())).size, 5, 'five different foes');
+test('seven ways to handle the new ordinary foes: throw, light, back, frost, gravity, ground pound on the hop, keep off', () => {
+  const arms = {}; for (const id of NEW) for (const e of LV.def(id).ents) if (e.k === 'walker' && e.arm) (arms[e.arm] = arms[e.arm] || new Set()).add(e.look); eq(Object.keys(arms).sort().join(), 'back,cold,drop,hop,lit,ride,throw'); eq(new Set(Object.values(arms).map(s => [...s].join())).size, 7, 'seven different sets of foes');
 });
 test('boss arenas: every boss stands on its own ground, and only the sphere bosses of old keep a plain ball', () => {
   const sig = {}; for (const g of LV.GALAXIES) { const L = LV.compile(E, g.id), e = L.ents.find(x => x.k === 'boss'); if (!e) continue; const m = L.mlist.find(x => x.id === (e.m || [])[0]) || L.mlist.find(x => x.kind === 'boss' || x.kind === 'final'), b = L.bodies[e.bi], S = E.create(L, m.id); const near = L.bodies.filter(x => S.bOn[x.i] && x.i !== b.i && V.len(V.sub(x.p, b.p)) < 26).map(x => x.k + x.surf).sort().join(); sig[g.id] = b.k + ':' + b.surf + ':' + near + ':' + ['pits', 'gale', 'toss', 'dark', 'needLit', 'bk'].filter(k => e[k]).join(); }
-  const v = Object.values(sig); eq(new Set(v).size, v.length, 'no two arenas alike ' + JSON.stringify(sig).slice(0, 400)); for (const id of ['g1', 'g4', 'g5', 'g7', 'g9', 'g10']) ok(!/^s:grass/.test(sig[id]), id + ' left the green ball: ' + sig[id].slice(0, 40));
+  const dream = sig.g23; delete sig.g23; ok(dream, 'the last road has a boss'); /* g23 は ゆめの 中で むかしの ボスの 場所へ もどる */ const v = Object.values(sig); eq(new Set(v).size, v.length, 'no two arenas alike ' + JSON.stringify(sig).slice(0, 400)); for (const id of ['g1', 'g4', 'g5', 'g7', 'g9', 'g10']) ok(!/^s:grass/.test(sig[id]), id + ' left the green ball: ' + sig[id].slice(0, 40));
 });
 test('boss rules, on the real fights: gale and rocks (g9), quicksand (g10), armour and nuts (g14), spotlights (g15), ice (g16), flipping the room (g17)', () => {
   const fight = (g, mid) => { const L = LV.compile(E, g), S = E.create(L, mid), bot = Bot.create(L, mid), c = {}; let hid = 0, hurtBlow = 0; while (!S.over && S.f < 60000 && !bot.fail) { E.step(S, E.unpack(E.pack(E.quant(bot.act(S))))); for (const e of S.ev) c[e[0]] = (c[e[0]] || 0) + 1; if (S.boss.st === 'blow') { if (S.boss.hid) hid++; } } void hurtBlow; ok(S.res && S.res.ok, mid + ' cleared ' + bot.fail); return { c, hid, S, L }; };
@@ -63,12 +67,12 @@ test('the gale blows a hero in the open away, and not one behind a rock', () => 
   const go = behind => { const L = LV.compile(E, 'g9'), S = E.create(L, 'g9m3'), e = L.ents[S.boss.i], X = S.xf[e.bi], at = l => V.add(X.p, V.mv(X.R, l)); S.h.lau = null; const r = e.rocks[0]; S.h.x = at([r[0] + (behind ? 2.3 : 0), 2.1, r[2] + (behind ? 0 : 6)]); S.h.up = [0, 1, 0]; S.boss.d = [-0.4, 0, 0]; S.boss.met = 1; S.boss.st = 'blow'; S.boss.t = 1.4; const x0 = S.h.x.slice(); for (let i = 0; i < 70; i++) E.step(S, {}); return V.len(V.sub(S.h.x, x0)); };
   const open = go(false), safe = go(true); ok(open > safe + 2, 'open ' + open.toFixed(1) + ' behind ' + safe.toFixed(1));
 });
-test('secret shards: eight, each found inside its base mission by doing something extra; the base route alone never finds them', () => {
+test('secret shards: eighteen, each found inside its base mission by doing something extra; the base route alone never finds them', () => {
   let n = 0; for (const g of LV.GALAXIES) { const L = LV.compile(E, g.id); for (const m of L.mlist) { if (m.kind !== 'secret') continue; n++; const base = L.missions[m.as]; ok(base && base.kind !== 'hunt', m.id + ' lives in ' + m.as); ok(m.hint.ja && m.hint.en, m.id + ' hint'); const alt = L.ents.find(e => e.k === 'shard' && e.alt === m.id); ok(alt && L.ents.some(e => e.req && (e.id || '').indexOf(m.id) === 0), m.id + ' opens by a trigger');
     const r0 = Bot.run(L, m.as, { max: 60000 }); ok(r0.ok && r0.S.res.alt === '', m.as + ' by its own route gives its own shard'); const r = Bot.run(L, m.id, { max: 60000 }); ok(r.ok && r.S.res.alt === m.id, m.id + ' gives the secret shard: ' + (r.S.res && r.S.res.alt));
     // もとの ミッションで はじめても、同じ 入力で 同じ シャードに とどく
     const S = E.replay(L, m.as, r.rec); ok(S.res && S.res.ok && S.res.alt === m.id, m.id + ' can be found while playing ' + m.as); } }
-  eq(n, 8);
+  eq(n, 18);
 });
 test('challenges: eight, on known courses with a different rule (never a clock), and the rule really bites', () => {
   const kinds = {}; for (const g of LV.GALAXIES) { const L = LV.compile(E, g.id); for (const m of L.mlist) { if (m.kind !== 'variant') continue; const k = Object.keys(m.rule).join(); kinds[k] = (kinds[k] || 0) + 1; ok(!m.timer && L.missions[m.as], m.id); const S = E.create(L, m.id); eq(JSON.stringify(S.rule), JSON.stringify(m.rule)); for (let i = 0; i < 60; i++) E.step(S, {}); ok(!S.over || S.res.why !== 'time', m.id + ' has no clock'); } }

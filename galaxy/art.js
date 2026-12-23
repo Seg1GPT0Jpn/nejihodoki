@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const GL = root.GalaxyGL || (typeof require !== 'undefined' ? require('./gl.js') : null), E = root.GalaxyEngine || (typeof require !== 'undefined' ? require('./engine.js') : null);
-  const V = E.vec, hex = GL.hex, TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const A2 = root.GalaxyArt2 || (typeof require !== 'undefined' ? require('./art2.js') : null), V = E.vec, hex = GL.hex, TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const C = { cream: hex('#fff1c9'), cream2: hex('#ffe3a0'), eye: hex('#1d1a33'), pink: hex('#ff9ab5'), orange: hex('#ff8c3a'), scarf: hex('#ff5f7a'), gold: hex('#ffd24a'), gold2: hex('#fff0a0'), white: [1, 1, 1], wood: hex('#c98a4b'), wood2: hex('#8f5a2c'),
     purple: hex('#9b6bd6'), purple2: hex('#6f45a8'), cyan: hex('#6fe3ff'), pinkS: hex('#ff7fd1'), red: hex('#ff4d5e'), dark: hex('#2a2540'), metal: hex('#8fa0c0'), metal2: hex('#5b6a8c'), lava: hex('#ff7a2a'), magma: hex('#ffb347'), bee: hex('#ffd93a'), green: hex('#6fdc7a') };
   // 素材 [つや, 金属, やわらかさ, もよう]（もよう：1 布 2 木 3 つぶつぶ 4 葉 5 こすれた金属）
@@ -13,7 +13,7 @@
 
   function build(r) {
     const T = {}; // 名前 → 標準の素材
-    const m = (n, fn, o) => r.mesh(n, fn, typeof o === 'string' ? { mt: MT[o] } : o); T.x = 0;
+    A2.props(GL.PROPS, GL.PH); const m = (n, fn, o) => r.mesh(n, fn, typeof o === 'string' ? { mt: MT[o] } : o); T.x = 0;
     const w = (b, k, f) => { const o = b.mt; b.mt = MT[k]; f(); b.mt = o; };
     const qd = (b, p, q, s, t, col) => { b.quad(p, q, s, t, col); b.quad(p, t, s, q, col); };
     const around = (n, f) => { for (let i = 0; i < n; i++) { const a = i / n * TAU; f(Math.cos(a), Math.sin(a), i, a); } };
@@ -130,6 +130,7 @@
     m('frostlamp', b => { w(b, 'gold', () => { b.lathe(0, -0.46, 0, [[0.3, 0], [0.34, 0.07], [0.2, 0.14]], C.gold2, 14); b.ring(0, 0.62, 0, 0.13, 0.03, C.gold2, 12, 4); }); b.flat = true; b.cone(0, -0.34, 0, 0.16, 0.34, [0.8, 1.35, 1.6], 6, 0.36); b.cone(0, 0, 0, 0.36, 0.5, [1.0, 1.5, 1.7], 6, 0.0); b.flat = false; around(4, (x, z) => b.star(x * 0.4, 0.02, z * 0.4, 0.12, 0.05, 0.03, C.white, C.white)); }, 'glass');
     m('budm', b => { b.lathe(0, -0.5, 0, [[0.3, 0], [0.34, 0.06], [0.2, 0.16], [0.1, 0.2]], hex('#5a9a3a'), 14); around(6, (x, z, i, a) => b.ell(x * 0.18, 0.05, z * 0.18, 0.2, 0.42, 0.2, i % 2 ? hex('#ff9ac0') : hex('#ff7aa8'), 5, 8)); b.ell(0, 0.34, 0, 0.12, 0.14, 0.12, [1.8, 1.4, 0.5], 4, 8); }, 'leaf');
     m('sinkring', b => { b.lathe(0, 0, 0, [[1.0, 0.05], [1.06, 0.1], [1.0, 0.16], [0.86, 0.02], [0.5, -0.25], [0, -0.4]], hex('#b98d4e'), 30); }, 'clay');
+    A2.build({ m, w, MT, C, eyes2, brow, feet, V });
     m('bur', b => { b.ell(0, 0, 0, 0.3, 0.3, 0.3, hex('#9aa83c'), 5, 9); for (let i = 0; i < 22; i++) { const y = 1 - (i + 0.5) / 11, q = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.4; b.tube([[Math.cos(a) * q * 0.26, y * 0.26, Math.sin(a) * q * 0.26, 0.05], [Math.cos(a) * q * 0.54, y * 0.54, Math.sin(a) * q * 0.54, 0.003]], hex('#e2d878'), 4); } }, 'leaf');
     m('drill', b => { b.lathe(0, 0, 0, [[0, -0.12], [0.5, -0.12], [0.54, -0.06], [0.54, 0.06], [0.48, 0.12], [0.02, 1.35], [0, 1.36]], hex('#a8b4cc'), 26); for (let i = 0; i < 34; i++) { const k = i / 34, a = k * TAU * 3.2, q = 0.5 * (1 - k) + 0.01; b.ell(Math.cos(a) * q, 0.14 + k * 1.18, Math.sin(a) * q, 0.06 * (1 - k * 0.6), 0.05, 0.06 * (1 - k * 0.6), hex('#59657f'), 3, 6); } const P = b.P, N = b.N; for (const A of [P, N]) for (let i = 0; i < A.length; i += 3) { const y = A[i + 1]; A[i + 1] = -A[i + 2]; A[i + 2] = y; } }, 'metal');
     m('ring', b => { b.ring(0, 0, 0, 1, 0.06, [1, 1, 1], 28, 4); }, { ns: 1 });
@@ -169,7 +170,8 @@
         case 'shard': this.burst(p, 40, gold, { sp: 8, life: 1.1, size: 0.6 }); this.flash = 0.6; break;
         case 'orb': this.burst(p, 14, cyan, { sp: 5, life: 0.7 }); break;
         case 'lumi': this.burst(p, 20, cyan, { sp: 5, life: 0.9, size: 0.5 }); break;
-        case 'jump': this.burst(p, 4, white, { sp: 2, life: 0.4, size: 0.3 }); break;
+        case 'jump': if (e[5] > 2) this.burst(p, this.rm ? 6 : 14, e[5] === 3 ? gold : white, { sp: 4, life: 0.5, size: 0.34 }); else this.burst(p, 4, white, { sp: 2, life: 0.4, size: 0.3 }); break;
+        case 'crouch': this.burst(p, 3, white, { sp: 1.4, life: 0.3, size: 0.24 }); break;
         case 'land': this.burst(p, 5, [0.9, 0.9, 1], { sp: 2.2, life: 0.4, size: 0.3 }); break;
         case 'spin': this.ringFx(p, S.h.up, white, 5, 14); break;
         case 'pound': this.ringFx(p, S.h.up, orange, 9, 26); this.shake = this.rm ? 0 : 0.5; break;
@@ -213,17 +215,19 @@
     leaper: { hop: 0.05, w: 9, sq: 0.1, rock: 0.08 }, flier: { fl: 0.2, w: 11, flap: 0.75 }, urchin: { hop: 0.02, w: 4, rock: 0.16 }, angler: { fl: 0.18, w: 5, wig: 0.12 }, warden: { hop: 0.03, w: 9, rock: 0.1 }, sentinel: { fl: 0.22, w: 3 }, ghost: { fl: 0.2, w: 3, bend: 0.12 }, shade: { fl: 0.12, w: 2.4, bend: 0.14, rock: 0.05 }, wisp: { fl: 0.2, w: 4, bend: 0.1 },
     nova: { hop: 0.12, w: 6, rock: 0.2 }, cometkid: { fl: 0.12, w: 6, wig: 0.14 }, galebird: { fl: 0.18, w: 13, flap: 0.6 }, puff: { fl: 0.14, w: 3, sq: 0.08 }, scarab: { hop: 0.02, w: 15, rock: 0.07 }, sandworm: { w: 4, bend: 0.2, sq: 0.08 }, shardling: { hop: 0.12, w: 8, rock: 0.12 }, prism: { hop: 0.05, w: 5, rock: 0.09 }, eel: { fl: 0.08, w: 6, wig: 0.2 }, lanternfish: { fl: 0.14, w: 5, wig: 0.08 },
   };
-  Object.assign(MV, { okebo: { w: 5, sq: 0.2, hop: 0.04 }, donguri: { w: 5, sq: 0.18, hop: 0.05 }, mask: { w: 4, rock: 0.2, sq: 0.08 }, burr: { hop: 0.08, w: 7, rock: 0.2 }, grub: { w: 6, wig: 0.16, sq: 0.12 }, kagebo: { fl: 0.06, w: 3, bend: 0.2, sq: 0.1 }, paperguard: { hop: 0.07, w: 9, rock: 0.09 }, yugekko: { hop: 0.02, w: 9, wig: 0.22 }, windmouse: { w: 18, hop: 0.02, rock: 0.05 }, daruma: { w: 4, rock: 0.34 }, goldie: { hop: 0.3, w: 8, sq: 0.2 } });
-  const SELF = { flier: 1, angler: 1, lanternfish: 1, nova: 1, cometkid: 1, goldie: 1 };
+  Object.assign(MV, { okebo: { w: 5, sq: 0.2, hop: 0.04 }, donguri: { w: 5, sq: 0.18, hop: 0.05 }, mask: { w: 4, rock: 0.2, sq: 0.08 }, burr: { hop: 0.08, w: 7, rock: 0.2 }, grub: { w: 6, wig: 0.16, sq: 0.12 }, kagebo: { fl: 0.06, w: 3, bend: 0.2, sq: 0.1 }, paperguard: { hop: 0.07, w: 9, rock: 0.09 }, yugekko: { hop: 0.02, w: 9, wig: 0.22 }, windmouse: { w: 18, hop: 0.02, rock: 0.05 }, daruma: { w: 4, rock: 0.34 }, goldie: { hop: 0.3, w: 8, sq: 0.2 } }, A2.MV);
+  const SELF = { kagari: 1, moth: 1, flier: 1, angler: 1, lanternfish: 1, nova: 1, cometkid: 1, goldie: 1 };
   // 銀河 → 大きな あいての すがた（cast.js の b_…）
   const BOSS = { g1: 'b_thorn', g2: 'b_slide', g3: 'b_simmer', g4: 'b_gum', g5: 'b_whirl', g6: 'b_clock', g7: 'b_dusk', g8: 'king', g9: 'b_roc', g10: 'b_worm', g11: 'b_golem', g12: 'b_levi', g13: 'b_idle', g14: 'b_nut', g15: 'b_shade', g16: 'b_namazu', g17: 'b_jack' };
+  Object.assign(BOSS, A2.BOSS);
   const BLIFT = { g6: 0.22, g7: 0.3, g8: 0.08, g11: 0.2, g12: 0.1 }; // 空や地面と 同じ色みの ボスは すこし 明るく（ひと目で わかるように）
   const LOOKB = { plant: 'b_thorn', slider: 'b_slide', gumking: 'b_gum', tide: 'b_whirl', guard: 'b_clock', queen: 'b_dusk', king: 'king', gale: 'b_roc', sandking: 'b_worm', idle: 'b_idle', nutking: 'b_nut', puppeteer: 'b_shade', catlord: 'b_namazu', jackbox: 'b_jack' };
+  Object.assign(LOOKB, A2.LOOKB);
   const BANIM = { walk: 'bwalk', jump: 'bjump', land: 'bland', aim: 'baim', charge: 'bcharge', stun: 'bstun', hurt: 'bhurt', dead: 'bdead', fall: 'bstun', blow: 'baim' };
   function drawBoss(objs, S, t, fx) {
     const bo = S.boss, e = S.L.ents[bo.i], K = BOSS[S.L.id] || LOOKB[e.look] || 'b_simmer', bp = E.bossPos(S), up = E.bossUp(S), a = fx.mem.boss && fx.mem.boss.k === K ? fx.mem.boss : (fx.mem.boss = { k: K, anim: 'bwalk', at: t, s: 1.05, gnd: 0, ph: 3 }), to = E.projT(V.sub(S.h.x, bp), up), dead = bo.st === 'dead' ? clamp(bo.t / 2.2, 0, 1) : 1;
     a.p = V.sub(bp, V.mul(up, bo.sunk ? 2.5 : e.bk === 'box' ? (e.rad || 1.7) : 1.5)); a.up = up; if (V.len(to) > 0.3) { const f = V.norm(to), k = a.fw && a.lt != null ? 1 - Math.exp(-clamp(t - a.lt, 0, 0.1) * (bo.st === 'stun' ? 0 : 7)) : 1; let q = a.fw ? V.add(V.mul(E.projT(a.fw, up), 1 - k), V.mul(f, k)) : f; if (V.len(q) < 0.1) q = V.add(q, V.mul(V.cross(up, f), 0.4)); a.fw = V.norm(q); } else if (!a.fw) a.fw = E.perp(up); a.lt = t;
-    a.s = 1.05 * (dead < 1 ? Math.sqrt(dead) : 1); cast().setAnim(a, BANIM[bo.st] || 'bwalk', t); a.eye = bo.st === 'stun' ? 'x' : bo.st === 'dead' || bo.st === 'hurt' ? 's' : bo.st === 'jump' || bo.st === 'charge' ? 'j' : 'a'; if (a.eye === 'j') a.eye = 'a'; a.see = S.h.x; a.emis = BLIFT[S.L.id] || 0; a.tint = bo.flash > 0 && Math.floor(t * 20) % 2 === 0 ? [2, 2, 2] : null; cast().draw(objs, fx, a, t);
+    a.s = 1.05 * (dead < 1 ? Math.sqrt(dead) : 1); cast().setAnim(a, BANIM[bo.st] || 'bwalk', t); a.eye = bo.st === 'stun' ? 'x' : bo.st === 'dead' || bo.st === 'hurt' ? 's' : bo.st === 'jump' || bo.st === 'charge' ? 'j' : 'a'; if (a.eye === 'j') a.eye = 'a'; a.see = S.h.x; a.emis = BLIFT[S.L.id] || 0; a.tint = bo.flash > 0 && Math.floor(t * 20) % 2 === 0 ? [2, 2, 2] : S.L.id === 'g23' ? [0.78, 0.72, 1.2] : null; cast().draw(objs, fx, a, t);
   }
   function scene(S, t, fx, opt) {
     opt = opt || {}; const L = S.L, h = S.h, objs = []; let see = null, seeD = 7;
@@ -258,7 +262,7 @@
         case 'cue': { const on = (S.cue || {})[e.grp] === e.cue; O('lampstand', V.add(p, V.mul(up, -0.42)), E.perp(up), up, 1.2, on ? [1.25, 1.1, 0.6] : [0.45, 0.42, 0.6], on ? 0.3 : 0.05); fx.glow(p, on ? [1, 0.85, 0.45] : [0.6, 0.5, 1], on ? 4 : 2.6, 0.26); break; }
         case 'spotsw': { const v = (S.sp && S.sp[i]) || 0, rdy = !(v > 0); O('lampstand', V.add(p, V.mul(up, -0.42)), E.perp(up), up, 1.2, rdy ? [1.2, 0.95, 0.4] : [0.35, 0.33, 0.45], rdy ? 0.2 + Math.sin(t * 5) * 0.08 : 0); if (rdy) fx.glow(p, [1, 0.8, 0.35], 4, 0.3); O('ring', V.add(e.sp, V.mul(up, -0.98)), up, E.perp(up), e.r, rdy ? [0.75, 0.6, 0.3] : [0.35, 0.3, 0.4], 0.5); break; }
         case 'tog': { const on = S.tg && S.tg[e.grp + ':' + e.idx]; O('plate', V.add(p, V.mul(up, 0.05)), E.perp(up), up, 1.3, e.odd != null ? (e.odd ? [1.4, 0.8, 0.4] : [0.8, 0.9, 1.2]) : e.tap != null ? [1.3, 0.7, 1.0] : e.code ? [0.9, 1.0, 1.4] : e.ans != null ? [0.9, 1.3, 0.9] : e.seq ? (on ? [1.3, 1.1, 0.4] : [0.8, 0.85, 1]) : (on ? [0.2, 0.2, 0.25] : [1.2, 1.2, 1.2]), on ? 0.12 : 0.02); if (e.seq || e.code || e.ans != null) for (let q = 0; q < e.idx; q++) O('coin', V.add(p, V.add(V.mul(up, 0.9), V.mul(E.perp(up), (q - (e.idx - 1) / 2) * 0.6))), spin, up, 0.5, null, 0.25); break; }
-        case 'drift': { if (e.shot) { O('bulletm', p, E.perp(up), up, 1.0, null, 0.4); fx.glow(p, [1, 0.5, 0.8], 3, 0.35); } else if (e.look === 'carp') { const ax = e.ax || [1, 0, 0], c = Math.cos(TAU * S.t / (e.T || 4) + (e.ph || 0)), f = V.norm(V.add(V.mul(ax, c >= 0 ? 1 : -1), [0, 0, 0])), g = E.projT(f, up); if (V.len(g) > 0.3) O('carp', p, V.norm(g), up, 1.15, null, 0.05, { df: [0, -t * 9, 0.16, 0], ey: [1, 0, 0] }); else O('carp', p, f, E.perp(f), 1.15, null, 0.05, { df: [0, -t * 9, 0.16, 0], ey: [1, 0, 0] }); } else O('invader', p, E.perp(up), V.norm(V.add(up, V.mul(E.perp(up), 0))), [1, 1 + Math.sin(t * 6 + i) * 0.06, 1], null, 0.08); break; }
+        case 'drift': { if (e.shot) { O('bulletm', p, E.perp(up), up, 1.0, null, 0.4); fx.glow(p, [1, 0.5, 0.8], 3, 0.35); } else if (e.look === 'carp') { const ax = e.ax || [1, 0, 0], c = Math.cos(TAU * S.t / (e.T || 4) + (e.ph || 0)), f = V.norm(V.add(V.mul(ax, c >= 0 ? 1 : -1), [0, 0, 0])), g = E.projT(f, up); if (V.len(g) > 0.3) O('carp', p, V.norm(g), up, 1.15, null, 0.05, { df: [0, -t * 9, 0.16, 0], ey: [1, 0, 0] }); else O('carp', p, f, E.perp(f), 1.15, null, 0.05, { df: [0, -t * 9, 0.16, 0], ey: [1, 0, 0] }); } else if (e.look && MV[e.look]) { O(e.look, p, V.norm(E.projT(V.sub(h.x, p), up).map(v => v + 1e-4)), up, 1.1, null, 0.04, { df: [0, t * 6, 0, 0], ey: [1, 0, 0] }); fx.glow(p, [1, 0.6, 0.3], 2, 0.14); } else O('invader', p, E.perp(up), V.norm(V.add(up, V.mul(E.perp(up), 0))), [1, 1 + Math.sin(t * 6 + i) * 0.06, 1], null, 0.08); break; }
         case 'park': { const on = S.flag['sw' + e.grp]; O('plate', V.add(p, V.mul(up, 0.04)), E.perp(up), up, 1.6, on ? [0.4, 1.4, 0.5] : [1.3, 1.2, 0.5], on ? 0.25 : 0.05); break; }
         case 'codelamp': { const fb = S.fb && S.fb[e.grp] || [0, 0], c = e.idx < fb[0] ? [0.3, 1.4, 0.4] : e.idx < fb[0] + fb[1] ? [1.4, 1.2, 0.3] : [0.35, 0.35, 0.4]; O('coin', p, spin, up, 0.9, c, 0.35); break; }
         case 'fish': { const ax = e.ax || [1, 0, 0], ph = Math.cos(TAU * S.t / (e.T || 4) + (e.ph || 0)); O('fishm', p, V.mul(ax, ph >= 0 ? 1 : -1), up, 1.3, null, 0.08, { df: [0, -t * 9, 0.16, 0] }); fx.glow(p, [1, 0.8, 0.4], 2.6, 0.16); break; }
@@ -272,7 +276,7 @@
         case 'power': O(e.type === 'glow' ? 'glowlamp' : e.type === 'frost' ? 'frostlamp' : e.type, bob, spin, up, 1, null, 0.3); fx.glow(p, [1, 0.9, 0.4], 4, 0.3); shade(p, up, e.bi, 0.6, 0.5); look(p, hd); break;
         case 'npc': { const C0 = cast(), n = fx.mem.npc || (fx.mem.npc = {}), a = n[i] || (n[i] = { k: 'pip', s: 0.95, anim: 'idle', at: t, ph: i, tint: [1.25, 0.86, 0.5] }), to = E.projT(V.sub(h.x, p), up), q = E.sdfW(S, e.bi, p), nn = [q[1], q[2], q[3]]; a.p = V.sub(p, V.mul(nn, q[0])); a.up = up; a.fw = V.len(to) > 1e-3 ? V.norm(to) : E.perp(up); a.see = hd < 9 ? h.x : null; C0.setAnim(a, hd < 5 ? 'wave' : 'idle', t); C0.draw(objs, fx, a, t); break; }
         case 'gate': { const open = !opt.locked || !opt.locked[e.gal]; if (e.secret && !open) break; const c = V.add(p, V.mul(up, -0.3)); O('gate', c, ROT(up, 0.5 + i * 2), up, 1 + (open && opt.unlockAnim > 0 ? Math.sin(opt.unlockAnim * 0.3) * 0.25 * Math.min(1, opt.unlockAnim / 30) : 0), open ? null : [0.4, 0.4, 0.5], open ? 0.16 : 0); shade(p, up, e.bi, 1.5, 0.55); if (open) { const g = V.add(p, V.mul(up, 1.2)); fx.glow(g, [0.5, 0.6, 1], 7, 0.26); if (!fx.rm) { const f = ROT(up, 0.5 + i * 2), rt = V.cross(up, f); for (let k = 0; k < 5; k++) { const w = t * (0.9 + k * 0.13) + k * 1.3, q = 0.25 + ((k * 0.37 + t * 0.12) % 1) * 0.8; fx.glow(V.add(g, V.add(V.mul(rt, Math.cos(w) * q), V.mul(up, Math.sin(w) * q))), [0.75, 0.85, 1], 0.7, 0.5); } } } break; }
-        default: break;
+        default: A2.ent(e, i, S, t, fx, O, { p, up, hd, E, shade, look, ROT }); break;
       }
     }
     // ボス
@@ -302,7 +306,7 @@
   function arena(S, t, fx, O, bo, e) { const top = b => (b.k === 'y' ? b.hh : b.h[1]), B = S.L.bodies[e.bi], x = S.xf[e.bi], at = (a, y, c) => V.add(x.p, V.mv(x.R, [a, top(B) + y, c])), up = E.bossUp(S); for (const q of e.pits || []) { O('sinkring', at(q[0], 0.02, q[1]), V.rodr(E.perp(up), up, -t * 0.6), up, [q[2], 1, q[2]], null, 0); } }
   // 手に もった 実・とんでいる もの・こおった 足あと・スポットライト・ついてくる かげ
   function stageBits(S, t, fx, O) {
-    const L = S.L, h = S.h; if (S.ice) for (const q of S.ice) { const a = clamp((4 - (S.t - q.t)) / 0.8, 0, 1), k = clamp((S.t - q.t) * 6, 0.2, 1) * (0.6 + 0.4 * a); O('icepad', q.p, E.perp(q.n), q.n, [k, 1, k], null, 0.12); }
+    A2.bits(S, t, fx, O, E); const L = S.L, h = S.h; if (S.ice) for (const q of S.ice) { const a = clamp((4 - (S.t - q.t)) / 0.8, 0, 1), k = clamp((S.t - q.t) * 6, 0.2, 1) * (0.6 + 0.4 * a); O('icepad', q.p, E.perp(q.n), q.n, [k, 1, k], null, 0.12); }
     if (S.pr) for (const o of S.pr) { const v = V.len(o.v) > 0.1 ? V.norm(o.v) : [1, 0, 0], an = t * 11, r = E.perp(v), u = V.add(V.mul(r, Math.cos(an)), V.mul(V.cross(v, r), Math.sin(an))); if (o.k === 'nut') { O('nut' + (L.ents[o.i].fr || ''), o.p, V.cross(u, V.cross(v, u)), u, 1, null, 0.15); fx.trail(o.p, [1, 0.75, 0.3], 0.5); } else { O('bur', o.p, V.cross(u, V.cross(v, u)), u, 1, null, 0.1); fx.trail(o.p, [0.8, 0.8, 0.3], 0.4); } }
     if (h.car && !h.dead) { const e = L.ents[h.car - 1]; O('nut' + (e.fr || ''), V.add(h.x, V.mul(h.up, 1.12 + Math.sin(t * 9) * 0.03)), h.fw, h.up, 1.05, null, 0.12); }
     if (S.bm) for (const b of S.bm) { const e = L.ents[b.i], fol = e.fol, u = fol ? h.up : [0, 1, 0], f = V.sub(b.p, V.mul(u, e.k === 'spotsw' ? 0.98 : fol ? 0.42 : 0.92)), a = E.perp(u); O('beamd', f, a, u, [b.r, 1, b.r], null, 0.5); O('ring', f, u, a, b.r, [1.5, 1.25, 0.6], 0.8); if (!fol) { O('beamc', f, a, u, [b.r, 15, b.r], null, 0.4); fx.glow(V.add(f, V.mul(u, 15)), [1, 0.9, 0.6], 7, 0.5); } else fx.glow(h.x, [1, 0.85, 0.45], b.r * 2, 0.12); if (!fx.rm && fx.rnd() < 0.3) { const w = fx.rnd() * TAU, r = fx.rnd() * b.r; fx.p.length < 330 && fx.p.push({ x: V.add(V.add(f, V.mul(u, fx.rnd() * 5)), V.add(V.mul(a, Math.cos(w) * r), V.mul(V.cross(u, a), Math.sin(w) * r))), v: V.mul(u, 0.3), t: 1.2, m: 1.2, s: 0.14, c: [1, 0.9, 0.6], d: 0.2 }); } }
@@ -318,7 +322,8 @@
     // 着地で つぶれて もどる ばね
     if (gnd && a.air > 0.08) { a.sv -= clamp(-a.vy, 2, 16) * 0.55; } a.air = gnd ? 0 : a.air + dt; if (!gnd) a.vy = vy; { const n = Math.max(1, Math.ceil(dt * 120)), k = dt / n; for (let i = 0; i < n; i++) { a.sv += (-a.sx * 420 - a.sv * 19) * k; a.sx += a.sv * k; } } a.sqk = clamp(1 + a.sx, 0.7, 1.25);
     a.vk = clamp(vh / 7.5, 0, 1); a.ph2 += vh * dt * (2.6 - a.vk * 0.75);
-    const nm = ouch ? 'ghurt' : win && gnd ? 'cheer' : h.lau ? 'gfly' : h.spin > 0 ? 'gspin' : h.pound === 1 ? 'gpup' : h.pound === 2 ? 'gpound' : gnd ? (vh > 0.9 ? (pw === 'skate' ? 'gskate' : 'grun') : 'gidle') : pw === 'kite' && vy < 1 ? 'gglide' : vy > 0.5 ? 'gjump' : 'gfall'; C1.setAnim(a, nm, t);
+    if (h.jk && !a.jk0) a.jt = t; else if (h.jk > 3 && h.jk !== a.jk0) a.jt = t; a.jk0 = gnd ? 0 : h.jk; // jt＝とびあがった とき
+    const nm = ouch ? 'ghurt' : win && gnd ? 'cheer' : h.lau ? 'gfly' : h.spin > 0 ? 'gspin' : h.pound === 1 ? 'gpup' : h.pound === 2 ? 'gpound' : gnd && h.cr ? (vh > 2.4 ? 'gslide' : 'gcrouch') : gnd ? (vh > 0.9 ? (pw === 'skate' ? 'gskate' : 'grun') : 'gidle') : pw === 'kite' && vy < 1 ? 'gglide' : h.jk === 4 && t - (a.jt || 0) < 1.2 ? 'glong' : h.jk > 2 && t - (a.jt || 0) < 0.86 ? (fx.rm ? 'gjump2' : h.jk === 3 ? 'gjump3' : h.jk === 5 ? 'gback' : 'gside') : h.jk === 2 && vy > 0.5 ? 'gjump2' : vy > 0.5 ? 'gjump' : 'gfall'; C1.setAnim(a, nm, t);
     const ang = h.spin > 0 ? (1 - h.spin / E.K.SPIN_T) * TAU * 2 : h.lau && !L.ents[h.lau.i].lane ? 0 : 0; a.fw = ang ? V.rodr(h.fw, h.up, ang) : h.fw; let u = h.up; if (h.lau && sp > 1) { const d = V.norm(h.v), f = E.projT(d, h.up); if (V.len(f) > 0.05) a.fw = V.norm(f); }
     a.up = u; a.p = V.sub(h.x, V.mul(h.up, 0.5)); a.see = see && !ang ? see : null; a.eye = ouch ? 'x' : win || h.spin > 0 ? 'h' : h.pound ? 'a' : h.lau ? 'j' : !gnd && vy > 5 ? 'j' : !gnd && vy < -9 ? 'j' : h.hp === 1 ? 's' : null;
     a.tint = !h.pw && opt.skin ? opt.skin : pw ? (pw === 'kite' ? [0.85, 1.05, 1.3] : pw === 'jelly' ? [1.2, 0.85, 1.15] : pw === 'dash' ? [1.25, 0.95, 0.7] : pw === 'drill' ? [0.75, 0.8, 0.95] : pw === 'frost' ? [0.82, 1.06, 1.3] : pw === 'glow' ? [1.12, 1.08, 0.85] : [0.9, 1, 1.25]) : null; const blink = h.inv > 0 && Math.floor(t * 18) % 2 === 0 && !h.dead;
@@ -326,6 +331,7 @@
       C1.draw(objs, fx, a, t);
       if (h.spin > 0 && !fx.rm) { for (let k = 0; k < 2; k++) { const w = t * 30 + k * 3.14, rr = 0.95, pp = V.add(h.x, V.add(V.mul(E.perp(h.up), Math.cos(w) * rr), V.mul(V.cross(h.up, E.perp(h.up)), Math.sin(w) * rr))); fx.trail(pp, pw === 'fire' ? [1, 0.55, 0.15] : [1, 1, 0.7], 0.5); } }
       else if (gnd && vh > 4.5 && !fx.rm) { const st = Math.floor(a.ph2 / Math.PI); if (st !== a.stp) { a.stp = st; fx.trail(V.add(V.add(h.x, V.mul(h.up, -0.44)), V.mul(h.fw, -0.15)), pw === 'skate' ? [0.5, 0.85, 1] : [0.5, 0.48, 0.45], 0.42); } }
+      if (!gnd && h.jk > 2 && !fx.rm && !(h.spin > 0) && t - (a.jt || 0) < 0.8 && fx.rnd() < 0.8) { const s0 = V.cross(h.up, h.fw), q = V.add(h.x, V.mul(s0, (fx.rnd() < 0.5 ? -1 : 1) * 0.3)); fx.trail(q, h.jk === 4 ? [0.6, 0.9, 1] : h.jk === 3 ? [1, 0.86, 0.42] : h.jk === 5 ? [0.85, 0.7, 1] : [0.6, 1, 0.75], 0.5); }
       if (pw === 'fire') O('fire', V.add(h.x, V.mul(h.up, 0.62)), h.fw, h.up, [0.42, 0.42 + Math.sin(t * 19) * 0.05, 0.42], null, 0.4);
       if (pw === 'skate') O('skate', V.add(h.x, V.mul(h.up, -0.5)), a.fw, h.up, 0.6, null, 0.1);
       if (pw === 'kite') { const wob = Math.sin(t * 3) * 0.08; O('kite', V.add(h.x, V.mul(h.up, 1.05)), h.fw, V.norm(V.add(h.up, V.mul(V.cross(h.up, h.fw), wob))), 0.9, null, 0.08, { df: [0, t * 6, 0.05, 0] }); }
@@ -335,9 +341,9 @@
       if (pw === 'shield') O('shield', V.add(h.x, V.mul(h.fw, 0.6)), h.fw, h.up, 1.5, null, 0.3);
       if (pw === 'dash') O('dash', V.add(h.x, V.mul(h.up, 0.1)), h.fw, h.up, 1, null, 0.2 + (h.dsh > 0 ? 0.5 : 0));
     }
-    const g = E.gravAt(S, h.x, h.gb); if (g.i >= 0 && g.up && !h.lau) { const q = E.sdfW(S, g.i, h.x), d = Math.max(0, q[0]), n = [q[1], q[2], q[3]], b = L.bodies[g.i]; if (d < 14) O('shadow', V.sub(h.x, V.mul(n, d - 0.04)), E.perp(n), n, Math.max(0.26, 0.6 * (1 - d / 18)), null, 0, { cv: b.k === 's' ? 1 / b.r : 0, a: Math.max(0.42, 0.78 - d * 0.03) }); } // 空中でも まっすぐ下に 着地の目じるし
+    const g = E.gravAt(S, h.x, h.gb, h.jk > 1 ? E.K.EXT : 0); if (g.i >= 0 && g.up && !h.lau) { const q = E.sdfW(S, g.i, h.x), d = Math.max(0, q[0]), n = [q[1], q[2], q[3]], b = L.bodies[g.i]; if (d < 14) O('shadow', V.sub(h.x, V.mul(n, d - 0.04)), E.perp(n), n, Math.max(0.26, 0.6 * (1 - d / 18)), null, 0, { cv: b.k === 's' ? 1 / b.r : 0, a: Math.max(0.42, 0.78 - d * 0.03) }); } // 空中でも まっすぐ下に 着地の目じるし
   }
-  const r_ = { icicle: 1, vent: 1, jet: 1, rune: 1, candle: 1, thistle: 1, cactus: 1, starburst: 1, lensspike: 1, trenchvent: 1, geyser: 1, tack: 1 };
+  const r_ = { inkpot: 1, icicle: 1, vent: 1, jet: 1, rune: 1, candle: 1, thistle: 1, cactus: 1, starburst: 1, lensspike: 1, trenchvent: 1, geyser: 1, tack: 1 };
   const GalaxyArt = { build, Fx, scene, C, MV, BOSS };
   if (typeof module !== 'undefined' && module.exports) module.exports = GalaxyArt; else root.GalaxyArt = GalaxyArt;
 })(typeof window !== 'undefined' ? window : globalThis);

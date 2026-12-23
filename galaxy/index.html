@@ -93,6 +93,8 @@ body.playing #hud { display: block; }
 #banner { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); z-index: 7; text-align: center; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.8); pointer-events: none; width: 92%; word-break: keep-all; overflow-wrap: anywhere; }
 #banner b { display: block; font: 400 clamp(20px, 6vw, 34px) var(--kb-font-display); } #banner small { display: block; font-size: 13px; font-weight: 800; opacity: .92; margin-top: 2px; }
 #toastbar { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); z-index: 8; padding: 6px 14px; border-radius: 999px; background: rgba(10,10,40,.82); color: #fff; font: 800 13px var(--kb-font-body); pointer-events: none; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+#slow { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .35s; box-shadow: inset 0 0 90px 30px rgba(90, 150, 255, .55); }
+#slow.on { opacity: 1; }
 #flash { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: #fff; opacity: 0; }
 /* touch controls: a floating stick on the left, jump / spin / pound on the right, drag the rest to look */
 #touch { position: absolute; inset: 0; z-index: 4; pointer-events: none; display: none; --u: 1; }
@@ -106,7 +108,7 @@ body.touch.playing #touch { display: block; }
 .tb.on { background: rgba(255,210,74,.6); border-color: #ffd24a; color: #2a1a00; }
 #bJ { right: 0; bottom: 0; width: calc(84px * var(--u)); height: calc(84px * var(--u)); font-size: 14px; background: rgba(255,210,74,.3); }
 #bS { right: calc(92px * var(--u)); bottom: calc(10px * var(--u)); width: calc(66px * var(--u)); height: calc(66px * var(--u)); }
-#bP { right: calc(22px * var(--u)); bottom: calc(96px * var(--u)); width: calc(60px * var(--u)); height: calc(60px * var(--u)); background: rgba(255,120,60,.3); }
+#bP { font-size: 10.5px; right: calc(22px * var(--u)); bottom: calc(96px * var(--u)); width: calc(60px * var(--u)); height: calc(60px * var(--u)); background: rgba(255,120,60,.3); }
 @media (max-width: 359px) { #touch { --u: .84; } }
 @media (orientation: landscape) and (max-height: 520px) { #touch { --u: .82; } #lookz { top: 52px; } }
 .overlay { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; height: var(--kb-vh); background: var(--kb-scrim); box-sizing: border-box; overscroll-behavior: contain; padding: max(10px, var(--kb-sat)) max(10px, var(--kb-sar)) max(10px, var(--kb-sab)) max(10px, var(--kb-sal)); animation: fade .2s; touch-action: pan-y; }
@@ -195,6 +197,24 @@ body.book #scSkip { top: 22px; right: 22px; }
 .sth { margin: 12px 0 4px; text-align: left; font-size: 14px; color: var(--kb-accent-text); } .sth small { color: var(--kb-dim); font-weight: 500; }
 body.rm #dlgMore, body.rm #scTitle, body.rm #radio { animation: none; }
 body.photo #radio, body.photo #talkBtn, body.thumb #radio, body.thumb #talkBtn { display: none !important; }
+/* セーブデータを えらぶ 画面：星は うしろの 3D（files の 6つ）。ボタンの 上の 空きに 星が 見える */
+body.files header { display: none; }
+#ovFiles { background: linear-gradient(rgba(6,5,24,.5), transparent 22%, transparent 80%, rgba(6,5,24,.4)); flex-direction: column; justify-content: flex-start; color: #fff; }
+#fiTop { flex: none; width: 100%; max-width: 900px; display: flex; align-items: center; gap: 10px; } #fiTop .btn { width: auto; flex: none; margin: 0; min-height: 44px; padding: 0 16px; background: rgba(10,10,40,.66); color: #fff; border-color: rgba(255,255,255,.45); }
+#fiTitle { flex: 1; margin: 0; font: 400 clamp(17px, 5vw, 24px)/1.25 var(--kb-font-display); color: #ffe083; text-shadow: 0 2px 8px #000; text-align: left; word-break: keep-all; overflow-wrap: anywhere; }
+#fiNote { flex: none; margin: 4px 0 0; padding: 5px 14px; border-radius: 14px; background: rgba(10,10,40,.82); font: 700 12.5px/1.5 var(--kb-font-body); max-width: 900px; box-sizing: border-box; }
+#fiGrid { flex: 1; min-height: 0; width: 100%; max-width: 900px; margin-top: 6px; display: grid; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+@media (orientation: landscape) { #fiGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); } }
+.fp { position: relative; display: flex; flex-direction: column; align-items: center; min-height: 0; padding: 0 0 2px; border: 2px solid transparent; border-radius: 20px; background: none; color: #fff; font: 800 13px var(--kb-font-body); word-break: keep-all; overflow-wrap: anywhere; cursor: pointer; }
+.fp:focus, .fp.on { border-color: rgba(255,224,131,.85); background: rgba(255,224,131,.07); outline: none; } .fp:disabled { opacity: .4; cursor: default; }
+.fp .pl { flex: 1; min-height: 0; width: 100%; position: relative; } body.nogl3 .fp .pl::after { content: ""; position: absolute; left: 50%; bottom: 6%; height: 70%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle at 34% 30%, #9fe0a0, #2f7d52 70%); } body.nogl3 .fp.empty .pl::after { background: radial-gradient(circle at 34% 30%, #8a8aa4, #44445e 70%); }
+.fp .fi { flex: none; display: block; box-sizing: border-box; max-width: 100%; padding: 4px 12px; border-radius: 14px; background: rgba(10,10,40,.74); line-height: 1.35; font-variant-numeric: tabular-nums; }
+.fp .fi b { color: #ffe083; } .fp .fi small { display: block; font-weight: 500; font-size: 11.5px; color: #d6d5f2; }
+.fp .mk { position: absolute; right: 4%; top: 12%; display: grid; gap: 3px; justify-items: end; } .fp i { display: block; font-style: normal; font-size: 11px; line-height: 1.6; padding: 0 8px; border-radius: 999px; background: #ffd24a; color: #2a1a00; } .fp i.all { background: #8fe6ff; }
+.fp.empty .fi { background: rgba(10,10,40,.5); color: #d6d5f2; }
+#fiDlg { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: max(10px, var(--kb-sat)) 10px max(10px, var(--kb-sab)); box-sizing: border-box; background: rgba(6,5,24,.34); } #fiDlg .panel { max-width: 420px; animation: rise .18s; } #fiDlg.up { align-items: flex-start; } @media (orientation: landscape) { #fiDlg, #fiDlg.up { align-items: center; justify-content: flex-end; padding: 10px max(10px, 3%, var(--kb-sar)) 10px max(10px, 3%, var(--kb-sal)); } #fiDlg.lf { justify-content: flex-start; } #fiDlg .panel { max-width: min(420px, 44%); } #fiDlg #fdBody.ic { max-height: 58vh; } }
+#fiDlg .btn { margin-top: 6px; } #fiDlg .btn.bad { background: var(--hp-panel); color: var(--hp-bad); border: 1.5px solid var(--hp-bad); box-shadow: none; } #fiDlg .btn:focus-visible { outline: 3px solid var(--kb-focus); outline-offset: -4px; } #ovTitle .btn:focus-visible { outline: 3px solid var(--kb-focus); }
+#fdBody.ic { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-height: 40vh; } #fdBody.ic .btn { margin: 0; padding: 4px; min-width: 0; font-size: 12.5px; } #fdBody.ic .btn[aria-pressed="true"] { background: var(--kb-accent); color: var(--kb-accent-ink); } #fdBody.ic .wide { grid-column: 1 / -1; }
 body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip, body.thumb #hud, body.thumb #labels, body.thumb #banner, body.thumb #compass { display: none !important; }
 </style>
 </head>
@@ -208,7 +228,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
   </header>
   <div id="stage">
     <canvas id="cv" tabindex="0" role="application" aria-label="ぐるぐる星わたりの画面" data-i18n-attr="aria-label"></canvas>
-    <div id="flash"></div>
+    <div id="slow" aria-hidden="true"></div><div id="flash"></div>
     <div id="labels"></div>
     <div id="hud"><div id="hearts" aria-label="体力" data-i18n-attr="aria-label"></div><div id="hrow"><span id="hShard"></span><span id="hCoin"></span><span id="hTimer" hidden></span></div><div id="mName"></div></div>
     <div id="compass"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 L33 33 L20 26 L7 33 Z" fill="#ffd24a" stroke="#6a4400" stroke-width="2.4" stroke-linejoin="round"/></svg></div>
@@ -253,6 +273,13 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
     <button class="btn sub" id="tCred" type="button" hidden></button>
     <a class="btn link" href="../" data-i18n>ゲーム一覧へ</a>
   </div>
+</div>
+
+<div class="overlay" id="ovFiles" hidden role="dialog" aria-modal="true" aria-labelledby="fiTitle">
+  <div id="fiTop"><button class="btn sub" id="fiBack" type="button" data-i18n>もどる</button><h2 id="fiTitle"></h2></div>
+  <p id="fiNote" role="status" hidden></p>
+  <div id="fiGrid"></div>
+  <div id="fiDlg" hidden><div class="panel" role="document"><h2 id="fdTitle"></h2><p id="fdText"></p><div class="scroll" id="fdBody"></div></div></div>
 </div>
 
 <div class="overlay" id="ovMap" hidden role="dialog" aria-modal="true" aria-labelledby="mapTitle">
@@ -343,13 +370,16 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
 
 <script src="engine.js"></script>
 <script src="worlds.js"></script>
+<script src="worlds2.js"></script>
 <script src="levels.js"></script>
 <script src="shade.js"></script>
 <script src="gl.js"></script>
+<script src="art2.js"></script>
 <script src="art.js"></script>
 <script src="cast.js"></script>
 <script src="cine.js"></script>
 <script src="story.js"></script>
+<script src="files.js"></script>
 <script src="../common/game.js"></script>
 <script>
 (() => {
@@ -361,7 +391,7 @@ KoboI18n.add({ en: {
   'ぐるぐる星わたり': "Pip's Planet Hop", 'ゲーム一覧へ戻る': 'Back to games', 'ゲーム一覧へ': 'All games', 'メニュー': 'Menu', 'サウンド': 'Sound', 'サウンド オン': 'Sound on', 'サウンド オフ': 'Sound off', '言語 / Language': 'Language',
   'ぐるぐる星わたりの画面': 'Game screen', '一時停止': 'Pause', 'せいざマップ': 'Constellation Map', 'タッチ操作': 'Touch controls', '体力': 'Health', 'ジャンプ': 'Jump', 'とばす': 'Skip', 'ぎんがを えらぶ': 'Choose a galaxy', 'おはなし': 'Stories', 'スピン': 'Spin', 'ドスン': 'Pound',
   'ちいさな星をぐるぐる歩いて、重力のむきがかわる宇宙を星わたり！ スターシャードをあつめよう。': 'Run around tiny planets and hop through a universe where gravity changes direction. Collect Star Shards!',
-  'ほしみ台へ': 'To the Station', 'あそびかた': 'How to play', 'せってい': 'Settings', 'とじる': 'Close', 'はじめる': 'Start', 'もう一度': 'Again',
+  'ほしみ台へ': 'To the Station', 'あそびかた': 'How to play', 'せってい': 'Settings', 'とじる': 'Close', 'もどる': 'Back', 'はじめる': 'Start', 'もう一度': 'Again',
   '横向きにすると遊びやすいよ': 'Landscape is easier to play', '横向きにする': 'Rotate the game',
 }});
 const EN = KoboI18n.lang === 'en';
@@ -378,18 +408,18 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const coarse = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })();
 function emit(type, p) { const g = KG(); if (g) g.emit(type, p); }
 const B = E.B, STEP = 1000 / 60, DT = 1 / 60, V = E.vec;
+const GF = window.GalaxyFiles, FILES_KEY = 'kusoge.galaxy.files', LAST_KEY = 'kusoge.galaxy.last';
 const SAVE_ID = /^g\d{1,2}([mxv]\d(r\d)?|hunt)$/, btKey = m => m.id + (m.rev ? 'r' + m.rev : ''), creditOf = (L0, m, res) => (res && res.alt && L0.missions[res.alt]) || m;
 const popc = n => { let c = 0; n = n >>> 0; while (n) { c += n & 1; n >>>= 1; } return c; };
 const GALS = LV.GALAXIES, GNAME = { hub: { ja: 'ほしみ台', en: 'Stargazer Deck' } };
 
 // ---------- save ----------
-// sn: story seen (bits). a = main scenes, b = book pages, g1..g17 = bit 0-7 brief / 8-15 resolution per mission, 16 arrival, 17 boss entrance.
+// sn: story seen (bits). a = main scenes, b = book pages, g1..g23 = bit 0-7 brief / 8-15 resolution per mission, 16 arrival, 17 boss entrance.
 // sh[galaxy]: bit i = mission i's Star Shard. lm[galaxy]: hidden Lumi bits. bt[missionId]: best time (1/60 s). All only grow (merged on sync).
 // 1つの 銀河の ミッションは 8こまで（sn の ビットの つごう）。コースを つくりかえた ミッション（rev）の ベストは、べつの 名前 btKey() で のこす：まえの コースの 記録と くらべない
 function newSave() { return { v: 1, pts: 0, sh: {}, lm: {}, bt: {}, rk: {}, cn: 0, cr: 0, un: 0, stats: {}, set: { sens: 1, ac: 1, iy: 0, ahp: 0, anf: 0, asl: 0, rm: 0, lp: 0, gl: 0, sk: 0, tc: 'auto' }, tut: 0, sn: { a: 0, b: 0 } }; }
 function recompute(s) { let n = 0; for (const g of GALS) n += popc(s.sh[g.id] | 0); s.pts = n; }
-function readSave() {
-  let o = null; try { o = JSON.parse(store.get(SAVE_KEY) || 'null'); } catch (e) {}
+function parseSave(o) {
   const s = newSave(); if (!o || typeof o !== 'object') { s.sn = migrateStory(s, store.get(HOWTO_KEY) != null); return s; }
   for (const g of GALS) { const n = LV.def(g.id).missions.length; s.sh[g.id] = (o.sh && o.sh[g.id] | 0) & ((1 << n) - 1); s.lm[g.id] = (o.lm && o.lm[g.id] | 0) & 255; }
   if (o.bt && typeof o.bt === 'object') for (const k in o.bt) { const v = Number(o.bt[k]); if (SAVE_ID.test(k) && isFinite(v) && v > 0 && v < 6e5) s.bt[k] = v | 0; }
@@ -401,11 +431,48 @@ function readSave() {
   if (o.sn && typeof o.sn === 'object') { for (const k of ['a', 'b'].concat(GALS.map(g => g.id))) { const v = o.sn[k] | 0; if (v > 0) s.sn[k] = v & 0x3ffff; } } else { s.sn = migrateStory(s, !!(s.pts || s.tut || s.stats.plays || store.get(HOWTO_KEY) != null)); s.newStory = s.pts > 0; }
   return s;
 }
+// ---- セーブデータ（6つ）。出し入れの きまりは files.js、まぜかたは common/games.js の sync と platform.js の mergeSlots ----
+// cur = いま 遊んでいる データの id（'one' = 前からの kusoge.galaxy.save）。null = まだ えらんでいない／1つも ない。書くときは いつも 読みなおして、じぶんの データだけを 書きかえる（別のタブの データに さわらない）
+const RULES = PF && PF.syncMap ? PF.syncMap({ games: [GAME], platform: false, shared: false }) : {};
+const mergeStr = (k, a, b) => { try { const r = RULES[k], v = r && r.merge ? r.merge(a, b, { localT: 0, remoteT: 1 }) : null; return typeof v === 'string' ? v : b; } catch (e) { return b; } };
+const oldT = () => { try { return Number((JSON.parse(store.get('kobo.mtime') || '{}') || {})[SAVE_KEY]) || 0; } catch (e) { return 0; } };
+const loadFiles = () => GF.settle(GF.read(store.get(FILES_KEY)), store.get(SAVE_KEY), oldT());
+// 同期の まぜかたを いちど通して、いつも 同じ 並びで 書く（中身が 同じなら 送りなおさない）。書けたかどうかを 返す（端末が いっぱいの とき false）
+function saveFiles(F) { const o = JSON.stringify({ v: 1, set: F.set, top: F.top, f: F.f, del: F.del }), s = mergeStr(FILES_KEY, o, o); if (s !== store.get(FILES_KEY)) store.set(FILES_KEY, s); return store.get(FILES_KEY) === s; }
+const rawOf = (F, id) => (!F.f[id] ? null : id === GF.ONE ? store.get(SAVE_KEY) : JSON.stringify(F.f[id].d));
+const dataOf = (F, id) => parseSave(GF.parse(rawOf(F, id)));
+const plain = s0 => { const o = Object.assign({}, s0); delete o.newStory; return o; };
+// curRaw = さいごに 見た 保存の 文字、curBase = そのときの この画面の 中身（変わっていなければ 書かない：開いて 閉じただけで「遊んだ」ことに しない）
+let cur = null, curRaw = null, curBase = '', setSeen = null, ptAcc = 0;
+function useSet(F, s) { const old = GF.parse(store.get(SAVE_KEY)), b = F.set || (old && old.set); if (b) { const sk = s.set.sk; s.set = parseSave({ set: b }).set; s.set.sk = sk; } setSeen = GF.shared(s.set); return s; }
+function remember(id) { try { sessionStorage.setItem(LAST_KEY, id); } catch (e) {} store.set(LAST_KEY, id); }
+function readSave(id) {
+  const F = loadFiles(); let k = id; if (k === undefined) { let a = null; try { a = sessionStorage.getItem(LAST_KEY); } catch (e) {} const live = Object.keys(F.f).filter(x => F.f[x].s).sort((x, y) => F.f[y].u - F.f[x].u); k = [a, store.get(LAST_KEY)].find(x => x && F.f[x] && F.f[x].s) || live[0] || null; }
+  cur = k && F.f[k] ? k : null; curRaw = cur ? rawOf(F, cur) : null; ptAcc = 0; const s = useSet(F, cur ? dataOf(F, cur) : parseSave(null)); recompute(s); curBase = JSON.stringify(plain(s)); return s;
+}
 let save = readSave();
-function writeSave() { recompute(save); const o = Object.assign({}, save); delete o.newStory; store.set(SAVE_KEY, JSON.stringify(o)); }
+const slotOf = id => { const e = loadFiles().f[id]; return e ? e.s : 0; };
+function putSet(F) { const sh = GF.shared(save.set); if (GF.sameSet(sh, setSeen)) return false; F.set = Object.assign(sh, { t: GF.stamp(F, F.set && { u: F.set.t }, Date.now()) }); setSeen = GF.shared(save.set); return true; }
+// あたらしい データを 作って、それを つかう
+function makeFile(slot, s0) {
+  let F = loadFiles(); const old = store.get(SAVE_KEY), id = GF.create(F, slot || GF.freeSlot(F) || 1, Date.now(), old != null); const s = s0 || newSave(), o = plain(s); if (id === GF.ONE) store.set(SAVE_KEY, JSON.stringify(o)); else F.f[id].d = o; const ok = saveFiles(F);
+  if (ok) { cur = id; curRaw = rawOf(loadFiles(), id); curBase = JSON.stringify(o); save = s; } return ok ? id : null;
+}
+let lost = false;
+function writeSave() {
+  if (lost) return; recompute(save);
+  if (!cur) { if (!(save.pts || save.cn || save.stats.plays)) { const F = loadFiles(); if (putSet(F)) saveFiles(F); return; } makeFile(0, save); return; } // データを えらばずに 進んでしまったとき：進みを 捨てない
+  const F = loadFiles(), e = F.f[cur], raw = rawOf(F, cur); if (!e || raw == null) { fileLost(); return; }
+  const pt = Math.floor(ptAcc), ns = putSet(F); let s = JSON.stringify(plain(save)); const mine = s !== curBase; if (!mine && pt < 1 && !ns) return; if (raw !== curRaw && raw !== s) { s = mergeStr(SAVE_KEY, raw, s); const nw = save.newStory; save = useSet(F, parseSave(JSON.parse(s))); save.newStory = nw; s = JSON.stringify(plain(save)); } // 同じ データを 2つの タブで 遊んでいる：まぜる
+  if (mine || pt) { if (cur === GF.ONE) store.set(SAVE_KEY, s); else e.d = JSON.parse(s); e.pt += pt; ptAcc -= pt; e.u = GF.stamp(F, e, Date.now()); GF.raise(F, save); }
+  saveFiles(F); curRaw = rawOf(loadFiles(), cur); curBase = JSON.stringify(plain(save));
+}
 const stat = (k, n) => { save.stats[k] = Math.min(1e9, (save.stats[k] || 0) + (n || 0)); };
 let DBG_UNLOCK = false;
-const galUnlocked = id => { const g = GALS.find(x => x.id === id); if (!g || DBG_UNLOCK) return true; if (save.pts < g.need) return false; if (g.reqStats) for (const k in g.reqStats) if ((save.stats[k] || 0) < g.reqStats[k]) return false; return true; };
+const galUnlocked = id => { const g = GALS.find(x => x.id === id); if (!g || DBG_UNLOCK) return true; if (save.pts < g.need || (g.coins && save.cn < g.coins)) return false; if (g.reqStats) for (const k in g.reqStats) if ((save.stats[k] || 0) < g.reqStats[k]) return false; return true; };
+// まだ ひらかない わけ：★の あと なんこ → ほしくず → ものがたり の じゅん（短い ふだ用と、えらぶ画面の 文）
+const lockShort = g => save.pts < g.need ? L('（あと★', ' (need ★') + (g.need - save.pts) + L('）', ')') : g.coins && save.cn < g.coins ? L('（あと ●', ' (need ●') + (g.coins - save.cn) + L('）', ')') : L('（おはなしが すすむと）', ' (story first)');
+const lockLong = g => L('スターシャードを ' + g.need + ' こ あつめると ひらきます（いま ' + save.pts + ' こ）。', 'Open this galaxy with ' + g.need + ' Star Shards (you have ' + save.pts + ').') + (g.coins ? L('コインも ' + g.coins + 'まい いります（いま ' + save.cn + 'まい。つかっても へりません）。', ' It also takes ' + g.coins + ' coins (you have ' + save.cn + '; they are not spent).') : '') + (g.id === 'g23' ? L('ほしみだい灯台の ものがたりを おわらせると、道が できます。', ' The road appears once the lighthouse story has ended.') : '');
 const galVisible = g => !g.secret || galUnlocked(g.id);
 // ひみつの シャードは 見つけるまで、ちょうせんは もとの ミッションを クリアするまで えらべない
 const gotIt = (gid, m) => (m.kind === 'hunt' ? !!((save.lm[gid] | 0) & 128) : !!((save.sh[gid] | 0) & (1 << LV.def(gid).missions.findIndex(x => x.id === m.id))));
@@ -417,7 +484,9 @@ const mname = m => L(m.name.ja, m.name.en);
 const tone = (f, d, o) => { if (A) A.tone(f, d, o); };
 const noise = (d, o) => { if (A && A.noise) A.noise(d, o); };
 const SND = {
-  jump: () => tone(380, 0.11, { type: 'triangle', vol: 0.06, slide: 760 }), spin: () => { noise(0.14, { vol: 0.05, freq: 1800 }); tone(700, 0.1, { type: 'sine', vol: 0.03, slide: 1100 }); },
+  jump: () => tone(380, 0.11, { type: 'triangle', vol: 0.06, slide: 760 }), jump2: () => tone(480, 0.13, { type: 'triangle', vol: 0.065, slide: 980 }), jump3: () => { tone(600, 0.18, { type: 'triangle', vol: 0.07, slide: 1320 }); tone(1320, 0.2, { type: 'sine', vol: 0.04, slide: 1980, delay: 0.09 }); },
+  jump4: () => { tone(340, 0.2, { type: 'triangle', vol: 0.06, slide: 620 }); noise(0.24, { vol: 0.05, freq: 1500 }); }, jump5: () => { tone(420, 0.12, { type: 'triangle', vol: 0.06, slide: 900 }); tone(900, 0.2, { type: 'triangle', vol: 0.05, slide: 620, delay: 0.1 }); }, jump6: () => { tone(520, 0.1, { type: 'triangle', vol: 0.06, slide: 1100 }); tone(780, 0.16, { type: 'triangle', vol: 0.05, slide: 1400, delay: 0.08 }); }, crouch: () => tone(240, 0.06, { type: 'sine', vol: 0.035, slide: 170 }),
+  spin: () => { noise(0.14, { vol: 0.05, freq: 1800 }); tone(700, 0.1, { type: 'sine', vol: 0.03, slide: 1100 }); },
   land: () => tone(160, 0.07, { type: 'sine', vol: 0.05, slide: 80 }), pound: () => { noise(0.22, { vol: 0.16, freq: 500 }); tone(90, 0.22, { type: 'sine', vol: 0.12, slide: 40 }); }, poundgo: () => tone(500, 0.18, { type: 'sine', vol: 0.05, slide: 150 }),
   coin: () => { tone(1250, 0.06, { type: 'square', vol: 0.035 }); tone(1660, 0.09, { type: 'square', vol: 0.035, delay: 0.05 }); }, crystal: () => { [988, 1319, 1760].forEach((f, i) => tone(f, 0.1, { type: 'triangle', vol: 0.06, delay: i * 0.05 })); },
   shard: () => { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.09, delay: i * 0.08 })); }, orb: () => { tone(900, 0.08, { type: 'sine', vol: 0.07, slide: 1500 }); },
@@ -431,9 +500,11 @@ const SND = {
   boom: () => { noise(0.5, { vol: 0.2, freq: 450 }); [300, 250, 200, 150, 100].forEach((f, i) => tone(f, 0.16, { type: 'sawtooth', vol: 0.07, delay: i * 0.09 })); }, done: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.09, delay: i * 0.09 })); },
   crumble: () => noise(0.18, { vol: 0.1, freq: 600 }), switch: () => { tone(500, 0.08, { type: 'square', vol: 0.05 }); tone(750, 0.12, { type: 'square', vol: 0.05, delay: 0.07 }); },
   chime: () => { [784, 1175, 1568].forEach((f, i) => tone(f, 0.5, { type: 'sine', vol: 0.06, delay: i * 0.12 })); }, twinkle: () => { [1568, 2093, 1760, 2349].forEach((f, i) => tone(f, 0.14, { type: 'sine', vol: 0.035, delay: i * 0.1 })); }, drop: () => tone(880, 0.35, { type: 'sine', vol: 0.05, slide: 330 }), whoosh: () => noise(0.6, { vol: 0.09, freq: 1100 }), suck: () => { noise(0.8, { vol: 0.08, freq: 600 }); tone(700, 0.8, { type: 'sine', vol: 0.05, slide: 110 }); }, rumble: () => { noise(0.9, { vol: 0.12, freq: 180 }); tone(55, 0.9, { type: 'sine', vol: 0.12, slide: 40 }); }, flame: () => { noise(0.3, { vol: 0.05, freq: 900 }); tone(330, 0.4, { type: 'sine', vol: 0.05, slide: 520 }); }, ok: () => { tone(660, 0.08, { type: 'triangle', vol: 0.06 }); tone(990, 0.12, { type: 'triangle', vol: 0.06, delay: 0.08 }); }, steam: () => { noise(0.7, { vol: 0.08, freq: 4200 }); tone(1500, 0.6, { type: 'sine', vol: 0.03, slide: 2100 }); }, gear: () => { for (let i = 0; i < 6; i++) tone(260 + (i % 2) * 90, 0.03, { type: 'square', vol: 0.04, delay: i * 0.09 }); }, bubble: () => { [420, 560, 700].forEach((f, i) => tone(f, 0.09, { type: 'sine', vol: 0.06, slide: f * 1.6, delay: i * 0.1 })); }, whale: () => { tone(150, 1.4, { type: 'sine', vol: 0.1, slide: 260 }); tone(260, 1.0, { type: 'sine', vol: 0.05, slide: 170, delay: 0.9 }); }, whale2: () => { tone(230, 1.2, { type: 'sine', vol: 0.06, slide: 390 }); tone(390, 0.9, { type: 'sine', vol: 0.03, slide: 250, delay: 0.8 }); }, golem: () => { noise(0.6, { vol: 0.12, freq: 260 }); [196, 262, 330].forEach(f => tone(f, 0.6, { type: 'sine', vol: 0.03 })); }, song: () => { [523, 587, 659, 698, 784, 880, 988, 1047].forEach((f, i) => tone(f, 0.3, { type: 'triangle', vol: 0.06, delay: i * 0.17 })); },
+  valve: () => { [196, 247, 220].forEach((f, i) => tone(f, 0.12, { type: 'square', vol: 0.035, delay: i * 0.08 })); noise(1.3, { vol: 0.07, freq: 700 }); }, cards: () => { noise(0.05, { vol: 0.07, freq: 3200 }); tone(520, 0.05, { type: 'triangle', vol: 0.035, slide: 820 }); }, hook: () => { noise(0.12, { vol: 0.07, freq: 2400 }); tone(480, 0.18, { type: 'triangle', vol: 0.06, slide: 980 }); }, slow: () => { [1320, 990, 660].forEach((f, i) => tone(f, 0.9, { type: 'sine', vol: 0.06, delay: i * 0.16, slide: f * 0.8 })); }, fast: () => tone(440, 0.4, { type: 'sine', vol: 0.05, slide: 1200 }), paint: () => tone(620 + Math.min(12, paintN()) * 55, 0.09, { type: 'triangle', vol: 0.06 }), wrong: () => { tone(260, 0.14, { type: 'square', vol: 0.045 }); tone(196, 0.18, { type: 'square', vol: 0.045, delay: 0.1 }); }, sink: () => { noise(0.4, { vol: 0.08, freq: 420 }); tone(240, 0.4, { type: 'sine', vol: 0.06, slide: 90 }); },
   grab: () => { tone(420, 0.07, { type: 'triangle', vol: 0.07, slide: 640 }); tone(640, 0.08, { type: 'triangle', vol: 0.05, delay: 0.06 }); }, throw: () => { noise(0.16, { vol: 0.07, freq: 1500 }); tone(520, 0.16, { type: 'triangle', vol: 0.05, slide: 900 }); }, bell: () => { [880, 1322, 1764, 2640].forEach((f, i) => tone(f, 1.1 - i * 0.2, { type: 'sine', vol: 0.07 / (i + 1) })); }, crack: () => { noise(0.12, { vol: 0.18, freq: 1600 }); tone(240, 0.14, { type: 'square', vol: 0.06, slide: 90 }); }, pop: () => tone(300, 0.08, { type: 'sine', vol: 0.06, slide: 620 }), grav: () => { tone(260, 0.5, { type: 'sine', vol: 0.09, slide: 130 }); tone(390, 0.5, { type: 'sine', vol: 0.05, slide: 780 }); }, gale: () => { noise(1.6, { vol: 0.13, freq: 700 }); tone(180, 1.4, { type: 'sine', vol: 0.05, slide: 420 }); }, sink: () => { noise(0.7, { vol: 0.12, freq: 380 }); tone(200, 0.6, { type: 'sine', vol: 0.09, slide: 60 }); }, splash: () => { noise(0.5, { vol: 0.14, freq: 1300 }); tone(320, 0.25, { type: 'sine', vol: 0.06, slide: 120 }); }, flashlit: () => { [784, 1047, 1568].forEach((f, i) => tone(f, 0.18, { type: 'triangle', vol: 0.07, delay: i * 0.04 })); }, clang: () => { tone(1240, 0.18, { type: 'square', vol: 0.035 }); tone(1870, 0.12, { type: 'square', vol: 0.025 }); }, snuff: () => { noise(0.5, { vol: 0.08, freq: 500 }); tone(300, 0.5, { type: 'sine', vol: 0.05, slide: 80 }); },
   fail: () => { [330, 262, 196].forEach((f, i) => tone(f, 0.2, { type: 'sawtooth', vol: 0.06, delay: i * 0.12 })); }, arrive: () => tone(520, 0.3, { type: 'sine', vol: 0.05, slide: 780 }), tap: () => tone(700, 0.05, { type: 'sine', vol: 0.05 }),
 };
+const paintN = () => { let n = 0; if (G && G.S.pn) for (const k in G.S.pn) n += G.S.pn[k] ? 1 : 0; return n; };
 const lastSnd = {};
 function snd(n) { if (!SND[n]) return; const t = performance.now(); const gap = (n === 'coin' || n === 'orb' || n === 'spin') ? 60 : 45; if (lastSnd[n] && t - lastSnd[n] < gap) return; lastSnd[n] = t; SND[n](); }
 
@@ -500,7 +571,7 @@ function openMap() {
     h += '<g data-g="' + g.id + '" style="cursor:pointer" tabindex="0" role="button" aria-label="' + esc(gname(g.id)) + '"><rect x="' + (x - cw / 2 + 2) + '" y="' + (y - 16) + '" width="' + (cw - 4) + '" height="' + (rh - 6) + '" fill="#000" opacity="0"/>'
       + (ok ? '<circle cx="' + x + '" cy="' + y + '" r="14" fill="' + c + '" opacity=".22"/>' : '') + (isNext ? '<circle cx="' + x + '" cy="' + y + '" r="12" fill="none" stroke="#ffd54a" stroke-width="1.2" stroke-dasharray="2 2"><animate attributeName="r" values="10;14;10" dur="2.4s" repeatCount="indefinite"/></circle>' : '')
       + '<circle cx="' + x + '" cy="' + y + '" r="' + (ok ? 8.5 : 7) + '" fill="' + (ok ? c : '#3b3d5c') + '" stroke="' + (full ? '#ffd54a' : '#fff') + '" stroke-width="' + (full ? 2 : 0.8) + '"/>'
-      + '<text x="' + (x + 13) + '" y="' + (y - 5) + '" font-size="8.5" font-weight="700" fill="' + (ok ? '#ffe9a0' : '#aab') + '" stroke="#0b0b2a" stroke-width="2.4" paint-order="stroke">' + (ok ? '★' + got + '/' + tot : '🔒★' + g.need) + '</text>'
+      + '<text x="' + (x + 13) + '" y="' + (y - 5) + '" font-size="8.5" font-weight="700" fill="' + (ok ? '#ffe9a0' : '#aab') + '" stroke="#0b0b2a" stroke-width="2.4" paint-order="stroke">' + (ok ? '★' + got + '/' + tot : '🔒' + (g.coins && save.pts >= g.need ? '●' + g.coins : g.reqStats && save.pts >= g.need ? '' : '★' + g.need)) + '</text>'
       + nm.map((t, k) => '<text x="' + x + '" y="' + (y + 19 + k * 10) + '" font-size="9" font-weight="700" fill="#fff" stroke="#0b0b2a" stroke-width="2.4" paint-order="stroke" text-anchor="middle">' + esc(t) + '</text>').join('') + '</g>'; });
   $('mapSvg').innerHTML = h; $('mapSvg').querySelectorAll('g[data-g]').forEach(g => { g.onclick = () => { $('ovMap').hidden = true; selG = g.dataset.g; openSelect(selG); }; g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); g.onclick(); } }; });
   $('ovMap').hidden = false; snd('tap');
@@ -518,7 +589,7 @@ function endRun(reason) {
 function onClear() {
   if (G.result) return; const S = G.S, r = S.res, m = creditOf(G.L, G.m, r), mid = m.id, gi = G.gid; const hunt = m.kind === 'hunt', idx = m.idx, old = hunt ? (save.lm[gi] | 0) : (save.sh[gi] | 0), first = hunt ? !(old & 128) : !(old & (1 << idx));
   if (hunt) { save.lm[gi] = old | 128 | S.lumi; stat('hunts', 1); } else save.sh[gi] = old | (1 << idx);
-  if (m.kind === 'boss' && gi === 'g6') stat('boss2', 1); if (m.kind === 'final') stat('final', 1); if (G.mid === 'g8m2') stat('gauntlet', 1); if (G.mid === 'g13m5') { stat('idle', 1); toast(L('ひまつぶしの おうさまを たおした！ きんの ふくと クレジットが ひらいたよ', 'The Idle King is down! A golden costume and the credits are unlocked'), 4200); } if (G.mid === 'g13m2') stat('board', 1); if (G.mid === 'g13m3') stat('arcade', 1); if (G.mid === 'g13m4') stat('puzzle', 1); if (G.mid === 'g13m1') { stat('hima', 1); toast(L('ミュージアムが ひらいたよ！ ポーズメニューから いけるよ', 'The Museum is open! Find it in the pause menu'), 3800); } const bk = btKey(m), ob = save.bt[bk] || 0, nb = r.f, newBest = !ob || nb < ob; if (newBest) save.bt[bk] = nb;
+  if (m.kind === 'boss' && gi === 'g6') stat('boss2', 1); if (m.kind === 'final') stat('final', 1); if (mid === 'g23m3') stat('dawn', 1); if (G.mid === 'g8m2') stat('gauntlet', 1); if (G.mid === 'g13m5') { stat('idle', 1); toast(L('ひまつぶしの おうさまを たおした！ きんの ふくと クレジットが ひらいたよ', 'The Idle King is down! A golden costume and the credits are unlocked'), 4200); } if (G.mid === 'g13m2') stat('board', 1); if (G.mid === 'g13m3') stat('arcade', 1); if (G.mid === 'g13m4') stat('puzzle', 1); if (G.mid === 'g13m1') { stat('hima', 1); toast(L('ミュージアムが ひらいたよ！ ポーズメニューから いけるよ', 'The Museum is open! Find it in the pause menu'), 3800); } const bk = btKey(m), ob = save.bt[bk] || 0, nb = r.f, newBest = !ob || nb < ob; if (newBest) save.bt[bk] = nb;
   stat('clears', 1); if (r.die === 0) stat('nodie', 1); if (m.kind === 'comet') stat('comets', 1); if (m.kind === 'secret' && first) stat('secrets', 1); if (m.kind === 'variant') stat('variants', 1); if (m.kind === 'boss') stat('boss', 1); if (S.as.hp || S.as.nofall || S.as.slow) stat('assist', 1);
   const rk = E.rank(m, r, (S.lumi & 7) === 7), oldRk = save.rk[mid] == null ? -1 : save.rk[mid], bonus = rk > oldRk ? E.RANK_REWARD[rk] - (oldRk >= 0 ? E.RANK_REWARD[oldRk] : 0) : 0; if (rk > oldRk) save.rk[mid] = rk; save.cn = Math.min(1e9, save.cn + bonus); if (rk === 3) stat('rankS', 1);
   endRun('clear'); G.result = { ok: true, m, first, newBest, f: r.f, coin: r.coin, crystal: r.crystal, die: r.die, ob, lumi: S.cnt.lumi, rank: rk, bonus };
@@ -528,7 +599,7 @@ const fmtT = f => { const s = f / 60, m = Math.floor(s / 60); return m + ':' + S
 function restartMission() { if (!G || G.gid === 'hub') return; const gid = G.gid, mid = G.mid; endRun('quit'); startMission(gid, mid, { noIntro: true }); }
 
 // ---------- input ----------
-const KEYMAP = { ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R', ArrowUp: 'U', KeyW: 'U', ArrowDown: 'D', KeyS: 'D', Space: 'J', KeyK: 'J', KeyZ: 'J', KeyJ: 'S', KeyX: 'S', ShiftLeft: 'S', ShiftRight: 'S', KeyL: 'P', KeyC: 'P', ControlLeft: 'P', KeyQ: 'cl', KeyE: 'cr', KeyR: 'cu', KeyF: 'cd' };
+const KEYMAP = { ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R', ArrowUp: 'U', KeyW: 'U', ArrowDown: 'D', KeyS: 'D', Space: 'J', KeyK: 'J', KeyZ: 'J', KeyJ: 'S', KeyX: 'S', ShiftLeft: 'S', ShiftRight: 'S', KeyL: 'P', KeyC: 'P', KeyQ: 'cl', KeyE: 'cr', KeyR: 'cu', KeyF: 'cd' };
 const down = new Set(); const touch = { sx: 0, sy: 0, b: 0, lx: 0, ly: 0, look: 0 }; const dbg = { sx: 0, sy: 0, b: 0, on: 0 };
 let padIn = { sx: 0, sy: 0, b: 0, lx: 0, ly: 0 }, padSt = { pause: 0 };
 function pads() { try { return Array.from((navigator.getGamepads && navigator.getGamepads()) || []).filter(g => g && g.connected); } catch (e) { return []; } }
@@ -568,6 +639,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) down.delete(k); });
 window.addEventListener('blur', () => { down.clear(); padOff(); });
+// 左の Ctrl は 使わない：おしたまま W や D を おすと、ブラウザの「とじる」などに なってしまう
 // touch: floating stick (left), three buttons (right), drag anywhere else to look
 const stickz = $('stickz'), sbase = $('sbase'), knob = $('knob'), lookz = $('lookz'); let stickId = null, sOrg = { x: 0, y: 0 }, lookId = null, lookLast = null;
 function layoutTouch() { if (stickId != null) return; const r = stickz.getBoundingClientRect(); sbase.style.left = Math.max(66, Math.min(r.width - 66, 84)) + 'px'; sbase.style.top = Math.max(66, r.height - 84) + 'px'; sOrg = { x: r.left + parseFloat(sbase.style.left), y: r.top + parseFloat(sbase.style.top) }; }
@@ -593,10 +665,13 @@ cv.addEventListener('pointermove', e => { if (mouseLook && e.pointerId === mouse
 const mEnd = e => { if (mouseLook && e.pointerId === mouseLook.id) mouseLook = null; };
 cv.addEventListener('pointerup', mEnd); cv.addEventListener('pointercancel', mEnd);
 const btnIds = new Map();
+// 1本の ゆびで ドスン（しゃがむ）から ジャンプへ すべらせても、両方 おした ことに なる（幅とび・後ろ宙返り）
+function btnSync() { let b = 0; btnIds.forEach(v => { b |= v; }); touch.b = b; for (const [id, bit] of [['bJ', B.J], ['bS', B.S], ['bP', B.P]]) $(id).classList.toggle('on', !!(b & bit)); }
 for (const [id, bit] of [['bJ', B.J], ['bS', B.S], ['bP', B.P]]) {
   const el = $(id);
-  el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (x) {} btnIds.set(e.pointerId, bit); touch.b |= bit; el.classList.add('on'); touchMode(); if (A && A.ctx) A.ctx(); skipIntro(); });
-  const up = e => { if (btnIds.get(e.pointerId) === bit) { btnIds.delete(e.pointerId); let still = false; btnIds.forEach(v => { if (v === bit) still = true; }); if (!still) { touch.b &= ~bit; el.classList.remove('on'); } } };
+  el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (x) {} btnIds.set(e.pointerId, bit); btnSync(); touchMode(); if (A && A.ctx) A.ctx(); skipIntro(); });
+  if (bit === B.P) el.addEventListener('pointermove', e => { if (!btnIds.has(e.pointerId)) return; const r = $('bJ').getBoundingClientRect(), on = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < r.width / 2 + 6, m = on ? B.P | B.J : B.P; if (btnIds.get(e.pointerId) !== m) { btnIds.set(e.pointerId, m); btnSync(); } });
+  const up = e => { if (btnIds.delete(e.pointerId)) btnSync(); };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
   el.addEventListener('contextmenu', e => e.preventDefault());
 }
@@ -669,7 +744,7 @@ function skipIntro() { if (G && G.intro && mode === 'play') { G.it = G.introDur;
 // 場面のあいだ、ルール（E.step）は 1コマも進まない。だから 記録（proofs）や タイムには 影響しない。
 let SC = null, padPrev = null, padWait = false; const radioSeen = {};
 const howtoSeen = () => store.get(HOWTO_KEY) != null || !!save.tut;
-function prog(s) { s = s || save; const boss = {}, any = {}; for (const g of GALS) { any[g.id] = (s.sh[g.id] | 0) || ((s.lm[g.id] | 0) & 128) ? 1 : 0; const m = LV.def(g.id).missions, i = m.findIndex(x => x.id === ST.bossMid(g.id)); boss[g.id] = (s.sh[g.id] | 0) & (1 << i) ? 1 : 0; } const st = s.stats || {}; const g13 = GALS.find(g => g.id === 'g13'); let sec = s.pts >= g13.need; if (g13.reqStats) for (const k in g13.reqStats) if ((st[k] || 0) < g13.reqStats[k]) sec = false; return { pts: s.pts, final: (st.final || 0) >= 1, idle: (st.idle || 0) >= 1, g13: sec || !!any.g13, boss, any }; }
+function prog(s) { s = s || save; const boss = {}, any = {}; for (const g of GALS) { any[g.id] = (s.sh[g.id] | 0) || ((s.lm[g.id] | 0) & 128) ? 1 : 0; const m = LV.def(g.id).missions, i = m.findIndex(x => x.id === ST.bossMid(g.id)); boss[g.id] = (s.sh[g.id] | 0) & (1 << i) ? 1 : 0; } const st = s.stats || {}; const g13 = GALS.find(g => g.id === 'g13'); let sec = s.pts >= g13.need; if (g13.reqStats) for (const k in g13.reqStats) if ((st[k] || 0) < g13.reqStats[k]) sec = false; return { pts: s.pts, final: (st.final || 0) >= 1, idle: (st.idle || 0) >= 1, g13: sec || !!any.g13, dawn: (st.dawn || 0) >= 1 || !!boss.g23, boss, any }; }
 // 前の版から 遊んでいる人：もう通りすぎた場面は「見た」にして、とめない（一覧から いつでも見られる）
 function migrateStory(s, had) {
   const sn = { a: 0, b: 0 }; if (!had) return sn; sn.a = ST.migrate(prog(s));
@@ -740,7 +815,7 @@ function arriveStory() { // フライインの あと
 }
 const cpList = S => S.act.filter(i => S.L.ents[i].k === 'cp');
 function midStory(S) { // 通過点の ひとこと（遊びは とめない）
-  if (!storyOn() || galSeen(G.gid, 8 + G.m.idx) || S.cp < 0 || G.lastCp === S.cp) return; G.lastCp = S.cp; const k = cpList(S).indexOf(S.cp) + 1, mo = ST.moment(G.mid, k); if (!mo || radioSeen[G.mid + k]) return; radioSeen[G.mid + k] = 1; radio(mo.who, L(mo.ja, mo.en));
+  if (!storyOn() || galSeen(G.gid, 8 + G.m.idx) || S.cp < 0 || G.lastCp === S.cp) return; G.lastCp = S.cp; const k = cpList(S).indexOf(S.cp) + 1, mo = ST.moment(G.mid, k); if (!mo || !metWho(mo.who) || radioSeen[G.mid + k]) return; radioSeen[G.mid + k] = 1; radio(mo.who, L(mo.ja, mo.en));
 }
 let radioT = 0; function radio(who, text) { const el = $('radio'); clearTimeout(radioT); el.innerHTML = '<b>' + esc(L(ST.NAMES[who].ja, ST.NAMES[who].en)) + '</b>' + esc(text); el.hidden = false; tone(CAST.KINDS[who].voice, 0.06, { type: 'triangle', vol: 0.05 }); radioT = setTimeout(() => { el.hidden = true; }, 5200); }
 function bossStory(S) { const bo = S.boss; if (!storyOn() || !bo || bo.st === 'gone' || bo.st === 'dead' || galSeen(G.gid, 17) || S.h.on < 0 || (S.L.ents[bo.i].bk ? V.len(V.sub(S.h.x, E.bossPos(S))) > 20 : S.h.gb !== S.L.ents[bo.i].bi)) return false; const sc = ST.bossScene(G.mid); if (!sc) return false; markG(G.gid, 17); return playScene(sc, { live: true, mid: G.mid }); }
@@ -750,13 +825,15 @@ function clearStory() {
   onClear(); markG(g, 8 + i); if (fin) markA(sc.bit); return playScene(sc, { live: !fin, mid: G.mid, onEnd: () => showResult() });
 }
 
+// まだ 会っていない 銀河の住人は、とおくから 声を かけてこない（この銀河の 人・灯台の なかまは いつでも）
+const metWho = w => { const f = ST.HUB.folk.find(x => x.who === w); return !f || !f.gal || f.gal === G.gid || !!prog().any[f.gal]; };
 // ---- ほしみ台の 人たち ----
-let folkC = null; const PROPS_AT = [];
-function hubFlags(S) { if (DBG_UNLOCK || save.pts >= ST.WINGS.w2) S.flag.sww2 = 1; if (DBG_UNLOCK || save.pts >= ST.WINGS.w3) S.flag.sww3 = 1; if (DBG_UNLOCK || save.pts >= ST.WINGS.w4) S.flag.sww4 = 1; }
-function hubPlace(S, at) { const Lh = S.L, bi = Lh.bodies.findIndex(b => b.id === at[0]), b = Lh.bodies[bi]; let l; if (Array.isArray(at[1])) l = at[1]; else { const la = at[1] * Math.PI / 180, lo = at[2] * Math.PI / 180; l = [Math.cos(la) * Math.sin(lo) * b.r, Math.sin(la) * b.r, Math.cos(la) * Math.cos(lo) * b.r]; } const p = V.add(S.xf[bi].p, l), r = E.sdfW(S, bi, p), n = [r[1], r[2], r[3]], up = at[0] === 'pier' || at[0] === 'cove' ? [0, 1, 0] : n; return { bi, up, p: Array.isArray(at[1]) && Math.abs(r[0]) > 2 ? p : V.sub(p, V.mul(n, r[0])) }; }
+let folkC = null; const PROPS_AT = [], FAR = {};
+function hubFlags(S) { if (DBG_UNLOCK || save.pts >= ST.WINGS.w2) S.flag.sww2 = 1; if (DBG_UNLOCK || save.pts >= ST.WINGS.w3) S.flag.sww3 = 1; if (DBG_UNLOCK || save.pts >= ST.WINGS.w4) S.flag.sww4 = 1; if (DBG_UNLOCK || save.pts >= ST.WINGS.w5) S.flag.sww5 = 1; }
+function hubPlace(S, at) { const Lh = S.L, bi = Lh.bodies.findIndex(b => b.id === at[0]), b = Lh.bodies[bi]; let l; if (Array.isArray(at[1])) l = at[1]; else { const la = at[1] * Math.PI / 180, lo = at[2] * Math.PI / 180; l = [Math.cos(la) * Math.sin(lo) * b.r, Math.sin(la) * b.r, Math.cos(la) * Math.cos(lo) * b.r]; } const p = V.add(S.xf[bi].p, l), r = E.sdfW(S, bi, p), n = [r[1], r[2], r[3]], up = at[0] === 'pier' || at[0] === 'cove' || at[0] === 'raft' ? [0, 1, 0] : n; return { bi, up, p: Array.isArray(at[1]) && Math.abs(r[0]) > 2 ? p : V.sub(p, V.mul(n, r[0])) }; }
 function hubFolk(S) {
   if (folkC && folkC.L === S.L) return folkC; const north = u => { const n = E.projT([0, 1, 0], u); return V.len(n) > 0.3 ? V.norm(n) : [0, 0, -1]; };
-  const mk = (o, k, i) => { const q = hubPlace(S, o.at), z = V.mul(north(q.up), -1), f = V.dot(q.up, [0, 1, 0]) > 0.99 && (o.at[0] === 'pier' || o.at[0] === 'cove') ? [0, 0, 1] : z; return { d: o, a: { k, p: q.p, up: q.up, fw: V.rodr(f, q.up, (o.yaw || 0) * Math.PI / 180), s: 1, anim: 'idle', at: 0, ph: i * 1.9, north: o.north }, bi: q.bi, home: f }; };
+  const mk = (o, k, i) => { const q = hubPlace(S, o.at), z = V.mul(north(q.up), -1), f = V.dot(q.up, [0, 1, 0]) > 0.99 && (o.at[0] === 'pier' || o.at[0] === 'cove' || o.at[0] === 'raft') ? [0, 0, 1] : z; return { d: o, a: { k, p: q.p, up: q.up, fw: V.rodr(f, q.up, (o.yaw || 0) * Math.PI / 180), s: 1, anim: 'idle', at: 0, ph: i * 1.9, north: o.north }, bi: q.bi, home: f }; };
   folkC = { L: S.L, folk: ST.HUB.folk.map((f, i) => mk(f, f.who, i)), props: ST.HUB.props.map((f, i) => mk(f, f.k, i + 20)) }; return folkC;
 }
 const folkHere = (f, p, S) => (!f.d.when || f.d.when(p)) && (!f.d.gal || p.any[f.d.gal]) && E.bodyActive(S, f.bi);
@@ -765,6 +842,7 @@ function drawHubFolk(objs, S, t, hide) {
   const H = hubFolk(S), p = hubFolk.p || (hubFolk.p = prog()), eye = SC ? SC.cine.A.p : S.h.x; hubFolk.t = (hubFolk.t || 0) + 1; if (hubFolk.t % 60 === 0) hubFolk.p = prog();
   for (const f of H.props) { if (!E.bodyActive(S, f.bi)) continue; const bob = f.d.bob ? Math.sin(t * 1.2) * 0.25 : 0; CAST.draw(objs, fx, bob ? Object.assign({}, f.a, { p: V.add(f.a.p, V.mul(f.a.up, bob)) }) : f.a, t); if (f.a.k === 'lamp') fx.glow(V.add(f.a.p, V.mul(f.a.up, 1.76)), [1, 0.78, 0.4], 3.4, 0.4); }
   const lampK = p.final ? 1 : Math.min(1, 0.35 + p.pts / 40), top = [0, 18.9, 0], w = t * 0.35; if (!(SC && SC.cine.ac.bl)) { objs.push({ m: 'k_towerlamp_body', M: CAST.frame(top, [0, 0, 1], [0, 1, 0], 1), tint: [0.5 + lampK * 0.6, 0.5 + lampK * 0.55, 0.6 + lampK * 0.4], emis: 0.9, rim: null }); fx.glow(top, [1, 0.8, 0.42], 5 + lampK * 6, 0.45 + lampK * 0.35); const n = 8 + Math.round(lampK * 10); for (const s of [0, Math.PI]) CAST.beam(fx, top, V.norm([Math.sin(w + s), 0.04, Math.cos(w + s)]), n + 8, [1, 0.86, 0.5], 0.18 + lampK * 0.18, 2.2); }
+  /* 夜あけの あと：いちばん とおい 灯台が、そらの むこうで いっしょに まわる */ if (p.dawn) { const q = [58, -13, -38], a = FAR.a || (FAR.a = { k: 'tower', p: q, up: V.norm([-0.12, 1, 0.1]), fw: [0, 0, 1], s: 0.9, anim: 'idle', at: 0, ph: 0 }), l = V.add(q, V.mul(a.up, 6.4)), bw = -t * 0.35; CAST.draw(objs, fx, a, t); fx.glow(l, [1, 0.82, 0.45], 9 + Math.sin(t * 1.7), 0.8); for (const s of [0, Math.PI]) CAST.beam(fx, l, V.norm([Math.sin(bw + s), 0.02, Math.cos(bw + s)]), 13, [1, 0.88, 0.55], 0.3, 2.4); }
   for (const f of H.folk) { if (!folkHere(f, p, S) || (hide && hide(f))) continue; const a = f.a, dd = V.sub(S.h.x, a.p), d = V.len(dd); if (V.len(V.sub(eye, a.p)) > 34) continue; const near = !SC && d < 5.5, want = near ? E.projT(dd, a.up) : f.home; if (V.len(want) > 0.3) { let q = V.add(V.mul(a.fw, 0.9), V.mul(want, 0.1)); if (V.len(q) < 0.15) q = V.add(q, V.mul(V.cross(a.up, a.fw), 0.4)); a.fw = V.norm(E.projT(q, a.up)); } if (near && !f.near) { f.near = 1; f.wt = t; CAST.setAnim(a, 'wave', t); } else if (!near && d > 7) f.near = 0; if (a.anim === 'wave' && t - f.wt > 1.8) CAST.setAnim(a, 'idle', t); if (a.k === 'tomori') a.flame = wickFlame(p); CAST.draw(objs, fx, a, t); }
 }
 // 話しかける：そばで スピン（または「はなす」を タップ）。せりふは 進みぐあいで かわる
@@ -797,7 +875,7 @@ function renderScene(dt) {
 }
 // 通過点の そばに、その ひとことを言う 住人が 立っている
 function drawMidFolk(objs, S, t) {
-  if (!storyOn() || galSeen(G.gid, 8 + G.m.idx)) return; const cps = G.cps || (G.cps = cpList(S)); cps.forEach((i, n) => { const mo = ST.moment(G.mid, n + 1); if (!mo) return; const p = S.ep[i]; if (V.len(V.sub(p, S.h.x)) > 30) return; const up = E.entUp(S, i), side = V.norm(V.cross(up, E.perp(up))), q = V.add(p, V.mul(side, 1.7)), bi = S.L.ents[i].bi; if (bi < 0) return; const r = E.sdfW(S, bi, q), nn = [r[1], r[2], r[3]]; if (r[0] > 1.4 || V.dot(nn, up) < 0.8) return; const fp = V.sub(q, V.mul(nn, r[0])), to = E.projT(V.sub(S.h.x, fp), nn); const a = (G.midA = G.midA || {})[i] || (G.midA[i] = { k: mo.who, s: 1, anim: 'idle', at: 0, ph: i, flame: 0.6 }); a.p = fp; a.up = nn; a.fw = V.len(to) > 0.3 ? V.norm(to) : side; CAST.setAnim(a, S.cp === i ? 'cheer' : V.len(V.sub(S.h.x, fp)) < 12 ? 'wave' : 'idle', t); CAST.draw(objs, fx, a, t); });
+  if (!storyOn() || galSeen(G.gid, 8 + G.m.idx)) return; const cps = G.cps || (G.cps = cpList(S)); cps.forEach((i, n) => { const mo = ST.moment(G.mid, n + 1); if (!mo || !metWho(mo.who)) return; const p = S.ep[i]; if (V.len(V.sub(p, S.h.x)) > 30) return; const up = E.entUp(S, i), side = V.norm(V.cross(up, E.perp(up))), q = V.add(p, V.mul(side, 1.7)), bi = S.L.ents[i].bi; if (bi < 0) return; const r = E.sdfW(S, bi, q), nn = [r[1], r[2], r[3]]; if (r[0] > 1.4 || V.dot(nn, up) < 0.8) return; const fp = V.sub(q, V.mul(nn, r[0])), to = E.projT(V.sub(S.h.x, fp), nn); const a = (G.midA = G.midA || {})[i] || (G.midA[i] = { k: mo.who, s: 1, anim: 'idle', at: 0, ph: i, flame: 0.6 }); a.p = fp; a.up = nn; a.fw = V.len(to) > 0.3 ? V.norm(to) : side; CAST.setAnim(a, S.cp === i ? 'cheer' : V.len(V.sub(S.h.x, fp)) < 12 ? 'wave' : 'idle', t); CAST.draw(objs, fx, a, t); });
 }
 
 // ---- おはなしの 一覧（本すじ・絵本・銀河）。見た場面・よんだページは いつでも もういちど ----
@@ -814,7 +892,7 @@ function drawStory() {
   else { let any = false; for (const g of GALS) { const v = save.sn[g.id] | 0; if (!v && !DBG_UNLOCK) continue; any = true; const t = ST.TALES[g.id]; h += '<h3 class="sth">' + esc(gname(g.id)) + '　<small>' + esc(L(ST.NAMES[t.who].ja, ST.NAMES[t.who].en)) + '</small></h3>'; if (v & (1 << 16) || DBG_UNLOCK) h += row('A:' + g.id, L('であい', 'The meeting'), '', true, true); LV.def(g.id).missions.forEach((m, i) => { if (!(v & (1 << (i + 8))) && !DBG_UNLOCK) return; if (ST.briefScene(m.id)) h += row('B:' + m.id, mname(m), L('はじまり', 'Before'), true, true); if (m.kind !== 'final' && ST.resolveScene(m.id, m.id === ST.bossMid(g.id))) h += row('R:' + m.id, mname(m), L('おわり', 'After'), true, true); }); } if (!any) h = '<p>' + esc(L('銀河の人に であうと、ここに のこります。', 'The people you meet in each galaxy will be remembered here.')) + '</p>'; }
   $('stBody').innerHTML = h; $('stBody').querySelectorAll('.qm').forEach(b => { b.onclick = () => { const id = b.dataset.s, k = id.slice(0, 2), mid = id.slice(2); if (stTab === 'main') replay(ST.scene(id)); else if (stTab === 'book') { const c = ST.chapter(id); save.sn.b = (save.sn.b | 0) | (1 << c.bit); stat('pages', 0); writeSave(); replay(c, { book: true }); } else if (k === 'A:') replay(ST.arriveScene(mid), {}); else if (k === 'B:') replay(ST.briefScene(mid), { mid }); else replay(ST.resolveScene(mid, mid === ST.bossMid(ST.missionOf(mid).g)), { mid }); }; });
 }
-const ORDER = ['prologue', 'first', 'shadow', 'pier', 'flicker', 'truth', 'climax', 'ending', 'cove', 'nightmare', 'idledoor', 'epilogue'];
+const ORDER = ['prologue', 'first', 'shadow', 'pier', 'raftday', 'flicker', 'truth', 'climax', 'ending', 'cove', 'nightmare', 'idledoor', 'epilogue', 'road', 'dawn'];
 $('stClose').onclick = () => closeStory();
 
 // ---------- loop ----------
@@ -826,6 +904,9 @@ function frame(ts) {
   raf = 0; loops++; const rawDt = ts - last, dt = Math.min(100, rawDt); last = ts;
   if (R) R.adapt(clamp(rawDt, 4, 100));
   if (R) R.state.wide = !!(G && G.intro);
+  if (!SC) navPad(ts);
+  if (mode === 'files' && !SC) { fx.update(dt / 1000); if (R && !paused) drawPlanets(dt / 1000); again(); return; }
+  if (!document.hidden && (SC || ((mode === 'play' || mode === 'hub') && !paused))) ptAcc += dt / 1000;
   if (SC) { sceneStep(dt / 1000); if (SC) { fx.update(dt / 1000); renderScene(dt / 1000); again(); return; } }
   if ((mode === 'play' || mode === 'hub') && G && !paused && !MANUAL) {
     if (G.intro) { G.it += dt / 1000; if (G.it >= G.introDur) { G.intro = false; if (!G.fly) showBanner(mname(G.m), '', 1300); const fl = G.fly; G.fly = false; camV.pos = null; if (!fl) arriveStory(); } }
@@ -861,34 +942,63 @@ function stepOnce() {
     if (S.res.ok && G.doneT === 48 && clearStory()) { G.resultShown = true; return; }
     if (G.doneT > (S.res.ok ? 100 : 40) && !G.resultShown) { G.resultShown = true; showResult(); }
   } else if (G.gid === 'hub') {
-    if (!MANUAL || G.near !== undefined) hubNear(S); if (G.unlockAnim > 0) G.unlockAnim--;
+    if (!MANUAL || G.near !== undefined) hubNear(S); yardStep(S); if (G.unlockAnim > 0) G.unlockAnim--;
     if (S.gate >= 0 && S.h.on >= 0 && !(S.L.ents[S.gate].secret && !galUnlocked(S.L.ents[S.gate].gal))) { if (!G.gateLock) { const gal = S.L.ents[S.gate].gal; G.gateLock = true; openSelect(gal); } } else G.gateLock = false;
   } else {
+    if (G.gid === 'g1' && !MANUAL && S.f === 480) moveTip();
     if (!MANUAL) { midStory(S); if (bossStory(S)) return; }
     const gb = S.h.gb; if (S.h.on >= 0 && gb !== G.lastB && gb >= 0) { G.lastB = gb; const sec = (String(S.L.bodies[gb].id).match(/^g\d+[a-z]+\d*s\d+/) || [gb])[0], tb = G.m.tribute && !G.seen[gb] && tribute(gb); if (!G.seen[sec] || tb) { G.seen[sec] = G.seen[gb] = 1; camV.zoom = 1; snd('arrive'); /* 「とうちゃく」は 場所の まとまりごとに 1回（板や 小星の 1つずつには 出さない） */ { if (tb) { const hn = G.m.hints && G.m.hints[tb.k]; showBanner(tb.t, hn ? L(hn.ja, hn.en) : L('のオマージュ', 'tribute'), hn ? 3200 : 1800); } else showBanner(L('あたらしい 星に とうちゃく！', 'New planet reached!'), '', 1300); } } }
   }
 }
-const tipOnce = {};
+const tipOnce = {}; const moved = {};
+// ジャンプの ワザ：g1 の はじめの 4つの ミッションで、庭師の ポッタが 1つずつ おしえる（クリアずみ・もう できた ワザは 言わない）
+function moveTip() { const m = MOVES[G.m.idx]; if (!m || G.m.kind === 'hunt' || moved[m[0]] || tipOnce['mv' + m[0]] || gotIt(G.gid, G.m)) return; tipOnce['mv' + m[0]] = 1; radio('potta', L(m[1] + '：' + m[3], m[2] + ': ' + m[4])); }
+// ほしみ台の れんしゅう ひろば：高い ジャンプでしか とどかない かねと、幅とびの わ
+const YARD = { at: ['deck', -36, 330], to: ['deck', -36, 22], h: 5.5 }; let yard = null;
+function yardAt(S) { if (yard && yard.S === S) return yard; const a = hubPlace(S, YARD.at), b = hubPlace(S, YARD.to); return (yard = { S, a, b, bell: V.add(a.p, V.mul(a.up, YARD.h)), in: false, sw: 0, last: 0 }); }
+function yardStep(S) {
+  const y = yardAt(S), d = V.len(V.sub(S.h.x, y.a.p)); y.sw = Math.max(0, y.sw - STEP / 1000);
+  if (d < 7 && !y.in && S.h.on >= 0) { y.in = true; yardSay(); } else if (d > 17) y.in = false;
+  if (y.sw < 2 && V.len(V.sub(S.h.x, y.bell)) < 1.35) { y.sw = 3; snd('chime'); fx.burst(y.bell, 26, [1, 0.85, 0.3], { sp: 5, life: 0.9, size: 0.45 }); if (S.cnt.bell == null) toast(L('かねが なった！', 'You rang the bell!'), 1500); }
+}
+function yardSay() { const m = MOVES.find(x => !moved[x[0]]); radio('ponpo', m ? L(m[1] + 'を やってみて！ ' + m[3], 'Try a ' + m[2].toLowerCase() + '! ' + m[4]) : L('ぜんぶ できた！ かねも ならしてみて。', 'You know them all! Now ring that bell.')); }
+function didMove(k) { const first = !moved[k]; moved[k] = 1; if (G.gid === 'hub' && yard && yard.in && !MANUAL) { const m = MOVES.find(x => x[0] === k); toast(L(m[1] + '！', m[2] + '!'), 1300); if (first) setTimeout(() => { if (G && G.gid === 'hub' && yard && yard.in && !SC) yardSay(); }, 1500); } }
+function drawYard(objs, S, t) {
+  const y = yardAt(S); if (V.len(V.sub(S.h.x, y.a.p)) > 40) return; const O = (m, p, fw, up, sc, tint, emis) => objs.push({ m, M: GLR.M.basis(p, fw, up, sc), tint, emis });
+  for (const [q, c] of [[y.a, [1.5, 1.2, 0.5]], [y.b, [0.5, 1.2, 1.5]]]) O('ring', V.add(q.p, V.mul(q.up, 0.06)), q.up, E.perp(q.up), 1.9 + Math.sin(t * 2) * 0.05, c, 0.7);
+  if (V.len(V.sub(fx.eye || S.h.x, y.bell)) < 4.5) return; const a = E.perp(y.a.up), w = save.set.rm ? 0 : Math.sin(t * 9) * 0.35 * y.sw / 3; O('bellm', V.add(y.bell, V.mul(y.a.up, 0.5)), a, V.norm(V.add(y.a.up, V.mul(a, w))), 0.95, null, 0.14); fx.glow(y.bell, [1, 0.8, 0.35], 4, 0.25);
+}
+const TIP1 = {
+  cards: ['ジャンプすると、赤い ふだと 青い ふだが いれかわるよ', 'Every jump swaps the red cards and the blue cards'],
+  hook: ['スピンを おしたまま つかまって、はなすと とんでいくよ', 'Hold spin to hang on, let go to fly off'],
+  valve: ['ハンドルを まわすと、水が あがったり さがったりするよ', 'Turning a wheel raises or lowers the water'],
+  slow: ['かねが なっている あいだ、まわりだけ ゆっくりになるよ', 'While the bell rings, everything but you slows down'],
+  paint: ['ふんだ ところが ぬれるよ。おなじ マスは 2かい ふまないで', 'Every tile you step on is painted. Do not step on one twice'],
+  wrong: ['おっと、もう ぬった マスだった。ひとつ 白に もどったよ', 'Oops, already painted. That tile went blank again'],
+};
 function onEvents(S) {
   fx.event(S.ev, S, {});
   for (const e of S.ev) {
-    const k = e[0]; if (k === 'banner') { if (e[1] === 'basket') { toast(L('かごが いっぱい！ ゴールへの みちが ひらいた', 'The basket is full! The way ahead opened'), 2400); snd('switch'); } else if (e[1] === 'bells') { toast(L('かねが ぜんぶ なった！', 'Every bell has rung!'), 2200); snd('chime'); } else if (e[1] === 'foes') { toast(L('かたづいた！ さきへ すすめるよ', 'All clear! The way is open'), 2000); snd('switch'); } else if (e[1] === 'orbs') toast(L('すいせいのかけら ぜんぶ！ スターシャードが あらわれた', 'All orbs! The Star Shard appeared'), 2400); else if (e[1] === 'lanterns') toast(L('ちょうちん ぜんぶ ともった！ スターシャードが あらわれた', 'All lanterns lit! The Star Shard appeared'), 2400); else if (e[1] === 'boss') toast(L('おうさまを たおした！ スターシャードが あらわれた', 'The king is down! A Star Shard appeared'), 2600); continue; }
-    snd(k);
+    const k = e[0]; if (k === 'banner') { if (e[1] === 'basket') { toast(L('かごが いっぱい！ ゴールへの みちが ひらいた', 'The basket is full! The way ahead opened'), 2400); snd('switch'); } else if (e[1] === 'bells') { toast(L('かねが ぜんぶ なった！', 'Every bell has rung!'), 2200); snd('chime'); } else if (e[1] === 'paint') { toast(L('ひとふでで ぬれた！', 'All in one stroke!'), 2200); snd('done'); } else if (e[1] === 'foes') { toast(L('かたづいた！ さきへ すすめるよ', 'All clear! The way is open'), 2000); snd('switch'); } else if (e[1] === 'orbs') toast(L('すいせいのかけら ぜんぶ！ スターシャードが あらわれた', 'All orbs! The Star Shard appeared'), 2400); else if (e[1] === 'lanterns') toast(L('ちょうちん ぜんぶ ともった！ スターシャードが あらわれた', 'All lanterns lit! The Star Shard appeared'), 2400); else if (e[1] === 'boss') toast(L('おうさまを たおした！ スターシャードが あらわれた', 'The king is down! A Star Shard appeared'), 2600); continue; }
+    snd(k === 'jump' && e[5] > 1 ? 'jump' + e[5] : k); if (k === 'jump' && e[5] > 2) { didMove(e[5]); if (e[5] !== 4) camV.zoom = Math.max(camV.zoom, 0.62); }
     if (k === 'phase') { const nm = G.m.phaseNames && G.m.phaseNames[e[1] - 1], gm = nm && window.KOBO_GAMES && KOBO_GAMES.find(x => x.id === nm); showBanner(L('へんしん！ だんかい ', 'Phase ') + e[1], gm ? (EN ? gm.title.en : gm.title.ja) : '', 2400); snd('arrive'); } else if (k === 'shard') toast(L('スターシャード ゲット！', 'Star Shard get!'), 1800); else if (k === 'lumi') toast(L('ひみつの ルミを みつけた！', 'You found a hidden Lumi!'), 2000); else if (k === 'power') toast(({ kite: L('カイトの力！ ジャンプおしっぱなしで ふわっと すべる（風にのると上へ）', 'Kite suit! Hold jump to glide (updrafts lift you)'), jelly: L('ゼリーの力！ 着地に あわせてジャンプで どんどん高く', 'Jelly suit! Time jumps on landing to bounce higher'), dash: L('コメットダッシュ！ 空中でもう一回ジャンプで まっすぐ ぐいっと', 'Comet dash! Press jump again in the air for a straight burst'), drill: L('ドリルの力！ てつの はこも こわせる', 'Drill suit! Breaks iron crates'), skate: L('スケートの力！ とってもはやい', 'Skate power! Super speed'), fire: L('ほのおスピン！ トゲをとかせる', 'Fire spin! Melts spikes'), glow: L('ランプの光！ てらした 床だけ のれるよ。きえる まえに つぎの あかりへ', 'Lamp light! Floors are solid only where it shines. Reach the next light before it fades'), frost: L('こおりの くつ！ お湯の 上に 足場が できる。立ちどまると とけるよ', 'Frost boots! Ice forms under your feet on hot water. Stand still and it melts'), shield: L('バリア！ 1回だけ ダメージをふせぐ', 'Shield! Blocks one hit') })[e[4]] || '', 2200);
+    else if (TIP1[k] && !tipOnce[k]) { tipOnce[k] = 1; toast(L(TIP1[k][0], TIP1[k][1]), 3200); }
     else if (k === 'grab' && !tipOnce.grab) { tipOnce.grab = 1; toast(L('スピンで なげられるよ。むいている 方へ とんでいく', 'Spin to throw it the way you are facing'), 2600); } else if (k === 'grav' && !tipOnce.grav) { tipOnce.grav = 1; toast(L('じゅうりょくの むきが かわった！ やじるしの 方が「した」だよ', 'Gravity turned! The arrow now points down'), 2600); } else if (k === 'gale') toast(L('とっぷうが くる！ 岩の うしろに かくれて', 'A gale is coming! Get behind a rock'), 2000); else if (k === 'snuff') toast(L('あかりが きえた！ ライトの 台を ふんで', 'Lights out! Step on a lamp switch'), 2000); else if (k === 'cp') toast(L('チェックポイント', 'Checkpoint'), 1200); else if (k === 'lantern') toast(L('あかりが ともった（' , 'Lantern lit (') + (S.lit.length) + '/' + S.need.lan + L('）', ')'), 1100); else if (k === 'void') toast(L('宇宙にでちゃった！', 'Lost in space!'), 1500);
   }
 }
 function render(dt) {
   if (!R || !G) return; const S = smoothView(G.S), t = performance.now() / 1000;
-  const cam = camera(S, dt, t); fx.eye = cam.p; fx.low = R.state.q === 0; const objs = ART.scene(S, t, fx, { locked: lockedMap(), unlockAnim: G.unlockAnim | 0, skin: curSkin() }); if (G.gid === 'hub') drawHubFolk(objs, S, t); else drawMidFolk(objs, S, t);
+  const cam = camera(S, dt, t); fx.eye = cam.p; fx.low = R.state.q === 0; const objs = ART.scene(S, t, fx, { locked: lockedMap(), unlockAnim: G.unlockAnim | 0, skin: curSkin() }); if (G.gid === 'hub') { drawHubFolk(objs, S, t); drawYard(objs, S, t); } else drawMidFolk(objs, S, t);
   const parts = fx.fill(); if (fx.flash > 0) $('flash').style.opacity = String(Math.min(0.55, fx.flash * 0.6)); else if ($('flash').style.opacity !== '0') $('flash').style.opacity = '0';
   R.state.blur = save.set.rm ? 0 : Math.min(1, (camV.lz || 0) * 1.1); R.render({ cam, t: save.set.rm ? 0 : t, xf: S.xf, objs, parts, focus: { p: V.add(S.h.x, V.mul(cam.f, 2.5)), r: 12 }, on: S.L.bodies.map((b, bi) => E.bodyActive(S, bi)) });
   if (G.gid === 'hub') { $('labels').hidden = false; hubLabels(); } else $('labels').hidden = true;
 }
 const lockedMap = () => { const o = {}; for (const g of GALS) o[g.id] = !galUnlocked(g.id); return o; };
 function camera(S, dt, t) {
-  const out = S.over && S.res && S.res.ok ? Math.min(1, G.doneT / 90) : 0; const lz = S.h.lau && S.L.ents[S.h.lau.i].lane && S.h.lau.t > S.h.lau.pre ? 1 : 0; camV.lz = (camV.lz || 0) + (lz - (camV.lz || 0)) * Math.min(1, dt * 3); const want = 7.6 + camV.zoom * 4.2 + camV.lz * 11 + (photo ? photoZ : 0) + out * 16 + (S.h.pw && S.h.pw.k === 'bee' ? 0.5 : 0), pose = E.camPose(S, want, S.cam.pitch);
-  camV.zoom = Math.max(0, camV.zoom - dt * 0.9);
+  const out = S.over && S.res && S.res.ok ? Math.min(1, G.doneT / 90) : 0; const lz = S.h.lau && S.L.ents[S.h.lau.i].lane && S.h.lau.t > S.h.lau.pre ? 1 : 0; camV.lz = (camV.lz || 0) + (lz - (camV.lz || 0)) * Math.min(1, dt * 3); const want = 7.6 + camV.zoom * 4.2 + camV.lz * 11 + (photo ? photoZ : 0) + out * 16 + (S.h.pw && S.h.pw.k === 'bee' ? 0.5 : 0); let pose = E.camPose(S, want, S.cam.pitch);
+  // 頭の すぐ上に 板や てんじょうが あると、上からの カメラは 近づきすぎて 何も 見えない：そのあいだは 低い 角度から 見る
+  camV.low = Math.max(0, (camV.low || 0) - dt); if (pose.dist < 4 || camV.low > 0) for (const pt of [S.cam.pitch * 0.5, 0.1, -0.08]) { if (pt >= S.cam.pitch) continue; const q = E.camPose(S, want, pt); if (q.dist > pose.dist + 1.2) { if (pose.dist < 4) camV.low = 0.7; pose = q; if (q.dist > 5) break; } }
+  camV.zoom = Math.max(0, camV.zoom - dt * 0.9); if (S.h.jk > 2 && S.h.jk !== 4 && S.h.on < 0) camV.up = Math.min(1, (camV.up || 0) + dt * 3); else camV.up = Math.max(0, (camV.up || 0) - dt * 2); if (camV.up > 0 && !camV.low) { const q = E.camPose(S, want, S.cam.pitch + 0.2 * camV.up); if (q.dist >= pose.dist - 0.3) pose = q; } // 高い ジャンプの あいだは すこし 上から。着地する 所が 見える
   // the camera pulls in at once when a wall is behind it, and eases back out slowly
   const dirv = V.norm(V.sub(pose.pos, pose.tgt)); camV.d = camV.d == null || !camV.pos ? pose.dist : (pose.dist < camV.d ? pose.dist : Math.min(pose.dist, camV.d + dt * 5));
   let pos = V.add(pose.tgt, V.mul(dirv, camV.d)), f = pose.fw, u = pose.up;
@@ -912,7 +1022,7 @@ function hubLabels() {
   const ng = G.L.ents.filter(e => e.k === 'gate').length, H = hubFolk(S), names = H.folk.concat(H.props.filter(f => f.a.k === 'bigbook')); if (el.childElementCount !== ng + names.length) { el.innerHTML = '<span></span>'.repeat(ng) + '<span class="nm"></span>'.repeat(names.length); }
   names.forEach((f, i) => { const sp = el.children[ng + i], bk = f.a.k === 'bigbook', hh = bk ? 2.3 : CAST.KINDS[f.a.k].h + (CAST.KINDS[f.a.k].float || 0) + 0.45, a = f.a, d = V.len(V.sub(S.h.x, a.p)); const pp = d < 9 && mode !== 'title' && (bk || folkHere(f, hubFolk.p || prog(), S)) ? R.project(a.p[0] + a.up[0] * hh, a.p[1] + a.up[1] * hh, a.p[2] + a.up[2] * hh) : null; if (!pp || !pp.in) { sp.style.display = 'none'; return; } sp.style.display = ''; sp.style.left = pp.x + 'px'; sp.style.top = pp.y + 'px'; const tx = bk ? L('絵本', 'Picture book') : L(ST.NAMES[a.k].ja, ST.NAMES[a.k].en); if (sp.textContent !== tx) sp.textContent = tx; });
   let k = 0; for (const i of S.act) { const e = ents[i]; if (e.k !== 'gate') continue; const sp = el.children[k++]; if (!sp) break; const p = S.ep[i], pr = R.project(p[0] + S.h.up[0] * 0, p[1], p[2]); const up = E.entUp(S, i); const pp = R.project(p[0] + up[0] * 3.4, p[1] + up[1] * 3.4, p[2] + up[2] * 3.4);
-    if (!pp || !pp.in || V.len(V.sub(S.h.x, p)) > 26 || !E.bodyActive(S, e.bi)) { sp.style.display = 'none'; continue; } sp.style.display = ''; sp.style.left = pp.x + 'px'; sp.style.top = pp.y + 'px'; const g = GALS.find(x => x.id === e.gal), ok = galUnlocked(e.gal); if (g.secret && !ok) { sp.style.display = 'none'; continue; } const txt = gname(e.gal) + (ok ? '' : L('（あと★', ' (need ★') + Math.max(0, g.need - save.pts) + (EN ? ')' : '）')); if (sp.textContent !== txt) sp.textContent = txt; sp.style.opacity = ok ? '1' : '.7'; }
+    if (!pp || !pp.in || V.len(V.sub(S.h.x, p)) > 26 || !E.bodyActive(S, e.bi)) { sp.style.display = 'none'; continue; } sp.style.display = ''; sp.style.left = pp.x + 'px'; sp.style.top = pp.y + 'px'; const g = GALS.find(x => x.id === e.gal), ok = galUnlocked(e.gal); if (g.secret && !ok) { sp.style.display = 'none'; continue; } const txt = gname(e.gal) + (ok ? '' : lockShort(g)); if (sp.textContent !== txt) sp.textContent = txt; sp.style.opacity = ok ? '1' : '.7'; }
   // かさなった ふだは、人 → ゲートの じゅんで 先の ものだけ のこす
   const kept = [[0, 0, 130, 62]]; for (const sp of [...el.children].slice(ng).concat([...el.children].slice(0, ng))) { if (sp.style.display === 'none') continue; if (sp.dataset.t !== sp.textContent) { sp.dataset.t = sp.textContent; sp.dataset.w = sp.offsetWidth; } const w = +sp.dataset.w / 2, x = parseFloat(sp.style.left), y = parseFloat(sp.style.top), b = [x - w, y - 20, x + w, y]; if (kept.some(k => b[0] < k[2] && b[2] > k[0] && b[1] < k[3] && b[3] > k[1])) sp.style.display = 'none'; else kept.push(b); }
 }
@@ -922,6 +1032,7 @@ function updateHud() {
   $('hCoin').textContent = '● ' + (save.cn + (G.gid === 'hub' ? 0 : S.cnt.coin));
   const tm = $('hTimer'); if (G.gid !== 'hub') { tm.hidden = false; tm.textContent = '⏱ ' + fmtT(S.f).replace(/\.\d$/, '') + (S.need.orb ? '  ◎ ' + S.cnt.orb + '/' + S.need.orb : S.need.lan ? '  🏮 ' + S.lit.length + '/' + S.need.lan : S.rule && S.rule.coins ? '  ● ' + Math.min(S.rule.coins, S.cnt.pk || 0) + '/' + S.rule.coins : S.rule && S.rule.nospin ? L('  スピンなし', '  no spin') : S.rule && S.rule.moon ? L('  重さ 1/2', '  half weight') : ''); tm.classList.toggle('low', false); } else tm.hidden = true;
   $('mName').textContent = G.gid === 'hub' ? gname('hub') : mname(G.m) + (S.boss && S.boss.st !== 'gone' ? '  ' + '♥'.repeat(Math.max(0, S.boss.hp)) + (S.boss.ar > 0 ? '◆'.repeat(S.boss.ar) : '') : '');
+  $('slow').classList.toggle('on', S.sl > 0); { const pl = h.on >= 0 ? L('しゃがむ', 'Crouch') : L('ドスン', 'Pound'), pe = $('bP').firstElementChild; if (pe.textContent !== pl) pe.textContent = pl; }
   compass();
 }
 function compass() {
@@ -940,28 +1051,127 @@ function compass() {
 }
 
 // ---------- overlays ----------
-const OVS = ['ovTitle', 'ovMuseum', 'ovAlbum', 'ovMap', 'ovStory', 'ovSel', 'ovResult', 'ovSet', 'howto', 'ovNoGl', 'ovEnd'];
-function hideOverlays() { OVS.forEach(id => { $(id).hidden = true; }); }
+const OVS = ['ovTitle', 'ovFiles', 'ovMuseum', 'ovAlbum', 'ovMap', 'ovStory', 'ovSel', 'ovResult', 'ovSet', 'howto', 'ovNoGl', 'ovEnd'];
+function hideOverlays() { OVS.forEach(id => { $(id).hidden = true; }); document.body.classList.remove('files'); }
 const anyOverlay = () => OVS.some(id => !$(id).hidden);
 function showTitle() {
   mode = 'title'; hideOverlays(); document.body.classList.remove('playing'); $('ovTitle').hidden = false; padOff();
-  const done = save.pts; $('tInfo').innerHTML = '<p><b>★ ' + done + ' / ' + LV.total() + '</b>　' + esc(L('スターシャード', 'Star Shards')) + '　●' + save.cn + '</p>';
-  $('tCred').hidden = !(save.stats.idle >= 1); $('tCred').textContent = L('★ ひまつぶしマスター：クレジット', '★ Idle Master: credits'); $('tCred').onclick = () => showCredits(); $('tEnd').hidden = !(save.stats.final >= 1); $('tEnd').textContent = L('エンディングをみる', 'Watch the ending'); $('tEnd').onclick = () => watchEnding(true); $('tSel').parentElement.hidden = !(done || seenA(0) && howtoSeen()); $('tSel').hidden = !done;
-  $('tGo').textContent = done ? L('ほしみ台へ', 'To the Station') : L('はじめる', 'Start'); try { $('tGo').focus({ preventScroll: true }); } catch (e) {}
+  const done = save.pts; $('tInfo').innerHTML = '<p>' + (cur ? esc(L('データ', 'File ') + slotOf(cur)) + '　' : '') + '<b>★ ' + done + ' / ' + LV.total() + '</b>　' + esc(L('スターシャード', 'Star Shards')) + '　●' + save.cn + '</p>';
+  $('tCred').hidden = !(save.stats.idle >= 1); $('tCred').textContent = L('★ ひまつぶしマスター：クレジット', '★ Idle Master: credits'); $('tCred').onclick = () => showCredits(); $('tEnd').hidden = !(save.stats.final >= 1); $('tEnd').textContent = L('エンディングをみる', 'Watch the ending'); $('tEnd').onclick = () => watchEnding(true); $('tSel').parentElement.hidden = !(cur && (done || seenA(0) && howtoSeen())); $('tSel').hidden = !done;
+  $('tGo').textContent = done ? L('つづきから', 'Continue') : L('はじめる', 'Start'); try { $('tGo').focus({ preventScroll: true }); } catch (e) {}
   if (R && (!G || G.gid !== 'hub' || !G.live)) { newRun('hub', 'free'); G.intro = false; G.introDur = 0; }
   kick();
 }
-$('tGo').onclick = () => { if (A && A.ctx) A.ctx(); const go = () => { if (!howtoSeen()) { showHowto(true); return; } enterHub(); }; if (!seenA(0)) { playScene(ST.scene('prologue'), { onEnd: () => { markA(0); go(); } }); return; } go(); };
+$('tGo').onclick = () => { if (A && A.ctx) A.ctx(); showFiles(); };
+function beginFile() { const go = () => { if (!howtoSeen()) { if (R) { newRun('hub', 'free'); } showHowto(true); return; } enterHub(); }; if (!seenA(0)) { playScene(ST.scene('prologue'), { onEnd: () => { markA(0); go(); } }); return; } go(); }
 $('tSel').onclick = () => { if (A && A.ctx) A.ctx(); enterHub({ quiet: true }); openSelect(lastGal()); };
 $('tStory').onclick = () => { if (A && A.ctx) A.ctx(); openStory(); };
+
+// ---------- セーブデータを えらぶ（6つの 星） ----------
+// 星は うしろの 3D に、ボタンの 場所に あわせて おく。その 上に アイコンの 人が 立つ。あいている 星は、草も 人も ない 小さな 岩
+const F_SURF = ['grass', 'sand', 'snow', 'candy', 'moss', 'onsen'], FR = 3;
+const F_ICONS = ['pip', 'ponpo', 'tomori', 'yomu', 'katatsu'];
+let fi = null; // { F, info, sel えらんでいる 場所, from コピーもと, mode, note, back }
+const iconsOf = s => { const p = prog(s), a = F_ICONS.slice(); for (const g of GALS) { const t = ST.TALES[g.id]; if (t && t.who !== 'hika' && p.any[g.id] && a.indexOf(t.who) < 0) a.push(t.who); } if (p.boss.g8) a.push('king'); if (p.final) a.push('hika'); return a; };
+function readInfo() { const F = loadFiles(), h = GF.taken(F), info = []; for (let i = 1; i <= GF.N; i++) { const id = h[i]; if (!id) { info.push({ slot: i, id: null }); continue; } const e = F.f[id], s = dataOf(F, id); info.push({ slot: i, id, s, pt: e.pt + (id === cur ? Math.floor(ptAcc) : 0), u: e.u, ic: CAST.KINDS[e.ic] && ST.NAMES[e.ic] ? e.ic : 'pip', end: (s.stats.final || 0) >= 1, all: s.pts >= LV.total() }); } fi.F = F; fi.info = info; }
+const fname = i => L('データ', 'File ') + i.slot, fstar = i => '★' + i.s.pts + '/' + LV.total();
+const fdate = u => { if (!u) return '―'; const d = new Date(u); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); }, ftime = t => (t ? Math.floor(t / 3600) + ':' + String(Math.floor(t / 60) % 60).padStart(2, '0') : '―');
+function showFiles(o) {
+  o = o || {}; mode = 'files'; paused = false; hideOverlays(); padOff(); down.clear(); document.body.classList.remove('playing', 'inhub'); document.body.classList.add('files'); document.body.classList.toggle('nogl3', !R); for (const id of ['banner', 'radio', 'talkBtn', 'toastbar']) $(id).hidden = true;
+  fi = { note: o.note || '', back: !!o.hub, from: 0, dlg: '', acts: {} }; readInfo(); const c = fi.info.find(i => i.id && i.id === cur); fi.sel = o.sel || (c ? c.slot : (fi.info.find(i => i.id) || fi.info[0]).slot); $('ovFiles').hidden = false; $('fiDlg').hidden = true; drawFiles(); focusFile(); navOpen = performance.now(); fitSoon(); kick();
+}
+function focusFile() { const b = $('fiGrid').querySelector('[data-s="' + fi.sel + '"]'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {} }
+function drawFiles() {
+  const any = fi.info.some(i => i.id), w = GF.waiting(fi.F).length, a = document.activeElement, keep = a && a.classList && a.classList.contains('fp');
+  $('fiTitle').textContent = fi.from ? L('どの 星に コピーする？', 'Copy it to which planet?') : any ? L('どの データで あそぶ？', 'Which file will you play?') : L('星を ひとつ えらんで、データを つくろう', 'Pick a planet to make your first file');
+  const n = fi.note || (w ? L('ほかの たんまつで つくった データが、あと ' + w + 'こ あります。星が あくと 出てきます。', w + ' more file' + (w > 1 ? 's' : '') + ' from another device will appear when a planet is free.') : ''); $('fiNote').textContent = n; $('fiNote').hidden = !n;
+  $('fiGrid').innerHTML = fi.info.map(i => '<button type="button" class="fp' + (i.id ? '' : ' empty') + (i.slot === fi.sel ? ' on' : '') + '" data-s="' + i.slot + '"' + (fi.from === i.slot ? ' disabled' : '') + '><span class="pl">' + (i.end || i.all ? '<span class="mk">' + (i.end ? '<i>' + esc(L('かんけつ', 'Ending')) + '</i>' : '') + (i.all ? '<i class="all">' + esc(L('ぜんぶ', 'All')) + '</i>' : '') + '</span>' : '') + '</span><span class="fi">' + (i.id ? '<b>' + esc(fname(i)) + '</b> ' + esc(fstar(i)) + ' ●' + i.s.cn + '<small>' + esc(fdate(i.u)) + '　<span aria-label="' + esc(L('あそんだ 時間', 'Play time')) + '">◷ ' + ftime(i.pt) + '</span></small>' : esc(fname(i) + '　' + L('あき', 'Empty'))) + '</span></button>').join('');
+  $('fiGrid').querySelectorAll('.fp').forEach(b => { b.onclick = () => pickFile(+b.dataset.s); b.onfocus = () => { if (fi && fi.sel !== +b.dataset.s && $('fiDlg').hidden) { fi.sel = +b.dataset.s; $('fiGrid').querySelectorAll('.fp').forEach(x => x.classList.toggle('on', x === b)); } }; }); if (keep) focusFile();
+}
+// 小さな 窓：btns = [[文字, すること, 'bad'|'sub'|'']]。さいしょの カーソルは focus ばんめ（けす・うわがきは いつも「やめる」）
+function fileDlg(kind, title, text, btns, focus) {
+  fi.dlg = kind; $('fdTitle').textContent = title; $('fdText').textContent = text || ''; $('fdText').hidden = !text; const b = $('fdBody'); b.className = 'scroll'; b.replaceChildren(); btns.forEach(x => { const e = document.createElement('button'); e.type = 'button'; e.className = 'btn ' + (x[2] || ''); e.textContent = x[0]; e.dataset.a = x[3] || ''; e.onclick = x[1]; b.append(e); });
+  $('fiDlg').className = (fi.sel > 2 ? 'up ' : '') + (fi.sel % 3 === 0 ? 'lf' : ''); $('fiDlg').hidden = false; b.scrollTop = 0; /* えらんだ 星が 見えるように 窓を よける */ const f = b.children[focus || 0]; if (f) try { f.focus({ preventScroll: true }); } catch (e) {}
+}
+function closeDlg() { $('fiDlg').hidden = true; fi.dlg = ''; focusFile(); }
+function pickFile(slot) {
+  const i = fi.info[slot - 1]; fi.note = ''; snd('tap'); if (fi.from) { if (slot === fi.from) return; fi.sel = slot; drawFiles(); confirmCopy(i); return; } fi.sel = slot; drawFiles();
+  if (!i.id) { fileDlg('new', fname(i), L('まだ だれも いない 星です。', 'Nobody lives here yet.'), [[L('あたらしく はじめる', 'Start a new file'), () => newFile(slot), '', 'new'], [L('もどる', 'Back'), closeDlg, 'sub', 'back']]); return; }
+  fileMenu(i);
+}
+const fileSum = i => fstar(i) + '　●' + i.s.cn + '　' + fdate(i.u) + '　◷ ' + ftime(i.pt);
+function fileMenu(i, f) { fileDlg('menu', fname(i), fileSum(i), [[L('このデータで あそぶ', 'Play this file'), () => playFile(i.id), '', 'play'], [L('コピー', 'Copy'), () => { fi.from = i.slot; $('fiDlg').hidden = true; fi.dlg = ''; const to = fi.info.find(x => !x.id) || fi.info.find(x => x.slot !== i.slot); fi.sel = to.slot; drawFiles(); focusFile(); }, 'sub', 'copy'], [L('アイコン', 'Icon'), () => iconMenu(i), 'sub', 'icon'], [L('けす', 'Erase'), () => confirmErase(i), 'sub', 'erase'], [L('もどる', 'Back'), closeDlg, 'sub', 'back']], f); }
+const changed = (id, u) => { const e = loadFiles().f[id]; return !e || e.u !== u; }; // 窓を 出しているあいだに 別のタブで かわった
+const staleNote = () => { showFiles({ hub: fi.back, sel: fi.sel, note: L('べつの 画面で データが かわったので、読みなおしました。もういちど えらんでください。', 'The files were changed elsewhere, so the list was reloaded. Please choose again.') }); };
+function confirmErase(i) {
+  fileDlg('erase', L(fname(i) + ' を けす？', 'Erase ' + fname(i) + '?'), fstar(i) + '　●' + i.s.cn + L('　けすと、もとに もどせません。', '. This cannot be undone.'), [[L('やめる', 'Keep it'), () => fileMenu(i, 3), '', 'no'], [L(fname(i) + ' を けす', 'Erase ' + fname(i)), () => {
+    if (changed(i.id, i.u)) { staleNote(); return; } const F = loadFiles(); GF.raise(F, i.s); GF.erase(F, i.id, Date.now(), GF.parse(store.get(SAVE_KEY))); saveFiles(F); if (cur === i.id) dropCur(); snd('puff'); showFiles({ sel: i.slot, note: L(fname(i) + ' を けしました。', fname(i) + ' was erased.') }); }, 'bad', 'yes']], 0);
+}
+function confirmCopy(to) {
+  const a = fi.info[fi.from - 1], go = () => { if (changed(a.id, a.u) || (to.id ? changed(to.id, to.u) : GF.taken(loadFiles())[to.slot])) { staleNote(); return; } const F = loadFiles(), old = GF.parse(store.get(SAVE_KEY)); if (to.id) GF.raise(F, to.s); const nid = GF.copy(F, a.id, to.slot, Date.now(), plain(a.s), old), ok = nid && saveFiles(F); if (to.id && ok && cur === to.id) dropCur(); if (ok) snd('chime'); showFiles({ hub: fi.back && !!cur, sel: to.slot, note: ok ? L(fname(a) + ' を ' + fname(to) + ' に コピーしました。', fname(a) + ' was copied to ' + fname(to) + '.') : L('コピーできませんでした。たんまつの あきが 足りないようです。', 'Could not copy. This device seems to be out of space.') }); };
+  const no = () => { closeDlg(); };
+  if (to.id) fileDlg('over', L(fname(to) + ' に うわがきする？', 'Overwrite ' + fname(to) + '?'), L(fname(to) + '（' + fstar(to) + '　●' + to.s.cn + '）は きえて、' + fname(a) + '（' + fstar(a) + '）と おなじに なります。もとに もどせません。', fname(to) + ' (' + fstar(to) + ', ●' + to.s.cn + ') will be lost and replaced with ' + fname(a) + ' (' + fstar(a) + '). This cannot be undone.'), [[L('やめる', 'Cancel'), no, '', 'no'], [L('うわがき する', 'Overwrite'), go, 'bad', 'yes']], 0);
+  else fileDlg('copy', L('コピーする？', 'Copy this file?'), L(fname(a) + '（' + fstar(a) + '）を ' + fname(to) + ' に コピーします。', fname(a) + ' (' + fstar(a) + ') will be copied to ' + fname(to) + '.'), [[L('コピーする', 'Copy'), go, '', 'yes'], [L('やめる', 'Cancel'), no, 'sub', 'no']], 0);
+}
+function iconMenu(i) {
+  const was = i.ic, list = iconsOf(i.s), done = k => { if (k && k !== was) { const F = loadFiles(), e = F.f[i.id]; if (e) { e.ic = k; e.u = GF.stamp(F, e, Date.now()); saveFiles(F); } snd('ok'); } else i.ic = was; readInfo(); drawFiles(); fileMenu(fi.info[i.slot - 1], 2); };
+  fileDlg('icon', L('だれに する？', 'Who will it be?'), L('旅で 出会った 人が ふえていきます。', 'People you meet on the way join the list.'), list.map(k => [L(ST.NAMES[k].ja, ST.NAMES[k].en), () => done(k), 'sub', k]).concat([[L('もどる', 'Back'), () => done(null), 'sub wide', 'back']]), Math.max(0, list.indexOf(was)));
+  $('fdBody').classList.add('ic'); $('fdBody').querySelectorAll('.btn').forEach(b => { const k = b.dataset.a; if (k !== 'back') { b.setAttribute('aria-pressed', String(k === was)); b.addEventListener('focus', () => { i.ic = k; }); b.addEventListener('pointerenter', () => { i.ic = k; }); } });
+}
+// まえの データの ようすを のこさない（ほしみ台・場面・一覧・ヒント・タイム）
+function resetView() { if (SC) { SC.onEnd = null; endScene(); } G = null; loadedLv = ''; hubFolk.p = null; folkC = null; mode = 'title'; for (const k in radioSeen) delete radioSeen[k]; for (const k in tipOnce) delete tipOnce[k]; selG = 'g1'; stTab = 'main'; camV.pos = null; fx = new ART.Fx(!!save.set.rm); down.clear(); padOff(); for (const id of ['banner', 'radio', 'talkBtn', 'toastbar']) $(id).hidden = true; }
+function dropCur() { cur = null; curRaw = null; ptAcc = 0; const F = loadFiles(); save = useSet(F, parseSave(null)); save.sn = { a: 0, b: 0 }; resetView(); }
+function playFile(id) { if (cur && cur !== id) writeSave(); save = readSave(id); if (!cur) { staleNote(); return; } remember(cur); resetView(); showTouch(); snd('ok'); beginFile(); }
+function newFile(slot) { if (cur) writeSave(); if (GF.taken(loadFiles())[slot]) { staleNote(); return; } const s = newSave(); useSet(loadFiles(), s); if (!makeFile(slot, s)) { fi.note = L('つくれませんでした。たんまつの あきが 足りないようです。', 'Could not make a file. This device seems to be out of space.'); drawFiles(); closeDlg(); return; } playFile(cur); }
+// あそんでいる データが、べつのタブや 端末で けされた：そこで とまって、えらぶ画面へ（ほかの データは さわらない）
+function fileLost() { if (!cur || lost) return; lost = true; setTimeout(() => { dropCur(); lost = false; showFiles({ note: L('あそんでいた データは、べつの 画面で けされました。', 'The file you were playing was erased elsewhere.') }); }, 0); }
+window.addEventListener('storage', e => { if (e.key !== FILES_KEY && e.key !== SAVE_KEY) return; if (cur && !loadFiles().f[cur]) fileLost(); else if (mode === 'files' && !fi.dlg) { readInfo(); drawFiles(); } });
+function filesBack() { if (!$('fiDlg').hidden) { const b = $('fdBody').querySelector('[data-a="no"],[data-a="back"]'); if (b) b.click(); else closeDlg(); return; } snd('tap'); if (fi.from) { fi.sel = fi.from; fi.from = 0; drawFiles(); focusFile(); return; } if (fi.back && cur) enterHub({ quiet: true }); else showTitle(); }
+$('fiBack').onclick = () => filesBack();
+$('fiDlg').addEventListener('pointerdown', e => { if (e.target === $('fiDlg')) { e.preventDefault(); filesBack(); } });
+let fiLv = null;
+function drawPlanets(dt) {
+  const key = 'files|' + fi.info.map(i => (i.id ? 1 : 0)).join(''); if (loadedLv !== key) { const bodies = fi.info.map((i, k) => ({ id: 'p' + k, k: 's', p: [(k % 3 - 1) * 12, k < 3 ? 6 : -6, 0], r: i.id ? FR : FR * 0.62, surf: i.id ? F_SURF[k] : 'stone' })); const Lc = E.compile({ id: 'set_files', name: { ja: 'files', en: 'files' }, theme: 'set', sky: CI.SKY.night, bodies, ents: bodies.map(b => ({ k: 'keep', b: b.id, l: [0, b.r, 0] })), zones: [], missions: [{ id: 'x', start: { b: 'p0', l: [0, FR + 0.5, 0] } }], deco: [] }), S = E.create(Lc, 'x', {}); R.load(Lc, null); loadedLv = key; fiLv = { S, ac: [] }; }
+  const rm = !!save.set.rm, t = performance.now() / 1000, c0 = cv.getBoundingClientRect(), cells = $('fiGrid').querySelectorAll('.pl'), fov = 0.6, objs = [], xf = fiLv.S.xf.slice(); if (cells.length < 6 || !c0.height) return;
+  const r0 = cells[0].getBoundingClientRect(), pr = Math.max(14, Math.min(r0.height * 0.4, r0.width * 0.36)) * 0.78, wpp = FR / pr, D = c0.height * wpp / (2 * Math.tan(fov / 2));
+  fi.info.forEach((i, k) => { const q = cells[k].getBoundingClientRect(), r = i.id ? FR : FR * 0.62, x = (q.left + q.width / 2 - c0.left - c0.width / 2) * wpp, bot = q.bottom - pr * 1.12, y = -(bot - c0.top - c0.height / 2) * wpp - (i.id ? 0 : FR * 0.2) + (rm ? 0 : Math.sin(t * 0.8 + k * 1.7) * 0.12), a = rm ? k : t * 0.16 + k, ca = Math.cos(a), sa = Math.sin(a); xf[k] = { p: [x, y, 0], R: [ca, 0, -sa, 0, 1, 0, sa, 0, ca] };
+    if (i.id) { const on = fi.sel === i.slot, ac = fiLv.ac[k] && fiLv.ac[k].k === i.ic ? fiLv.ac[k] : (fiLv.ac[k] = { k: i.ic, s: 1.7, anim: 'idle', at: 0, ph: k * 1.3, flame: 1 }); ac.p = [x, y + r, 0]; ac.up = [0, 1, 0]; ac.fw = V.norm([-x / D, 0.02, 1]); const w = on ? 'wave' : 'idle'; if (ac.anim !== w) CAST.setAnim(ac, w, t); CAST.draw(objs, fx, ac, t); } });
+  const parts = fx.fill(); R.state.wide = R.state.fine = true; R.state.blur = 0; $('labels').hidden = true; if ($('flash').style.opacity !== '0') $('flash').style.opacity = '0'; R.render({ cam: { p: [0, 0, D], f: [0, 0, -1], u: [0, 1, 0], fov }, t: rm ? 0 : t, xf, objs, parts, focus: { p: [0, 0, 0], r: Math.min(26, c0.width * wpp * 0.55) }, on: xf.map(() => true) }); R.state.fine = false;
+}
+
+// ---------- パッド と 矢印キーで えらぶ（重ねて出る 画面 ぜんぶ） ----------
+let navOpen = 0, navTop = null, navPrev = 0, navRep = 0;
+const NAV_BACK = { ovSel: 'selClose', ovMap: 'mapClose', ovStory: 'stClose', ovSet: 'setClose', ovMuseum: 'muClose', ovAlbum: 'alClose' };
+const navRoot = () => { if (pm && pm.isOpen) return null; const id = OVS.slice().reverse().find(x => !$(x).hidden); return id ? (id === 'ovFiles' && !$('fiDlg').hidden ? $('fiDlg') : $(id)) : null; };
+function navMove(root, dx, dy) {
+  const L0 = Array.from(root.querySelectorAll('button, a[href], [tabindex="0"]')).filter(e => !e.disabled && e.getClientRects().length && !(root.id === 'ovFiles' && e.closest('#fiDlg'))), a = document.activeElement; if (!L0.length) return; if (L0.indexOf(a) < 0) { L0[0].focus(); return; }
+  const c = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r]; }, p = c(a); let b = null, bd = 1e9; for (const e of L0) { if (e === a) continue; const q = c(e), ux = q[0] - p[0], uy = q[1] - p[1], f = ux * dx + uy * dy; if (f < 6) continue; const over = dy ? Math.max(0, Math.max(q[2].left - p[2].right, p[2].left - q[2].right)) : Math.max(0, Math.max(q[2].top - p[2].bottom, p[2].top - q[2].bottom)), d = f + (over ? 3000 + over * 4 : 0) + Math.abs(dx ? uy : ux) * 0.5; if (d < bd) { bd = d; b = e; } }
+  if (b) { b.focus(); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+}
+function navPad(now) { // ボタンは はなれてから。画面が 出た すぐあとの 押しっぱなしは 数えない
+  const root = navRoot(); if (root !== navTop) { navTop = root; navOpen = now; } let v = 0; for (const g of pads()) { const b = i => g.buttons[i] && g.buttons[i].pressed, x = g.axes[0] || 0, y = g.axes[1] || 0; if (b(0)) v |= 1; if (b(1)) v |= 2; if (b(12) || y < -0.55) v |= 4; if (b(13) || y > 0.55) v |= 8; if (b(14) || x < -0.55) v |= 16; if (b(15) || x > 0.55) v |= 32; }
+  let e = v & ~navPrev; if ((v & 60) && v === navPrev) { if (now > navRep) { e = v & 60; navRep = now + 130; } } else navRep = now + 420; navPrev = v; if (!root || !e || now - navOpen < 350) return;
+  if (e & 60) navMove(root, e & 32 ? 1 : e & 16 ? -1 : 0, e & 48 ? 0 : e & 8 ? 1 : -1); else if (e & 1) { padWait = true; const a = document.activeElement; if (a && root.contains(a)) { if (a.click) a.click(); else a.dispatchEvent(new MouseEvent('click', { bubbles: true })); } else navMove(root, 0, 1); } else if (e & 2) { padWait = true; if (mode === 'files') filesBack(); else if (NAV_BACK[root.id]) $(NAV_BACK[root.id]).click(); }
+}
+document.addEventListener('keydown', e => {
+  if (SC || e.altKey || e.metaKey || e.ctrlKey) return; const root = navRoot(); if (!root || (mode !== 'files' && root.id !== 'ovTitle')) return; const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code];
+  if (d) { e.preventDefault(); navMove(root, d[0], d[1]); } else if (e.code === 'Escape' && mode === 'files') { e.preventDefault(); if (!e.repeat) filesBack(); }
+});
 function lastGal() { let g = 'g1'; for (const x of GALS) if (!x.secret && galUnlocked(x.id) && popc(save.sh[x.id] | 0) < LV.def(x.id).missions.filter(m => m.kind !== 'hunt').length) g = x.id; return g; }
+const MOVES = [
+  [3, '3だんジャンプ', 'Triple jump', '走りながら、着地するたびに すぐ ジャンプ。3回めは くるっと まわって いちばん 高く とぶ。', 'Keep running and jump again right after each landing. The third is a high somersault.'],
+  [4, '幅とび', 'Long jump', '走りながら しゃがんで、すぐ ジャンプ。ひくく、とおくへ とぶ。', 'While running, crouch and jump at once. Low, but very far.'],
+  [5, '後ろ宙返り', 'Backflip', 'とまって しゃがんで、ジャンプ。その場で 高く、すこし うしろへ。', 'Stand still, crouch and jump. High, and a little backward.'],
+  [6, '横宙返り', 'Side flip', '走っている むきと 反対に スティックを たおして、すぐ ジャンプ。', 'While running, flick the stick the opposite way and jump at once.'],
+];
 function showHowto(first) {
   hideOverlays(); const t = coarse || document.body.classList.contains('touch');
   $('howBody').innerHTML = '<h3>' + esc(L('めあて', 'Goal')) + '</h3><ul><li>' + esc(L('ちいさな星をぐるぐる歩いて、スターシャード★をあつめよう。ほしみ台の「ゲート」に入ると、銀河とミッションをえらべます。', 'Run around tiny planets and collect Star Shards ★. Step into a gate on the Stargazer Deck to pick a galaxy and a mission.')) + '</li><li>' + esc(L('ほしみ台の 人に 近づいて「はなす」を おす（または スピン）と、おはなしできます。場面は タップで すすみ、「とばす」で とばせます。あとから「おはなし」で 見なおせます。', 'Walk up to people on the deck and press Talk (or spin). Tap to move a scene on, or press Skip. You can watch scenes again under Stories.')) + '</li><li>' + esc(L('重力は、星の中心（四角い星は一番ちかい面）に向かいます。星のうらがわも、かべも歩けます。空にとび出すと、近くの星に引っぱられます。', 'Gravity pulls toward the planet (the nearest surface on boxy worlds). You can run on the underside and up walls. Leave a planet and a nearby one pulls you in.')) + '</li></ul>'
-    + '<h3>' + esc(L('そうさ', 'Controls')) + '</h3><ul>' + (t ? '<li>' + esc(L('左がわをなぞる：うごく（スティック）／右がわをなぞる：カメラ', 'Left side: move (floating stick). Drag the right side: look around.')) + '</li><li>' + esc(L('ジャンプ（長おしで高く）／スピン（てきをたおす・箱をこわす）／ドスン（空中でおすと、まっすぐ落ちてドスン）', 'Jump (hold to go higher) / Spin (beats foes, breaks crates) / Pound (in the air: slam down).')) + '</li>' : '')
-    + '<li>' + esc(L('キーボード：矢印かWASDでうごく、Space／Kでジャンプ、J／Xでスピン、L／Cでドスン、Q・E・R・Fでカメラ、Escで一時停止。マウスは、ドラッグでカメラ。', 'Keyboard: arrows / WASD move, Space or K jump, J or X spin, L or C pound, Q E R F camera, Esc pause. Mouse: drag to look.')) + '</li>'
-    + '<li>' + esc(L('ゲームパッド：スティックでうごく、Aジャンプ、Xスピン、Bドスン、右スティックでカメラ。', 'Gamepad: stick to move, A jump, X spin, B pound, right stick to look.')) + '</li></ul>'
-    + '<h3>' + esc(L('ワザとしかけ', 'Moves and gadgets')) + '</h3><ul><li>' + esc(L('かべに当たりながらジャンプ → かべキック。', 'Jump while touching a wall to wall-kick.')) + '</li><li>' + esc(L('はっしゃスター・大砲・パイプで、となりの星へ。光るゾーンでは重力がさかさまに。', 'Launch stars, cannons and pipes fling you to other planets. Glowing zones flip gravity.')) + '</li><li>' + esc(L('カイト・ゼリー・ダッシュ・ドリルなどの箱をスピンでわると、ふしぎな力（スーツ）がもらえます。てつの箱はドリルでしか こわせません。トゲとマグマと、てきには注意！', 'Spin open the kite, jelly, dash and drill crates for suits. Iron crates only break with the drill. Watch out for spikes, lava and foes!')) + '</li><li>' + esc(L('くりや くだものは さわると もてます。スピンで、むいている 方へ なげよう。かべの やじるしに さわると、その 方が「した」に なります。', 'Touch a chestnut or fruit to carry it, then spin to throw it the way you face. Touch an arrow plate and that way becomes down.')) + '</li><li>' + esc(L('ミッションの とちゅうに「ひみつの シャード」が かくれていることが あります。あやしい ものは たたいて、ともして、ならしてみて。', 'Some missions hide a secret shard. If something looks odd, hit it, light it or ring it.')) + '</li><li>' + esc(L('あつめるほど ★で ひらく銀河がふえます。よわい人むけの「たすけ」は せっていに あります。', 'Collect shards to open more galaxies. Easier modes are in Settings.')) + '</li></ul>';
+    + '<h3>' + esc(L('そうさ', 'Controls')) + '</h3><ul>' + (t ? '<li>' + esc(L('左がわをなぞる：うごく（スティック）／右がわをなぞる：カメラ', 'Left side: move (floating stick). Drag the right side: look around.')) + '</li><li>' + esc(L('ジャンプ（長おしで高く）／スピン（てきをたおす・箱をこわす）／ドスン（空中でおすと、まっすぐ落ちてドスン。地上でおすと しゃがむ）。しゃがむから ジャンプへ、ゆびを すべらせても だいじょうぶ。', 'Jump (hold to go higher) / Spin (beats foes, breaks crates) / Pound (in the air: slam down; on the ground: crouch). You can slide your thumb from Crouch onto Jump.')) + '</li>' : '')
+    + '<li>' + esc(L('キーボード：矢印かWASDでうごく、Space／Kでジャンプ、J／Xでスピン、L／Cでドスン（地上では しゃがむ）、Q・E・R・Fでカメラ、Escで一時停止。マウスは、ドラッグでカメラ。', 'Keyboard: arrows / WASD move, Space or K jump, J or X spin, L or C pound (crouch on the ground), Q E R F camera, Esc pause. Mouse: drag to look.')) + '</li>'
+    + '<li>' + esc(L('ゲームパッド：スティックでうごく、Aジャンプ、Xスピン、Bドスン（地上では しゃがむ）、右スティックでカメラ。', 'Gamepad: stick to move, A jump, X spin, B pound (crouch on the ground), right stick to look.')) + '</li></ul>'
+    + '<h3>' + esc(L('ジャンプの ワザ', 'Jump moves')) + '</h3><ul>' + MOVES.map(m => '<li><b>' + esc(L(m[1], m[2])) + '</b> ' + esc(L(m[3], m[4])) + '</li>').join('') + '<li>' + esc(L('どれも、ほしみ台の みなみがわの「れんしゅう ひろば」で ためせます。', 'Try them all at the practice spot on the south side of the Stargazer Deck.')) + '</li></ul>'
+    + '<h3>' + esc(L('ワザとしかけ', 'Moves and gadgets')) + '</h3><ul><li>' + esc(L('かべに当たりながらジャンプ → かべキック。', 'Jump while touching a wall to wall-kick.')) + '</li><li>' + esc(L('はっしゃスター・大砲・パイプで、となりの星へ。光るゾーンでは重力がさかさまに。', 'Launch stars, cannons and pipes fling you to other planets. Glowing zones flip gravity.')) + '</li><li>' + esc(L('カイト・ゼリー・ダッシュ・ドリルなどの箱をスピンでわると、ふしぎな力（スーツ）がもらえます。てつの箱はドリルでしか こわせません。トゲとマグマと、てきには注意！', 'Spin open the kite, jelly, dash and drill crates for suits. Iron crates only break with the drill. Watch out for spikes, lava and foes!')) + '</li><li>' + esc(L('くりや くだものは さわると もてます。スピンで、むいている 方へ なげよう。かべの やじるしに さわると、その 方が「した」に なります。', 'Touch a chestnut or fruit to carry it, then spin to throw it the way you face. Touch an arrow plate and that way becomes down.')) + '</li><li>' + esc(L('金いろの みかづきは、近くで スピンを おしつづけると スカーフで つかまれます。はなすと、むいている 方へ とびます。', 'Near a golden crescent, hold spin to grab on with your scarf. Let go to fly the way you face.')) + '</li><li>' + esc(L('ミッションの とちゅうに「ひみつの シャード」が かくれていることが あります。あやしい ものは たたいて、ともして、ならしてみて。', 'Some missions hide a secret shard. If something looks odd, hit it, light it or ring it.')) + '</li><li>' + esc(L('あつめるほど ★で ひらく銀河がふえます。よわい人むけの「たすけ」は せっていに あります。', 'Collect shards to open more galaxies. Easier modes are in Settings.')) + '</li></ul>';
   $('howto').dataset.first = first ? '1' : ''; $('howto').hidden = false; try { $('howtoGo').focus({ preventScroll: true }); } catch (e) {}
 }
 $('howtoGo').onclick = () => { store.set(HOWTO_KEY, '1'); save.tut = 1; writeSave(); $('howto').hidden = true; if (G && (mode === 'play' || mode === 'hub')) { resumeGame(); } else if ($('howto').dataset.first === '1') enterHub(); else showTitle(); };
@@ -1021,7 +1231,7 @@ function showEnding() {
   $('endRoll').innerHTML = sec(L('あかりは みんなの ところへ', 'The lights went home'), [L('わけた火は、だれかの 中で つづきます。', 'A flame you share lives on in someone else.'), L('おやすみ、ヒカ。', 'Good night, Glim.')])
     + sec(L('きみの ぼうけん', 'Your adventure'), [L('スターシャード ', 'Star Shards ') + save.pts + ' / ' + LV.total(), L('コイン ', 'Coins ') + save.cn, L('クリスタル ', 'Crystals ') + save.cr, L('ルミ ', 'Lumi ') + GALS.reduce((n, g) => n + popc((save.lm[g.id] | 0) & 7), 0) + ' / ' + GALS.length * 3])
     + sec(L('つくった人', 'Made by'), [L('ひまつぶし工房', 'Himatsubushi Kobo'), L('ゲームデザイン・プログラム・えがく・さくせい', 'Design, code and art')])
-    + sec(L('ぜんぶ オリジナル', 'All original'), [L('キャラクター・星・しかけ・ことば', 'Characters, planets, gadgets and words'), L('音楽は ありません。ひろうも ばくちも ありません', 'No music, no ads, no gambling')])
+    + sec(L('ぜんぶ オリジナル', 'All original'), [L('キャラクター・星・しかけ・ことば', 'Characters, planets, gadgets and words'), L('音楽も 広告も ギャンブルも ありません', 'No music, no ads, no gambling')])
     + sec(L('あそんでくれて ありがとう', 'Thanks for playing'), [L('まだ のこっている ルミと、ぜんぶの しれんに ちょうせん！', 'Try the hidden Lumi and the Grand Gauntlet!')]);
   $('endGo').textContent = L('ほしみ台へ', 'To the Station'); $('endGo').onclick = () => { enterHub({ from: 'g8' }); }; try { $('endGo').focus({ preventScroll: true }); } catch (e) {} snd('done');
 }
@@ -1034,7 +1244,7 @@ function showCredits() {
   $('endRoll').innerHTML = sec(L('ひまつぶしの おうさまは ねむった', 'The Idle King sleeps'), [L('ぜんぶの ゲームの わざを つかって、', 'Using every game\'s tricks,'), L('ピップは ひまつぶしの ぎんがを とりもどした！', 'Pip won back the Galaxy of Idle Hours!')])
     + '<h3>' + esc(L('ひまつぶし工房の ゲームたち', 'The games of Himatsubushi Kobo')) + '</h3>' + gs.map((g, i) => '<div class="crow"><i class="mi">' + (g.iconSvg || '') + '</i><span><b>' + esc(EN ? g.title.en : g.title.ja) + '</b><br>' + esc(thanks[i % thanks.length]) + '</span></div>').join('')
     + sec(L('きみの ぼうけん', 'Your adventure'), [L('スターシャード ', 'Star Shards ') + save.pts + ' / ' + LV.total(), L('ルミ ', 'Lumi ') + GALS.reduce((n, g) => n + popc((save.lm[g.id] | 0) & 7), 0) + ' / ' + GALS.length * 3]) + sec(L('ごほうび', 'Rewards'), [L('きんの ふく「ひまつぶしの きん」', 'The golden costume "Idle Gold"'), L('しょうごう「ひまつぶしマスター」', 'The title "Idle Master"')])
-    + sec(L('ぜんぶ オリジナル', 'All original'), [L('音楽は ありません。ひろうも ばくちも ありません', 'No music, no ads, no gambling')]);
+    + sec(L('ぜんぶ オリジナル', 'All original'), [L('音楽も 広告も ギャンブルも ありません', 'No music, no ads, no gambling')]);
   $('endGo').textContent = L('ほしみ台へ', 'To the Station'); $('endGo').onclick = () => { enterHub({ from: 'g13' }); }; try { $('endGo').focus({ preventScroll: true }); } catch (e) {} snd('done');
 }
 function galUnlockedNew() { for (const g of GALS) if (g.need > 0 && save.pts >= g.need && save.pts - 1 < g.need) return true; return false; }
@@ -1051,7 +1261,7 @@ function drawSelect() {
   const d = LV.def(selG), gi = GALS.find(x => x.id === selG), open = galUnlocked(selG); $('selTitle').textContent = gname(selG);
   $('selTabs').innerHTML = GALS.filter(galVisible).map(g => '<button type="button" data-g="' + g.id + '" aria-pressed="' + (g.id === selG) + '">' + esc(gname(g.id)) + (galUnlocked(g.id) ? '' : ' 🔒') + '</button>').join('');
   $('selTabs').querySelectorAll('button').forEach(b => { b.onclick = () => { selG = b.dataset.g; drawSelect(); }; }); tabInView();
-  let h = ''; if (!open) h += '<p>' + esc(L('スターシャードを ' + gi.need + ' こ あつめると ひらきます（いま ' + save.pts + ' こ）。', 'Open this galaxy with ' + gi.need + ' Star Shards (you have ' + save.pts + ').')) + '</p>';
+  let h = ''; if (!open) h += '<p>' + esc(lockLong(gi)) + '</p>';
   d.missions.forEach(m => { const got = gotIt(selG, m), bt = save.bt[btKey(m)], can = canPlay(selG, m), hid = m.kind === 'secret' && !can, vl = m.kind === 'variant' && !can && open, base = m.as && d.missions.find(x => x.id === m.as); if (hid && !open) return; h += '<button class="qm' + (got ? ' done' : '') + '" type="button" data-m="' + m.id + '"' + (can ? '' : ' disabled') + '><span><b>' + esc(hid ? L('？？？', '???') : mname(m)) + (m.kind === 'boss' ? ' ★' : m.kind === 'hunt' ? ' ✿' : m.kind === 'secret' ? ' ◇' : m.kind === 'variant' ? ' ☄' : '') + '</b><small>' + esc(hid ? L('ひみつの シャード：', 'Secret shard: ') + L(m.hint.ja, m.hint.en) : vl ? L('「' + mname(base) + '」を クリアすると ひらく', 'Clear "' + mname(base) + '" to open') : L(m.desc.ja, m.desc.en)) + (m.need && save.pts < m.need && !DBG_UNLOCK ? ' · ' + esc(L('★', 'Needs ★') + m.need + L('こで ひらく', '')) : '') + (bt ? ' · ' + esc(L('ベスト', 'Best')) + ' ' + fmtT(bt) : '') + '</small></span><span class="go" aria-hidden="true">' + (got ? '✓' : can ? '▶' : hid ? '?' : '🔒') + '</span></button>'; });
   $('selBody').innerHTML = h; $('selBody').querySelectorAll('.qm').forEach(b => { b.onclick = () => { const g = KG(); if (g) g.menuClosed(); $('ovSel').hidden = true; startMission(selG, b.dataset.m); }; });
 }
@@ -1069,6 +1279,7 @@ function openPause() {
   extra.push({ label: L('おはなし', 'Stories'), icon: 'menu', onClick: () => { pm.close(); openStory(); } });
   extra.push({ label: L('フォトアルバム', 'Photo album'), icon: 'menu', onClick: () => { pm.close(); showAlbum(); } });
   if (galUnlocked('g13')) extra.push({ label: L('ひまつぶし ミュージアム', 'Idle Hours Museum'), icon: 'menu', onClick: () => { pm.close(); openMuseum(); } });
+  if (G && G.gid === 'hub') extra.push({ label: L('データを えらぶ', 'Save files'), icon: 'menu', onClick: () => { pm.close(); writeSave(); showFiles({ hub: true }); } });
   extra.push({ label: L('せってい', 'Settings'), icon: 'settings', onClick: () => { pm.close(); showSettings(); } });
   extra.push({ label: L('あそびかた', 'How to play'), icon: 'help', onClick: () => { pm.close(); showHowto(false); } });
   pm = UI.pauseMenu({ title: T('一時停止'), home: '../', extra, onSettings: false, onRestart: G && G.gid !== 'hub' ? () => restartMission() : null, confirmRestart: false,
@@ -1120,19 +1331,19 @@ if (DEBUG) {
       const S = G && G.S, h = S && S.h;
       return { mode, gid: G ? G.gid : '', mid: G ? G.mid : '', playing: !!(G && (mode === 'play' || mode === 'hub')), paused, over: !!(S && S.over), ok: !!(S && S.res && S.res.ok), frame: S ? S.f : 0, intro: !!(G && G.intro), loops, scene: SC ? SC.id : '', line: SC && SC.cine.line ? SC.cine.line.text : '', near: G && G.near ? G.near.a.k : '', story: !$('ovStory').hidden, x: h ? h.x : [0, 0, 0], v: h ? h.v : [0, 0, 0], up: h ? h.up : [0, 1, 0], on: h ? h.on : -1, gb: h ? h.gb : -1, hp: h ? h.hp : 0, pw: h && h.pw ? h.pw.k : null, spin: h ? h.spin : 0, pound: h ? h.pound : 0,
         coin: S ? S.cnt.coin : 0, orb: S ? S.cnt.orb : 0, jumps: S ? S.cnt.jump : 0, spins: S ? S.cnt.spin : 0, pounds: S ? S.cnt.pound : 0, launches: S ? S.cnt.launch : 0, tl: S ? S.tl : 0, bossHp: S && S.boss ? S.boss.hp : -1, bossSt: S && S.boss ? S.boss.st : '', gate: S ? S.gate : -1, cp: S ? S.cp : -1,
-        save: JSON.parse(JSON.stringify(save)), title: !$('ovTitle').hidden, sel: !$('ovSel').hidden, resultShown: !$('ovResult').hidden, howto: !$('howto').hidden, settings: !$('ovSet').hidden, nogl: !$('ovNoGl').hidden, touch: document.body.classList.contains('touch'),
+        save: JSON.parse(JSON.stringify(save)), cur, files: mode === 'files' ? { sel: fi.sel, dlg: fi.dlg, from: fi.from, note: fi.note, info: fi.info.map(i => (i.id ? { slot: i.slot, id: i.id, pts: i.s.pts, cn: i.s.cn, ic: i.ic, pt: i.pt, u: i.u, end: i.end, all: i.all } : null)) } : null, title: !$('ovTitle').hidden, sel: !$('ovSel').hidden, resultShown: !$('ovResult').hidden, howto: !$('howto').hidden, settings: !$('ovSet').hidden, nogl: !$('ovNoGl').hidden, touch: document.body.classList.contains('touch'),
         pauseOpen: !!(pm && pm.isOpen), q: R ? R.state.q : -1, tris: R ? Math.round(R.state.tris) : 0, ms: R ? +R.state.ms.toFixed(2) : 0, cw, ch, hud: { hearts: $('hearts').textContent, shard: $('hShard').textContent, coin: $('hCoin').textContent, timer: $('hTimer').hidden ? '' : $('hTimer').textContent } };
     },
   };
   window.__kb = Object.assign(window.__kb || {}, api);
   window.__galaxy = {
     api, E, LV, ART, get G() { return G; }, get S() { return G && G.S; }, get save() { return save; }, get R() { return R; }, enterHub, startMission, showTitle, showSettings, showHowto, openPause, openMuseum, showCredits, openSelect, skipIntro, openStory, playScene, sceneSkip, sceneAdvance, ST, CI, CAST, get SC() { return SC; }, prog,
-    resetSave() { store.del(SAVE_KEY); save = readSave(); }, unlockAll() { DBG_UNLOCK = true; },
+    resetSave() { store.del(SAVE_KEY); store.del(FILES_KEY); save = readSave(); }, unlockAll() { DBG_UNLOCK = true; },
     hold(o) { dbg.sx = o.sx || 0; dbg.sy = o.sy || 0; dbg.b = o.b | 0; dbg.on = 1; }, release() { dbg.on = 0; }, manual(on) { MANUAL = !!on; acc = 0; kick(); },
     stepN(n, inp) { for (let i = 0; i < n && G && (mode === 'play' || mode === 'hub') && !G.intro; i++) { if (inp) { dbg.sx = inp.sx || 0; dbg.sy = inp.sy || 0; dbg.b = inp.b | 0; dbg.on = 1; } stepOnce(); } render(0.016); return G ? G.S.f : 0; },
     setPos(p, up) { const h = G.S.h; h.x = p.slice(); h.v = [0, 0, 0]; h.on = -1; if (up) { h.up = up.slice(); G.S.cam.up = up.slice(); } },
     runRec(rec) { for (const n of rec) { const u = E.unpack(n); dbg.sx = u.sx; dbg.sy = u.sy; dbg.b = u.b; dbg.on = 1; stepOnce(); if (G.S.over) break; } render(0.016); return G.S.f; },
-    give(k) { G.S.h.pw = { k, t: 60 }; G.S.h.hov = 3; }, setSave(o) { save = Object.assign(newSave(), o); recompute(save); if (!o.sn) save.sn = migrateStory(save, true); writeSave(); }, fit, render: () => render(0.016), skip() { if (G) { G.it = G.introDur; G.noStory = true; } if (SC) sceneSkip(); },
+    give(k) { G.S.h.pw = { k, t: 60 }; G.S.h.hov = 3; }, setSave(o) { if (!cur) { cur = GF.ONE; store.set(SAVE_KEY, '{}'); } curRaw = rawOf(loadFiles(), cur); curBase = ''; save = Object.assign(newSave(), o); recompute(save); if (!o.sn) save.sn = migrateStory(save, true); writeSave(); }, fit, render: () => render(0.016), skip() { if (G) { G.it = G.introDur; G.noStory = true; } if (SC) sceneSkip(); },
     thumbScene() { store.set(HOWTO_KEY, '1'); document.body.classList.add('thumb', 'playing'); hideOverlays(); startMission('g1', 'g1m2', { noIntro: true }); G.intro = false; fit(); const S = G.S, i = S.L.eidx.L1, p = S.ep[i], h = S.h; const up = E.entUp(S, i); h.x = V.add(p, V.add(V.mul(up, 2.2), V.mul(E.perp(up), 2.4))); h.up = up.slice(); S.cam.up = up.slice(); h.on = -1; h.v = [0, 0, 0]; S.cam.pitch = 0.5; S.cam.fw = V.norm(V.sub(V.add(S.xf[1].p, [0, 0, 0]), h.x)); S.cam.fw = E.projT(S.cam.fw, up); camV.pos = null; paused = true; render(0.016); render(0.016); },
   };
 }
@@ -1141,6 +1352,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 </script>
 <script src="../firebase-config.js"></script>
 <script src="../common/cloud.js"></script>
-<script>KoboCloud.sync({ 'kusoge.galaxy.save': 'newest' }, { reloadOnNewer: true });</script>
+<script>KoboCloud.sync({ 'kusoge.galaxy.save': 'newest', 'kusoge.galaxy.files': 'newest' }, { reloadOnNewer: true });</script>
 </body>
 </html>

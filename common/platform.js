@@ -252,7 +252,44 @@
     // keep the group keys in their natural position for stable output
     var out = {};
     keys.forEach(function (k) { if (hasOwn(o, k)) out[k] = o[k]; });
+    if (rule.slots) mergeSlots(rule.slots, a, b, out);
     return out;
+  }
+  // セーブデータを いくつも持つゲーム（galaxy）：{ f: { id: { s 場所(1〜n。0=空き待ち), mv, c 作った時刻, u さいごに変えた時刻, pt 遊んだ秒, ic, d 中身 } }, del: { id: { t 消した時刻, b } } }
+  // 同じ id どうしだけ 中身を フィールドごとに まぜる。ちがう id は まぜない：同じ場所で ぶつかったら 新しい方が のこり、もう片方は（進みがあれば）空いた場所へ 移す。
+  // 消したしるし（del）より あとに 遊んでいれば 生きている方を とる（進みを だまって 消さない）。どちらの端末で 計算しても 同じ答えになる
+  function mergeSlots(q, a, b, out) {
+    var N = q.n, KEEP_DEL = 60, KEEP_F = 20;
+    var fa = isObj(a.f) ? a.f : {}, fb = isObj(b.f) ? b.f : {}, da = isObj(a.del) ? a.del : {}, db = isObj(b.del) ? b.del : {}, f = {}, del = {};
+    var idOk = function (k) { return /^[a-z0-9]{3,16}$/.test(k); }, T = function (x) { return isObj(x) ? Math.max(0, finite(x.t, 0)) : 0; };
+    var both = function (x, y) { return Object.keys(x).concat(Object.keys(y).filter(function (k) { return !hasOwn(x, k); })).filter(idOk).sort(); };
+    var newer = function (x, y, tx, ty) { return tx !== ty ? tx > ty : JSON.stringify(x) >= JSON.stringify(y); };
+    both(da, db).forEach(function (k) { var x = da[k], y = db[k]; if (!T(x) && !T(y)) return; del[k] = clone(!T(y) || (T(x) && newer(x, y, T(x), T(y))) ? x : y); });
+    both(fa, fb).forEach(function (k) {
+      var x = isObj(fa[k]) ? fa[k] : null, y = isObj(fb[k]) ? fb[k] : null, e; if (!x && !y) return;
+      if (!x || !y) e = clone(x || y);
+      else {
+        var ux = finite(x.u, 0), uy = finite(y.u, 0), n = newer(x, y, ux, uy) ? x : y, mx = finite(x.mv, 0), my = finite(y.mv, 0), pl = mx !== my ? (mx > my ? x : y) : finite(x.s, 0) && (finite(x.s, 0) <= finite(y.s, 0) || !finite(y.s, 0)) ? x : y;
+        e = { s: finite(pl.s, 0), mv: Math.max(mx, my), c: Math.min(finite(x.c, 0) || Infinity, finite(y.c, 0) || Infinity), u: Math.max(ux, uy), pt: Math.max(finite(x.pt, 0), finite(y.pt, 0)), ic: n.ic };
+        if (!isFinite(e.c)) e.c = 0;
+        if (isObj(x.d) || isObj(y.d)) e.d = !isObj(x.d) ? clone(y.d) : !isObj(y.d) ? clone(x.d) : mergeValue(q.data, x.d, y.d, { localT: ux, remoteT: uy });
+      }
+      if (T(del[k]) >= finite(e.u, 0) && T(del[k])) return;
+      f[k] = e;
+    });
+    // 場所：同じ場所に ちがうデータ → 新しい方。q.one（前からの1つめのデータ）は、わざわざ 新しく作られたデータに 場所を ゆずる
+    var ids = Object.keys(f), has = {}, prog = function (e) { return k0(e, 'pts') > 0 || (isObj(e.d) && isObj(e.d.stats) && finite(e.d.stats.plays, 0) > 0); }, k0 = function (e, k) { return isObj(e.d) ? finite(e.d[k], 0) : 0; }, wait = [];
+    ids.sort(function (x, y) { return (x === q.one ? 1 : 0) - (y === q.one ? 1 : 0) || finite(f[y].u, 0) - finite(f[x].u, 0) || (x < y ? -1 : 1); });
+    ids.forEach(function (k) { var s = Math.floor(finite(f[k].s, 0)); if (s >= 1 && s <= N && !has[s]) has[s] = k; else wait.push(k); });
+    wait.forEach(function (k) {
+      var e = f[k], s0 = Math.floor(finite(e.s, 0)), hit = has[s0]; if (k !== q.one && !prog(e)) { delete f[k]; return; }
+      if (!hit) { e.s = 0; return; }
+      e.mv = Math.max(finite(e.mv, 0), finite(f[hit].mv, 0)) + 1; e.s = 0; for (var i = 2; i <= N; i++) if (!has[i]) { e.s = i; has[i] = k; break; }
+    });
+    var w0 = Object.keys(f).filter(function (k) { return !f[k].s; }).sort(function (x, y) { return finite(f[y].u, 0) - finite(f[x].u, 0) || (x < y ? -1 : 1); });
+    w0.slice(KEEP_F).forEach(function (k) { delete f[k]; });
+    var dk = Object.keys(del).filter(function (k) { return k !== q.one; }).sort(function (x, y) { return T(del[y]) - T(del[x]) || (x < y ? -1 : 1); }); dk.slice(KEEP_DEL).forEach(function (k) { delete del[k]; });
+    out.f = {}; Object.keys(f).sort().forEach(function (k) { out.f[k] = f[k]; }); out.del = {}; Object.keys(del).sort().forEach(function (k) { out.del[k] = del[k]; });
   }
   function keysUnion(a, b, first) {
     var x = first === 'a' ? a : b, y = first === 'a' ? b : a, ks = Object.keys(x);
@@ -417,8 +454,11 @@
     if (v && typeof v === 'object') { var w = v.score != null ? v.score : v.size != null ? v.size : v.value; if (typeof w === 'number') return w; }
     return undefined;
   }
-  function sourceValue(src, getRaw) {
+  // g.mirror = { of: キー, key: 別のキー, at: 場所 }：of の値を読むとき、key の at の下の同じ場所も見て、大きい方を使う（セーブデータがいくつもあるゲームの「いちばん進んだデータ」）
+  function sourceValue(src, getRaw, g) {
     if (!src || !src.key) return 0;
+    var m = g && g.mirror;
+    if (m && m.of === src.key && src.paths) return Math.max(sourceValue(src, getRaw), sourceValue({ key: m.key, paths: src.paths.map(function (p) { return m.at + '.' + p; }), agg: src.agg, offset: src.offset }, getRaw));
     var raw = (getRaw || store.raw)(src.key);
     var v;
     if (!src.paths) v = num(raw);
@@ -439,12 +479,12 @@
   // ランキングに送る値（整数、0 以上）。今の cloud.js の RANK_SOURCES と同じ値。hole は最高点（R10）
   function rankValue(id, getRaw) {
     var g = game(id); if (!g || !g.rankSource) return 0;
-    return Math.max(0, Math.floor(sourceValue(g.rankSource, getRaw)));
+    return Math.max(0, Math.floor(sourceValue(g.rankSource, getRaw, g)));
   }
   // ハブのカードに出す自分の記録。表示しないときは null
   function recordValue(id, getRaw) {
     var g = game(id); if (!g || !g.record) return null;
-    var v = sourceValue(g.record, getRaw);
+    var v = sourceValue(g.record, getRaw, g);
     return v >= (g.record.min == null ? 1 : g.record.min) ? v : null;
   }
   function recordText(id, t, getRaw) {

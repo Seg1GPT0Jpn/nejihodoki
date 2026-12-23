@@ -94,10 +94,12 @@ node tools/tests/unit/sports-engine.test.js  # ぽかぽか島スポーツの中
 node tools/tests/unit/sports-world.test.js   # 3Dの島の中身（種つきの高さの地図・ランドマーク・飛行機・リング）
 node tools/tests/unit/sports-island.test.js  # 島の暮らし（NPC・生き物・ものがたり・スタンプ帳・解放ルール）
 node tools/tests/unit/sports-air.test.js  # 空のイベント（グライダー・フォーメーション降下・風船バトル）のボット検証
-node tools/tests/galaxy-play.js [first,story,volume,hub,keys,proofs,touch,pause,save,gamepad,english,orient,layouts,perf,nogl,settings]  # ぐるぐる星わたりの通し（プロローグ・とばす・話す・絵本・であい・おわり・前の版のセーブ・ほしみ台・ゲート・本物のキー／タッチ／ゲームパッド・全10ミッションの証明の再生・保存・英語・画面のむき・320px〜タブレット・FPS・WebGL なしの案内・たすけ）
+node tools/tests/galaxy-play.js [first,story,volume,hub,keys,proofs,touch,jumps,pause,save,files,gamepad,english,orient,layouts,perf,nogl,settings]  # ぐるぐる星わたりの通し（プロローグ・とばす・話す・絵本・であい・おわり・前の版のセーブ・ほしみ台・ゲート・本物のキー／タッチ／ゲームパッド・全10ミッションの証明の再生・保存・英語・画面のむき・320px〜タブレット・FPS・WebGL なしの案内・たすけ）
 node tools/tests/unit/galaxy-engine.test.js  # 星の表面にとどまる・局所重力のジャンプ・かべキック・重力ゾーン・はっしゃの軌道・すり抜けない・動く足場・決まった刻みと複製・体力とふっかつ
+node tools/tests/unit/galaxy-jumps.test.js   # 3だんジャンプ・幅とび・後ろ宙返り・横宙返り・しゃがむ（うけつけの はし、切れる条件、高さの じゅん、球・うらがわ・うごく床・小さな星、決まった刻み）
+node tools/tests/unit/galaxy-files.test.js   # 6つの セーブデータの ルール（作る・けす・写す・端末どうしの まぜかた・データ1の うつりかわり）
 node tools/tests/unit/galaxy-levels.test.js  # 銀河データの検証（置き場所・シャード・ロック）と、ボットが本物のエンジンで全ミッションをクリア・証明（proofs.js）の再生
-node tools/tests/unit/galaxy-worlds.test.js  # 新しい4銀河の しかけ（なげる・あかりの床・こおりの足場・部屋の重力）と ボス、かくし星・挑戦、始まりの むき、絵の形が つぶれていないこと
+node tools/tests/unit/galaxy-worlds.test.js  # g14 からの 銀河の しかけ（なげる・あかりの床・こおりの足場・部屋の重力）と ボス、かくし星・挑戦、始まりの むき、絵の形が つぶれていないこと
 node tools/tests/unit/galaxy-story.test.js   # おはなしのデータ（両言語・長さ・全場面と全章に行ける・話す人が映る・話す人が カメラを向き だれにも かくれない・顔が 体に うまらない・ボスごとの体・三角形の 予算・カメラが星にめりこまない・前の版のセーブ・ルールと分かれている）
 node tools/galaxy-proofs.js                   # ボットの入力の記録を galaxy/proofs.js に作り直す（ミッションを変えたら実行）
 node tools/puff-solve.js --all --write        # 証明（puff/proofs.js）を作り直す（ステージやエンジンを変えたとき。約3秒。`--show 1-2` で地図を表示）
@@ -133,6 +135,7 @@ node tools/tests/brawl-play.js               # おもちゃ大乱闘の通し（
 node tools/tests/unit/brawl-engine.test.js    # おもちゃ大乱闘の中身（決まった結果・ふっとばしの計算・ブラストゾーン・全部の技が当たる・はじき／ダッシュ／ふりむき／しゃがみ／ジャンプ／空中よけ／オートキャンセル／ジャストガード／つかみ／れんぞくジャブ／うけ身／ふち／ワープ・はね返し・3000試合の CPU 対戦・つよい＞ふつう＞かんたん・18人の総当たり（ふつう・つよいは各人 25〜75%、かんたんは12〜90%））。BRAWL_MATCHES=400 BRAWL_ROUNDS=1 で短く。全部で3〜5分（単独で実行）
 node tools/tests/unit/brawl-netcode.test.js   # おもちゃ大乱闘のオンラインの土台（engine.js が決まった結果であること＝使ってはいけない関数がない・正解の指紋 `fixtures/brawl-golden-hashes.json`・もどして撃ち直しが通しと同じ／netcode.js を仮想の回線で：遅れ・ゆれ・取りこぼし・順番ちがい・重複・4人・切断・desync）。sim の動きを変えたら `NETV` を上げ、`BRAWL_RECORD=1 node tools/tests/unit/brawl-netcode.test.js` で正解の指紋を録りなおす
 node tools/tests/brawl-online-play.js [lobby,quick,room,devices,forfeit,desync,perf]  # おもちゃ大乱闘のオンライン1対1の通し（本物のブラウザ2ページ＋Firebase エミュレーター＋ bw/ のルール。ロビー・クイックマッチ・部屋のコード・キー／タッチ／パッド・切断の不戦勝・desync・遅れと取りこぼしでの重さ。約4分。Java とエミュレーターが要る。`?debug&netlat=…&netjit=…&netloss=…`）
+FIRESTORE_RULES=<ファイル> OLD_RULES=1 node tools/tests/rules/run.js --only rest   # 前の版の firestore.rules でも 新しい ページの 書きこみが 通るか（公開の じゅんばんを きめる とき。`git show HEAD:firestore.rules` を 別の ファイルに して わたす）
 node tools/tests/rules/brawl-rules.js        # bw/ のルールの許可と拒否（エミュレーター。`node tools/tests/rules/run.js --only bw` でも同じ）
 node tools/tests/town-play.js                 # ひまつぶしタウンの通し（本物のタップで建てる・そだてる・旅人・るす番（?debug の時計）・町をひらきなおす・保存と再開・英語・全画面サイズ）
 node tools/tests/town-balance.js              # ひまつぶしタウンの経済のバランス（ボットが最適に近く遊ぶ：最初の目標・最初のひらきなおしの時間・行きづまらないこと）

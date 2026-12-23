@@ -1,0 +1,31 @@
+{
+ "page": "galaxy",
+ "desc": "galaxy: データ1（前からのキー・5こ）と データ2（files の中・7こ）。さいごに遊んだのは データ2。どちらも そのまま読めて、記録と実績は いちばん進んだデータで かぞえる",
+ "storage": {
+  "kusoge.galaxy.howto": "1",
+  "kusoge.galaxy.last": "abcdef123",
+  "kusoge.galaxy.save": "{\"v\":1,\"pts\":5,\"sh\":{\"g1\":15,\"g2\":1},\"cn\":40,\"stats\":{\"plays\":14,\"clears\":4,\"jumps\":60},\"tut\":1}",
+  "kusoge.galaxy.files": "{\"v\":1,\"top\":{\"pts\":7,\"cn\":90,\"cr\":0,\"stats\":{\"plays\":14,\"clears\":7,\"jumps\":150}},\"f\":{\"abcdef123\":{\"s\":2,\"mv\":0,\"c\":1766000000000,\"u\":1766300000000,\"pt\":4000,\"ic\":\"ponpo\",\"d\":{\"v\":1,\"pts\":7,\"sh\":{\"g1\":15,\"g2\":7},\"cn\":90,\"stats\":{\"plays\":9,\"clears\":7,\"jumps\":150},\"sn\":{\"a\":7,\"b\":0},\"tut\":1}},\"one\":{\"s\":1,\"mv\":0,\"c\":0,\"u\":1766100000000,\"pt\":0,\"ic\":\"pip\"}},\"del\":{}}"
+ },
+ "expect": [
+  {
+   "key": "kusoge.galaxy.save",
+   "path": "pts",
+   "min": 5
+  },
+  {
+   "key": "kusoge.galaxy.files",
+   "path": "f.abcdef123.d.pts",
+   "min": 7
+  },
+  {
+   "key": "kusoge.galaxy.files",
+   "path": "top.pts",
+   "min": 7
+  },
+  {
+   "text": "#hShard",
+   "match": "7/116"
+  }
+ ]
+}

@@ -202,6 +202,7 @@
     shelf: { prop: 1, h: 2, g: { body(b) { b.box(0, 1.0, 0, 1.7, 2.0, 0.42, c.wood2); for (let r = 0; r < 3; r++) for (let i = 0; i < 9; i++) { const h = 0.36 + ((i * 7 + r * 3) % 4) * 0.045; b.box(-0.68 + i * 0.17, 0.2 + r * 0.6 + h / 2, 0.16, 0.13, h, 0.26, [hex('#d85a5a'), hex('#5a8ad8'), hex('#e8b84a'), hex('#6ab87a'), hex('#a87ad0')][(i * 3 + r) % 5]); } } } },
     chair: { prop: 1, h: 1, g: { body(b) { b.box(0, 0.42, 0, 0.6, 0.08, 0.55, c.wood); b.box(0, 0.85, -0.26, 0.6, 0.8, 0.07, c.wood); for (const x of [-1, 1]) { b.box(x * 0.26, 0.22, 0.2, 0.06, 0.4, 0.06, c.wood2); b.box(x * 0.26, 0.22, -0.2, 0.06, 0.4, 0.06, c.wood2); b.box(x * 0.3, 0.05, 0, 0.06, 0.07, 0.8, c.wood2); } } } },
     table: { prop: 1, h: 0.8, g: { body(b) { b.cone(0, 0.62, 0, 0.6, 0.08, c.wood, 14, 0.6); b.cone(0, 0, 0, 0.12, 0.62, c.wood2, 8, 0.08); } } },
+    candle: { prop: 1, h: 0.4, g: { body(b) { b.lathe(0, 0, 0, [[0, 0], [0.2, 0], [0.22, 0.04], [0.13, 0.05], [0.13, 0.05]], c.gold, 18); b.lathe(0, 0.04, 0, [[0.1, 0], [0.09, 0.2], [0.095, 0.24], [0.06, 0.25], [0, 0.23]], hex('#fff4dc'), 14); for (const q of [[0.09, 0.02, 0.1], [-0.07, 0.07, 0.12], [0.02, -0.095, 0.08]]) b.ell(q[0], 0.24 - q[2] / 2, q[1], 0.022, q[2] / 2 + 0.02, 0.022, hex('#fff4dc'), 4, 6); b.tube([[0, 0.24, 0, 0.012], [0.01, 0.31, 0, 0.008]], hex('#3a2c28'), 5); b.ell(0.012, 0.36, 0, 0.035, 0.075, 0.035, [2.4, 1.6, 0.5], 6, 9); } } },
     letter: { prop: 1, h: 0.3, g: { body(b) { b.box(0, 0.16, 0, 0.42, 0.28, 0.04, c.paper); b.tri([-0.21, 0.3, 0.026], [0, 0.14, 0.026], [0.21, 0.3, 0.026], hex('#e8d8b0')); b.ell(0, 0.16, 0.03, 0.04, 0.04, 0.02, c.red, 3, 6); } } },
     ship: { prop: 1, h: 1.6, g: { body(b) { b.ell(0, 0.4, 0, 0.45, 0.32, 0.95, hex('#a8643a'), 6, 12); b.box(0, 0.62, 0, 0.7, 0.08, 1.4, c.wood); b.cone(0, 0.6, 0, 0.04, 1.4, c.wood2, 6, 0.03); for (const s of [0, 1]) { const q = [[0, 1.95, 0.02], [0, 0.85, 0.02], [0, 0.85, 0.85]]; if (s) b.tri(q[0], q[1], q[2], c.paper); else b.tri(q[0], q[2], q[1], c.paper); const p = [[0, 1.85, -0.04], [0, 0.85, -0.04], [0, 0.85, -0.7]]; if (s) b.tri(p[0], p[2], p[1], hex('#ffd0a0')); else b.tri(p[0], p[1], p[2], hex('#ffd0a0')); } b.ell(0, 0.8, 0.95, 0.1, 0.12, 0.1, [1.8, 1.4, 0.6], 4, 8); } } },
     shardp: { prop: 1, h: 1, emis: 0.55, spin: 1, g: { body(b) { b.star(0, 0.55, 0, 0.5, 0.24, 0.12, c.gold, c.gold2); } } },
@@ -211,6 +212,7 @@
     crate2: { prop: 1, h: 0.8, g: { body(b) { b.box(0, 0.36, 0, 0.8, 0.7, 0.8, c.wood); b.box(0, 0.36, 0, 0.84, 0.1, 0.84, c.wood2); b.box(0.5, 0.2, 0.34, 0.5, 0.4, 0.5, c.wood); } } },
     light: { light: 1, h: 0 },
   };
+  const A2 = root.GalaxyArt2 || (typeof require !== 'undefined' ? require('./art2.js') : null); if (A2) Object.assign(KINDS, A2.kinds(c, arm, foot, MT)); // g18 から 先の 役者（art2.js）
   const RIG = { body: null, head: 'head', glass: 'head', top: 'top' };
 
   function build(r) {
@@ -244,6 +246,14 @@
     gidle: (t, a) => { const w = Math.max(0, Math.sin(t * 0.45 - 1.2)); return { sq: 1 + Math.sin(t * 2.4) * 0.014, hy: Math.sin(t * 0.9) * 0.5 * w, hz: Math.sin(t * 0.9) * 0.03, al: [0.05, -0.14 - Math.sin(t * 2.4) * 0.03], ar: [0.05, 0.14 + Math.sin(t * 2.4) * 0.03] }; },
     grun: (t, a) => stride(a.ph2 || 0, 0.35 + (a.vk || 0) * 0.75),
     gjump: t => { const k = Math.min(1, t * 5); return { sq: 1.1 - k * 0.04, rx: 0.06, hx: -0.18, al: [-0.5 - k * 1.6, -0.5], ar: [-0.5 - k * 1.6, 0.5], fl: 0.5, fr: -0.5, ll: 0.3, lr: 0.05 }; },
+    // ワザの ジャンプ：2だんめ（うでを ひろげて 高く）・3だんめ（まえへ くるっと 1かい）・幅とび（よこに のびる）・後ろ宙返り・横宙返り・しゃがむ・しゃがんだまま すべる
+    gjump2: t => { const k = Math.min(1, t * 5); return { sq: 1.14 - k * 0.05, rx: 0.12, hx: -0.24, al: [-0.4 - k * 0.5, -0.5 - k * 1.5], ar: [-0.4 - k * 0.5, 0.5 + k * 1.5], fl: 1.0 * k, fr: -0.9 * k, ll: 0.9 * k, lr: 0.35 }; },
+    gjump3: t => { const u = cl((t - 0.09) / 0.7, 0, 1), e = u * u * (3 - 2 * u), c = Math.sin(u * Math.PI); return { rx: e * TAU, sq: 1.08 - c * 0.2, hx: c * 0.35 - 0.1, al: [-2.7 + c * 1.6, -0.35], ar: [-2.7 + c * 1.6, 0.35], fl: 0.25 + c * 1.1, fr: 0.05 + c * 1.1, ll: 0.15 + c * 0.75, lr: 0.05 + c * 0.75 }; },
+    glong: t => { const k = Math.min(1, t * 7); return { rx: 1.12 * k, hx: -0.75 * k, sq: 1.08, al: [-2.75 * k, -0.22], ar: [-2.75 * k, 0.22], fl: -0.55 * k + Math.sin(t * 20) * 0.08, fr: -0.35 * k - Math.sin(t * 20) * 0.08, ll: 0.1, lr: 0.1 }; },
+    gback: t => { const u = cl((t - 0.05) / 0.78, 0, 1), e = u * u * (3 - 2 * u), c = Math.sin(u * Math.PI); return { rx: -e * TAU, sq: 1.1 - c * 0.14, hx: -0.35 * c, al: [-2.9 + c * 0.9, -0.3], ar: [-2.9 + c * 0.9, 0.3], fl: 0.1 + c * 0.7, fr: 0.1 + c * 0.7, ll: 0.1 + c * 0.6, lr: 0.1 + c * 0.6 }; },
+    gside: t => { const u = cl((t - 0.05) / 0.74, 0, 1), e = u * u * (3 - 2 * u), c = Math.sin(u * Math.PI); return { rz: e * TAU, sq: 1.08 - c * 0.08, al: [-0.2, -1.2 - c * 1.2], ar: [-0.2, 1.2 + c * 1.2], fl: 0.7 * c + 0.1, fr: -0.7 * c - 0.1, ll: 0.1, lr: 0.1 }; },
+    gcrouch: t => ({ sq: 0.74 + Math.sin(t * 5) * 0.01, rx: 0.2, hx: -0.12, al: [-0.5, -0.5], ar: [-0.5, 0.5], fl: 0.5, fr: 0.35, ll: 0.8, lr: 0.8 }),
+    gslide: t => ({ sq: 0.78, rx: -0.3, hx: 0.24, al: [0.5, -0.7], ar: [-0.3, 0.8], fl: 1.25, fr: 0.5, ll: 0.05, lr: 0.9 + Math.sin(t * 30) * 0.03 }),
     gfall: t => ({ sq: 1.03, hx: 0.16, al: [-0.3, -1.9 - Math.sin(t * 22) * 0.35], ar: [-0.3, 1.9 + Math.sin(t * 22) * 0.35], fl: 0.3 + Math.sin(t * 15) * 0.25, fr: -0.2 - Math.sin(t * 15) * 0.25, ll: 0.2, lr: 0.2 }),
     gspin: () => ({ al: [0, -1.5], ar: [0, 1.5], sq: 1.05, hx: -0.05, fl: 0.15, fr: -0.15 }),
     gpup: t => ({ rx: -Math.min(1, t * 4.2) * TAU, sq: 0.9, al: [-1.3, 0.35], ar: [-1.3, -0.35], fl: 0.9, fr: 0.9, ll: 0.6, lr: 0.6 }),
@@ -294,15 +304,16 @@
   const cl = (x, a, b) => (x < a ? a : x > b ? b : x), hsh = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
   // 大きな動きの前に 小さく しずむ（ため）。[しずむ量, 前かがみ]
   const ANTI = { cheer: [0.12, 0.05], hop: [0.12, 0.05], up: [0.07, 0.08], roar: [0.14, 0.12], wave: [0.05, 0.03], point: [0.04, -0.05], bow: [-0.04, -0.06], scared: [-0.08, -0.1], angry: [0.06, 0.05], hug: [0.05, -0.05], look: [0.04, 0.05] };
+  const BIG = { gpup: 1, gjump3: 1, gback: 1, gside: 1 }; // 体の まんなかを じくに まわる
   function pose(a, t) {
     const nm = a.mv ? (a.mv > 5 ? 'run' : 'walk') : a.anim, A = ANIMS[nm] || ANIMS.idle; if (a.key !== nm) { if (a.key && a.pl) { a.pv = a.pl; a.kt = t; } else a.kt = t - 9; a.key = nm; }
     const P = A(t - (a.at || 0), a), o = { y: P.y || 0, rx: P.rx || 0, ry: P.ry || 0, rz: P.rz || 0, sq: P.sq || 1, hx: P.hx || 0, hy: P.hy || 0, hz: P.hz || 0, al: P.al || [0, 0], ar: P.ar || [0, 0], fl: P.fl || 0, fr: P.fr || 0, ll: P.ll || 0, lr: P.lr || 0, tx: P.tx || 0 };
     // 動きの つなぎ目：前の形から うつり、大きな動きは 少し 行きすぎてから もどる
-    const kt = t - (a.kt == null ? t - 9 : a.kt), D2 = a.snap || (nm === 'gspin' || nm === 'gpup' || nm === 'gpound' ? 0.07 : nm.charAt(0) === 'g' ? 0.12 : nm.charAt(0) === 'b' && nm !== 'bow' ? 0.16 : 0.3);
-    if (a.pv && kt < D2 && kt >= 0) { const k = kt / D2, e = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * (k - 1) * (k - 1); for (const q in o) { if (q === 'ry' || (q === 'rx' && (nm === 'gpup' || a.pv.big))) continue; if (q === 'al' || q === 'ar') o[q] = [a.pv[q][0] + (o[q][0] - a.pv[q][0]) * e, a.pv[q][1] + (o[q][1] - a.pv[q][1]) * e]; else o[q] = a.pv[q] + (o[q] - a.pv[q]) * e; } }
+    const kt = t - (a.kt == null ? t - 9 : a.kt), D2 = a.snap || (nm === 'gspin' || BIG[nm] || nm === 'gpound' ? 0.07 : nm.charAt(0) === 'g' ? 0.12 : nm.charAt(0) === 'b' && nm !== 'bow' ? 0.16 : 0.3);
+    if (a.pv && kt < D2 && kt >= 0) { const k = kt / D2, e = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * (k - 1) * (k - 1); for (const q in o) { if (q === 'ry' || ((q === 'rx' || q === 'rz') && (BIG[nm] || a.pv.big))) continue; if (q === 'al' || q === 'ar') o[q] = [a.pv[q][0] + (o[q][0] - a.pv[q][0]) * e, a.pv[q][1] + (o[q][1] - a.pv[q][1]) * e]; else o[q] = a.pv[q] + (o[q] - a.pv[q]) * e; } }
     const an = ANTI[nm]; if (an && kt >= 0 && kt < 0.3) { const w = Math.sin(kt / 0.3 * Math.PI) * (1 - kt / 0.3) * 1.6; o.sq *= 1 - an[0] * w; o.rx += an[1] * w; }
     if (a.talk) { const w = Math.sin(t * 9.5), v = Math.sin(t * 4.3); o.hx += w * 0.05; o.hz += v * 0.05; o.hy += Math.sin(t * 2.3) * 0.07; o.sq *= 1 + w * 0.01; if (!P.ar) { o.ar = [o.ar[0] - 0.5 - v * 0.35, o.ar[1] + 0.25]; } }
-    if (nm === 'gpup') o.big = 1; a.pl = o; return o;
+    if (BIG[nm]) o.big = 1; a.pl = o; return o;
   }
   // 動きを変える（つなぎは pose が 前の形から なめらかに やる）
   function setAnim(a, name, t) { if (a.anim === name) return; a.anim = name; a.at = t; }

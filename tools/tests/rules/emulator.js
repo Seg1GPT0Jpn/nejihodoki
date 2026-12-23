@@ -34,7 +34,7 @@ async function loadRules() {
   const rt = fs.readFileSync(path.join(ROOT, 'database.rules.json'), 'utf8');
   let r = await fetch(`http://127.0.0.1:${PORTS.database}/.settings/rules.json?ns=${RTDB_NS}`, { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: rt });
   if (!r.ok) throw new Error('RTDB rules rejected by the emulator: ' + (await r.text()));
-  const fsRules = fs.readFileSync(path.join(ROOT, 'firestore.rules'), 'utf8');
+  const fsRules = fs.readFileSync(process.env.FIRESTORE_RULES || path.join(ROOT, 'firestore.rules'), 'utf8'); // FIRESTORE_RULES=<ファイル>：前の版の ルールで 新しいページの 書きこみが 通るかを 見るとき
   r = await fetch(`http://127.0.0.1:${PORTS.firestore}/emulator/v1/projects/${PROJECT}:securityRules`, {
     method: 'PUT', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ rules: { files: [{ name: 'firestore.rules', content: fsRules }] } }),

@@ -140,7 +140,16 @@
     if (m === 'countGte') return nums.filter(function (x) { return x >= finite(rec.min, 1); }).length;
     return undefined;
   }
+  // 登録簿の mirror（platform.js の sourceValue と同じ）：セーブデータがいくつもあるゲームは、どのデータの記録でも かぞえる（たさない。大きい方）
+  function mirrorOf(key) {
+    var r = root.KOBO_REGISTRY, gs = (r && r.games) || []; for (var i = 0; i < gs.length; i++) if (gs[i].mirror && gs[i].mirror.of === key) return gs[i].mirror; return null;
+  }
   function recValue(rec, ctx) {
+    var v = recValue1(rec, ctx), m = mirrorOf(rec.key); if (!m) return v;
+    var pre = function (p) { return p == null || p === '' ? m.at : m.at + '.' + p; };
+    return Math.max(v, recValue1(Object.assign({}, rec, { key: m.key, path: rec.paths ? undefined : pre(rec.path), paths: rec.paths ? rec.paths.map(pre) : undefined }), ctx));
+  }
+  function recValue1(rec, ctx) {
     var o = ctx.json(rec.key);
     if (o === undefined) return 0;
     var paths = rec.paths || [rec.path == null ? null : rec.path], out;

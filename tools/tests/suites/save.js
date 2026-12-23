@@ -26,12 +26,17 @@ async function verify(t, s, f, phase) {
       if ('min' in e) t.check(name, Number(v) >= e.min, `expected >= ${e.min}, got ${JSON.stringify(v)}`, o);
     } else if (e.text) {
       // 表示は読み込みの少しあとに書かれることがあるので、合うまで（最大3秒）待つ
-      const ok = await s.page.waitForFunction(([sel, eq, re]) => {
+      // waitForFunction は 画面の コマごとに 見るので、3D のページが 重い 1コマを 描いている間（ソフトウェアの GL で 数秒）は 一度も 見ないまま 時間切れになる。
+      // だから 時間切れの あとに 読みなおした 文字も、同じ 条件で たしかめる（条件は ゆるめない：合っていない文字は 合っていないまま）
+      const arg = [e.text, e.eq != null ? String(e.eq) : null, e.match || null];
+      const read = () => s.page.evaluate(sel => { const el = document.querySelector(sel); return el ? el.textContent.trim() : null; }, e.text);
+      const hit = tx => tx != null && (arg[1] != null ? tx === arg[1] : new RegExp(arg[2]).test(tx));
+      const waited = await s.page.waitForFunction(([sel, eq, re]) => {
         const el = document.querySelector(sel); if (!el) return false;
         const tx = el.textContent.trim();
         return eq != null ? tx === eq : new RegExp(re).test(tx);
-      }, [e.text, e.eq != null ? String(e.eq) : null, e.match || null], { timeout: 3000 }).then(() => true, () => false);
-      const got = await s.page.evaluate(sel => { const el = document.querySelector(sel); return el ? el.textContent.trim() : null; }, e.text);
+      }, arg, { timeout: 3000, polling: 100 }).then(() => true, () => false);
+      const got = await read(), ok = waited || hit(got);
       t.check(name, ok, `${e.text} shows ${JSON.stringify(got)}, expected ${e.eq != null ? JSON.stringify(e.eq) : '/' + e.match + '/'}`, o);
     }
   }

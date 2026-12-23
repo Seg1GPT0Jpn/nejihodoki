@@ -64,6 +64,9 @@
     { id: 'music', ja: '音楽', en: 'Music' },
   ];
 
+  // ぐるぐる星わたりの セーブデータ1つぶんの まぜかた（前からの1つめのキーと、2〜6の中身で同じもの）
+  var GALAXY_SAVE = { fields: { pts: 'max', sh: { each: 'bor' }, lm: { each: 'bor' }, un: 'bor', bt: { each: 'minPos' }, rk: { each: 'max' }, cn: 'max', cr: 'max', stats: { each: 'max' }, tut: 'max', sn: { each: 'bor' }, set: 'newest' }, rest: 'newest' };
+
   var GAMES = [
     {
       id: 'neji', order: 1, path: 'neji/', added: '2026-11-03',
@@ -1258,7 +1261,7 @@
       id: 'galaxy', order: 41, path: 'galaxy/', added: '2026-11-27',
       title: { ja: 'ぐるぐる星わたり', en: 'Pip\'s Planet Hop' },
       short: { ja: '星わたり', en: 'Planet Hop' },
-      desc: { ja: '丸い星・四角い星の上を、星の重力にそってぐるぐる歩く3Dアクション。ジャンプ・スピン・ドスン・かべキックで、はっしゃスターや大砲やパイプをつかって星から星へ。重力がさかさまになるゾーン、カイト・ゼリー・ドリルなどの スーツ、すいせいタイムアタック、ボス。ほしみ台から銀河とミッションをえらんで、スターシャードをあつめよう。みどり・こおり・マグマ・キャンディ・あわ・遺跡・空の島・深い海・果樹園・影絵の劇場・湯けむりの山・ドールハウスなど 17の銀河と、それぞれの ボス。さがすと見つかる ひみつのシャードと、あそび方のかわる チャレンジも。どの銀河にも こまっている だれかがいて、灯台もりの トモリと「ほしの おうさま」をめぐる ものがたりが、動く場面と 絵本で すすみます、かくれルミさがし、ぜんぶの試練、スケート・ほのおスピン・バリアの力つき。スマホ（左スティック＋右ドラッグでカメラ）・キーボード・ゲームパッドで遊べて、体力ふやすなどの「たすけ」つき。オリジナルのキャラクターと宇宙。音楽なし、広告も賭けもありません。', en: 'A 3D action game where you run around round and boxy planets with local gravity. Jump, spin, ground-pound and wall-kick, ride launch stars, cannons and pipes between planets, flip gravity in glowing zones, wear kite, jelly, dash and drill suits, race comets and beat bosses. Pick galaxies and missions from the Stargazer Deck and collect Star Shards across seventeen galaxies (meadow, ice, magma, candy, bubble, ruins, sky islands, deep sea, an orchard, a shadow theatre, hot springs, a doll house and more), each with a boss and with someone who needs your help. The tale of Wick the lighthouse keeper and the King of Stars unfolds in animated scenes and a picture book. Also secret shards to find, challenge missions that change how you play, hidden Lumi hunts, a post-game gauntlet and skate, fire-spin and shield power-ups. Play on a phone (left stick, drag the right side to look), keyboard or gamepad, with assist options such as extra hearts. Original characters and universe. No music, no ads, no gambling.' },
+      desc: { ja: '丸い星・四角い星の上を、星の重力にそってぐるぐる歩く3Dアクション。ジャンプ・スピン・ドスン・かべキックで、はっしゃスターや大砲やパイプをつかって星から星へ。重力がさかさまになるゾーン、カイト・ゼリー・ドリルなどの スーツ、すいせいタイムアタック、ボス。ほしみ台から銀河とミッションをえらんで、スターシャードをあつめよう。みどり・こおり・マグマ・キャンディ・あわ・遺跡・空の島・深い海・果樹園・影絵の劇場・湯けむりの山・ドールハウス・紙の劇場・月の織物・水門の城・ねぼけ時計・スケッチブックなど 23の銀河と、それぞれの ボス。さがすと見つかる ひみつのシャードと、あそび方のかわる チャレンジも。どの銀河にも こまっている だれかがいて、灯台もりの トモリと「ほしの おうさま」をめぐる ものがたりが、動く場面と 絵本で すすみます、かくれルミさがし、ぜんぶの試練、スケート・ほのおスピン・バリアの力つき。スマホ（左スティック＋右ドラッグでカメラ）・キーボード・ゲームパッドで遊べて、体力ふやすなどの「たすけ」つき。オリジナルのキャラクターと宇宙。音楽なし、広告も賭けもありません。', en: 'A 3D action game where you run around round and boxy planets with local gravity. Jump, spin, ground-pound and wall-kick, ride launch stars, cannons and pipes between planets, flip gravity in glowing zones, wear kite, jelly, dash and drill suits, race comets and beat bosses. Pick galaxies and missions from the Stargazer Deck and collect Star Shards across twenty-three galaxies (meadow, ice, magma, candy, bubble, ruins, sky islands, deep sea, an orchard, a shadow theatre, hot springs, a doll house, a pop-up theatre, moonlit looms, flooded gates, a sleepy clockwork, a sketchbook and more), each with a boss and with someone who needs your help. The tale of Wick the lighthouse keeper and the King of Stars unfolds in animated scenes and a picture book. Also secret shards to find, challenge missions that change how you play, hidden Lumi hunts, a post-game gauntlet and skate, fire-spin and shield power-ups. Play on a phone (left stick, drag the right side to look), keyboard or gamepad, with assist options such as extra hearts. Original characters and universe. No music, no ads, no gambling.' },
       label: { ja: '宇宙アクション', en: 'Space action' },
       genres: ['action'], tags: ['3d', 'realtime', 'stages', 'casual'],
       keywords: { ja: ['星', '宇宙', 'ぐるぐる', '星わたり', '惑星', '重力', '3D', 'アクション', 'ジャンプ', 'スピン', 'ボス', 'シャード', 'すいせい', 'ギャラクシー'], en: ['planet', 'space', 'galaxy', 'gravity', '3d', 'platformer', 'action', 'jump', 'spin', 'boss', 'comet', 'shard', 'star', 'hop', 'adventure'] },
@@ -1271,9 +1274,13 @@
       // pts = Star Shards collected (one per mission, 10 in the first release; the cap leaves room for the 6-8 galaxies planned)
       score: { unit: { ja: '★', en: '★' }, fmt: { ja: '★ {n}', en: '★ {n}' }, order: 'desc', cap: 999, maxRate: null },
       rankSource: { key: 'kusoge.galaxy.save', paths: ['pts'], agg: 'first', offset: 0 },
-      record: { key: 'kusoge.galaxy.save', paths: ['pts'], agg: 'first', min: 1, num: true, tpl: { ja: '★ {n}/84', en: 'Shards {n}/84' } },
+      record: { key: 'kusoge.galaxy.save', paths: ['pts'], agg: 'first', min: 1, num: true, tpl: { ja: '★ {n}/116', en: 'Shards {n}/116' } },
+      // セーブデータは6つまで。ランキング・記録・実績は「いちばん進んだデータ」（files の top。たし算はしない・消しても下がらない）
+      mirror: { of: 'kusoge.galaxy.save', key: 'kusoge.galaxy.files', at: 'top' },
       keys: {
-        'kusoge.galaxy.save': '{ v:1, pts（スターシャードの合計＝ランキング。sh から毎回計算し直す）, sh:{ "<銀河 g1〜g17>":ミッションごとのシャードのビット（ひみつ x・チャレンジ v も ふくめて 1つの銀河に 8つまで） }, lm:{ "<銀河>":かくれルミのビット }, bt:{ "<ミッション ID>":ベストタイム（1/60秒。小さいほどよい。コースを作り直した ボスは うしろに r2 が つく＝前のコースの記録と くらべない） }, un（ひらいた銀河を見たビット）, rk:{ "<ミッション ID>":ベストランク 0〜3（C・B・A・S） }, cn（コイン）, cr（クリスタル）, stats:{ plays, clears, nodie, comets, boss, jumps, spins, pounds, wallkicks, launches, kills, stomps, deaths, lumi, assist, hunts（かくれルミさがしのクリア数）, boss2, pki・pje・pda・pdr・psk・pfi（カイト・ゼリー・ダッシュ・ドリル・スケート・ほのおの力をとった数） }（lm の 7ビット目 128 ＝その銀河のルミさがしクリア）, set:{ sens（カメラのかんど 0.6/1/1.5）, ac（じどう追いかけ）, iy（上下反対）, ahp・anf・asl（たすけ：体力6・落下ダメージなし・すいせいの時間1.6倍）, rm（うごきをへらす）, lp（かるい描画）, tc（タッチボタン auto/on/off） }, tut, sn:{ a（見た 場面のビット）, b（よんだ 絵本のページのビット）, "<銀河>":0〜7 ミッションの はじまりを見た・8〜15 おわりを見た・16 であい・17 ボス登場 }（おはなしを くりかえさないための しるし） }',
+        'kusoge.galaxy.save': '{ v:1, pts（スターシャードの合計＝ランキング。sh から毎回計算し直す）, sh:{ "<銀河 g1〜g23>":ミッションごとのシャードのビット（ひみつ x・チャレンジ v も ふくめて 1つの銀河に 8つまで） }, lm:{ "<銀河>":かくれルミのビット }, bt:{ "<ミッション ID>":ベストタイム（1/60秒。小さいほどよい。コースを作り直した ボスは うしろに r2 が つく＝前のコースの記録と くらべない） }, un（ひらいた銀河を見たビット）, rk:{ "<ミッション ID>":ベストランク 0〜3（C・B・A・S） }, cn（コイン）, cr（クリスタル）, stats:{ plays, clears, nodie, comets, boss, jumps, spins, pounds, wallkicks, launches, kills, stomps, deaths, lumi, assist, hunts（かくれルミさがしのクリア数）, boss2, pki・pje・pda・pdr・psk・pfi（カイト・ゼリー・ダッシュ・ドリル・スケート・ほのおの力をとった数） }（lm の 7ビット目 128 ＝その銀河のルミさがしクリア）, set:{ sens（カメラのかんど 0.6/1/1.5）, ac（じどう追いかけ）, iy（上下反対）, ahp・anf・asl（たすけ：体力6・落下ダメージなし・すいせいの時間1.6倍）, rm（うごきをへらす）, lp（かるい描画）, tc（タッチボタン auto/on/off） }, tut, sn:{ a（見た 場面のビット）, b（よんだ 絵本のページのビット）, "<銀河>":0〜7 ミッションの はじまりを見た・8〜15 おわりを見た・16 であい・17 ボス登場 }（おはなしを くりかえさないための しるし） }',
+        'kusoge.galaxy.files': 'セーブデータ（6つ）。{ v:1, f:{ "<id>":{ s 場所1〜6（0＝空き待ち）, mv 場所を移した回数, c 作った時刻, u さいごに遊んだ時刻, pt 遊んだ秒数（この機能が入ってから）, ic アイコン, d 中身（kusoge.galaxy.save と同じ形） } }, del:{ "<id>":{ t 消した時刻, b（one だけ）消したときの進み } }, set:{ t, 共通の設定 }, top:{ pts, cn, cr, stats }（どれかのデータで とどいた いちばん大きい値） }。id が one のデータは d を持たず、中身は kusoge.galaxy.save（前からのデータ＝データ1）',
+        'kusoge.galaxy.last': 'さいごに選んだセーブデータの id。この端末だけ（同期しない）',
         'kusoge.galaxy.howto': 'あそびかたを見た（\'1\'）。この端末だけ（同期しない）',
         'kusoge.galaxy.ori': '画面のむき（\'auto\'|\'land\'|\'port\'）。この端末だけ（同期しない）',
         'kusoge.galaxy.album': 'しゃしんモードで撮ったアルバム（最大12まい、JPEGのdata URL）。この端末だけ（同期しない）',
@@ -1281,7 +1288,8 @@
       },
       // shards, hidden Lumi bits and counters only grow (bit sets are OR, counters max); best times keep the smaller positive value; settings are whole values (newest)
       sync: {
-        'kusoge.galaxy.save': { fields: { pts: 'max', sh: { each: 'bor' }, lm: { each: 'bor' }, un: 'bor', bt: { each: 'minPos' }, rk: { each: 'max' }, cn: 'max', cr: 'max', stats: { each: 'max' }, tut: 'max', sn: { each: 'bor' }, set: 'newest' }, rest: 'newest' },
+        'kusoge.galaxy.save': GALAXY_SAVE,
+        'kusoge.galaxy.files': { fields: { v: 'max', set: { version: 't' }, top: { fields: { pts: 'max', cn: 'max', cr: 'max', stats: { each: 'max' } }, rest: 'max' } }, rest: 'newest', slots: { n: 6, one: 'one', data: GALAXY_SAVE } },
       },
     },
     {

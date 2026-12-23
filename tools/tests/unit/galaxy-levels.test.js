@@ -8,8 +8,8 @@ const V = E.vec;
 // かくしシャード（secret）と ちょうせん（variant）は おまけ。銀河の「本すじ」は それいがい（ハントも のぞく）
 const bonus = m => m.kind === 'secret' || m.kind === 'variant', mainShards = d => d.missions.filter(m => m.kind !== 'hunt' && !bonus(m)).length;
 
-test('galaxies: 17 galaxies, at least 3 shards each, 84 shards, unique ids, every gate opens on ordinary shards alone (no secret or challenge needed)', () => {
-  eq(LV.GALAXIES.length, 17); eq(LV.total(), 84); let before = 0; const ids = new Set();
+test('galaxies: 23 galaxies, at least 3 shards each, 116 shards, unique ids, every gate opens on ordinary shards alone (no secret or challenge needed)', () => {
+  eq(LV.GALAXIES.length, 23); eq(LV.total(), 116); let before = 0; const ids = new Set();
   // ひらく じゅん（need の 小さい じゅん）に、そこまでの 銀河の 本すじの シャードだけで とどく
   LV.GALAXIES.slice().sort((a, b) => a.need - b.need).forEach(g => { const d = LV.def(g.id); ok(g.secret || mainShards(d) >= 3, g.id + ' has >= 3 missions'); ok(g.need <= before, 'reachable unlock ' + g.id + ' ' + g.need + ' <= ' + before); before += mainShards(d); ok(d.missions.length <= 8, g.id + ': the story bits in the save hold 8 missions per galaxy'); ok(d.missions.some(m => m.kind === 'hunt'), g.id + ' has a hunt');
     for (const m of d.missions) { ok(!ids.has(m.id), 'unique ' + m.id); ids.add(m.id); ok(m.name.ja && m.name.en && m.desc.ja && m.desc.en, 'texts ' + m.id); ok(m.route && m.route.length, 'route ' + m.id); } });
@@ -21,7 +21,7 @@ test('every body is valid; every thing is placed in free space near a planet (in
     const L = LV.compile(E, id);
     for (const b of L.bodies) { ok(b.p.length === 3 && b.br > 0, id + ' body ' + b.id); ok(!(b.k === 's') || b.r > 0); }
     for (const m of L.mlist) {
-      const S = E.create(L, m.id); const on = L.bodies.map((b, i) => i).filter(i => S.bOn[i]);
+      const S = E.create(L, m.id); if (id === 'hub') for (const k of [2, 3, 4, 5]) S.flag['sww' + k] = 1; /* つばさ（あとで ひらく 場所）は ひらいた 時の すがたで たしかめる */ const on = L.bodies.map((b, i) => i).filter(i => S.bOn[i]);
       for (const i0 of S.act) { const e = L.ents[i0]; if (e.bi >= 0) ok(S.bOn[e.bi], id + ' ' + m.id + ' ' + (e.id || e.k) + ' sits on a body that is not in the mission');
         const p = E.entPos(S, i0);
         if (['coin', 'crystal', 'orb', 'shard', 'lumi', 'launch', 'nut', 'tgt', 'bask', 'garrow', 'spotsw', 'power'].includes(e.k)) { for (const i of on) { const d = E.sdfW(S, i, p)[0]; ok(d > 0.3, id + ' ' + m.id + ' ' + (e.id || e.k) + ' is inside body ' + L.bodies[i].id + ' (' + d.toFixed(2) + ')'); } ok(E.gravAt(S, p, -1).i >= 0 || e.k === 'coin' || on.some(i => L.bodies[i].lit && V.len(V.sub(S.xf[i].p, p)) < 3), id + ' ' + e.id + ' lies in a gravity field (or over a floor that appears in the light)'); }
@@ -62,7 +62,7 @@ test('long courses: EVERY non-comet, non-hunt mission is a long multi-section co
     if (m.kind === 'secret') { sec1++; ok(sec >= 20 && sec <= 150, m.id + ' secret ' + sec.toFixed(0) + ' s'); continue; }
     if (m.kind === 'variant') { vari++; ok(sec >= 40 && sec <= 200, m.id + ' challenge ' + sec.toFixed(0) + ' s'); continue; }
     ok(m.long, m.id + ' must be a long course'); n++; ok(sec >= (boss ? 170 : 120) && sec <= (boss ? 360 : 300), m.id + ' took ' + sec.toFixed(0) + ' s'); const S = E.create(L, m.id); ok(S.act.filter(i => L.ents[i].k === 'cp').length >= 2, m.id + ' checkpoints'); } }
-  ok(n >= 53 && hunts === 17 && comets >= 14 && sec1 === 8 && vari === 8, 'counts ' + n + ' ' + hunts + ' ' + comets); console.log('      long courses: ' + n + ', hunts: ' + hunts + ', comets: ' + comets);
+  ok(n >= 71 && hunts === 23 && comets >= 19 && sec1 === 18 && vari === 8, 'counts ' + n + ' ' + hunts + ' ' + comets); console.log('      long courses: ' + n + ', hunts: ' + hunts + ', comets: ' + comets);
 });
 test('ranks: S/A/B/C from par time, no damage and all lumi; rewards grow; a clean slow run is B at best', () => {
   const m = { par: 100 }; eq(E.rank(m, { f: 70 * 60, die: 0, hurt: 0 }, true), 3, 'fast, clean, all lumi = S'); eq(E.rank(m, { f: 70 * 60, die: 0, hurt: 0 }, false), 2, 'A'); eq(E.rank(m, { f: 110 * 60, die: 0, hurt: 0 }, false), 1, 'B'); eq(E.rank(m, { f: 300 * 60, die: 1, hurt: 3 }, false), 0, 'C'); eq(E.rank(m, { f: 300 * 60, die: 0, hurt: 0 }, true), 1, 'slow clean with lumi = B');

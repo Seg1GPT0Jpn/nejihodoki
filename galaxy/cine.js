@@ -172,6 +172,8 @@
     old: () => one('old', 'moss', 10, 'dusk', [{ dir: [0.6, 0.35, -0.75], r: 26, col: [0.95, 0.75, 0.45] }]),
     oldnight: () => one('oldnight', 'moss', 10, 'night', [{ dir: [0.6, 0.35, -0.75], r: 26, col: [0.6, 0.6, 0.85] }]),
     olddark: () => one('olddark', 'moss', 10, 'dark'),
+    farlight: () => one('farlight', 'stone', 10, 'night', [{ dir: [0.75, 0.3, -0.6], r: 14, col: [0.45, 0.5, 0.8] }]),
+    farlightdawn: () => one('farlightdawn', 'stone', 10, 'dawn', [{ dir: [0.8, 0.35, -0.6], r: 14, col: [0.75, 0.6, 0.8] }]),
     crown: () => one('crown', 'dusk', 12, 'dark', [{ dir: [0, 0.3, -0.95], r: 34, col: [0.45, 0.3, 0.8], ring: 1 }]),
     crowndawn: () => one('crowndawn', 'star', 12, 'dawn', [{ dir: [0, 0.3, -0.95], r: 34, col: [1, 0.75, 0.5], ring: 1 }]),
   };

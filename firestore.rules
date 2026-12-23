@@ -98,7 +98,7 @@ service cloud.firestore {
         && (!('kusoge~wordwolf~save' in ch) || !('kusoge~wordwolf~save' in g) || okEnt(g['kusoge~wordwolf~save']))
         && (!('kusoge~puff~save' in ch) || !('kusoge~puff~save' in g) || okEnt(g['kusoge~puff~save']))
         && (!('kusoge~sports~save' in ch) || !('kusoge~sports~save' in g) || okEnt(g['kusoge~sports~save']))
-        && (!('kusoge~galaxy~save' in ch) || !('kusoge~galaxy~save' in g) || okEnt(g['kusoge~galaxy~save']))
+        && (!('kusoge~galaxy~save' in ch) || !('kusoge~galaxy~save' in g) || okEnt(g['kusoge~galaxy~save'])) && (!('kusoge~galaxy~files' in ch) || !('kusoge~galaxy~files' in g) || okEnt(g['kusoge~galaxy~files']))
         && (!('kusoge~invade~save' in ch) || !('kusoge~invade~save' in g) || okEnt(g['kusoge~invade~save']))
         && (!('kusoge~headkick~save' in ch) || !('kusoge~headkick~save' in g) || okEnt(g['kusoge~headkick~save']))
         && (!('kusoge~diamond~save' in ch) || !('kusoge~diamond~save' in g) || okEnt(g['kusoge~diamond~save']))

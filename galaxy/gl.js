@@ -116,6 +116,9 @@
     bark: { a: '#9a6a42', b: '#5a3a26', c: '#cfa070', d: '#7ab04a' }, stage: { a: '#a8683c', b: '#5c3322', c: '#dba064', d: '#3a1f16' }, spot: { a: '#ffe49a', b: '#d8a04a', c: '#fff8dc', d: '#fff2b8' },
     onsen: { a: '#63c6bc', b: '#2f93a0', c: '#c4f2e2', d: '#f6fff8' }, snow: { a: '#dfeaf6', b: '#a8c0de', c: '#ffffff', d: '#ffffff' }, wall: { a: '#a8d4c6', b: '#7fb4a8', c: '#f6f0dc', d: '#ee8f88' },
     quilt: { a: '#e88f7a', b: '#5f86b8', c: '#fbe7b4', d: '#ffffff' }, jelly: { a: '#ff8a7a', b: '#d8485a', c: '#ffd0b0', d: '#fff4e4' }, velvet: { a: '#a82c3c', b: '#4e101f', c: '#e05a5e', d: '#ffd27a' },
+    paper: { a: '#ecdcb8', b: '#c9ae80', c: '#fdf6e2', d: '#e0906a' }, cardr: { a: '#c8343c', b: '#8f1c2c', c: '#e8605a', d: '#ffd890' }, cardb: { a: '#34549e', b: '#1c2c66', c: '#6088d0', d: '#e4ecff' },
+    moonr: { a: '#b8b4c8', b: '#77728f', c: '#f2ecdc', d: '#ffe6a0' }, roof: { a: '#3f6c84', b: '#22384e', c: '#7eaabe', d: '#16222e' }, canal: { a: '#7f9a98', b: '#46605f', c: '#c0d2c8', d: '#5a8a4a' },
+    brick: { a: '#c4714e', b: '#8a4434', c: '#f0d8b4', d: '#d8c2a0' }, tent: { a: '#e8505a', b: '#b82c44', c: '#fff4e0', d: '#ffd27a' }, board: { a: '#2f6a56', b: '#1c453a', c: '#6f9c88', d: '#f4f4e8' }, chalk: { a: '#f2ece0', b: '#cfc6bc', c: '#ffffff', d: '#ff9ab5' },
   };
   // 大きな むら：もようの 1まいより ずっと大きい 色のうつりかわり（同じ絵の くりかえしに 見えないように）。[r,g,b,陰]
   function macro(surf, p, n, b) {
@@ -137,7 +140,7 @@
     lod = lod == null ? 1 : lod; const mb = new MB(lod ? 1 : 0), W = [1, 1, 1, 0], v = (x, y, z, n) => { const m = macro(b.surf, [x, y, z], n, b); return mb.put(x, y, z, n[0], n[1], n[2], m, W, m[3]); };
     if (b.k === 's' || b.k === 'b') {
       let N, T; if (b.k === 's') { N = clamp(Math.round(b.r * (lod === 2 ? 2.6 : lod ? 1.9 : 1.1)), lod === 2 ? 14 : lod ? 9 : 4, [8, 13, 26][lod]); T = []; for (let i = 0; i <= N; i++) T.push(Math.tan((i / N * 2 - 1) * Math.PI / 4)); }
-      const h = b.h, rr = b.rr || 0.0001, ar = lod === 2 ? 4 : lod ? 2 : 1, ts = k => { const o = [], c = h[k] - rr, n = clamp(Math.round(h[k] * (lod ? 0.5 : 0.25)), 1, lod === 2 ? 8 : 4); for (let i = ar; i > 0; i--) o.push([-1, i / ar]); for (let i = 0; i <= n; i++) o.push([0, (i / n * 2 - 1) * c]); for (let i = 1; i <= ar; i++) o.push([1, i / ar]); return o; };
+      const h = b.h, rr = b.rr || 0.0001, ar = lod === 2 ? 4 : lod && b.surf !== 'chalk' ? 2 : 1 /* 絵の ますは 100まい いじょう ならぶので 角を かるく */, ts = k => { const o = [], c = h[k] - rr, n = clamp(Math.round(h[k] * (lod ? 0.5 : 0.25)), 1, lod === 2 ? 8 : 4); for (let i = ar; i > 0; i--) o.push([-1, i / ar]); for (let i = 0; i <= n; i++) o.push([0, (i / n * 2 - 1) * c]); for (let i = 1; i <= ar; i++) o.push([1, i / ar]); return o; };
       for (const [k, i, j] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) { const U = b.k === 's' ? T : ts(i), Vv = b.k === 's' ? T : ts(j); for (const s of [-1, 1]) { const o = mb.P.length / 3; for (const u of U) for (const w of Vv) {
         if (b.k === 's') { const q = [0, 0, 0]; q[k] = s; q[i] = u; q[j] = w; const n = norm(q); v(n[0] * b.r, n[1] * b.r, n[2] * b.r, n); }
         else { const c = [0, 0, 0], e = [0, 0, 0]; c[k] = s * (h[k] - rr); e[k] = 1; e[k] = s; for (const [x, t] of [[i, u], [j, w]]) { if (t[0]) { c[x] = t[0] * (h[x] - rr); e[x] = t[0] * Math.tan(t[1] * Math.PI / 4); } else c[x] = t[1]; } const n = norm(e); v(c[0] + n[0] * rr, c[1] + n[1] * rr, c[2] + n[2] * rr, n); } }
@@ -217,6 +220,10 @@
     // 夕がたの くだものえん／まっくらな 劇場に あかりだけ／雪の よあけの 湯けむり／あさの 子どもべや
     g14: { key: 2.7, amb: 1.05, rim: 1.2, rc: [1.0, 0.66, 0.3], lo: [0.3, 0.16, 0.08], gr: [1.08, 1.0, 0.9], day: 0.9 }, g15: { key: 0.95, amb: 0.62, rim: 1.7, rc: [1.0, 0.72, 0.42], lo: [0.1, 0.03, 0.07], gr: [1.05, 0.97, 1.0], vg: 0.55, pl: [2.3, 1.7, 0.95], neb: 0.35 },
     g16: { key: 1.9, amb: 1.2, rim: 1.3, rc: [1.0, 0.7, 0.62], lo: [0.14, 0.16, 0.3], gr: [1.02, 0.99, 1.05], day: 0.55 }, g17: { key: 2.4, amb: 1.3, rim: 0.8, gr: [1.04, 1.01, 0.96], day: 1 },
+    // うるしと 金の 夕ぐれ／月あかりの 夜／雨あがりの 朝の 運河／ちょうちんの ともる 遊園地／雨の日の 教室／よあけまえ
+    g18: { key: 2.5, amb: 1.05, rim: 1.1, rc: [1.0, 0.72, 0.4], lo: [0.3, 0.12, 0.1], gr: [1.06, 1.0, 0.95], day: 0.35 }, g19: { key: 1.75, amb: 1.05, rim: 1.6, rc: [0.7, 0.8, 1.0], lo: [0.08, 0.1, 0.22], gr: [0.96, 0.99, 1.08], pl: [1.2, 1.0, 0.7] },
+    g20: { key: 2.6, amb: 1.2, rim: 0.9, rc: [0.8, 0.95, 1.0], lo: [0.06, 0.2, 0.24], gr: [0.99, 1.02, 1.03], day: 0.95 }, g21: { key: 2.1, amb: 1.1, rim: 1.4, rc: [1.0, 0.7, 0.5], lo: [0.26, 0.1, 0.16], gr: [1.06, 0.99, 1.0] },
+    g22: { key: 2.2, amb: 1.35, rim: 0.8, gr: [1.0, 1.02, 0.98], day: 0.85 }, g23: { key: 2.4, amb: 1.0, rim: 1.5, rc: [1.0, 0.66, 0.5], lo: [0.24, 0.12, 0.2], gr: [1.06, 0.99, 1.02], day: 0.3 },
   };
   function create(canvas, E, opt) {
     opt = opt || {}; let gl = null, two = false; const attr = { antialias: false, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.preserve };
@@ -258,7 +265,7 @@
     const texSize = () => (st.q === 2 ? 512 : st.q === 1 ? 256 : 128);
     // 地面の もよう 1まい：①高さ・こさ を 描き ②かたむきを 出して ③小さい絵（ミップ）を 作る
     function surfTex(s) {
-      const N = texSize(), k = s + N; if (tex[k]) return tex[k]; const P1 = HI ? get('bake', SH.QVS, SH.BAKE) : null, P2 = P1 && get('bake2', SH.QVS, SH.BAKE2); if (!P1 || !P2) return (tex[k] = blank);
+      const N = texSize(), k = s + N; if (tex[k]) return tex[k]; const P1 = HI ? (SH.SURF[s] > 26 ? get('bakex', SH.QVS, SH.BAKEX) : get('bake', SH.QVS, SH.BAKE)) : null, P2 = P1 && get('bake2', SH.QVS, SH.BAKE2); if (!P1 || !P2) return (tex[k] = blank);
       for (const q in tex) if (!q.endsWith(String(N)) && tex[q] !== blank) { gl.deleteTexture(tex[q]); delete tex[q]; }
       const a = mkTex(N, N, { near: 1, rep: 1 }), b = mkTex(N, N, { rep: 1 }), fa = mkF(a, N, N), fb = mkF(b, N, N); flatState(); gl.viewport(0, 0, N, N);
       if (!fa.ok || !fb.ok) { gl.deleteTexture(a); gl.deleteTexture(b); tex[k] = blank; } else {
@@ -296,13 +303,13 @@
     }
     function load(L, on) { free(); lvl = L; lastOn = on || null; bodyM = L.bodies.map(() => null); sk = lights(L); if (!atm) { const mb = new MB(0); mb.ell(0, 0, 0, 1, 1, 1, [1, 1, 1], 20, 32); atm = upload(mb); } }
     // 近くの星だけメッシュを作る（遠くなったら捨てる）。画面での 大きさで 3段：小さい→かるい、すぐ近く→こまかい。1コマに 作る数を おさえて カクつかせない
-    function wantLod(b, d) { const a = b.br / Math.max(0.5, d); return st.q === 0 ? (a > 0.5 ? 1 : 0) : a > (b.br < 3.2 ? 0.16 : 0.62) ? 2 : a > 0.12 || !b.br ? 1 : 0; }
+    function wantLod(b, d) { const a = b.br / Math.max(0.5, d); return st.fine ? (st.q ? 2 : 1) : st.q === 0 ? (a > 0.5 ? 1 : 0) : a > (b.br < 3.2 ? 0.16 : 0.62) ? 2 : a > 0.12 || !b.br ? 1 : 0; }
     function ensureBodies(cam) {
       if (!lvl) return; budget = 3; for (let i = 0; i < lvl.bodies.length; i++) { if (lastOn && !lastOn[i]) continue; const b = lvl.bodies[i], p = (st.xfNow && st.xfNow[i] ? st.xfNow[i].p : b.p), d = Math.hypot(p[0] - cam.p[0], p[1] - cam.p[1], p[2] - cam.p[2]); let o = bodyM[i];
         if (d < (st.wide ? 900 : LAZY_R)) { if (!o) { o = bodyM[i] = { l: [null, null, null], cur: -1, atm: b.k === 's' && b.g > 0 && b.r > 2.5 ? atmCol(b.surf) : null }; } const w = o.cur < 0 ? Math.min(1, wantLod(b, d)) : wantLod(b, d); o.d = d; if (w !== o.cur) { if (!o.l[w] && (o.cur < 0 || budget > 0)) { if (o.cur >= 0) budget--; const mb = bodyMesh(E, b, lvl, w), g = upload(mb); g.pr = mb.props ? upload(mb.props) : null; o.l[w] = g; } if (o.l[w]) { o.cur = w; if (w !== 2 && o.l[2] && d > b.br * 4 + 20) { drop(o.l[2].pr); drop(o.l[2]); o.l[2] = null; } } } }
         else if (o && !st.wide && d > LAZY_R * 1.6) { dropBody(o); bodyM[i] = null; } } }
     const dropBody = o => { if (o) for (const g of o.l) if (g) { drop(g.pr); drop(g); } };
-    const atmCol = s => (s === 'ice' || s === 'crystal' ? [0.45, 0.8, 1] : s === 'lava' ? [1, 0.32, 0.1] : s === 'metal' || s === 'gear' ? [0.5, 0.6, 0.95] : s === 'stone' ? [0.6, 0.62, 0.95] : s === 'moss' ? [0.35, 0.95, 0.7] : s === 'dusk' ? [0.6, 0.4, 1] : s === 'sand' || s === 'ruin' ? [1, 0.72, 0.42] : s === 'candy' ? [1, 0.6, 0.85] : s === 'star' || s === 'bark' ? [1, 0.85, 0.45] : s === 'velvet' || s === 'stage' ? [1, 0.6, 0.4] : s === 'snow' || s === 'onsen' ? [0.8, 0.86, 1] : [0.4, 0.8, 1]);
+    const atmCol = s => (s === 'ice' || s === 'crystal' ? [0.45, 0.8, 1] : s === 'lava' ? [1, 0.32, 0.1] : s === 'metal' || s === 'gear' ? [0.5, 0.6, 0.95] : s === 'stone' ? [0.6, 0.62, 0.95] : s === 'moss' ? [0.35, 0.95, 0.7] : s === 'dusk' ? [0.6, 0.4, 1] : s === 'sand' || s === 'ruin' ? [1, 0.72, 0.42] : s === 'candy' ? [1, 0.6, 0.85] : s === 'star' || s === 'bark' ? [1, 0.85, 0.45] : s === 'velvet' || s === 'stage' || s === 'tent' || s === 'brick' ? [1, 0.6, 0.4] : s === 'paper' || s === 'moonr' ? [1, 0.88, 0.62] : s === 'snow' || s === 'onsen' ? [0.8, 0.86, 1] : [0.4, 0.8, 1]);
     function free() { bodyM.forEach(dropBody); bodyM = []; }
     const ID = M.ident(), WHITE = [1, 1, 1], NODF = [0, 0, 0, 0], ORIGIN = [0, 0, 0];
     const inR = (R, v) => [R[0] * v[0] + R[3] * v[1] + R[6] * v[2], R[1] * v[0] + R[4] * v[1] + R[7] * v[2], R[2] * v[0] + R[5] * v[1] + R[8] * v[2]];
@@ -402,6 +409,6 @@
     applyQ();
     return { render, resize, load, mesh, info, setQuality, adapt, project, dispose, free, postFree, setGlow, state: st, gl, M, MB, hex, mix, canvas, snap(cb) { snap = cb; } };
   }
-  const GalaxyGL = { create, M, MB, hex, mix, PAL, LOOK, bodyMesh, frustum, inFrustum, LAZY_R };
+  const GalaxyGL = { create, M, MB, hex, mix, PAL, LOOK, PROPS, PH: { mt, SOFT, GLOSS, ROCK, LEAF, BARK, BRASS }, bodyMesh, frustum, inFrustum, LAZY_R };
   if (typeof module !== 'undefined' && module.exports) module.exports = GalaxyGL; else root.GalaxyGL = GalaxyGL;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -11,7 +11,7 @@ const wk = Math.floor((T0 + 9 * H + 3 * DAY) / (7 * DAY));
 
 function setup(o = {}) {
   const storage = new FakeStorage(Object.assign({
-    'kobo.dev': 'dev1', 'kobo.lang': 'en', 'kobo.theme': 'dark', 'kobo.nick': 'わたし', 'kusoge.blocks.best': '1200',
+    'kobo.dev': 'dev1', 'kobo.lang': 'en', 'kobo.theme': 'dark', 'kobo.nick': 'わたし', 'kusoge.blocks.best': '1200', 'kusoge.galaxy.files': '{"v":1}',
     'nejihodoki3d.maxLevel': '12', 'kobo.mtime': '{}', 'kobo.syncedUid': 'me', 'other.app': 'keep me',
     'kobo.profile': JSON.stringify({ v: 1, code: 'MYCD2345', codeU: 'me' }),
     'kobo.rankSent': JSON.stringify({ uid: 'me', b: { 'blocks~all': 1200, ['drop~w' + wk]: 50 } }),
@@ -42,7 +42,7 @@ test('localKeys / export: only this site\'s keys, as raw strings, with the uid',
   ok(keys.includes('kusoge.blocks.best') && keys.includes('nejihodoki3d.maxLevel') && keys.includes('kobo.nick'));
   ok(!keys.includes('other.app'));
   const d = A.exportData();
-  eq(d.app, 'himatsubushi-kobo'); eq(d.uid, 'me'); eq(d.data['kusoge.blocks.best'], '1200'); eq(d.data['other.app'], undefined);
+  eq(d.app, 'himatsubushi-kobo'); eq(d.uid, 'me'); eq(d.data['kusoge.blocks.best'], '1200'); eq(d.data['kusoge.galaxy.files'], '{"v":1}', 'the galaxy save files are exported too'); eq(d.data['other.app'], undefined);
   eq(d.at, new Date(T0).toISOString());
 });
 
@@ -66,7 +66,7 @@ test('erase: deletes the own cloud docs the rules allow, deletes the account, wi
   for (const p of theirs) ok(db.docs.has(p), 'kept ' + p);
   eq(db.denied, 0, 'no request the rules would refuse');
   eq(r.account, 'deleted'); ok(auth.currentUser.deleted);
-  eq(storage.getItem('kusoge.blocks.best'), null); eq(storage.getItem('kobo.nick'), null); eq(storage.getItem('kobo.mtime'), null); eq(storage.getItem('kobo.syncedUid'), null);
+  eq(storage.getItem('kusoge.blocks.best'), null); eq(storage.getItem('kusoge.galaxy.files'), null, 'and erased with the account'); eq(storage.getItem('kobo.nick'), null); eq(storage.getItem('kobo.mtime'), null); eq(storage.getItem('kobo.syncedUid'), null);
   eq(storage.getItem('kobo.lang'), 'en'); eq(storage.getItem('kobo.theme'), 'dark'); eq(storage.getItem('other.app'), 'keep me');
   ok(r.local >= 6);
   eq(r.deleted[r.deleted.length - 1], 'nejiUsers/me', 'the synced copy goes last');

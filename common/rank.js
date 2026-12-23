@@ -504,7 +504,7 @@
   function watch() {
     if (watch.done || typeof Storage === 'undefined' || !root.localStorage) return; watch.done = true;
     try {
-      var keys = {}; rankGames().forEach(function (g) { keys[g.rankSource.key] = 1; });
+      var keys = {}; rankGames().forEach(function (g) { keys[g.rankSource.key] = 1; if (g.mirror && g.mirror.of === g.rankSource.key) keys[g.mirror.key] = 1; });
       var Pr = Storage.prototype, orig = Pr.setItem;
       Pr.setItem = function (k, v) {
         var hit = this === root.localStorage && keys[k] === 1, before = null;
