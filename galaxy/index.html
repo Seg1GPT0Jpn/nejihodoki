@@ -1195,8 +1195,8 @@ function navPad(now) { // ボタンは はなれてから。画面が 出た す
   if (e & 60) navMove(root, e & 32 ? 1 : e & 16 ? -1 : 0, e & 48 ? 0 : e & 8 ? 1 : -1); else if (e & 1) { padWait = true; const a = document.activeElement; if (a && root.contains(a)) { if (a.click) a.click(); else a.dispatchEvent(new MouseEvent('click', { bubbles: true })); } else navMove(root, 0, 1); } else if (e & 2) { padWait = true; if (mode === 'files') filesBack(); else if (NAV_BACK[root.id]) $(NAV_BACK[root.id]).click(); }
 }
 document.addEventListener('keydown', e => {
-  if (SC || e.altKey || e.metaKey || e.ctrlKey) return; const root = navRoot(); if (!root || (mode !== 'files' && root.id !== 'ovTitle' && root.id !== 'ovSky')) return; const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code];
-  if (d) { e.preventDefault(); navMove(root, d[0], d[1]); } else if (e.code === 'Escape' && root.id === 'ovSky') { e.preventDefault(); if (!e.repeat) skyBack(); } else if (e.code === 'Escape' && mode === 'files') { e.preventDefault(); if (!e.repeat) filesBack(); }
+  if (SC || e.altKey || e.metaKey || e.ctrlKey) return; const root = navRoot(); if (!root || (mode !== 'files' && root.id !== 'ovTitle' && root.id !== 'ovSky' && root.id !== 'ovSel')) return; const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code];
+  if (d) { e.preventDefault(); navMove(root, d[0], d[1]); } else if (e.code === 'Escape' && NAV_BACK[root.id]) { e.preventDefault(); if (!e.repeat) $(NAV_BACK[root.id]).click(); } else if (e.code === 'Escape' && mode === 'files') { e.preventDefault(); if (!e.repeat) filesBack(); }
 });
 function lastGal() { let g = 'g1'; for (const x of GALS) if (!x.secret && galUnlocked(x.id) && popc(save.sh[x.id] | 0) < LV.def(x.id).missions.filter(m => m.kind !== 'hunt').length) g = x.id; return g; }
 const MOVES = [

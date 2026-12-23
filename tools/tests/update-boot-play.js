@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 更新の直後の起動：前の版のページ（保存した HTML）と 新しい版の .js が まざっても、ゲームが動きだすこと
-//   node tools/tests/update-boot-play.js [plain,stuck,oldsw,newsw,quiet]
+//   node tools/tests/update-boot-play.js [plain,stuck,oldsw,newsw,quiet,parts]
 // 版1 と 版2 は、いまのファイルに しるしを足して作る。版2 の levels.js は、版1 のページで読むと落ちる（星わたりの BUILD 160 で 本当に起きた形）
 'use strict';
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -21,6 +21,7 @@ async function site() {
     if (u === '/sw.js' && o.oldSw) { const s = d.toString().replace('OLD_PAGES.has(e.clientId)', 'false'); if (s === d.toString()) throw new Error('sw.js changed: fix this test'); d = s; }
     if (u === '/galaxy/index.html') {
       o.pages++; d = d.toString().replace('<head>', `<head><script>window.__html = ${o.html};</script>`);
+      if (o.strip) { const t = d.replace(/<script src="(rooms|roomart)\.js"><\/script>/g, ''); if (t === d) throw new Error('index.html changed: fix this test'); d = t; o.strip = false; } // へやの ファイルを 知らない 前の ページ
       if (o.next) { o.html = o.next; o.next = 0; } // 1回だけ 前の版を配り、つぎから 新しい版
       if (o.slow) return setTimeout(() => { r.writeHead(200, head); r.end(d); }, o.slow);
     }
@@ -69,8 +70,13 @@ async function quiet(b) {
   await p.evaluate(() => { setTimeout(() => { throw new Error('later'); }, 0); window.dispatchEvent(new ErrorEvent('error', { error: new Error('x'), filename: location.origin + '/galaxy/engine.js' })); }); await sleep(2500);
   const a = await state(p); check('still the same page, no message', p.loads === n && a.up && !a.ask, [n, p.loads, a]); await c.close(); s.close();
 }
+async function parts(b) {
+  console.log('6. the real case of a new engine file: an old page without the rooms.js / roomart.js tags');
+  const s = await site(), { c, p } = await open(b); s.o.strip = true; await p.goto(s.base + '/galaxy/?debug');
+  const a = await until(p, x => x.up, 20000); check('levels.js stops the old page and the game opens again, whole', a.up && !a.ask && await p.evaluate(() => !!(window.GalaxyRooms && window.GalaxyRoomArt)), a); await sleep(1500); check('opened again exactly once', p.navs === 2, p.navs); await c.close(); s.close();
+}
 (async () => {
-  const b = await B.launch(), all = { plain, stuck, oldsw, newsw, quiet }, only = process.argv[2] ? process.argv[2].split(',') : null;
+  const b = await B.launch(), all = { plain, stuck, oldsw, newsw, quiet, parts }, only = process.argv[2] ? process.argv[2].split(',') : null;
   for (const [n, f] of Object.entries(all)) if (!only || only.includes(n)) try { await f(b); } catch (e) { check(n + ' crashed', false, String(e && e.stack || e)); }
   await b.close(); const bad = results.filter(x => !x).length; console.log(`\npass ${results.length - bad}  fail ${bad}`); process.exit(bad ? 1 : 0);
 })();

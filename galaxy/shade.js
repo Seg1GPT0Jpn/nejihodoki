@@ -34,9 +34,9 @@
   const BVS = 'attribute vec3 aPos,aNor;attribute vec4 aCol;uniform mat4 uVP,uModel;varying vec3 vO,vN;varying vec4 vC;\n#if Q>1\nuniform mat4 uSM;varying vec3 vS;\n#endif\n'
     + 'void main(){vec4 w=uModel*vec4(aPos,1.0);vO=aPos;vN=aNor;vC=vec4(aCol.rgb*aCol.rgb*2.56,aCol.a);\n#if Q>1\nvS=(uSM*w).xyz*0.5+0.5;\n#endif\ngl_Position=uVP*w;}';
   const BFS = 'varying vec3 vO,vN;varying vec4 vC;uniform vec3 uCam,uPa,uPb,uPc,uPd,uAtm;uniform mat3 uRw;uniform vec4 uMp,uMq;uniform float uT,uFx,uSc,uAf;uniform sampler2D uTx;\n' + LIGHT
-    + 'void main(){vec3 n=normalize(vN);vec3 vv=uCam-vO;float d=length(vv);vec3 V=vv/d;vec3 w=n*n;w*=w;w/=(w.x+w.y+w.z);vec3 q=vO*uSc;'
+    + 'void main(){vec3 n=normalize(vN);vec3 vv=uCam-vO;float d=length(vv);vec3 V=vv/d;vec3 w=n*n;w*=w;w/=(w.x+w.y+w.z);w=max(w-0.025,0.0);w/=(w.x+w.y+w.z);vec3 q=vO*uSc;' // うすい むきは ちょうど 0 に して（つぎ目なし）、つぎの 行で 貼らずに すませる
     + '\n#if Q>0\nfloat flow=uFx>0.5?uT*(uFx>1.5?0.006:0.022):0.0;q+=flow*vec3(1.0,0.7,-0.8);\n#endif\n'
-    + 'vec4 tx=texture2D(uTx,q.zy),ty=texture2D(uTx,q.xz),tz=texture2D(uTx,q.xy);vec4 t=tx*w.x+ty*w.y+tz*w.z;vec3 N=n;'
+    + 'vec4 tx=vec4(0.5),ty=tx,tz=tx;if(w.x>0.0)tx=texture2D(uTx,q.zy);if(w.y>0.0)ty=texture2D(uTx,q.xz);if(w.z>0.0)tz=texture2D(uTx,q.xy);vec4 t=tx*w.x+ty*w.y+tz*w.z;vec3 N=n;'
     + '\n#if Q>0\nvec3 g=w.x*vec3(0.0,tx.b-0.5,tx.g-0.5)+w.y*vec3(ty.g-0.5,0.0,ty.b-0.5)+w.z*vec3(tz.g-0.5,tz.b-0.5,0.0);'
     + '\n#if Q>1\nif(uFx>0.5&&uFx<1.5){vec3 q2=vO*uSc*2.3-flow*vec3(1.6,-1.1,0.9);vec4 a=texture2D(uTx,q2.zy),b=texture2D(uTx,q2.xz),c2=texture2D(uTx,q2.xy);g=(g+0.6*(w.x*vec3(0.0,a.b-0.5,a.g-0.5)+w.y*vec3(b.g-0.5,0.0,b.b-0.5)+w.z*vec3(c2.g-0.5,c2.b-0.5,0.0)));t=mix(t,a*w.x+b*w.y+c2*w.z,0.35);}\n#endif\n'
     + 'N=normalize(n-(g-n*dot(g,n))*uMp.w*(1.0-0.55*smoothstep(18.0,70.0,d)));\n#endif\n'

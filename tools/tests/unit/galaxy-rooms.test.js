@@ -1,7 +1,7 @@
 // ほしみ台の へや（galaxy/rooms.js・roomart.js）：わりあて・ひらく きまり・むかしの データ・形・歩いて とどくか・はまらないか。
 //   node tools/tests/unit/galaxy-rooms.test.js
 'use strict';
-const path = require('path'), fs = require('fs'), { ROOT, test, eq, ok, run } = require('./_kobo-env');
+const path = require('path'), fs = require('fs'), { ROOT, test, eq, ok, throws, run } = require('./_kobo-env');
 const g = f => require(path.join(ROOT, 'galaxy', f)), E = g('engine.js'), LV = g('levels.js'), RM = g('rooms.js'), RA = g('roomart.js'), GL = g('gl.js'), ST = g('story.js'), V = E.vec;
 const need = id => LV.GALAXIES.find(x => x.id === id).need, rooms = RM.PLACES.filter(p => p.room), L = LV.compile(E, 'hub');
 const I = o => Object.assign({ sx: 0, sy: 0, b: 0, lx: 0, ly: 0, sens: 1, auto: 1 }, o);
@@ -46,4 +46,5 @@ test('models: real shapes, small enough for old phones, drawn without errors in 
   const fx = { glow(p, c, s, a) { ok([...p, ...c, s, a].every(isFinite)); }, trail() {}, rnd: Math.random, p: [], rm: false }; for (const m of L.mlist) for (const t of [0, 3.3, 77]) { const S = E.create(L, m.id, {}), o = [], toy = {}; for (let i = 0; i < 3; i++) toy[m.id + ':' + i] = t ? 1 : 0; const open = {}; for (const p of RM.PLACES) open[p.id] = t > 1; RA.draw(o, S, t, fx, { open, toy, lift: t ? 0.4 : 0 }); ok(o.length > 3); for (const q of o) { ok(T[q.m], 'mesh ' + q.m); ok(q.M.every(isFinite), q.m); } }
 });
 test('new files load online and offline, before what needs them', () => { const h = fs.readFileSync(path.join(ROOT, 'galaxy/index.html'), 'utf8'), w = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'); for (const f of ['rooms.js', 'roomart.js']) ok(w.includes("'./galaxy/" + f + "'") && h.includes('src="' + f + '"'), f); ok(h.indexOf('src="rooms.js"') < h.indexOf('src="levels.js"')); });
+test('a page from before the rooms stops while loading (so the platform opens it again) instead of starting half', () => { const vm = require('vm'), src = f => fs.readFileSync(path.join(ROOT, 'galaxy', f), 'utf8'), go = list => { const w = {}; w.window = w; w.self = w; w.console = console; const c = vm.createContext(w); for (const f of list) vm.runInContext(src(f), c, f); return w; }; throws(() => go(['engine.js', 'worlds.js', 'worlds2.js', 'levels.js'])); ok(go(['engine.js', 'worlds.js', 'worlds2.js', 'rooms.js', 'levels.js']).GalaxyLevels, 'and the new page loads'); });
 run('galaxy-rooms');
