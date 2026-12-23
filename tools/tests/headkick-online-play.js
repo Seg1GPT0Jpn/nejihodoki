@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ずつきサッカーのオンライン1対1の通し（Playwright。本物のブラウザ2ページ ＋ Firebase エミュレーター ＋ hk/ のルール）。
-//   node tools/tests/headkick-online-play.js [lobby,room,quick,link,cpu,forfeit,desync,keys]
+//   node tools/tests/headkick-online-play.js [lobby,room,quick,link,cpu,forfeit,desync,keys,taps]
 // ・ページは ?debug&netlat=…&netjit=…&netloss=… で、受け取る入力にわざと遅れ・ゆれ・取りこぼし（％）を入れる（片道）。&olsecs=… で試合を短くする（2ページに同じ値）
 // ・入力は __hkBot（?debug の試験用）：いまの状態のコピーを CPU（ai.js）に聞く。keys だけは本物のキー
 // ・見ること：2ページの最後の状態の指紋と勝者が同じ・60フレームごとの指紋が同じ・もう一度（左右のいれかえ）・ホストの設定が相手に届く・切断（不戦勝）・ずれ（desync）の検出・
@@ -210,6 +210,30 @@ async function keys() {
   await A.ctx.close(); await Bp.ctx.close();
 }
 
+// 短いタップ（ジャンプ・ひくい・たかい・ひっさつ）は、オンラインでも そのときだけ。はなしたあとも 押しっぱなしに ならない（実際に起きた不具合）
+async function taps() {
+  console.log('9. short taps online: seen, then released (keyboard and on-screen buttons)');
+  const q = '&netlat=60&netjit=20&olsecs=30&netseed=11'; const { A, Bp } = await connect('taps', q, {});
+  await readyBoth(A, Bp); await waitPhase(A, 'play', 30000); await waitPhase(Bp, 'play', 30000);
+  await A.waitForFunction(() => __headkick.ON.state().match.phase === 'play' && __headkick.ON.state().match.f > 90, null, { timeout: 30000 });
+  await A.evaluate(() => document.body.classList.add('touch'));       // このブラウザは マウスなので、画面のボタンを 出しておく
+  const lf = () => A.evaluate(() => __headkick.ON.match().sess.lf);
+  const read = (p, seat, a, b, mask) => p.evaluate(([seat, a, b, mask]) => { const v = __headkick.ON.match().sess.inp[seat]; let n = 0, tail = 0, miss = 0; for (let k = a + 1; k <= b; k++) { if (v[k] < 0) { miss++; continue; } if (v[k] & mask) { n++; if (k > b - 20) tail++; } } return { n, tail, miss }; }, [seat, a, b, mask]);
+  const bits = await A.evaluate(() => { const B = HeadkickEngine.B; return { J: B.J, K1: B.K1, K2: B.K2, S: 7 << B.SUP }; }), me = (await ons(A)).match.me;
+  const one = async (name, act, mask) => {
+    const a = await lf(); await act(); await A.waitForFunction(f => __headkick.ON.match().sess.lf > f, a + 50, { timeout: 15000 }); const b = a + 50;
+    const r = await read(A, me, a, b, mask); check('taps: ' + name + ' is pressed for a moment (' + r.n + ' frames), then released', r.n >= 1 && r.n <= 20 && r.tail === 0, r);
+    await Bp.waitForFunction(([s, f]) => __headkick.ON.match().sess.cf[s] >= f, [me, b], { timeout: 15000 });
+    const o = await read(Bp, me, a, b, mask); check('taps: ' + name + ' arrives the same on the other page', o.n === r.n && o.tail === 0 && !o.miss, { r, o });
+  };
+  await one('jump key', () => A.keyboard.press('KeyW'), bits.J); await one('high-kick key', () => A.keyboard.press('KeyX'), bits.K2); await one('low-kick key', () => A.keyboard.press('KeyZ'), bits.K1);
+  await one('super key', () => A.keyboard.press('Digit1'), bits.S);
+  await one('jump button', () => A.click('#ctl [data-b="J"]'), bits.J); await one('high-kick button', () => A.click('#ctl [data-b="K2"]'), bits.K2);
+  if (await A.$('#ctl [data-sup]:not([data-sup="0"]).tb')) await one('super button', () => A.click('#ctl .tb[data-sup="1"]'), bits.S);
+  const a = await lf(); await A.waitForFunction(f => __headkick.ON.match().sess.lf > f, a + 60, { timeout: 15000 }); const z = await read(A, me, a, a + 60, 0xffff); check('taps: hands off = no input at all', z.n === 0, z);
+  noErr('taps', A, Bp); await A.ctx.close(); await Bp.ctx.close();
+}
+
 (async () => {
   const only = process.argv[2] && !process.argv[2].startsWith('-') ? process.argv[2].split(',') : null;
   emu = await require('./rules/emulator').start({});
@@ -220,7 +244,7 @@ async function keys() {
   T = { name: 'emulator', emu: true, ports: emu.ports, ns: emu.ns };
   srv = await server.start(); browser = await B.launch();
   const t0 = Date.now();
-  for (const f of [lobby, room, quick, link, cpu, forfeit, desync, keys]) {
+  for (const f of [lobby, room, quick, link, cpu, forfeit, desync, keys, taps]) {
     if (only && !only.includes(f.name)) continue;
     try { await f(); } catch (e) { check(f.name + ' crashed', false, String(e && e.stack || e).slice(0, 900)); }
   }
