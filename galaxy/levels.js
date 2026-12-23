@@ -375,46 +375,8 @@
   // ================== 2. こおりのひんやり星ぐん ==================
   const g2 = (root.GalaxyPlacesIce || require('./places/ice.js')).make({ Builder, T, dir, WORLDS });
 
-  // ================== 3. ようがんぐつぐつ星ぐん（ボスつき） ==================
-  function g3() {
-    const b = Builder('g3', T('ようがん ぐつぐつ星ぐん', 'Magma Simmer'), 'lava', { n1: [0.4, 0.08, 0.08], n2: [0.95, 0.4, 0.1], band: [0.5, 0.7, 0.5], sun: [0.3, 0.6, -0.7], sunc: [1, 0.7, 0.5], stars: 0.8 });
-    b.sph('core', [0, 0, 0], 6, { surf: 'lava', g: 0.5, gr: 7 });
-    const N = 8, RR = 11.8;
-    for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, c = [RR * cosD(a), RR * sinD(a), 0]; b.box('st' + i, c, [2.4, 0.8, 2.4], { rot: [0, 0, a - Math.PI / 2], rr: 0.5, surf: 'stone', gr: 8 }); }
-    b.sph('ra', [70, 0, 0], 5, { surf: 'stone' });
-    b.sph('rb', [89.5, 0, 0], 5.5, { surf: 'stone' });
-    b.sph('arena', [0, 0, 80], 10, { surf: 'stone' });
-    // --- ミッション1：ようがんの ぐるぐる
-    const m1 = ['g3m1'];
-    const top = i => { const a = i / N * Math.PI * 2; return [RR * cosD(a), RR * sinD(a), 0].map((v, k) => v + [cosD(a), sinD(a), 0][k] * 1.8); };
-    const edge = (i, s) => { const a = i / N * Math.PI * 2, rad = [cosD(a), sinD(a), 0], tg = [-sinD(a), cosD(a), 0]; return [0, 1, 2].map(k => (RR + 1.8) * rad[k] + tg[k] * s); };
-    // 石の上（ローカル）：箱の軸は (x:接線, y:外向き, z:奥) に回してある
-    for (let i = 1; i <= 4; i++) { b.ent('coin', 'st' + i, [0, 1.8, 0], { m: m1, id: 'k' + i }); }
-    b.ent('crystal', 'st5', [0, 1.8, 0], { m: m1, id: 'k5' });
-    b.ent('shard', 'st6', [0, 1.8, 0], { m: m1, id: 's1' });
-    b.ent('cp', 'st3', [0, 1.1, 1.2], { m: m1, id: 'cp1' });
-    // --- ミッション2：ふわふわ ハチのたび
-    const m2 = ['g3m2'];
-    b.ent('crate', 'ra', b.at('ra', [1, 0.12, 0], 0.7), { m: m2, id: 'bx', drop: 'kite' });
-    b.ent('coin', 'ra', b.at('ra', [0, 1, 0], 1.0), { m: m2, id: 'e1' });
-    b.ent('shard', 'rb', b.at('rb', [-1, 0.05, 0], 1.0), { m: m2, id: 's2' });
-    // --- ミッション3：ボス グツグツおうさま
-    const m3 = ['g3m3'];
-    b.ent('boss', 'arena', b.at('arena', [0, 1, 0], 0), { m: m3, id: 'boss', hp: 3, rad: 1.7 });
-    b.ent('shard', 'arena', b.at('arena', [0.2, 1, 0.1], 1.0), { m: m3, id: 's3', req: 'boss' });
-    b.ent('heart', 'arena', b.at('arena', [-1, 0.2, 0.4], 1.0), { m: m3, id: 'hh1' });
-    b.ent('lumi', 'st2', [0, 1.8, 0], { id: 'lu1', n2: 0 }); b.ent('lumi', 'st4', [0, 1.8, 0], { id: 'lu2', n2: 1 }); b.ent('lumi', 'st6', [0, 1.8, 0], { id: 'lu3', n2: 2 });
-    [1, 3, 5].forEach(i => b.ent('coin', 'st' + i, [0, 1.8, 0], { m: ['g3hunt'], id: 'hc' + i }));
-    b.d.deco = [{ dir: [0.5, 0.15, -0.8], r: 50, col: [0.95, 0.45, 0.2], ring: 0 }, { dir: [-0.8, 0.4, 0.3], r: 20, col: [0.7, 0.3, 0.3], ring: 1 }, { dir: [0.0, -0.4, -0.9], r: 14, col: [0.95, 0.8, 0.4] }];
-    const scope = (ids, m) => b.d.bodies.forEach(bd => { if (ids.indexOf(bd.id) >= 0) bd.m = (bd.m || []).concat(m); });
-    scope(['core'], ['_x']); for (let i = 0; i < 8; i++) scope(['st' + i], ['_x']); scope(['ra', 'rb', 'arena'], ['_x']);
-    course(b, 'g3m1', [{ k: 'stones', n: 8, RR: 11.8, j: 8.4, core: 'lava' }, { k: 'dashgap' }, { k: 'stones', n: 8, RR: 11.8, j: 8.4, core: 'lava' }, { k: 'pods' }, { k: 'stones', n: 8, RR: 11.8, j: 8.4, core: 'lava' }, { k: 'walk', r: 10, laps: 3, w: 4 }, { k: 'kite' }, { k: 'walk', r: 10, laps: 4, w: 4 }, { k: 'rail' }], { hz: 0.3, surf: 'stone', name: T('ようがんの ぐるぐる', 'Stepping Stones'), desc: T('マグマの星の まわりの 石から石へ ジャンプ！ ながい たび', 'Hop stone to stone around lava worlds, over a long course.'), par: 160 });
-    course(b, 'g3m2', [{ k: 'walk', r: 9, laps: 3, w: 3 }, { k: 'kite' }, { k: 'stones', n: 8, RR: 11.8, j: 8.4, core: 'lava' }, { k: 'hop', n: 6 }, { k: 'kite' }, { k: 'walk', r: 10, laps: 4, w: 4 }, { k: 'pods' }, { k: 'stones', n: 8, RR: 11.8, j: 8.4, core: 'lava' }, { k: 'walk', r: 10, laps: 3, w: 4 }, { k: 'rail' }, { k: 'roll' }], { secret: { id: 'g3x1', k: 5, trig: 'torch', sec: { k: 'firefly' }, name: T('ひの とどかない 道', 'The Path Past the Fire'), desc: T('ようがんの 星に、消えた ランタンが 4つ', 'Four cold lanterns stand on a lava planet.'), hint: T('消えた ランタンに ひを', 'Light the cold lanterns') }, hz: 0.3, surf: 'stone', name: T('ふわふわ カイトのたび', 'Kite Flight'), desc: T('カイトの力で すきまを グライド。ダッシュや ゼリーの そなえも ひつよう！ 長い たび', 'Glide over gaps with the kite suit; dash, jelly and drill suits help too. A long trip.'), par: 160 });
-    course(b, 'g3m3', [{ k: 'stones', n: 8, RR: 11.8, j: 8.4, core: 'lava' }, { k: 'drillgate' }, { k: 'kite' }, { k: 'pods' }, { k: 'stones', n: 8, RR: 11.8, j: 8.4, core: 'lava' }, { k: 'hop', n: 6 }, { k: 'walk', r: 10, laps: 4, w: 4 }, { k: 'stones', n: 8, RR: 11.8, j: 8.4, core: 'lava' }, { k: 'walk', r: 10, laps: 3, w: 4 }, { k: 'rail' }, { k: 'crumble', n: 5 }, { k: 'boss', r: 10, boss: { hp: 3 } }], { hz: 0.3, surf: 'stone', kind: 'boss', name: T('ボス グツグツおうさま', 'Boss: King Simmer'), desc: T('マグマの道を こえて おうさまの アリーナへ。ドスンと おちたら スキだらけ！ スピンか ふみつけで 3かい', 'Cross the magma road to the arena. When the king slams down he is dazed: hit him 3 times.'), par: 200 });
-    course(b, 'g3hunt', [{ k: 'walk', r: 9, laps: 3, w: 2, lumi: 0 }, { k: 'stones', n: 8, RR: 11.8, j: 8.4, core: 'lava' }, { k: 'walk', r: 9, laps: 3, w: 2, lumi: 1 }, { k: 'rail' }, { k: 'kite' }, { k: 'walk', r: 9, laps: 3, w: 2 }, { k: 'walk', r: 10, laps: 4, w: 3, lumi: 2, li: 26 }], { kind: 'hunt', surf: 'stone', hz: 0.3, name: T('かくれルミを さがせ', 'Hidden Lumi Hunt'), desc: T('マグマの星々に かくれた ルミを みつけよう', 'Find the Lumi on the magma worlds.'), par: 150 });
-    return b.d;
-  }
-
+  // ================== 3. ようがんぐつぐつ星ぐん（places/lava.js） ==================
+  const g3 = (root.GalaxyPlacesLava || require('./places/lava.js')).make({ Builder, T, dir, WORLDS });
 
   // ================== 4. あまあまキャンディ星ぐん ==================
   function g4() {
@@ -688,7 +650,7 @@
   const VARIANTS = {
     g1: [{ id: 'g1v1', as: 'g1m3', leg: 3, rule: { shades: 2 }, name: T('ちょうせん：うしろの 正面', 'Challenge: Who Is Behind You'), desc: T('じぶんの かげが 2つ、とおった 道を そのまま おいかけてくる。立ちどまると つかまるよ', 'Two shadows retrace your exact steps. Stand still and they catch you.'), par: 200 }],
     g2: [{ id: 'g2v1', as: 'g2m3', rev: 3, leg: 2, rule: { nospin: 1 }, name: T('ちょうせん：くるくる きんし', 'Challenge: No Spinning'), desc: T('スピンが つかえない。われる 氷を 一筆で わたり、雪だまは からだだけで おしていこう', 'You cannot spin. Cross the breaking ice in one stroke, then roll the snowball with your body alone.'), par: 190 }],
-    g3: [{ id: 'g3v1', as: 'g3m2', rule: { moon: 0.5 }, name: T('ちょうせん：月の 重さ', 'Challenge: Moon Weight'), desc: T('重さが はんぶん。ジャンプは たかく ながく、おりるのも ゆっくり。とびすぎに ちゅうい', 'Half gravity. Jumps soar and falls are slow, so mind where you land.'), par: 210 }],
+    g3: [{ id: 'g3v1', as: 'g3m2', rev: 3, leg: 1, rule: { moon: 0.5 }, name: T('ちょうせん：月の 重さ', 'Challenge: Moon Weight'), desc: T('重さが はんぶん。ジャンプは たかく ながく、おりるのも ゆっくり。とびすぎに ちゅうい', 'Half gravity. Jumps soar and falls are slow, so mind where you land.'), par: 210 }],
     g4: [{ id: 'g4v1', as: 'g4m4', rule: { coins: 70 }, name: T('ちょうせん：ほしくず そうじ', 'Challenge: Star-bit Sweep'), desc: T('ゴールは ない。コースの どこからでも、ほしくずを 70こ あつめたら おしまい', 'There is no goal line. Gather 70 star bits from anywhere on the course.'), par: 160 }],
     g5: [{ id: 'g5v1', as: 'g5m1', rule: { shades: 1 }, name: T('ちょうせん：ながれを さかのぼる かげ', 'Challenge: Shadow in the Current'), desc: T('海の コースを、じぶんの かげに おいかけられながら すすもう', 'Cross the ocean course while your own shadow follows your wake.'), par: 190 }],
     g7: [{ id: 'g7v1', as: 'g7m3', rule: { nospin: 1 }, name: T('ちょうせん：しずかな 夜', 'Challenge: Quiet Night'), desc: T('スピンを つかわずに、おばけを よけて ちょうちんと かけらを あつめよう', 'Light the lanterns and gather the orbs without a single spin.'), par: 100 }],

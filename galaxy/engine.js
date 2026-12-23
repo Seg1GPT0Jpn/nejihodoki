@@ -169,7 +169,7 @@
     Object.defineProperty(S, 'xp', { value: L.bodies.map(b => xfAt(b, 0)), writable: true, enumerable: false });
     Object.defineProperty(S, 'ep', { value: [], writable: true, enumerable: false });
     Object.defineProperty(S, 'bOn', { value: L.bodies.map(b => !b.m || b.m.indexOf(am) >= 0), writable: true, enumerable: false });
-    if (L.gm) { S.g = GM.init(); for (const f of (L.missions[am] || m).flags || []) { S.flag[f] = 1; S.g.v[f] = 1; } L.bodies.forEach((b, i) => { if (b.gw || b.roll) { S.xf[i] = GM.xf(S, b, S.xf[i]); S.xp[i] = S.xf[i]; } }); }
+    if (L.gm) { S.g = GM.init(); for (const f of (L.missions[am] || m).flags || []) { S.flag[f] = 1; S.g.v[f] = 1; } L.bodies.forEach((b, i) => { if (b.gw || b.roll || b.mg) { S.xf[i] = GM.xf(S, b, S.xf[i]); S.xp[i] = S.xf[i]; } }); }
     S.act = []; L.ents.forEach((e, i) => { if ((!e.m || e.m.indexOf(am) >= 0) && !(e.bi >= 0 && !S.bOn[e.bi])) { S.act.push(i); if (e.k === 'orb') S.need.orb++; if (e.k === 'lantern') { S.need.lan++; S.lg[e.grp || ''] = (S.lg[e.grp || ''] || 0) + 1; } } });
     S.tl = m.timer ? Math.max(m.timer * DIF.timer[dif], (m.tmin || 0)) * (S.as.slow ? 1.6 : 1) : m.limit ? m.limit * (S.as.slow ? 1.6 : 1) : 0;
     const bl = S.act.filter(i => L.ents[i].k === 'boss').sort((a, b) => (L.ents[a].bq || 0) - (L.ents[b].bq || 0)), bs = bl.length ? bl[0] : -1; if (bl.length > 1) S.bq = bl;
@@ -294,7 +294,7 @@
   // 動く足場：崩れる（cr）・ひっこむ（ph：T 周期の d 割だけ出る）・スイッチで出る（sw）
   function bAct(S, i) {
     if (!S.bOn[i]) return false; const b = S.L.bodies[i];
-    if (S.dis[i] > 0) return false; if (b.gw && GM.hidden(S, b)) return false;
+    if (S.dis[i] > 0) return false; if ((b.gw || b.mg) && GM.hidden(S, b)) return false;
     if (b.ph) { const x = ((S.t / b.ph.T + (b.ph.o || 0)) % 1 + 1) % 1; if (x >= b.ph.d) return false; }
     if (b.sw != null && !S.flag['sw' + b.sw]) return false; if (b.lit && !inBeam(S, S.xf[i].p, b.lit)) return false; if (b.un != null && S.flag['sw' + b.un]) return false;
     if (b.fs != null && b.fs !== (S.fs | 0)) return false; // かるた：ジャンプの たびに うらがえる
@@ -525,7 +525,7 @@
   function moveBodies(S) {
     if (S.td) for (const g in S.td) { const v = (S.tv[g] || 0), d = S.td[g] - v; S.tv[g] = Math.abs(d) < DT / 2.4 ? S.td[g] : v + Math.sign(d) * DT / 2.4; }
     if (S.g) GM.values(S);
-    for (let i = 0; i < S.L.bodies.length; i++) { const b = S.L.bodies[i]; S.xp[i] = S.xf[i]; if (b.gw || b.roll) S.xf[i] = GM.xf(S, b, xfAt(b, S.t + DT * rate(S))); else if (b.fl) S.xf[i] = floatXf(S, b, xfAt(b, S.t + DT * rate(S))); else S.xf[i] = b.mv.length ? xfAt(b, S.t + DT * rate(S)) : S.xf[i]; }
+    for (let i = 0; i < S.L.bodies.length; i++) { const b = S.L.bodies[i]; S.xp[i] = S.xf[i]; if (b.gw || b.roll || b.mg) S.xf[i] = GM.xf(S, b, xfAt(b, S.t + DT * rate(S))); else if (b.fl) S.xf[i] = floatXf(S, b, xfAt(b, S.t + DT * rate(S))); else S.xf[i] = b.mv.length ? xfAt(b, S.t + DT * rate(S)) : S.xf[i]; }
   }
   function nearestD(S, x) { let d = 1e9; for (let i = 0; i < S.L.bodies.length; i++) { if (!bAct(S, i)) continue; const f = S.xf[i], b = S.L.bodies[i]; const c = len(sub(x, f.p)) - b.br; if (c > d + 60) continue; const r = sdfW(S, i, x)[0]; if (r < d) d = r; } return d; }
   function voidOut(S) {
@@ -644,6 +644,7 @@
   function dropNut(S) { const h = S.h; if (!h.car) return; if (!S.nt) S.nt = {}; S.nt[h.car - 1] = 0.9; h.car = 0; h.ncd = S.t + 0.5; }
   // なげる：前（45度くらい）に ねらえる ものが あれば そこへ。なければ 前へ 山なり
   function throwNut(S, up) {
+    if (S.L.ents[S.h.car - 1].wat) { GM.pour(S); return; } // 水玉は 前の ようがんへ（magma.js）
     const h = S.h, i = h.car - 1, p = add(add(h.x, mul(up, 1.0)), mul(h.fw, 0.6)); let bt = null, bs = 1e9, bj = -1;
     const tr = (q, w, j) => { const d = sub(q, p), l = len(d); if (l > 24 || l < 0.5) return; const c = dot(norm(projT(d, up)), h.fw); if (c < 0.72 && l > 3) return; const s = l * (1.6 - c) * w; if (s < bs) { bs = s; bt = q; bj = j == null ? -1 : j; } };
     for (const j of S.act) { const e = S.L.ents[j]; if (S.e[j] || !S.ep[j] || (e.req && !S.flag[e.req])) continue; if (e.k === 'tgt') tr(S.ep[j], 1); else if (e.k === 'walker' && foeOn(S, e)) tr(add(S.ep[j], mul(entUp(S, j), 0.3)), e.arm === 'throw' ? 0.8 : 1.3, j); }
@@ -720,7 +721,7 @@
     // かるたの 上の ボス：足もとの ふだが うらがえると、あなに おちて 目を まわす
     if (e.deck) { if (bo.st === 'walk' || bo.st === 'aim' || bo.st === 'land' || bo.st === 'charge') { bo.hole = 0; const g = bossGround(S, bo.d); let on = false; for (let i = 0; i < L.bodies.length; i++) { const q = L.bodies[i]; if (q.fs == null || !q.h || !bAct(S, i)) continue; const w = sub(g, S.xf[i].p); if (Math.abs(w[0]) < q.h[0] + 0.2 && Math.abs(w[2]) < q.h[2] + 0.2 && Math.abs(w[1]) < 2) { on = true; break; } } if (!on) { dizzy(); bo.sunk = 1; const p = bossPos(S); S.ev.push(['sink', p[0], p[1], p[2]]); } } if (bo.st === 'stun' || bo.st === 'hurt') bo.hole = Math.min(liftOf(S), (bo.hole || 0) + 14 * DT); else bo.hole = 0; }
     if (bo.st === 'walk') {
-      bo.off = 0; const ang = F ? len(sub(hq, bo.d)) : geod(bo.d, hq), step = e.cam && e.bump && ang < 0.55 ? (ang < 0.5 ? -0.5 * DT : 0) /* 近すぎたら すべって はなれる：かまえが 見えて、よける 間が ある */ : Math.min(ang, ((e.spd || 0.42) * DIF.boss[S.dif] + (e.spd ? 0.025 : 0.12) * (bo.hp0 - bo.hp)) * DT * slow);
+      bo.off = 0; const ang = F ? len(sub(hq, bo.d)) : geod(bo.d, hq), step = e.gap && ang < e.gap ? (ang < e.gap - 0.05 ? -0.5 * DT : 0) : e.cam && e.bump && ang < 0.55 ? (ang < 0.5 ? -0.5 * DT : 0) /* 近すぎたら すべって はなれる：かまえが 見えて、よける 間が ある */ : Math.min(ang, ((e.spd || 0.42) * DIF.boss[S.dif] + (e.spd ? 0.025 : 0.12) * (bo.hp0 - bo.hp)) * DT * slow);
       if (F) { if (ang > 0.03) bo.d = add(bo.d, mul(sub(hq, bo.d), Math.min(1, step / ang))); }
       else if (ang > 1e-4) bo.d = norm(add(mul(bo.d, cosD(step)), mul(norm(sub(hq, mul(bo.d, dot(hq, bo.d)))), sinD(step))));
       if (bo.t <= 0 && bossHold(S, bo, e)) { /* まだ みえて いない */ }
@@ -843,7 +844,7 @@
   }
   // ---------- ボスせんの カメラ（cam の ある ボスだけ） ----------
   // すこし ひいて 上から。ボスの ほうへ ゆっくり むく。手で うごかした あとは まつ（c.man）。c.sv＝つづけて 画面に うつって いる びょう
-  const BC = { D: 13, P: [1.08, 0.94, 1.2], Q: [0.62, 0.78, 0.95, 1.12], /* とぶ ボスは ひくめから：空の ほうも 入る */ W: 1.9, A: 5, SEE: 0.6, HID: 6, G: 0.8 };
+  const BC = { D: 13, N: 8.6, P: [1.08, 0.94, 1.2], Q: [0.62, 0.78, 0.95, 1.12], /* とぶ ボスは ひくめから：空の ほうも 入る */ W: 1.9, A: 5, SEE: 0.6, HID: 6, G: 0.8 };
   // たて長（390×844）でも よこ長でも はいる せまい わくで みる。星や 柱の かげなら みえない
   function camSees(S, po, q, fx, fy) {
     const d = sub(q, po.pos), z = dot(d, po.fw); if (z < 0.5) return false; const r = norm(cross(po.fw, po.up)), u = cross(r, po.fw); if (Math.abs(dot(d, r)) > z * (fx || 0.32) || Math.abs(dot(d, u)) > z * (fy || 0.5)) return false;
@@ -852,7 +853,7 @@
   // 体の まんなかと 左右の 3点の うち 2点 みえれば「みえている」（ほそい 柱が 前を 横ぎっても よい）
   function bossSeen(S, po, fx, fy) { const q = bossEye(S), r = norm(cross(po.fw, po.up)); let n = 0; for (const k of [0, -1.2, 1.2]) if (camSees(S, po, add(q, mul(r, k)), fx, fy)) n++; return n > 1; }
   const bossEye = S => add(bossPos(S), mul(bossUp(S), 0.6));
-  const bossPose = S => { const c = S.cam, k = c.bz || 0, s = k * k * (3 - 2 * k), D = 7.6 + (BC.D - 7.6) * s; let o = camPose(S, D, c.pitch + ((c.bp == null ? c.pitch : c.bp) - c.pitch) * s); if (k >= 1 && o.dist < 8) for (const p of [1.25, 1.42]) { const q = camPose(S, D, p); if (q.dist > o.dist + 2) { o = q; if (q.dist > 10) break; } } /* うしろに 柱が あって 近づきすぎる ときは、上から みおろす */ return o; };
+  const bossPose = (S, d) => { const c = S.cam, k = c.bz || 0, s = k * k * (3 - 2 * k), D = 7.6 + ((d || BC.D) - 7.6) * s; let o = camPose(S, D, c.pitch + ((c.bp == null ? c.pitch : c.bp) - c.pitch) * s); if (k >= 1 && o.dist < Math.min(8, D - 1)) for (const p of [1.25, 1.42]) { const q = camPose(S, D, p); if (q.dist > o.dist + 2) { o = q; if (q.dist > 10) break; } } /* うしろに 柱が あって 近づきすぎる ときは、上から みおろす */ if (d && k >= 1 && o.dist < 4) { const f0 = c.fw; for (const p of [c.bp, 1.1, 1.25, 1.42]) if (o.dist < 6) { const q = camPose(S, D, p, 1); if (q.dist > o.dist + 2) o = q; } for (const y of [0.35, -0.35, 0.7, -0.7]) for (const p of [c.bp, 1.25]) if (o.dist < 6) { c.fw = rodr(f0, c.up, y); const q = camPose(S, D, p); if (q.dist > o.dist + 2) o = q; } c.fw = f0; } /* 見せる ほうだけ：それでも だめなら 横から */ return o; };
   function bossCam(S, inp, fw, ly) {
     const c = S.cam, h = S.h, bo = S.boss, e = S.L.ents[bo.i], live = bo.st !== 'gone' && bo.st !== 'dead' && h.gb === e.bi && !h.lau && !S.over && (!e.bump || bo.met), hand = c.man > 0, auto = inp.auto !== 0;
     if (c.bz == null) { c.bz = 0; c.bp = (e.bump ? BC.P : BC.Q)[0]; c.bt = c.bp; c.bw = 0; c.sv = 0; c.by = 0; } c.bz = clamp(c.bz + (live ? DT : -DT) / 0.9, 0, 1); if (!live) { c.sv = 0; c.bw = 0; return fw; }
@@ -865,14 +866,20 @@
     c.sv = bossSeen(S, bossPose(S)) ? c.sv + DT : 0; c.fw = was; return fw;
   }
   // みえて いないのに おそわない：みえるまで まつ（近づく）。ずっと カメラを よそに むけて いたら、大きな しらせを 出してから
-  function bossHold(S, bo, e) { if (!e.cam || S.cam.sv >= BC.SEE && !(e.bump && geod(bo.d, norm(mtv(S.xf[e.bi].R, sub(S.h.x, S.xf[e.bi].p)))) < 0.42) && geod(bo.d, norm(mtv(S.xf[e.bi].R, sub(S.h.x, S.xf[e.bi].p)))) <= BC.G + 0.02) { bo.hd = 0; bo.wr = 0; return false; } bo.hd = (bo.hd || 0) + DT; if (bo.hd < BC.HID) return true; bo.hd = 0; bo.wr = 1; S.ev.push(['bossalert']); return false; }
+  // 見せる ための カメラ（計算には つかわない）：がめんの かたちに あわせて、ボスが 入っている あいだは 近よる。q＝{ d きょり, a 上下の かたむき }、v＝[よこ, たて] の 見える はんい。ピップと ボスの 両方が 入るように すこし 見上げる（見おろす）
+  const bossTilt = (po, a, y) => { if (y) po = Object.assign({}, po, { fw: rodr(po.fw, po.up, -y) }); const r = norm(cross(po.fw, po.up)); return a ? Object.assign({}, po, { fw: rodr(po.fw, r, a), up: rodr(po.up, r, a) }) : po; } /* よこへ とんだ ときだけ、すこし そちらを 見る */, bossUD = (S, po, v) => { const d = sub(bossEye(S), po.pos), z = dot(d, po.fw), m = Math.atan(v * (S.boss.st === 'jump' ? 0.78 : 0.62)); if (z < 1) return 0; const y = Math.atan2(dot(d, cross(norm(cross(po.fw, po.up)), po.fw)), z), w = Math.atan(v * 0.66); return y > w ? Math.min(m, y - w) : y < -w ? -Math.min(m, -w - y) : 0; };
+  const bossNear = (S, q, dt, v) => {
+    const lr = (po, k, mx) => { const d = sub(bossEye(S), po.pos), x = S.boss.st === 'jump' ? Math.atan2(dot(d, norm(cross(po.fw, po.up))), Math.max(1, dot(d, po.fw))) : 0, w = Math.atan(v[0] * k); return x > w ? Math.min(mx, x - w) : x < -w ? -Math.min(mx, -w - x) : 0; }, m = [v[0] * 0.76, v[1] * 0.84]; if ((S.cam.bz || 0) < 1) return null; if (!q) return { d: BC.D, a: 0, y: 0 }; const at = d => { const po = bossPose(S, d); return [po, bossUD(S, po, v[1])]; }, ok = (x, a) => bossSeen(S, bossTilt(x[0], a, q.y), m[0], m[1]), c = at(q.d), n = q.d > BC.N ? at(Math.max(BC.N, q.d - 0.8)) : null, g = ok(c, q.a); let f; const ts = S.boss.st === 'jump' ? 6 : S.boss.st === 'aim' && !g ? 40 : 1.5 /* とんだ ときは すばやく 見上げる */, wt = clamp(c[1] - q.a, -ts * dt, ts * dt);
+    return { d: n && S.boss.st !== 'aim' && ok(n, n[1]) ? Math.max(BC.N, q.d - dt * 1.8) : !g && !ok(c, c[1]) && (f = at(BC.D), ok(f, f[1])) ? Math.min(BC.D, q.d + dt * (S.boss.st === 'aim' || S.boss.st === 'jump' ? 16 : 8)) : q.d /* 星の かげなら、はなれても 見えない */, a: q.a + wt, y: q.y + clamp(lr(c[0], 0.55, Math.atan(v[0] * 0.82)) - q.y, -2 * dt, 2 * dt) };
+  };
+  function bossHold(S, bo, e) { if (!e.cam || S.cam.sv >= BC.SEE && !((e.bump || e.gap) && geod(bo.d, norm(mtv(S.xf[e.bi].R, sub(S.h.x, S.xf[e.bi].p)))) < (e.gap ? e.gap - 0.08 : 0.42)) && geod(bo.d, norm(mtv(S.xf[e.bi].R, sub(S.h.x, S.xf[e.bi].p)))) <= BC.G + 0.02) { bo.hd = 0; bo.wr = 0; return false; } bo.hd = (bo.hd || 0) + DT; if (bo.hd < BC.HID) return true; bo.hd = 0; bo.wr = 1; S.ev.push(['bossalert']); return false; }
   // カメラの位置（まわりの体にめりこまないよう手前にひく）
-  function camPose(S, dist, pitch) {
+  function camPose(S, dist, pitch, nr) { // nr：ピップの すぐ そばだけ、柱に もっと 近く とおって よい（見せる カメラだけ）
     const c = S.cam, h = S.h, up = c.up, fw = projT(c.fw, up), p = pitch == null ? c.pitch : pitch;
     const dir = add(mul(fw, -cosD(p)), mul(up, sinD(p))); const tgt = add(h.x, mul(up, 0.7));
     let dd = dist || 7.5;
     // 手前からカメラの位置まで、少しずつ進んで、体にぶつかる手前でとめる（めりこまない・遮られない）
-    for (let t = 0.8; t <= dd; t += 0.35) { const pos = add(tgt, mul(dir, t)); let hit = false; for (let i = 0; i < S.L.bodies.length; i++) { if (!bAct(S, i)) continue; const f = S.xf[i], b = S.L.bodies[i]; if (len(sub(pos, f.p)) > b.br + 3) continue; if (sdfW(S, i, pos)[0] < 0.6) { hit = true; break; } } if (hit) { dd = Math.max(1.8, t - 0.5); break; } }
+    for (let t = 0.8; t <= dd; t += 0.35) { const pos = add(tgt, mul(dir, t)); let hit = false; for (let i = 0; i < S.L.bodies.length; i++) { if (!bAct(S, i)) continue; const f = S.xf[i], b = S.L.bodies[i]; if (len(sub(pos, f.p)) > b.br + 3) continue; if (sdfW(S, i, pos)[0] < (nr && t < 5 ? 0.35 : 0.6)) { hit = true; break; } } if (hit) { dd = Math.max(1.8, t - 0.5); break; } }
     return { pos: add(tgt, mul(dir, dd)), tgt, fw: norm(sub(tgt, add(tgt, mul(dir, dd)))), up, dist: dd };
   }
   // スティックの「あそび」と曲がり：dz 以下は 0、そこから 1 までをなめらかに（小さく倒すとゆっくり歩く）
@@ -885,7 +892,7 @@
   function unrle(s) { const o = []; if (!s) return o; for (const t of s.split(',')) { const p = t.split(':'), v = parseInt(p[0], 36), n = parseInt(p[1], 36); for (let i = 0; i < n; i++) o.push(v); } return o; }
   function replay(L, mid, rec, opt) { const S = create(L, mid, opt); for (let i = 0; i < rec.length && !S.over; i++) step(S, unpack(rec[i])); return S; }
 
-  GM.use({ DT, K, expD, sdfW, roomDir, projT, sinD, cosD, acosD, sdf, bodyAt, bAct, perp, slerpN, hitEnt, givePower, jab, vec: { add, sub, mul, dot, cross, len, norm, rodr, mv, mtv, axM, mulM, clamp } });
-  const E = { bodyActive: bAct, bodyWindow: bWin, DT, HR, B, K, DIF, rank, RANK_REWARD, SURF, compile, create, clone, hash, step, sdf, sdfW, xfAt, gravAt, entPos, entUp, bossPos, bossUp, bossGround, foeFw, roomDir, bossE: L_, airOf, slowRate: rate, hookPick, beamAt, FN, camFrame, camPose, camSees, bossPose, bossSeen, bossEye, stickCurve, quant, pack, unpack, rle, unrle, replay, projT, perp, nearestD, hurt, respawn, finish, geod, vec: { add, sub, mul, dot, cross, len, norm, rodr, mv, mtv, axM, mulM, clamp, slerpN }, isOn };
+  GM.use({ DT, K, expD, sdfW, roomDir, projT, sinD, cosD, acosD, sdf, bodyAt, bAct, perp, slerpN, hitEnt, givePower, jab, hurt, vec: { add, sub, mul, dot, cross, len, norm, rodr, mv, mtv, axM, mulM, clamp } });
+  const E = { bodyActive: bAct, bodyWindow: bWin, DT, HR, B, K, DIF, rank, RANK_REWARD, SURF, compile, create, clone, hash, step, sdf, sdfW, xfAt, gravAt, entPos, entUp, bossPos, bossUp, bossGround, foeFw, roomDir, bossE: L_, airOf, slowRate: rate, hookPick, beamAt, FN, camFrame, camPose, camSees, bossPose, bossNear, bossTilt, bossSeen, bossEye, stickCurve, quant, pack, unpack, rle, unrle, replay, projT, perp, nearestD, hurt, respawn, finish, geod, vec: { add, sub, mul, dot, cross, len, norm, rodr, mv, mtv, axM, mulM, clamp, slerpN }, isOn };
   if (typeof module !== 'undefined' && module.exports) module.exports = E; else root.GalaxyEngine = E;
 })(typeof window !== 'undefined' ? window : globalThis);

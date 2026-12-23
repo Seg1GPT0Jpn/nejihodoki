@@ -5,11 +5,12 @@
 (function (root) {
   'use strict';
   const E = root.GalaxyEngine || require('./engine.js');
+  const MG = root.GalaxyMagma || (typeof require !== 'undefined' ? require('./magma.js') : null);
   const V = E.vec, B = E.B, K = E.K;
   const norm1 = s => (typeof s === 'string' ? { to: s } : s);
 
   function create(L, mid) {
-    const m = L.missions[mid], route = (m.route || []).map(norm1);
+    const m = L.missions[mid], m0 = m, route = (m.route || []).map(norm1);
     const bot = { i: 0, sf: 0, jh: 0, jumped: false, launched: false, fail: null, ssp: 0 };
     const pt = (S, sp) => (Array.isArray(sp) ? sp : V.add(S.xf[typeof sp.b === 'string' ? L.idx[sp.b] : sp.b].p, V.mv(S.xf[typeof sp.b === 'string' ? L.idx[sp.b] : sp.b].R, sp.l)));
     function target(S, st) {
@@ -89,6 +90,12 @@
         const o = go(S, bp, { stop: 0.5 }); inp.sx = o.sx; inp.sy = o.sy;
         if (dd < 3.1 && h.scd <= 0 && !(S.pb & B.S)) inp.b |= B.S;
       } else if (bo.st === 'dead' || bo.st === 'gone') { /* wait for the shard */ }
+      else if (e.tip) { // 柱を はさんで むこうに ボスが いる ときに ける
+        const m = MG.M(S); let b = -1, bs = 1e9, bq = null; for (const i of S.act) { const q = L.ents[i]; if (q.k !== 'pil' || !q.boss || m.pi[i]) continue; const o = L.bodies[q.pb].mg.o, n = V.norm(V.sub(o, c)), w = E.projT(V.sub(o, bp), n), s = V.add(o, V.add(V.mul(w, 1.9), V.mul(n, 0.6))), ds = V.len(V.sub(s, h.x)), db = V.len(V.sub(o, bp)); const sc = ds + Math.abs(db - 5) * 0.8 + (db < 3 ? 12 : 0); if (sc < bs) { bs = sc; b = i; bq = { s, db, ds, o, n }; } }
+        const near = Math.abs(dist - bo.ring) < 3.2 || (bo.nr > 1 && Math.abs(dist - (bo.ring - 5)) < 3.2); if (bo.st === 'land' && bo.ring > 0 && h.on >= 0 && near && !(S.pb & B.J)) bot.hop = 14; if (bot.hop > 0) { bot.hop--; inp.b |= B.J; }
+        if (dd < 3.6) { const o = go(S, V.add(h.x, V.mul(V.norm(V.sub(h.x, bp)), 6)), { stop: 0.1 }); inp.sx = o.sx; inp.sy = o.sy; return inp; }
+        if (b >= 0) { const o = go(S, bq.s, { stop: 0.25 }); inp.sx = o.sx; inp.sy = o.sy; const to = E.projT(V.sub(bq.o, h.x), bq.n), tb = E.projT(V.sub(bp, bq.o), bq.n); if (V.len(V.sub(bq.o, h.x)) < 2.7 && V.dot(to, tb) > 0.955 && bq.db < 6.2 && bq.db > 1.6 && (bo.st === 'walk' || bo.st === 'aim' && bo.t < 0.8 || bo.st === 'land') && h.scd <= 0 && !(S.pb & B.S)) inp.b |= B.S; }
+      }
       else if (e.peg) { // まうらの くい：ボスの はんたいがわに ある くいへ 走って、着いたら ドスン
         const near = Math.abs(dist - bo.ring) < 3.2 || (bo.nr > 1 && Math.abs(dist - (bo.ring - 5)) < 3.2); if (bot.pj > 0 && bot.pi != null) { bot.pj--; if (h.on < 0) { if (bot.pj < 22 && h.pound === 0 && !(S.pb & B.P) && V.dot(h.v, h.up) < 6) inp.b |= B.P; else if (bot.pj >= 22) inp.b |= B.J; } return inp; }
         // とぶ まえの かまえが 見えたら、まだ うっていない くいの まうらで まつ：そこへ おちて くる
@@ -154,10 +161,35 @@
     }
     const dodge = (S, inp) => { const h = S.h; for (const i of S.act) { const e = L.ents[i]; if (e.k !== 'drift' || S.e[i] || !S.ep[i]) continue; if (V.len(V.sub(S.ep[i], h.x)) < 2.7 && h.scd <= 0 && !(S.pb & B.S)) inp.b |= B.S; } };
     // 場所ごとの しかけ（gimmicks.js）を つかう 手順。すすんだら 1、入力を きめたら それ、かかわりなければ null
+    // ようがんの 場所の しかけ（magma.js）を つかう 手順
+    function magma(S, st, inp, next, k) {
+      const h = S.h, g = S.g, m = MG.M(S), { set, E_, dist, spin, hit } = k, to = (p, o) => set(go(S, p, o)), pp = n => pt(S, m0.pts[n]), calm = () => h.on >= 0 && h.pound === 0;
+      if (st.fetch) { if (h.car) { next(); return 1; } const i = E_(st.fetch); to(S.ep[i] || E.entPos(S, i), { stop: 0.05 }); reflex(S, inp); return inp; }
+      if (st.pour) { if (bot.jumped) { if (h.on >= 0 && bot.sf > 50) { next(); return 1; } if (h.car) bot.jumped = false; return inp; } if (!h.car) { while (bot.i > 0 && !route[bot.i].fetch) bot.i--; bot.sf = 0; return 1; } const p = pp(st.pour), q = MG.pourAt(S); if (!q) return inp; const c = S.xf[q.o].p, d = V.len(V.sub(V.add(c, V.mul(q.n, q.R + 0.4)), p)), far = V.dot(V.norm(V.sub(p, h.x)), h.fw); if (d < 0.7 && h.on >= 0) { spin(); if (inp.b & B.S) { bot.jumped = true; bot.sf = 0; } return inp; } const l = V.len(V.sub(p, h.x)); if (l < 4.6 && far > 0.3) to(V.add(h.x, V.mul(V.sub(h.x, p), 1)), { stop: 0.05 }); else to(p, { stop: 0.05, mag: l < 6.5 ? 0.45 : 1 }); return inp; }
+      if (st.up && !bot.jumped && h.on >= 0 && !((g.v[st.up] || 0) > 0.97)) return inp;
+      if (st.thump) { if (S.flag[st.fl]) { if (calm()) { bot.pj = 0; next(); return 1; } return inp; } const i = E_(st.thump); if (dist(i) > 1.6 && !(bot.pj > 0)) { to(S.ep[i], { stop: 0.3 }); if (st.j && h.on >= 0 && dist(i) < st.j && !(S.pb & B.J)) bot.jh = 18; if (bot.jh > 0) { bot.jh--; inp.b |= B.J; } reflex(S, inp); } else hit(); return inp; }
+      if (st.lure) { if (st.fls.every(f => S.flag[f])) { next(); return 1; } let p = pp(st.lure); const q = m.vb; if (st.ship) { if (!q) { const j = E_(st.ship), e = L.ents[j], c = S.xf[L.idx[m0.pts[st.lure].b]].p, w = V.sub(E.xfAt(L.bodies[e.bi], S.t + Math.max(0, m.vt) + 1.5).p, c), l = Math.hypot(w[0], w[2]); bot.sp = V.add(c, [w[0] / l * 12.2, p[1] - c[1], w[2] / l * 12.2]); } p = bot.sp || p; } if (q && V.len(V.sub(q.b, p)) < 1.6) { if (st.lid && !(m.of[E_(st.lid)] > S.t + 1.5)) { const i = E_(st.lid); to(S.ep[i], { stop: 1.6 }); if (dist(i) < 2.7) spin(); return inp; } const c = S.xf[L.idx[m0.pts[st.lure].b]].p, a = V.sub(p, c), n = V.norm([-a[2], 0, a[0]]); to(V.add(p, V.mul(n, 5)), { stop: 0.4 }); return inp; } to(p, { stop: 0.3 }); return inp; }
+      if (st.forge) { let n = 0; while (S.flag[st.v + n]) n++; if (n >= st.n) { if (calm()) { bot.pj = 0; next(); return 1; } return inp; } if (bot.pj > 0) { hit(); return inp; } const i = E_(st.forge); if (!(MG.hotOf(S, i, L.ents[i]) > 0)) { const j = E_(st.be); to(S.ep[j], { stop: 1.2 }); if (dist(j) < 2.6) spin(); return inp; } const p = pp(st.at); if (V.len(V.sub(p, h.x)) > 0.7) to(p, { stop: 0.2 }); else hit(); return inp; }
+      if (st.crank) { const i = E_(st.crank), n = m.tu[i] || 0; if (bot.c0 == null) bot.c0 = n; if (n - bot.c0 >= st.n) { if (Object.keys(m.ro).every(r => m.ro[r].a === m.ro[r].t)) { bot.c0 = null; next(); return 1; } return inp; } to(S.ep[i], { stop: 0.9 }); if (dist(i) < 2.4 && MG.near1(S, 'turn', 3) === i) spin(); return inp; }
+      if (st.fuse) { const i = E_(st.fuse); if (MG.rotOf(S, i) === st.k) { next(); return 1; } to(S.ep[i], { stop: 0.6 }); if (dist(i) < 1.7 && MG.near1(S, 'fuse', 3) === i) spin(); else reflex(S, inp); return inp; }
+      if (st.ignite) { if (S.flag[st.fl]) { next(); return 1; } const i = E_(st.ignite); to(S.ep[i], { stop: 0.9 }); if (dist(i) < 1.7 && !m.ig) spin(); return inp; }
+      if (st.snuff) { const i = E_(st.snuff), v = MG.isOff(S, i) ? 1 : 0; if (S.flag[st.fl]) { bot.c0 = null; next(); return 1; } if (bot.c0 == null) bot.c0 = v; if (v !== bot.c0) { bot.c0 = null; next(); return 1; } to(S.ep[i], { stop: 1.2 }); if (dist(i) < 2.2 && MG.near1(S, 'glare', 3) === i) spin(); else reflex(S, inp); return inp; }
+      if (st.fly3) { const b = L.idx[st.on], q = S.xf[b].p; if (h.on >= 0 && L.bodies[h.on].id === st.dock) { next(); return 1; } if (h.on === L.idx['g3hs0a']) { bot.i--; bot.sf = 0; bot.w3 = 0; return 1; } bot.w3 |= 0; if (bot.sf < 3) bot.w3 = bot.w4 = 0; const w = st.fly3[bot.w3], a = w[1], y = w[0] + st.o[1], tv = w[2] + st.o[a], v = m.bl ? m.bl.v[a] : 0, pr = bot.w3 ? st.fly3[bot.w3 - 1][2] : a === 0 ? 0 : 0; void pr; const s = w[3], nw = st.fly3.length - 1; if ((q[a] + v * 0.45 - tv) * s > 0) { if (bot.w3 < nw) bot.w3 = (bot.w3 | 0) + 1; else if (m.bl && (q[a] + v * 0.3 - tv) * s > 0) { to(q, { stop: 0.3 }); if (h.on === b && V.len(V.sub(S.xf[L.idx[st.dock]].p, q)) < 5.2 && q[1] < S.xf[L.idx[st.dock]].p[1] + 2.4) bot.w4 = 1; if (bot.w4) to(S.xf[L.idx[st.dock]].p); return inp; } } to(q, { stop: 0.3 }); if (q[1] + m.bl.vy * 0.35 < y) spin(); return inp; }
+      if (st.tip) { const i = E_(st.tip), q = m.pi[i], p = pp(st.at); if (q && q.s === 2 && V.dot(q.d, [st.d[0], 0, st.d[1]]) > 0.9) { next(); return 1; } if (q) return inp; if (V.len(E.projT(V.sub(p, h.x), h.up)) >= 0 && V.len(V.sub(V.sub(p, h.x), V.mul(h.up, V.dot(V.sub(p, h.x), h.up)))) > 0.4) to(p, { stop: 0.2 }); else spin(); return inp; }
+      if (st.aimc) { const i = E_(st.aimc); if (MG.caOf(S, i) === st.k) { next(); return 1; } to(S.ep[i], { stop: 1.4 }); if (dist(i) < 2.3 && MG.near1(S, 'cata', 3) === i) spin(); else reflex(S, inp); return inp; }
+      if (st.sling) { if (S.flag[st.fl]) { if (calm()) { bot.pj = 0; next(); return 1; } return inp; } if (bot.pj > 0) { hit(); return inp; } const i = E_(st.sling); if (dist(i) > 1.6) { to(S.ep[i], { stop: 0.3 }); reflex(S, inp); return inp; } if (m.bo.length) return inp; if (st.lead) { const j = E_(st.lead), c = E_(st.by), t0 = S.t, lp = V.add(S.ep[c], V.mul(MG.dir8(MG.caOf(S, c)), L.ents[c].rng)); S.t = t0 + 0.42 + (st.hops || 2) * MG.FLY; const p = E.xfAt(L.bodies[L.ents[j].bi], S.t).p; S.t = t0; if (Math.hypot(p[0] - lp[0], p[2] - lp[2]) > 1.2) return inp; } hit(); return inp; }
+      if (st.wax) { const i = E_(st.wax), e = L.ents[i], q = m.wx[i], y = S.xf[e.bi].p[1] + L.bodies[e.bi].hh; if (h.on >= 0 && h.on !== e.bi && !(bot.pj > 0)) { bot.i--; bot.sf = 0; return 1; } if (y < st.y + 0.7) { if (q && q.lit) spin(); if (!q || !q.lit) { bot.pj = 0; if (h.on >= 0) { next(); return 1; } } return inp; } if (q && q.up) return inp; if (!q || !q.lit) { if (e.auto && q && q.off > 0) return inp; hit(); } else bot.pj = 0; return inp; }
+      if (st.lid) { const f = st.lid.map(E_), op = f.some(i => S.flag[L.ents[i].fl]); if (op && bot.jumped !== 2) { bot.jumped = 2; bot.pj = 0; } if (op) { if (h.on >= 0 && f.every(i => L.idx[L.ents[i].tb] !== h.on)) { next(); return 1; } return inp; } if (bot.pj > 0) { const i = bot.li; if (MG.lidHot(S, L.ents[i]) && h.pound === 0 && h.on >= 0) bot.pj = 0; else hit(); return inp; } if (h.on < 0) return inp; let b = -1, bs = 1e9; for (const i of f) { const e = L.ents[i], t0 = S.t, D = dist(i) / 7; let ok = 1; for (const w of [D + 0.2, D + 0.55, D + 0.75]) { S.t = t0 + w; if (MG.lidHot(S, e)) ok = 0; } S.t = t0; const s = dist(i) + (ok ? 0 : 50); if (s < bs) { bs = s; b = i; } } if (bs >= 50) return inp; if (dist(b) > 1.2) { to(S.ep[b], { stop: 0.4 }); return inp; } bot.li = b; hit(); return inp; }
+      if (st.potpick) { const i = E_(st.potpick), q = m.po[i]; if (S.flag[L.ents[i].fl] || (q && q.r >= st.n)) { next(); return 1; } if (!q || q.s !== 2) return inp; const j = q.id[q.who]; to(S.ep[j], { stop: 1.2 }); if (dist(j) < 2.0) spin(); return inp; }
+      if (st.seek) { const i = E_(st.seek); if (S.flag[st.fl]) { next(); return 1; } to(S.ep[i], { stop: 0.6 }); if (dist(i) < 2.0) spin(); else reflex(S, inp); return inp; }
+      if (st.gather) { const i = E_(st.gather); if (S.e[i] || S.flag.sx) { next(); return 1; } if (S.ev.some(e => e[0] === 'tailcut')) { while (bot.i > 0 && route[bot.i - 1].gather) bot.i--; bot.sf = 0; return 1; } to(S.ep[i], { stop: 0.05 }); reflex(S, inp); inp.b &= ~B.S; return inp; }
+      return null;
+    }
     function gimmick(S, st, inp, next) {
       const h = S.h, g = S.g, set = o => { inp.sx = o.sx; inp.sy = o.sy; }, E_ = id => L.eidx[id], dist = i => V.len(V.sub(S.ep[i] || h.x, h.x)), spin = () => { if (h.scd <= 0 && !(S.pb & B.S)) inp.b |= B.S; };
       const hit = () => { if (bot.pj > 0) { bot.pj--; if (h.on < 0 && bot.pj < 22) { if (h.pound === 0 && !(S.pb & B.P) && V.dot(h.v, h.up) < 6) inp.b |= B.P; } else if (h.on >= 0 && bot.pj > 34) inp.b |= B.J; else if (h.on < 0) inp.b |= B.J; } else if (h.on >= 0 && h.pound === 0) { bot.pj = 40; inp.b |= B.J; } }; // その場で とんで ドスン
       if (L.gm.fz) { const q = frost(S, st, inp, next, { set, E_, dist, spin, hit }); if (q) return q; }
+      if (L.gm.mg) { const q = magma(S, st, inp, next, { set, E_, dist, spin, hit }); if (q) return q; }
       if (st.flag) { if (S.flag[st.flag] && (!st.v || (g.v[st.flag] || 0) > 0.98)) { next(); return 1; } return inp; }
       if (st.peg) { const i = E_(st.peg), e = L.ents[i]; if (S.e[i] || (e.fl && S.flag[e.fl])) { if (h.on >= 0 && h.pound === 0) { bot.pj = 0; bot.pi = null; next(); return 1; } return inp; } const d = dist(i); if (d < 2.3 && e.wrap && !(g.ch[i] > 0) && e.wrap.some(f => S.flag[f])) { spin(); return inp; } if (d > 1.3 && !(bot.pj > 0)) { set(go(S, S.ep[i], { stop: 0.05 })); reflex(S, inp); } else hit(); return inp; }
       if (st.soak) { if (h.pw && h.pw.k === 'wet') { next(); return 1; } set(go(S, S.ep[E_(st.soak)] || E.entPos(S, E_(st.soak)), { stop: 0.05 })); reflex(S, inp); return inp; }
