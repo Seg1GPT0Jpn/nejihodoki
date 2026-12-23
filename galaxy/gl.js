@@ -108,7 +108,7 @@
     grass: { a: '#62b850', b: '#3a8f42', c: '#a6da62', d: '#fff2b0' }, moss: { a: '#3f9f7c', b: '#226a54', c: '#8fdca8', d: '#ffb8d4' },
     ice: { a: '#a9daf4', b: '#6db3e2', c: '#f2fbff', d: '#e6fbff' }, stone: { a: '#8f8da0', b: '#5c5a70', c: '#c4c2d0', d: '#44425a' },
     lava: { a: '#4a2a26', b: '#261414', c: '#7d4a3a', d: '#ff8a2a' }, metal: { a: '#8f9cb8', b: '#4c5874', c: '#dfe7f5', d: '#8af0ff' },
-    dusk: { a: '#5d4c8e', b: '#35295e', c: '#8f79c6', d: '#e2b4ff' }, star: { a: '#e8c45c', b: '#a8742c', c: '#fff0b0', d: '#fffbe0' },
+    shadow: { a: '#1c1f40', b: '#12142c', c: '#2a2e58', d: '#3a4070' }, dusk: { a: '#5d4c8e', b: '#35295e', c: '#8f79c6', d: '#e2b4ff' }, star: { a: '#e8c45c', b: '#a8742c', c: '#fff0b0', d: '#fffbe0' },
     crystal: { a: '#8f72dc', b: '#5442b0', c: '#d6c6ff', d: '#9ff4ff' },
     water: { a: '#2fa6d8', b: '#0f63a8', c: '#8fe6f4', d: '#f4ffff' }, ruin: { a: '#c2a878', b: '#8c7550', c: '#e6d2a2', d: '#54422c' }, gear: { a: '#b48f4a', b: '#66491f', c: '#eccb82', d: '#3e2c14' },
     chess: { a: '#efe4cc', b: '#38303f', c: '#fffaf0', d: '#8a6232' }, felt: { a: '#2f8f5a', b: '#1c5f3c', c: '#5cb880', d: '#f0c860' }, tile: { a: '#ece8d4', b: '#c9c6ac', c: '#fffdf2', d: '#2f8f62' },
@@ -305,7 +305,7 @@
     // 近くの星だけメッシュを作る（遠くなったら捨てる）。画面での 大きさで 3段：小さい→かるい、すぐ近く→こまかい。1コマに 作る数を おさえて カクつかせない
     function wantLod(b, d) { const a = b.br / Math.max(0.5, d); return st.fine ? (st.q ? 2 : 1) : st.q === 0 ? (a > 0.5 ? 1 : 0) : a > (b.br < 3.2 ? 0.16 : 0.62) ? 2 : a > 0.12 || !b.br ? 1 : 0; }
     function ensureBodies(cam) {
-      if (!lvl) return; budget = 3; for (let i = 0; i < lvl.bodies.length; i++) { if (lastOn && !lastOn[i]) continue; const b = lvl.bodies[i], p = (st.xfNow && st.xfNow[i] ? st.xfNow[i].p : b.p), d = Math.hypot(p[0] - cam.p[0], p[1] - cam.p[1], p[2] - cam.p[2]); let o = bodyM[i];
+      if (!lvl) return; budget = 3; for (let i = 0; i < lvl.bodies.length; i++) { if ((lastOn && !lastOn[i]) || lvl.bodies[i].hid) continue; const b = lvl.bodies[i], p = (st.xfNow && st.xfNow[i] ? st.xfNow[i].p : b.p), d = Math.hypot(p[0] - cam.p[0], p[1] - cam.p[1], p[2] - cam.p[2]); let o = bodyM[i];
         if (d < (st.wide ? 900 : LAZY_R)) { if (!o) { o = bodyM[i] = { l: [null, null, null], cur: -1, atm: b.k === 's' && b.g > 0 && b.r > 2.5 ? atmCol(b.surf) : null }; } const w = o.cur < 0 ? Math.min(1, wantLod(b, d)) : wantLod(b, d); o.d = d; if (w !== o.cur) { if (!o.l[w] && (o.cur < 0 || budget > 0)) { if (o.cur >= 0) budget--; const mb = bodyMesh(E, b, lvl, w), g = upload(mb); g.pr = mb.props ? upload(mb.props) : null; o.l[w] = g; } if (o.l[w]) { o.cur = w; if (w !== 2 && o.l[2] && d > b.br * 4 + 20) { drop(o.l[2].pr); drop(o.l[2]); o.l[2] = null; } } } }
         else if (o && !st.wide && d > LAZY_R * 1.6) { dropBody(o); bodyM[i] = null; } } }
     const dropBody = o => { if (o) for (const g of o.l) if (g) { drop(g.pr); drop(g); } };

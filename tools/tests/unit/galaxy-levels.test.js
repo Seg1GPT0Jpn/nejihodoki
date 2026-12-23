@@ -21,7 +21,7 @@ test('every body is valid; every thing is placed in free space near a planet (in
     const L = LV.compile(E, id);
     for (const b of L.bodies) { ok(b.p.length === 3 && b.br > 0, id + ' body ' + b.id); ok(!(b.k === 's') || b.r > 0); }
     for (const m of L.mlist) {
-      const S = E.create(L, m.id); if (id === 'hub') for (const k of [2, 3, 4, 5]) S.flag['sww' + k] = 1; /* つばさ（あとで ひらく 場所）は ひらいた 時の すがたで たしかめる */ const on = L.bodies.map((b, i) => i).filter(i => S.bOn[i]);
+      const S = E.create(L, m.id); const on = L.bodies.map((b, i) => i).filter(i => S.bOn[i]);
       for (const i0 of S.act) { const e = L.ents[i0]; if (e.bi >= 0) ok(S.bOn[e.bi], id + ' ' + m.id + ' ' + (e.id || e.k) + ' sits on a body that is not in the mission');
         const p = E.entPos(S, i0);
         if (['coin', 'crystal', 'orb', 'shard', 'lumi', 'launch', 'nut', 'tgt', 'bask', 'garrow', 'spotsw', 'power'].includes(e.k)) { for (const i of on) { const d = E.sdfW(S, i, p)[0]; ok(d > 0.3, id + ' ' + m.id + ' ' + (e.id || e.k) + ' is inside body ' + L.bodies[i].id + ' (' + d.toFixed(2) + ')'); } ok(E.gravAt(S, p, -1).i >= 0 || e.k === 'coin' || on.some(i => L.bodies[i].lit && V.len(V.sub(S.xf[i].p, p)) < 3), id + ' ' + e.id + ' lies in a gravity field (or over a floor that appears in the light)'); }
@@ -117,7 +117,7 @@ test('new goal types and galaxy rules exist: chase (g7,g10), swim lagoon (g5), t
 test('secret final galaxy (C1): hidden until all other shards + the gauntlet + the true ending, a hub gate, tribute planets named after real games, a long course', () => {
   const g = LV.GALAXIES.find(x => x.id === 'g13'); ok(g && g.secret && g.need === 47 && g.reqStats.gauntlet >= 1 && g.reqStats.final >= 1, 'g13 is secret');
   const others = LV.GALAXIES.filter(x => +x.id.slice(1) <= 12).reduce((n, x) => n + mainShards(LV.def(x.id)), 0); eq(others, g.need, 'needs as many shards as the first 12 galaxies hold on their main paths (unchanged, so nobody who opened it is locked out)');
-  const hub = LV.def('hub'); ok(hub.ents.some(e => e.k === 'gate' && e.gal === 'g13' && e.secret), 'the secret gate is in the hub');
+  const hub = LV.def('hub'); ok(hub.ents.some(e => e.k === 'gate' && e.star === 's13' && e.secret) && require(path.join(ROOT, 'galaxy/rooms.js')).place('s13').gals.join() === 'g13', 'the secret star is in the hub');
   const m = LV.def('g13').missions.find(x => x.id === 'g13m1'); ok(m.tribute.length >= 12, 'tribute planets'); const ids = new Set(require(path.join(ROOT, 'common/games.js')).games.map(x => x.id)); for (const t of m.tribute) ok(ids.has(t), 'tribute ' + t + ' is a real game');
   const r = Bot.run(LV.compile(E, 'g13'), 'g13m1', { max: 60000 }); ok(r.ok && r.frames / 60 >= 180 && r.frames / 60 <= 300, 'g13m1 is a long course: ' + (r.frames / 60).toFixed(0) + ' s');
 });
@@ -141,8 +141,8 @@ test('the Idle King (C4): a five-phase boss borrowing the games\' tricks, bot-cl
   const L = LV.compile(E, 'g13'); const r = Bot.run(L, 'g13m5', { max: 60000 }); ok(r.ok && r.frames / 60 >= 180 && r.frames / 60 <= 360 && r.S.cnt.hurt <= 8 && r.S.cnt.die <= 3, 'cleared in ' + (r.frames / 60).toFixed(0) + ' s, hurt ' + r.S.cnt.hurt + ' KO ' + r.S.cnt.die); ok(r.S.flag.ph6 === 1, 'the bot went through all five phases');
   ok(!Bot.run(L, 'g13m5', { max: 12000, naive: true }).ok, 'run+jump alone cannot beat it');
 });
-test('the hub has a gate for every galaxy', () => {
-  const L = LV.compile(E, 'hub'); const gs = L.ents.filter(e => e.k === 'gate').map(e => e.gal); eq(gs.join(), LV.GALAXIES.map(g => g.id).join());
+test('the hub has a way to every galaxy: a blue star whose place holds it, once', () => {
+  const RM = require(path.join(ROOT, 'galaxy/rooms.js')), L = LV.compile(E, 'hub'), gs = L.ents.filter(e => e.k === 'gate' && e.star).flatMap(e => RM.place(e.star).gals); eq(gs.sort().join(), LV.GALAXIES.map(g => g.id).sort().join());
 });
 test('the bot clears every mission on the real engine (inputs only), with hearts to spare', () => {
   for (const g of LV.GALAXIES) { const L = LV.compile(E, g.id); for (const m of L.mlist) { const r = Bot.run(L, m.id, { max: 60000 }); ok(r.ok, m.id + ' not cleared: ' + r.fail); ok(r.frames < (m.par ? m.par * 60 * 3 : 5400), m.id + ' took ' + r.frames); ok(r.S.h.hp >= 1, m.id + ' hp'); } }
