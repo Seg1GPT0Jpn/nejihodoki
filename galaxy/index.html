@@ -393,14 +393,17 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
 </div>
 <div class="sr" id="live" role="status" aria-live="polite"></div>
 
+<script src="gimmicks.js"></script>
 <script src="engine.js"></script>
 <script src="worlds.js"></script>
 <script src="worlds2.js"></script>
 <script src="rooms.js"></script>
+<script src="places/meadow.js"></script>
 <script src="levels.js"></script>
 <script src="shade.js"></script>
 <script src="gl.js"></script>
 <script src="art2.js"></script>
+<script src="gimart.js"></script>
 <script src="art.js"></script>
 <script src="cast.js"></script>
 <script src="roomart.js"></script>
@@ -511,6 +514,9 @@ const mname = m => L(m.name.ja, m.name.en);
 const tone = (f, d, o) => { if (A) A.tone(f, d, o); };
 const noise = (d, o) => { if (A && A.noise) A.noise(d, o); };
 const SND = {
+  peg: () => { noise(0.12, { vol: 0.12, freq: 900 }); tone(150, 0.2, { type: 'triangle', vol: 0.12, slide: 70 }); tone(330, 0.28, { type: 'triangle', vol: 0.06, slide: 720, delay: 0.28 }); }, mound: () => { noise(0.2, { vol: 0.1, freq: 420 }); tone(220, 0.14, { type: 'triangle', vol: 0.05, slide: 520 }); }, spill: () => { noise(0.2, { vol: 0.07, freq: 2600 }); tone(900, 0.16, { type: 'sine', vol: 0.05, slide: 300 }); }, shoo: () => { [1400, 1700, 2000].forEach((f, i) => tone(f, 0.05, { type: 'sine', vol: 0.03, delay: i * 0.04 })); },
+  grow: () => { [392, 494, 587, 784, 988].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.06, delay: i * 0.06, slide: f * 1.06 })); }, thirsty: () => tone(420, 0.24, { type: 'sine', vol: 0.05, slide: 260 }), fluff: () => { noise(0.5, { vol: 0.07, freq: 1500 }); tone(520, 0.4, { type: 'sine', vol: 0.04, slide: 1040 }); }, ready: () => { tone(587, 0.09, { type: 'triangle', vol: 0.07 }); tone(784, 0.09, { type: 'triangle', vol: 0.07, delay: 0.09 }); tone(1175, 0.2, { type: 'triangle', vol: 0.07, delay: 0.18 }); },
+  flutter: () => { tone(1200, 0.06, { type: 'sine', vol: 0.045, slide: 1600 }); tone(1500, 0.08, { type: 'sine', vol: 0.045, slide: 1900, delay: 0.07 }); }, caught: () => { tone(700, 0.08, { type: 'square', vol: 0.04, slide: 1100 }); tone(500, 0.12, { type: 'square', vol: 0.04, slide: 900, delay: 0.09 }); }, dock: () => { [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 0.4, { type: 'triangle', vol: 0.07, delay: i * 0.09 })); }, lull: () => { tone(1319, 0.5, { type: 'sine', vol: 0.045 }); tone(1976, 0.5, { type: 'sine', vol: 0.02, delay: 0.03 }); }, woke: () => { tone(260, 0.5, { type: 'triangle', vol: 0.09, slide: 520 }); noise(0.3, { vol: 0.1, freq: 500 }); },
   jump: () => tone(380, 0.11, { type: 'triangle', vol: 0.06, slide: 760 }), jump2: () => tone(480, 0.13, { type: 'triangle', vol: 0.065, slide: 980 }), jump3: () => { tone(600, 0.18, { type: 'triangle', vol: 0.07, slide: 1320 }); tone(1320, 0.2, { type: 'sine', vol: 0.04, slide: 1980, delay: 0.09 }); },
   jump4: () => { tone(340, 0.2, { type: 'triangle', vol: 0.06, slide: 620 }); noise(0.24, { vol: 0.05, freq: 1500 }); }, jump5: () => { tone(420, 0.12, { type: 'triangle', vol: 0.06, slide: 900 }); tone(900, 0.2, { type: 'triangle', vol: 0.05, slide: 620, delay: 0.1 }); }, jump6: () => { tone(520, 0.1, { type: 'triangle', vol: 0.06, slide: 1100 }); tone(780, 0.16, { type: 'triangle', vol: 0.05, slide: 1400, delay: 0.08 }); }, crouch: () => tone(240, 0.06, { type: 'sine', vol: 0.035, slide: 170 }),
   spin: () => { noise(0.14, { vol: 0.05, freq: 1800 }); tone(700, 0.1, { type: 'sine', vol: 0.03, slide: 1100 }); },
@@ -850,6 +856,12 @@ const cpList = S => S.act.filter(i => S.L.ents[i].k === 'cp');
 function midStory(S) { // 通過点の ひとこと（遊びは とめない）
   if (!storyOn() || galSeen(G.gid, 8 + G.m.idx) || S.cp < 0 || G.lastCp === S.cp) return; G.lastCp = S.cp; const k = cpList(S).indexOf(S.cp) + 1, mo = ST.moment(G.mid, k); if (!mo || !metWho(mo.who) || radioSeen[G.mid + k]) return; radioSeen[G.mid + k] = 1; radio(mo.who, L(mo.ja, mo.en));
 }
+// 場所の しごとが おわって 道が ひらいたら 知らせる（やじるしは compass）
+function wayOpen(S) { if (!G.m.legs) return; const w = G.way = G.way || {}; for (const i of S.act) { const e = S.L.ents[i]; if (e.k !== 'launch' || !e.lane || !e.req || w[i] != null) continue; if (S.flag[e.req]) { w[i] = S.f; toast(L('はっしゃ星が 目を さました！', 'The Launch Star woke up!'), 1800); snd('ready'); } } }
+// しばらく なにも おきないと、この銀河の 住人が ヒントを くれる（時間は せかさない。遊びの 計算とは べつ）
+const STUCK = 45 * 60, MOVED_ON = { cp: 1, peg: 1, mound: 1, grow: 1, ready: 1, flutter: 1, caught: 1, dock: 1, lull: 1, lantern: 1, launch: 1, orb: 1, lumi: 1, banner: 1, bosshit: 1, crack: 1, grab: 1, kill: 1 };
+const curLeg = S => (S.cp < 0 ? G.m.leg || 0 : cpList(S).indexOf(S.cp) + 1); // いま どの 場所か（通過点の 数）
+function stuckTip(S) { if (!G.m.legs || S.over) return; if (G.stkF == null || S.ev.some(e => MOVED_ON[e[0]])) { G.stkF = S.f; return; } if (S.f - G.stkF < STUCK) return; G.stkF = S.f + 900; const t = ST.tip(G.m.as || G.mid, curLeg(S)); if (t) radio('potta', L(t.ja, t.en)); }
 let radioT = 0; function radio(who, text) { const el = $('radio'); clearTimeout(radioT); el.innerHTML = '<b>' + esc(L(ST.NAMES[who].ja, ST.NAMES[who].en)) + '</b>' + esc(text); el.hidden = false; tone(CAST.KINDS[who].voice, 0.06, { type: 'triangle', vol: 0.05 }); radioT = setTimeout(() => { el.hidden = true; }, 5200); }
 function bossStory(S) { const bo = S.boss; if (!storyOn() || !bo || bo.st === 'gone' || bo.st === 'dead' || galSeen(G.gid, 17) || S.h.on < 0 || (S.L.ents[bo.i].bk ? V.len(V.sub(S.h.x, E.bossPos(S))) > 20 : S.h.gb !== S.L.ents[bo.i].bi)) return false; const sc = ST.bossScene(G.mid); if (!sc) return false; markG(G.gid, 17); return playScene(sc, { live: true, mid: G.mid }); }
 // シャードを とった：先に記録してから、場面 → けっか
@@ -986,7 +998,7 @@ function stepOnce() {
 if (S.gate >= 0 && S.h.on >= 0 && !(S.L.ents[S.gate].secret && !galUnlocked('g13'))) { if (!G.gateLock) { G.gateLock = true; touchGate(S.L.ents[S.gate]); } } else G.gateLock = false;
   } else {
     if (G.gid === 'g1' && !MANUAL && S.f === 480) moveTip();
-    if (!MANUAL) { midStory(S); if (bossStory(S)) return; }
+    if (!MANUAL) { midStory(S); stuckTip(S); if (bossStory(S)) return; } wayOpen(S);
     const gb = S.h.gb; if (S.h.on >= 0 && gb !== G.lastB && gb >= 0) { G.lastB = gb; const sec = (String(S.L.bodies[gb].id).match(/^g\d+[a-z]+\d*s\d+/) || [gb])[0], tb = G.m.tribute && !G.seen[gb] && tribute(gb); if (!G.seen[sec] || tb) { G.seen[sec] = G.seen[gb] = 1; camV.zoom = 1; snd('arrive'); /* 「とうちゃく」は 場所の まとまりごとに 1回（板や 小星の 1つずつには 出さない） */ { if (tb) { const hn = G.m.hints && G.m.hints[tb.k]; showBanner(tb.t, hn ? L(hn.ja, hn.en) : L('のオマージュ', 'tribute'), hn ? 3200 : 1800); } else showBanner(L('あたらしい 星に とうちゃく！', 'New planet reached!'), '', 1300); } } }
   }
 }
@@ -1009,6 +1021,14 @@ function drawYard(objs, S, t) {
   if (V.len(V.sub(fx.eye || S.h.x, y.bell)) < 4.5) return; const a = E.perp(y.a.up), w = save.set.rm ? 0 : Math.sin(t * 9) * 0.35 * y.sw / 3; O('bellm', V.add(y.bell, V.mul(y.a.up, 0.5)), a, V.norm(V.add(y.a.up, V.mul(a, w))), 0.95, null, 0.14); fx.glow(y.bell, [1, 0.8, 0.35], 4, 0.25);
 }
 const TIP1 = {
+  peg: ['くいが 星を つきぬけて、まうらへ 出た！', 'The peg went right through and out the far side!'],
+  thirsty: ['しおれている。ぬれた スカーフで スピンすると、水が かかるよ', 'It is wilting. Spin with a wet scarf to water it'],
+  spill: ['あっ、水が こぼれた。もういちど ぬらそう', 'Oops, the water spilled. Soak your scarf again'],
+  flutter: ['ちょうちょが ついてくる！ スピンすると にげちゃうよ', 'A butterfly follows you! Spinning scares it away'],
+  shoo: ['ちょうちょが びっくりして にげちゃった', 'You startled the butterflies'],
+  fluff: ['わたげが うかんだ！ おちる まえに のろう', 'The fluff is floating! Hop on before it sinks'],
+  woke: ['月の子が おきちゃった！ すずは もとの 場所へ。しずかに あるこう', 'You woke the little moon! The bells went back. Walk softly'],
+  clang: ['そのままじゃ うごかない。まず なにかで ほどかないと', 'It will not budge. Something has to come loose first'],
   cards: ['ジャンプすると、赤い ふだと 青い ふだが いれかわるよ', 'Every jump swaps the red cards and the blue cards'],
   hook: ['スピンを おしたまま つかまって、はなすと とんでいくよ', 'Hold spin to hang on, let go to fly off'],
   valve: ['ハンドルを まわすと、水が あがったり さがったりするよ', 'Turning a wheel raises or lowers the water'],
@@ -1019,11 +1039,11 @@ const TIP1 = {
 function onEvents(S) {
   fx.event(S.ev, S, {});
   for (const e of S.ev) {
-    const k = e[0]; if (k === 'banner') { if (e[1] === 'basket') { toast(L('かごが いっぱい！ ゴールへの みちが ひらいた', 'The basket is full! The way ahead opened'), 2400); snd('switch'); } else if (e[1] === 'bells') { toast(L('かねが ぜんぶ なった！', 'Every bell has rung!'), 2200); snd('chime'); } else if (e[1] === 'paint') { toast(L('ひとふでで ぬれた！', 'All in one stroke!'), 2200); snd('done'); } else if (e[1] === 'foes') { toast(L('かたづいた！ さきへ すすめるよ', 'All clear! The way is open'), 2000); snd('switch'); } else if (e[1] === 'orbs') toast(L('すいせいのかけら ぜんぶ！ スターシャードが あらわれた', 'All orbs! The Star Shard appeared'), 2400); else if (e[1] === 'lanterns') toast(L('ちょうちん ぜんぶ ともった！ スターシャードが あらわれた', 'All lanterns lit! The Star Shard appeared'), 2400); else if (e[1] === 'boss') toast(L('おうさまを たおした！ スターシャードが あらわれた', 'The king is down! A Star Shard appeared'), 2600); continue; }
+    const k = e[0]; if (k === 'banner') { if (e[1] === 'basket') { toast(G.m.legs ? L('ぜんぶ そろった！', 'That is all of them!') : L('かごが いっぱい！ ゴールへの みちが ひらいた', 'The basket is full! The way ahead opened'), G.m.legs ? 1500 : 2400); snd('switch'); } else if (e[1] === 'bells') { toast(L('かねが ぜんぶ なった！', 'Every bell has rung!'), 2200); snd('chime'); } else if (e[1] === 'paint') { toast(L('ひとふでで ぬれた！', 'All in one stroke!'), 2200); snd('done'); } else if (e[1] === 'foes') { toast(L('かたづいた！ さきへ すすめるよ', 'All clear! The way is open'), 2000); snd('switch'); } else if (e[1] === 'orbs') toast(L('すいせいのかけら ぜんぶ！ スターシャードが あらわれた', 'All orbs! The Star Shard appeared'), 2400); else if (e[1] === 'lanterns' && G.m.legs) { toast(L('あかりが ぜんぶ ともった！', 'Every lamp is lit!'), 1500); snd('switch'); } else if (e[1] === 'lanterns') toast(L('ちょうちん ぜんぶ ともった！ スターシャードが あらわれた', 'All lanterns lit! The Star Shard appeared'), 2400); else if (e[1] === 'boss') toast(L('おうさまを たおした！ スターシャードが あらわれた', 'The king is down! A Star Shard appeared'), 2600); continue; }
     snd(k === 'jump' && e[5] > 1 ? 'jump' + e[5] : k); if (k === 'jump' && e[5] > 2) { didMove(e[5]); if (e[5] !== 4) camV.zoom = Math.max(camV.zoom, 0.62); }
-    if (k === 'phase') { const nm = G.m.phaseNames && G.m.phaseNames[e[1] - 1], gm = nm && window.KOBO_GAMES && KOBO_GAMES.find(x => x.id === nm); showBanner(L('へんしん！ だんかい ', 'Phase ') + e[1], gm ? (EN ? gm.title.en : gm.title.ja) : '', 2400); snd('arrive'); } else if (k === 'shard') toast(L('スターシャード ゲット！', 'Star Shard get!'), 1800); else if (k === 'lumi') toast(L('ひみつの ルミを みつけた！', 'You found a hidden Lumi!'), 2000); else if (k === 'power') toast(({ kite: L('カイトの力！ ジャンプおしっぱなしで ふわっと すべる（風にのると上へ）', 'Kite suit! Hold jump to glide (updrafts lift you)'), jelly: L('ゼリーの力！ 着地に あわせてジャンプで どんどん高く', 'Jelly suit! Time jumps on landing to bounce higher'), dash: L('コメットダッシュ！ 空中でもう一回ジャンプで まっすぐ ぐいっと', 'Comet dash! Press jump again in the air for a straight burst'), drill: L('ドリルの力！ てつの はこも こわせる', 'Drill suit! Breaks iron crates'), skate: L('スケートの力！ とってもはやい', 'Skate power! Super speed'), fire: L('ほのおスピン！ トゲをとかせる', 'Fire spin! Melts spikes'), glow: L('ランプの光！ てらした 床だけ のれるよ。きえる まえに つぎの あかりへ', 'Lamp light! Floors are solid only where it shines. Reach the next light before it fades'), frost: L('こおりの くつ！ お湯の 上に 足場が できる。立ちどまると とけるよ', 'Frost boots! Ice forms under your feet on hot water. Stand still and it melts'), shield: L('バリア！ 1回だけ ダメージをふせぐ', 'Shield! Blocks one hit') })[e[4]] || '', 2200);
+    if (k === 'phase') { const nm = G.m.phaseNames && G.m.phaseNames[e[1] - 1], gm = nm && window.KOBO_GAMES && KOBO_GAMES.find(x => x.id === nm); showBanner(L('へんしん！ だんかい ', 'Phase ') + e[1], gm ? (EN ? gm.title.en : gm.title.ja) : '', 2400); snd('arrive'); } else if (k === 'shard') toast(L('スターシャード ゲット！', 'Star Shard get!'), 1800); else if (k === 'lumi') toast(L('ひみつの ルミを みつけた！', 'You found a hidden Lumi!'), 2000); else if (k === 'power') toast(({ kite: L('カイトの力！ ジャンプおしっぱなしで ふわっと すべる（風にのると上へ）', 'Kite suit! Hold jump to glide (updrafts lift you)'), wet: L('スカーフが ぬれた！ スピンで 水を かけられる（とちゅうで スピンすると こぼれる）', 'Your scarf is soaked! Spin to splash (spin too early and it spills)'), jelly: L('ゼリーの力！ 着地に あわせてジャンプで どんどん高く', 'Jelly suit! Time jumps on landing to bounce higher'), dash: L('コメットダッシュ！ 空中でもう一回ジャンプで まっすぐ ぐいっと', 'Comet dash! Press jump again in the air for a straight burst'), drill: L('ドリルの力！ てつの はこも こわせる', 'Drill suit! Breaks iron crates'), skate: L('スケートの力！ とってもはやい', 'Skate power! Super speed'), fire: L('ほのおスピン！ トゲをとかせる', 'Fire spin! Melts spikes'), glow: L('ランプの光！ てらした 床だけ のれるよ。きえる まえに つぎの あかりへ', 'Lamp light! Floors are solid only where it shines. Reach the next light before it fades'), frost: L('こおりの くつ！ お湯の 上に 足場が できる。立ちどまると とけるよ', 'Frost boots! Ice forms under your feet on hot water. Stand still and it melts'), shield: L('バリア！ 1回だけ ダメージをふせぐ', 'Shield! Blocks one hit') })[e[4]] || '', 2200);
     else if (TIP1[k] && !tipOnce[k]) { tipOnce[k] = 1; toast(L(TIP1[k][0], TIP1[k][1]), 3200); }
-    else if (k === 'grab' && !tipOnce.grab) { tipOnce.grab = 1; toast(L('スピンで なげられるよ。むいている 方へ とんでいく', 'Spin to throw it the way you are facing'), 2600); } else if (k === 'grav' && !tipOnce.grav) { tipOnce.grav = 1; toast(L('じゅうりょくの むきが かわった！ やじるしの 方が「した」だよ', 'Gravity turned! The arrow now points down'), 2600); } else if (k === 'gale') toast(L('とっぷうが くる！ 岩の うしろに かくれて', 'A gale is coming! Get behind a rock'), 2000); else if (k === 'snuff') toast(L('あかりが きえた！ ライトの 台を ふんで', 'Lights out! Step on a lamp switch'), 2000); else if (k === 'cp') toast(L('チェックポイント', 'Checkpoint'), 1200); else if (k === 'lantern') toast(L('あかりが ともった（' , 'Lantern lit (') + (S.lit.length) + '/' + S.need.lan + L('）', ')'), 1100); else if (k === 'void') toast(L('宇宙にでちゃった！', 'Lost in space!'), 1500);
+    else if (k === 'grab' && !tipOnce.grab) { tipOnce.grab = 1; toast(L('スピンで なげられるよ。むいている 方へ とんでいく', 'Spin to throw it the way you are facing'), 2600); } else if (k === 'grav' && !tipOnce.grav) { tipOnce.grav = 1; toast(L('じゅうりょくの むきが かわった！ やじるしの 方が「した」だよ', 'Gravity turned! The arrow now points down'), 2600); } else if (k === 'gale') toast(L('とっぷうが くる！ 岩の うしろに かくれて', 'A gale is coming! Get behind a rock'), 2000); else if (k === 'snuff') toast(L('あかりが きえた！ ライトの 台を ふんで', 'Lights out! Step on a lamp switch'), 2000); else if (k === 'cp') toast(L('チェックポイント', 'Checkpoint'), 1200); else if (k === 'lantern') toast(L('あかりが ともった', 'Lantern lit') + (G.m.legs ? '' : L('（', ' (') + S.lit.length + '/' + S.need.lan + L('）', ')')), 1100); else if (k === 'void') toast(L('宇宙にでちゃった！', 'Lost in space!'), 1500);
   }
 }
 function render(dt) {
@@ -1071,11 +1091,12 @@ function updateHud() {
   const S = G.S, h = S.h; let s = ''; for (let i = 0; i < S.hpMax; i++) s += '<i class="' + (i < h.hp ? '' : 'off') + '">♥</i>'; const he = $('hearts'); if (he.dataset.k !== s) { he.innerHTML = s; he.dataset.k = s; }
   $('hShard').textContent = G.gid === 'hub' ? '★ ' + save.pts + '/' + LV.total() : G.m.kind === 'hunt' ? '✿ ' + S.cnt.lumi + '/' + (G.m.lumi || 3) : '★ ' + (save.sh[G.gid] ? popc(save.sh[G.gid]) : 0) + '/' + G.L.mlist.filter(x => x.kind !== 'hunt').length;
   $('hCoin').textContent = '● ' + (save.cn + (G.gid === 'hub' ? 0 : S.cnt.coin));
-  const tm = $('hTimer'); if (G.gid !== 'hub') { tm.hidden = false; tm.textContent = '⏱ ' + fmtT(S.f).replace(/\.\d$/, '') + (S.need.orb ? '  ◎ ' + S.cnt.orb + '/' + S.need.orb : S.need.lan ? '  🏮 ' + S.lit.length + '/' + S.need.lan : S.rule && S.rule.coins ? '  ● ' + Math.min(S.rule.coins, S.cnt.pk || 0) + '/' + S.rule.coins : S.rule && S.rule.nospin ? L('  スピンなし', '  no spin') : S.rule && S.rule.moon ? L('  重さ 1/2', '  half weight') : ''); tm.classList.toggle('low', false); } else tm.hidden = true;
+  const tm = $('hTimer'); if (G.gid !== 'hub') { tm.hidden = false; tm.textContent = '⏱ ' + fmtT(S.f).replace(/\.\d$/, '') + (S.need.orb ? '  ◎ ' + S.cnt.orb + '/' + S.need.orb : S.need.lan && !G.m.legs ? '  🏮 ' + S.lit.length + '/' + S.need.lan : S.rule && S.rule.coins ? '  ● ' + Math.min(S.rule.coins, S.cnt.pk || 0) + '/' + S.rule.coins : S.rule && S.rule.nospin ? L('  スピンなし', '  no spin') : S.rule && S.rule.moon ? L('  重さ 1/2', '  half weight') : ''); tm.classList.toggle('low', false); } else tm.hidden = true;
   $('mName').textContent = G.gid === 'hub' ? (G.mid === 'free' ? gname('hub') : pname(RM.place(G.mid))) : mname(G.m) + (S.boss && S.boss.st !== 'gone' ? '  ' + '♥'.repeat(Math.max(0, S.boss.hp)) + (S.boss.ar > 0 ? '◆'.repeat(S.boss.ar) : '') : '');
   $('slow').classList.toggle('on', S.sl > 0); { const pl = h.on >= 0 ? L('しゃがむ', 'Crouch') : L('ドスン', 'Pound'), pe = $('bP').firstElementChild; if (pe.textContent !== pl) pe.textContent = pl; }
   compass();
 }
+const legOf = (S, i) => { const b = String(S.L.bodies[S.L.ents[i].bi].id).slice(0, 3); return G.m.legs.findIndex(q => String(typeof q.st.b === 'number' ? S.L.bodies[q.st.b].id : q.st.b).slice(0, 3) === b); }; // はっしゃ星が どの 場所の ものか
 function compass() {
   const c = $('compass'); if (!R || !G || G.gid === 'hub' || G.intro || G.S.over) { c.style.display = 'none'; return; }
   const S = G.S, L0 = S.L; let tp = null;
@@ -1084,6 +1105,7 @@ function compass() {
   if (S.rule && S.rule.coins) { c.style.display = 'none'; return; }
   if (!tp && G.m.shard) { const i = L0.eidx[G.m.shard]; if (i != null && !S.e[i] && S.act.indexOf(i) >= 0 && (!L0.ents[i].req || S.flag[L0.ents[i].req])) tp = S.ep[i]; }
   if (!tp && S.boss && S.boss.st !== 'gone' && S.boss.st !== 'dead') tp = E.bossPos(S);
+  if (!tp && G.way) for (const i of S.act) if (G.way[i] != null && V.len(V.sub(S.ep[i], S.h.x)) < 60 && !S.h.lau && legOf(S, i) === curLeg(S)) tp = S.ep[i];
   if (!tp) { c.style.display = 'none'; return; }
   const pr = R.project(tp[0], tp[1], tp[2]); const cx = cw / 2, cy = ch / 2;
   if (pr && pr.in) { c.style.display = 'block'; c.style.left = pr.x + 'px'; c.style.top = Math.max(40, pr.y - 36) + 'px'; c.style.transform = 'rotate(180deg)'; return; }
@@ -1448,7 +1470,7 @@ if (DEBUG) {
     setPos(p, up) { const h = G.S.h; h.x = p.slice(); h.v = [0, 0, 0]; h.on = -1; if (up) { h.up = up.slice(); G.S.cam.up = up.slice(); } },
     runRec(rec) { for (const n of rec) { const u = E.unpack(n); dbg.sx = u.sx; dbg.sy = u.sy; dbg.b = u.b; dbg.on = 1; stepOnce(); if (G.S.over) break; } render(0.016); return G.S.f; },
     give(k) { G.S.h.pw = { k, t: 60 }; G.S.h.hov = 3; }, setSave(o) { if (!cur) { cur = GF.ONE; store.set(SAVE_KEY, '{}'); } curRaw = rawOf(loadFiles(), cur); curBase = ''; save = Object.assign(newSave(), o); recompute(save); if (!o.sn) save.sn = migrateStory(save, true); writeSave(); }, fit, render: () => render(0.016), skip() { if (G) { G.it = G.introDur; G.noStory = true; } if (SC) sceneSkip(); },
-    thumbScene() { store.set(HOWTO_KEY, '1'); document.body.classList.add('thumb', 'playing'); hideOverlays(); startMission('g1', 'g1m2', { noIntro: true }); G.intro = false; fit(); const S = G.S, i = S.L.eidx.L1, p = S.ep[i], h = S.h; const up = E.entUp(S, i); h.x = V.add(p, V.add(V.mul(up, 2.2), V.mul(E.perp(up), 2.4))); h.up = up.slice(); S.cam.up = up.slice(); h.on = -1; h.v = [0, 0, 0]; S.cam.pitch = 0.5; S.cam.fw = V.norm(V.sub(V.add(S.xf[1].p, [0, 0, 0]), h.x)); S.cam.fw = E.projT(S.cam.fw, up); camV.pos = null; paused = true; render(0.016); render(0.016); },
+    thumbScene() { store.set(HOWTO_KEY, '1'); document.body.classList.add('thumb', 'playing'); hideOverlays(); startMission('g1', 'g1m2', { noIntro: true }); G.intro = false; fit(); const S = G.S, i = S.L.eidx.g1m2aL, p = E.entPos(S, i), h = S.h; S.flag.a4 = 1; const up = E.entUp(S, i); h.x = V.add(p, V.add(V.mul(up, 2.2), V.mul(E.perp(up), 2.4))); h.up = up.slice(); S.cam.up = up.slice(); h.on = -1; h.v = [0, 0, 0]; S.cam.pitch = 0.5; S.cam.fw = V.norm(V.sub(V.add(S.xf[S.L.idx.g1as0p].p, [0, 0, 0]), h.x)); S.cam.fw = E.projT(S.cam.fw, up); camV.pos = null; paused = true; render(0.016); render(0.016); },
   };
 }
 })();

@@ -3,6 +3,8 @@
 (function (root) {
   'use strict';
   const GL = root.GalaxyGL || (typeof require !== 'undefined' ? require('./gl.js') : null), E = root.GalaxyEngine || (typeof require !== 'undefined' ? require('./engine.js') : null);
+  const GA = root.GalaxyGimArt || (typeof require !== 'undefined' ? require('./gimart.js') : null);
+  if (!GA) throw new Error('gimart.js is missing'); // 古い ページで 半分だけ うごかないように
   const A2 = root.GalaxyArt2 || (typeof require !== 'undefined' ? require('./art2.js') : null), V = E.vec, hex = GL.hex, TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const C = { cream: hex('#fff1c9'), cream2: hex('#ffe3a0'), eye: hex('#1d1a33'), pink: hex('#ff9ab5'), orange: hex('#ff8c3a'), scarf: hex('#ff5f7a'), gold: hex('#ffd24a'), gold2: hex('#fff0a0'), white: [1, 1, 1], wood: hex('#c98a4b'), wood2: hex('#8f5a2c'),
     purple: hex('#9b6bd6'), purple2: hex('#6f45a8'), cyan: hex('#6fe3ff'), pinkS: hex('#ff7fd1'), red: hex('#ff4d5e'), dark: hex('#2a2540'), metal: hex('#8fa0c0'), metal2: hex('#5b6a8c'), lava: hex('#ff7a2a'), magma: hex('#ffb347'), bee: hex('#ffd93a'), green: hex('#6fdc7a') };
@@ -129,7 +131,7 @@
     m('frostlamp', b => { w(b, 'gold', () => { b.lathe(0, -0.46, 0, [[0.3, 0], [0.34, 0.07], [0.2, 0.14]], C.gold2, 14); b.ring(0, 0.62, 0, 0.13, 0.03, C.gold2, 12, 4); }); b.flat = true; b.cone(0, -0.34, 0, 0.16, 0.34, [0.8, 1.35, 1.6], 6, 0.36); b.cone(0, 0, 0, 0.36, 0.5, [1.0, 1.5, 1.7], 6, 0.0); b.flat = false; around(4, (x, z) => b.star(x * 0.4, 0.02, z * 0.4, 0.12, 0.05, 0.03, C.white, C.white)); }, 'glass');
     m('budm', b => { b.lathe(0, -0.5, 0, [[0.3, 0], [0.34, 0.06], [0.2, 0.16], [0.1, 0.2]], hex('#5a9a3a'), 14); around(6, (x, z, i, a) => b.ell(x * 0.18, 0.05, z * 0.18, 0.2, 0.42, 0.2, i % 2 ? hex('#ff9ac0') : hex('#ff7aa8'), 5, 8)); b.ell(0, 0.34, 0, 0.12, 0.14, 0.12, [1.8, 1.4, 0.5], 4, 8); }, 'leaf');
     m('sinkring', b => { b.lathe(0, 0, 0, [[1.0, 0.05], [1.06, 0.1], [1.0, 0.16], [0.86, 0.02], [0.5, -0.25], [0, -0.4]], hex('#b98d4e'), 30); }, 'clay');
-    A2.build({ m, w, MT, C, eyes2, brow, feet, V });
+    A2.build({ m, w, MT, C, eyes2, brow, feet, V }); GA.build({ m, w, MT, C, V, hex, around, qd });
     m('bur', b => { b.ell(0, 0, 0, 0.3, 0.3, 0.3, hex('#9aa83c'), 5, 9); for (let i = 0; i < 22; i++) { const y = 1 - (i + 0.5) / 11, q = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.4; b.tube([[Math.cos(a) * q * 0.26, y * 0.26, Math.sin(a) * q * 0.26, 0.05], [Math.cos(a) * q * 0.54, y * 0.54, Math.sin(a) * q * 0.54, 0.003]], hex('#e2d878'), 4); } }, 'leaf');
     m('drill', b => { b.lathe(0, 0, 0, [[0, -0.12], [0.5, -0.12], [0.54, -0.06], [0.54, 0.06], [0.48, 0.12], [0.02, 1.35], [0, 1.36]], hex('#a8b4cc'), 26); for (let i = 0; i < 34; i++) { const k = i / 34, a = k * TAU * 3.2, q = 0.5 * (1 - k) + 0.01; b.ell(Math.cos(a) * q, 0.14 + k * 1.18, Math.sin(a) * q, 0.06 * (1 - k * 0.6), 0.05, 0.06 * (1 - k * 0.6), hex('#59657f'), 3, 6); } const P = b.P, N = b.N; for (const A of [P, N]) for (let i = 0; i < A.length; i += 3) { const y = A[i + 1]; A[i + 1] = -A[i + 2]; A[i + 2] = y; } }, 'metal');
     m('ring', b => { b.ring(0, 0, 0, 1, 0.06, [1, 1, 1], 28, 4); }, { ns: 1 });
@@ -181,6 +183,17 @@
         case 'pad': this.burst(p, 12, orange, { sp: 5, life: 0.6 }); break;
         case 'power': this.burst(p, 24, gold, { sp: 6, life: 0.9, size: 0.5 }); break;
         case 'puff': this.burst(p, 8, white, { sp: 2.5, life: 0.6, size: 0.6 }); break;
+        case 'peg': { this.burst(p, 12, gold, { sp: 4, life: 0.6, size: 0.4 }); const q = [e[4], e[5], e[6]]; this.burst(q, 26, gold, { sp: 6, life: 0.9, size: 0.5 }); break; }
+        case 'mound': this.burst(p, 18, [0.75, 0.55, 0.35], { sp: 5, life: 0.7, size: 0.45 }); break;
+        case 'spill': this.burst(p, 20, [0.5, 0.85, 1], { sp: 5, life: 0.6, size: 0.35 }); break;
+        case 'shoo': this.burst(p, 10, [1, 0.9, 0.6], { sp: 6, life: 0.5, size: 0.3 }); break;
+        case 'grow': this.burst(p, 34, [0.6, 1, 0.5], { sp: 5, life: 1.0, size: 0.5 }); break;
+        case 'fluff': this.burst(p, 34, white, { sp: 6, life: 1.4, size: 0.4, drag: 2.6 }); break;
+        case 'ready': this.burst(p, 24, gold, { sp: 6, life: 0.9, size: 0.45 }); break;
+        case 'flutter': case 'lull': this.burst(p, 8, gold, { sp: 2.5, life: 0.6, size: 0.3 }); break;
+        case 'caught': this.burst(p, 22, pinkc, { sp: 5, life: 0.8, size: 0.45 }); break;
+        case 'dock': this.burst(p, 50, gold, { sp: 9, life: 1.2, size: 0.6 }); this.flash = this.rm ? 0 : 0.3; break;
+        case 'woke': this.ringFx(p, S.h.up, [1, 0.6, 0.5], 14, 30); this.shake = this.rm ? 0 : 0.5; break;
         case 'wk': this.burst(p, 8, white, { sp: 3, life: 0.4 }); break;
         case 'cp': this.burst(p, 18, [0.5, 1, 0.6], { sp: 4, life: 0.8 }); break;
         case 'die': case 'void': this.burst(p, 24, red, { sp: 6, life: 0.9, size: 0.5 }); this.flash = 0.4; break;
@@ -253,9 +266,10 @@
           if (v.roll) { const an = t * v.roll * 1.6; f2 = V.add(V.mul(dv, Math.cos(an)), V.mul(up, -Math.sin(an))); const uu = V.add(V.mul(up, Math.cos(an)), V.mul(dv, Math.sin(an))); O(nm, pos, f2, uu, k2, null, 0); } else {
             const to = V.sub(h.x, p), dl = V.len(to) || 1, ey = [on ? (Math.sin(t * 0.8 + i * 2.3) > 0.985 ? 0.08 : 0.86 + al * 0.26) : 0.1, hd < 11 ? clamp(V.dot(to, rt) / dl * 1.3, -1, 1) : Math.sin(t * 0.7 + i) * 0.5, hd < 11 ? clamp(V.dot(to, up) / dl * 1.3, -1, 1) : 0];
             O(nm, pos, f2, u2, on ? [k2 / Math.sqrt(sq), k2 * sq, k2 / Math.sqrt(sq)] : [0.38, 0.36, 0.38], null, nm === 'ghost' || nm === 'wisp' ? 0.25 : 0, { ey, df: [v.flap ? Math.sin(ph) * v.flap : 0, -ph, v.wig || 0, v.bend ? Math.sin(ph * 0.5) * v.bend + (al > 0 && v.bend ? al * 0.12 : 0) : 0] }); }
+          if (e.thorn || e.held) GA.foe(e, i, S, t, fx, O, { pos, f: f2, u: u2 });
           shade(p, up, e.bi, on ? 0.72 : 0.4, v.fl ? 0.5 : 0.66); if (on) look(p, hd); if (SELF[nm]) fx.glow(nm === 'angler' ? V.add(V.add(p, V.mul(dv, 0.97)), V.mul(up, 1.0 + lift)) : p, nm === 'lanternfish' ? [0.5, 1, 0.8] : [1, 0.75, 0.4], nm === 'nova' ? 3.4 : 2.4, 0.24); else if (nm === 'ghost' || nm === 'wisp') fx.glow(p, [0.6, 0.7, 1], 3, 0.18); break; }
         case 'nut': { O('nut' + (e.fr || ''), V.add(bob, V.mul(up, 0.05)), spin, up, 1.0, null, 0.12); fx.glow(p, [1, 0.8, 0.4], 2.4, 0.2); shade(p, up, e.bi, 0.5, 0.55); look(p, hd * 0.9); break; }
-        case 'bask': { const full = S.flag['sw' + e.grp], n = Math.min(6, (S.fc && S.fc[e.grp]) || 0), a = E.perp(up), c = V.cross(up, a); O('basket', V.add(p, V.mul(up, 0.1)), a, up, 1, full ? [1.1, 1.15, 0.9] : null, full ? 0.15 : 0); for (let q = 0; q < n; q++) { const w = q * 2.4, r = q ? 0.55 : 0; O('nut' + (1 + q % 3), V.add(p, V.add(V.mul(up, 0.35 + (q > 3 ? 0.3 : 0)), V.add(V.mul(a, Math.cos(w) * r), V.mul(c, Math.sin(w) * r)))), a, up, 0.9, null, 0.05); } if (h.car && !full) fx.glow(V.add(p, V.mul(up, 1.2)), [1, 0.85, 0.4], 6 + Math.sin(t * 5), 0.36); shade(p, up, e.bi, 1.3, 0.6); break; }
+        case 'bask': { if (e.look && GA.bask(e, i, S, t, fx, O, { p, up, E })) { shade(p, up, e.bi, 1.3, 0.5); break; } const full = S.flag['sw' + e.grp], n = Math.min(6, (S.fc && S.fc[e.grp]) || 0), a = E.perp(up), c = V.cross(up, a); O('basket', V.add(p, V.mul(up, 0.1)), a, up, 1, full ? [1.1, 1.15, 0.9] : null, full ? 0.15 : 0); for (let q = 0; q < n; q++) { const w = q * 2.4, r = q ? 0.55 : 0; O('nut' + (1 + q % 3), V.add(p, V.add(V.mul(up, 0.35 + (q > 3 ? 0.3 : 0)), V.add(V.mul(a, Math.cos(w) * r), V.mul(c, Math.sin(w) * r)))), a, up, 0.9, null, 0.05); } if (h.car && !full) fx.glow(V.add(p, V.mul(up, 1.2)), [1, 0.85, 0.4], 6 + Math.sin(t * 5), 0.36); shade(p, up, e.bi, 1.3, 0.6); break; }
         case 'tgt': { const sw = Math.sin(t * 2 + i) * 0.09, a = E.perp(up); O('bellm', p, a, V.norm(V.add(up, V.mul(a, sw))), 0.95, null, 0.12); fx.glow(p, [1, 0.8, 0.35], h.car ? 6 + Math.sin(t * 5) : 3.4, h.car ? 0.36 : 0.2); if (h.car) look(p, hd * 0.4); break; }
         case 'garrow': { const cur = V.dot(E.roomDir(S, e.grp), e.to3) > 0.9, f = E.projT(e.to3, up), dim = cur ? [0.55, 0.6, 0.62] : [1, 1, 1]; O('garrowm', V.add(p, V.mul(up, -0.42)), V.len(f) > 0.1 ? V.norm(f) : E.perp(up), up, 1, dim, cur ? 0 : 0.14 + Math.sin(t * 4 + i) * 0.06); if (!cur) { fx.glow(p, [1, 0.55, 0.4], 3, 0.26); if (!fx.rm && hd < 16 && V.len(f) > 0.1) { const k = (t * 0.7 + i * 0.3) % 1; fx.glow(V.add(V.add(p, V.mul(V.norm(f), 0.6 + k * 2.4)), V.mul(up, 0.2)), [1, 0.7, 0.4], 1.1, 0.5 * (1 - k)); } } break; }
         case 'cue': { const on = (S.cue || {})[e.grp] === e.cue; O('lampstand', V.add(p, V.mul(up, -0.42)), E.perp(up), up, 1.2, on ? [1.25, 1.1, 0.6] : [0.45, 0.42, 0.6], on ? 0.3 : 0.05); fx.glow(p, on ? [1, 0.85, 0.45] : [0.6, 0.5, 1], on ? 4 : 2.6, 0.26); break; }
@@ -272,10 +286,10 @@
         case 'cp': { const on = S.cp === i; O('cp', V.add(p, V.mul(up, -0.5)), ROT(up, 0.6 + Math.sin(t * 1.4) * 0.07), up, 1, on ? [0.6, 1.15, 0.65] : [0.85, 0.85, 0.95], on ? 0.12 : 0); shade(p, up, e.bi, 0.4, 0.5); break; }
         case 'switch': { const on = S.lit.indexOf(i) >= 0; if (e.look === 'bud') { O('budm', p, ROT(up, i + Math.sin(t * 2) * 0.1), up, on ? [1.5, 0.5, 1.5] : [1, 1 + Math.sin(t * 3) * 0.05, 1], null, on ? 0.4 : 0.15); fx.glow(p, [1, 0.6, 0.8], 4, 0.26); break; } O('switch', V.add(p, V.mul(up, -0.45)), ROT(up, i), up, [1, on ? 0.7 : 1, 1], on ? [0.5, 1, 0.6] : null, on ? 0.5 : 0.15); fx.glow(p, on ? [0.5, 1, 0.6] : [0.6, 0.8, 1], 4, 0.24); break; }
         case 'lantern': { const lit = S.lit.indexOf(i) >= 0; O(lit ? 'lantern_on' : 'lantern', V.add(p, V.mul(up, -0.5)), ROT(up, 0.3), up, 1, null, lit ? 0.3 : 0); if (lit) fx.glow(V.add(p, V.mul(up, 0.7)), [1, 0.8, 0.35], 11, 0.4); else fx.glow(V.add(p, V.mul(up, 0.7)), [0.6, 0.5, 1], 2.6, 0.2); shade(p, up, e.bi, 0.42, 0.55); break; }
-        case 'power': O(e.type === 'glow' ? 'glowlamp' : e.type === 'frost' ? 'frostlamp' : e.type, bob, spin, up, 1, null, 0.3); fx.glow(p, [1, 0.9, 0.4], 4, 0.3); shade(p, up, e.bi, 0.6, 0.5); look(p, hd); break;
+        case 'power': if (e.type === 'wet') break; O(e.type === 'glow' ? 'glowlamp' : e.type === 'frost' ? 'frostlamp' : e.type, bob, spin, up, 1, null, 0.3); fx.glow(p, [1, 0.9, 0.4], 4, 0.3); shade(p, up, e.bi, 0.6, 0.5); look(p, hd); break;
         case 'npc': { const C0 = cast(), n = fx.mem.npc || (fx.mem.npc = {}), a = n[i] || (n[i] = { k: 'pip', s: 0.95, anim: 'idle', at: t, ph: i, tint: [1.25, 0.86, 0.5] }), to = E.projT(V.sub(h.x, p), up), q = E.sdfW(S, e.bi, p), nn = [q[1], q[2], q[3]]; a.p = V.sub(p, V.mul(nn, q[0])); a.up = up; a.fw = V.len(to) > 1e-3 ? V.norm(to) : E.perp(up); a.see = hd < 9 ? h.x : null; C0.setAnim(a, hd < 5 ? 'wave' : 'idle', t); C0.draw(objs, fx, a, t); break; }
         case 'gate': break; // ドアと あおぼしは roomart.js
-        default: A2.ent(e, i, S, t, fx, O, { p, up, hd, E, shade, look, ROT }); break;
+        default: if (GA.ent(e, i, S, t, fx, O, { p, up, hd, E, shade, look, ROT })) break; A2.ent(e, i, S, t, fx, O, { p, up, hd, E, shade, look, ROT }); break;
       }
     }
     // ボス
@@ -305,7 +319,7 @@
   function arena(S, t, fx, O, bo, e) { const top = b => (b.k === 'y' ? b.hh : b.h[1]), B = S.L.bodies[e.bi], x = S.xf[e.bi], at = (a, y, c) => V.add(x.p, V.mv(x.R, [a, top(B) + y, c])), up = E.bossUp(S); for (const q of e.pits || []) { O('sinkring', at(q[0], 0.02, q[1]), V.rodr(E.perp(up), up, -t * 0.6), up, [q[2], 1, q[2]], null, 0); } }
   // 手に もった 実・とんでいる もの・こおった 足あと・スポットライト・ついてくる かげ
   function stageBits(S, t, fx, O) {
-    A2.bits(S, t, fx, O, E); const L = S.L, h = S.h; if (S.ice) for (const q of S.ice) { const a = clamp((4 - (S.t - q.t)) / 0.8, 0, 1), k = clamp((S.t - q.t) * 6, 0.2, 1) * (0.6 + 0.4 * a); O('icepad', q.p, E.perp(q.n), q.n, [k, 1, k], null, 0.12); }
+    A2.bits(S, t, fx, O, E); GA.bits(S, t, fx, O, E); const L = S.L, h = S.h; if (S.ice) for (const q of S.ice) { const a = clamp((4 - (S.t - q.t)) / 0.8, 0, 1), k = clamp((S.t - q.t) * 6, 0.2, 1) * (0.6 + 0.4 * a); O('icepad', q.p, E.perp(q.n), q.n, [k, 1, k], null, 0.12); }
     if (S.pr) for (const o of S.pr) { const v = V.len(o.v) > 0.1 ? V.norm(o.v) : [1, 0, 0], an = t * 11, r = E.perp(v), u = V.add(V.mul(r, Math.cos(an)), V.mul(V.cross(v, r), Math.sin(an))); if (o.k === 'nut') { O('nut' + (L.ents[o.i].fr || ''), o.p, V.cross(u, V.cross(v, u)), u, 1, null, 0.15); fx.trail(o.p, [1, 0.75, 0.3], 0.5); } else { O('bur', o.p, V.cross(u, V.cross(v, u)), u, 1, null, 0.1); fx.trail(o.p, [0.8, 0.8, 0.3], 0.4); } }
     if (h.car && !h.dead) { const e = L.ents[h.car - 1]; O('nut' + (e.fr || ''), V.add(h.x, V.mul(h.up, 1.12 + Math.sin(t * 9) * 0.03)), h.fw, h.up, 1.05, null, 0.12); }
     if (S.bm) for (const b of S.bm) { const e = L.ents[b.i], fol = e.fol, u = fol ? h.up : [0, 1, 0], f = V.sub(b.p, V.mul(u, e.k === 'spotsw' ? 0.98 : fol ? 0.42 : 0.92)), a = E.perp(u); O('beamd', f, a, u, [b.r, 1, b.r], null, 0.5); O('ring', f, u, a, b.r, [1.5, 1.25, 0.6], 0.8); if (!fol) { O('beamc', f, a, u, [b.r, 15, b.r], null, 0.4); fx.glow(V.add(f, V.mul(u, 15)), [1, 0.9, 0.6], 7, 0.5); } else fx.glow(h.x, [1, 0.85, 0.45], b.r * 2, 0.12); if (!fx.rm && fx.rnd() < 0.3) { const w = fx.rnd() * TAU, r = fx.rnd() * b.r; fx.p.length < 330 && fx.p.push({ x: V.add(V.add(f, V.mul(u, fx.rnd() * 5)), V.add(V.mul(a, Math.cos(w) * r), V.mul(V.cross(u, a), Math.sin(w) * r))), v: V.mul(u, 0.3), t: 1.2, m: 1.2, s: 0.14, c: [1, 0.9, 0.6], d: 0.2 }); } }
@@ -325,7 +339,7 @@
     const nm = ouch ? 'ghurt' : win && gnd ? 'cheer' : h.lau ? 'gfly' : h.spin > 0 ? 'gspin' : h.pound === 1 ? 'gpup' : h.pound === 2 ? 'gpound' : gnd && h.cr ? (vh > 2.4 ? 'gslide' : 'gcrouch') : gnd ? (vh > 0.9 ? (pw === 'skate' ? 'gskate' : 'grun') : 'gidle') : pw === 'kite' && vy < 1 ? 'gglide' : h.jk === 4 && t - (a.jt || 0) < 1.2 ? 'glong' : h.jk > 2 && t - (a.jt || 0) < 0.86 ? (fx.rm ? 'gjump2' : h.jk === 3 ? 'gjump3' : h.jk === 5 ? 'gback' : 'gside') : h.jk === 2 && vy > 0.5 ? 'gjump2' : vy > 0.5 ? 'gjump' : 'gfall'; C1.setAnim(a, nm, t);
     const ang = h.spin > 0 ? (1 - h.spin / E.K.SPIN_T) * TAU * 2 : h.lau && !L.ents[h.lau.i].lane ? 0 : 0; a.fw = ang ? V.rodr(h.fw, h.up, ang) : h.fw; let u = h.up; if (h.lau && sp > 1) { const d = V.norm(h.v), f = E.projT(d, h.up); if (V.len(f) > 0.05) a.fw = V.norm(f); }
     a.up = u; a.p = V.sub(h.x, V.mul(h.up, 0.5)); a.see = see && !ang ? see : null; a.eye = ouch ? 'x' : win || h.spin > 0 ? 'h' : h.pound ? 'a' : h.lau ? 'j' : !gnd && vy > 5 ? 'j' : !gnd && vy < -9 ? 'j' : h.hp === 1 ? 's' : null;
-    a.tint = !h.pw && opt.skin ? opt.skin : pw ? (pw === 'kite' ? [0.85, 1.05, 1.3] : pw === 'jelly' ? [1.2, 0.85, 1.15] : pw === 'dash' ? [1.25, 0.95, 0.7] : pw === 'drill' ? [0.75, 0.8, 0.95] : pw === 'frost' ? [0.82, 1.06, 1.3] : pw === 'glow' ? [1.12, 1.08, 0.85] : [0.9, 1, 1.25]) : null; const blink = h.inv > 0 && Math.floor(t * 18) % 2 === 0 && !h.dead;
+    a.tint = !h.pw && opt.skin ? opt.skin : pw ? (pw === 'kite' ? [0.85, 1.05, 1.3] : pw === 'jelly' ? [1.2, 0.85, 1.15] : pw === 'dash' ? [1.25, 0.95, 0.7] : pw === 'drill' ? [0.75, 0.8, 0.95] : pw === 'frost' ? [0.82, 1.06, 1.3] : pw === 'glow' ? [1.12, 1.08, 0.85] : pw === 'wet' ? [0.8, 0.95, 1.2] : [0.9, 1, 1.25]) : null; const blink = h.inv > 0 && Math.floor(t * 18) % 2 === 0 && !h.dead;
     if (!blink && !pipe) {
       C1.draw(objs, fx, a, t);
       if (h.spin > 0 && !fx.rm) { for (let k = 0; k < 2; k++) { const w = t * 30 + k * 3.14, rr = 0.95, pp = V.add(h.x, V.add(V.mul(E.perp(h.up), Math.cos(w) * rr), V.mul(V.cross(h.up, E.perp(h.up)), Math.sin(w) * rr))); fx.trail(pp, pw === 'fire' ? [1, 0.55, 0.15] : [1, 1, 0.7], 0.5); } }
