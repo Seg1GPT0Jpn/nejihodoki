@@ -439,7 +439,7 @@ const coarse = (() => { try { return matchMedia('(pointer: coarse)').matches; } 
 function emit(type, p) { const g = KG(); if (g) g.emit(type, p); }
 const B = E.B, STEP = 1000 / 60, DT = 1 / 60, V = E.vec;
 const GF = window.GalaxyFiles, FILES_KEY = 'kusoge.galaxy.files', LAST_KEY = 'kusoge.galaxy.last';
-const SAVE_ID = /^g\d{1,2}([mxv]\d(r\d)?|hunt)$/, btKey = m => m.id + (m.rev ? 'r' + m.rev : ''), creditOf = (L0, m, res) => (res && res.alt && L0.missions[res.alt]) || m;
+const SAVE_ID = /^g\d{1,2}([mxv]\d|hunt)(r\d)?$/, btKey = m => m.id + (m.rev ? 'r' + m.rev : ''), creditOf = (L0, m, res) => (res && res.alt && L0.missions[res.alt]) || m;
 const popc = n => { let c = 0; n = n >>> 0; while (n) { c += n & 1; n >>>= 1; } return c; };
 const GALS = LV.GALAXIES, GNAME = { hub: { ja: 'ほしみ台', en: 'Stargazer Deck' } };
 

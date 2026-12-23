@@ -15,6 +15,7 @@ const { jpScan, layoutProbe } = require('./lib/layout');
 const E = require('../../galaxy/engine.js');
 const LV = require('../../galaxy/levels.js');
 const PROOFS = require('../../galaxy/proofs.js');
+const bk = id => { const m = LV.def(id.replace(/([mxv]\d|hunt)$/, '')).missions.find(x => x.id === id); return id + (m.rev ? 'r' + m.rev : ''); }; // ベストタイムの 名前（作りなおした コースは あたらしい 名前）
 
 const OUT = path.join(__dirname, 'out', 'shots', 'galaxy-play');
 const results = [];
@@ -281,11 +282,11 @@ async function saveTest(env) {
   await p.evaluate(() => __galaxy.resetSave()); const rec = E.unrle(PROOFS.g1m1.rec);
   await p.evaluate(([rec]) => { __galaxy.manual(true); __galaxy.startMission('g1', 'g1m1', { noIntro: true }); __galaxy.skip(); __galaxy.G.intro = false; __galaxy.runRec(rec); __galaxy.stepN(130, { sx: 0, sy: 0, b: 0 }); __galaxy.release(); }, [rec]);
   let a = await st(p); check('the result shows the shard count', a.resultShown && /1 \/ 116/.test(await p.locator('#rKv').innerText()), await p.locator('#rKv').innerText());
-  const sv = JSON.parse(await p.evaluate(k => localStorage.getItem(k), SAVE)); check('saved: shard bit, pts, best time, coins', sv.pts === 1 && (sv.sh.g1 & 1) === 1 && sv.bt.g1m1 > 0 && sv.cn >= 5 && sv.stats.clears === 1, sv);
+  const sv = JSON.parse(await p.evaluate(k => localStorage.getItem(k), SAVE)); check('saved: shard bit, pts, best time, coins', sv.pts === 1 && (sv.sh.g1 & 1) === 1 && sv.bt[bk('g1m1')] > 0 && sv.cn >= 5 && sv.stats.clears === 1, sv);
   await s.reload(); await p.waitForFunction(() => window.__galaxy); a = await st(p); check('after reload the progress is still there', a.save.pts === 1 && a.hud.shard.includes("1/116"), a.save);
   // a saved best never goes up when a slower run follows
-  const bt = sv.bt.g1m1; await p.evaluate(() => { __galaxy.manual(true); __galaxy.startMission('g1', 'g1m1', { noIntro: true }); __galaxy.skip(); __galaxy.G.intro = false; for (let i = 0; i < 600; i++) __galaxy.stepN(1, { sx: i < 300 ? 0 : 1, sy: 0, b: 0 }); __galaxy.release(); __galaxy.manual(false); });
-  check('a quit mission does not change the best time', JSON.parse(await p.evaluate(k => localStorage.getItem(k), SAVE)).bt.g1m1 === bt);
+  const bt = sv.bt[bk('g1m1')]; await p.evaluate(() => { __galaxy.manual(true); __galaxy.startMission('g1', 'g1m1', { noIntro: true }); __galaxy.skip(); __galaxy.G.intro = false; for (let i = 0; i < 600; i++) __galaxy.stepN(1, { sx: i < 300 ? 0 : 1, sy: 0, b: 0 }); __galaxy.release(); __galaxy.manual(false); });
+  check('a quit mission does not change the best time', JSON.parse(await p.evaluate(k => localStorage.getItem(k), SAVE)).bt[bk('g1m1')] === bt && bt > 0);
   check('no page errors', !s.log.pageErrors.length, s.log.pageErrors); await s.close();
 }
 
@@ -360,11 +361,11 @@ async function volume(env) {
   const row = async (g, m) => { await p.evaluate(g => __galaxy.openSelect(g), g); await wait(p, () => __kb.state().sel); const q = p.locator('#selBody .qm[data-m="' + m + '"]'); return { n: await q.count(), off: await q.isDisabled(), t: await q.innerText() }; };
   await go(p); await wait(p, () => __kb.state().mode === 'hub'); let r = await row('g1', 'g1x1'); check('an unfound secret is a closed row with a hint, not its name', r.n === 1 && r.off && /？？？/.test(r.t) && !r.t.includes(LV.def('g1').missions.find(m => m.id === 'g1x1').name.ja), r); await shot(p, 'select-secret');
   r = await row('g1', 'g1v1'); check('a challenge is open once its mission is cleared', r.n === 1 && !r.off, r); r = await row('g5', 'g5m1'); check('a galaxy that was open stays open', !r.off, r); r = await row('g14', 'g14m1'); check('the orchard opens at its shard count', !r.off, r); r = await row('g15', 'g15m1'); check('the theatre is still closed', r.off || r.n === 0, r); await p.keyboard.press('Escape'); await p.evaluate(() => { document.getElementById('ovSel').hidden = true; });
-  await run(p, 'g1', 'g1m2', 'g1x1'); await wait(p, () => __kb.state().resultShown, null, 8000).catch(() => {}); a = await st(p); check('the secret found inside another mission counts as its own shard', a.save.pts === n0 + 1 && (a.save.sh.g1 & 64) === 64 && a.save.bt.g1x1 > 0 && !a.save.bt.g1m2, a.save); await shot(p, 'result-secret');
+  await run(p, 'g1', 'g1m2', 'g1x1'); await wait(p, () => __kb.state().resultShown, null, 8000).catch(() => {}); a = await st(p); check('the secret found inside another mission counts as its own shard', a.save.pts === n0 + 1 && (a.save.sh.g1 & 64) === 64 && a.save.bt[bk('g1x1')] > 0 && !a.save.bt[bk('g1m2')], a.save); await shot(p, 'result-secret');
   r = await row('g1', 'g1x1'); check('a found secret can be chosen', !r.off && !/？？？/.test(r.t), r); await p.evaluate(() => { document.getElementById('ovSel').hidden = true; });
-  await run(p, 'g1', 'g1m5'); a = await st(p); check('the rebuilt boss keeps the old best and writes its own', a.save.bt.g1m5 === 50 && a.save.bt.g1m5r2 > 5000, a.save.bt);
+  await run(p, 'g1', 'g1m5'); a = await st(p); check('the rebuilt boss keeps the old best and writes its own', a.save.bt.g1m5 === 50 && a.save.bt[bk('g1m5')] > 5000, a.save.bt);
   await run(p, 'g1', 'g1v1'); a = await st(p); check('a challenge gives a shard too', a.save.pts === n0 + 2 && (a.save.sh.g1 & 128) === 128, a.save);
-  await s.reload(); await p.waitForFunction(() => window.__galaxy); a = await st(p); check('after a reload all of it is there', a.save.pts === n0 + 2 && a.save.bt.g1m5r2 > 0 && a.save.stats.final === 1, a.save);
+  await s.reload(); await p.waitForFunction(() => window.__galaxy); a = await st(p); check('after a reload all of it is there', a.save.pts === n0 + 2 && a.save.bt[bk('g1m5')] > 0 && a.save.stats.final === 1, a.save);
   const size = (await p.evaluate(k => localStorage.getItem(k).length, SAVE)); check('the save is small', size < 6000, size);
   check('[13 galaxies] no page errors', !s.log.pageErrors.length && !s.log.consoleErrors.length, [...s.log.pageErrors, ...s.log.consoleErrors].slice(0, 3)); await s.close();
   // 新しい銀河を 本物のキーで

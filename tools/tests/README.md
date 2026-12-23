@@ -100,6 +100,7 @@ node tools/tests/unit/galaxy-engine.test.js  # 星の表面にとどまる・局
 node tools/tests/unit/galaxy-jumps.test.js   # 3だんジャンプ・幅とび・後ろ宙返り・横宙返り・しゃがむ（うけつけの はし、切れる条件、高さの じゅん、球・うらがわ・うごく床・小さな星、決まった刻み）
 node tools/tests/unit/galaxy-files.test.js   # 6つの セーブデータの ルール（作る・けす・写す・端末どうしの まぜかた・データ1の うつりかわり）
 node tools/tests/unit/galaxy-rooms.test.js   # ほしみ台の へや（銀河の わりあて・むかしの データでも 行けること・歩いて とどく・はまらない・空の ならび・三角形の 予算）
+node tools/tests/unit/galaxy-places.test.js  # 作りなおした 場所と しかけ（1つずつの きまり・場所が 覚える・まっすぐ 歩いても 出られない・設計と あっている・絵が 全部 ある・ヒント）
 node tools/tests/unit/galaxy-levels.test.js  # 銀河データの検証（置き場所・シャード・ロック）と、ボットが本物のエンジンで全ミッションをクリア・証明（proofs.js）の再生
 node tools/tests/unit/galaxy-worlds.test.js  # g14 からの 銀河の しかけ（なげる・あかりの床・こおりの足場・部屋の重力）と ボス、かくし星・挑戦、始まりの むき、絵の形が つぶれていないこと
 node tools/tests/unit/galaxy-story.test.js   # おはなしのデータ（両言語・長さ・全場面と全章に行ける・話す人が映る・話す人が カメラを向き だれにも かくれない・顔が 体に うまらない・ボスごとの体・三角形の 予算・カメラが星にめりこまない・前の版のセーブ・ルールと分かれている）

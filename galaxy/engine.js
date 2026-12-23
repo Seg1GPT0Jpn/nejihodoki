@@ -529,7 +529,7 @@
   function nearestD(S, x) { let d = 1e9; for (let i = 0; i < S.L.bodies.length; i++) { if (!bAct(S, i)) continue; const f = S.xf[i], b = S.L.bodies[i]; const c = len(sub(x, f.p)) - b.br; if (c > d + 60) continue; const r = sdfW(S, i, x)[0]; if (r < d) d = r; } return d; }
   function voidOut(S) {
     const h = S.h; S.ev.push(['void', h.x[0], h.x[1], h.x[2]]);
-    if (!S.as.nofall) { h.hp -= 1 + (S.dif >= 3 ? 9 : 0); S.cnt.hurt++; }
+    if (!S.as.nofall && !S.L.missions[S.run].soft) /* soft：はじめの 銀河は、おちても ハートは へらない */ { h.hp -= 1 + (S.dif >= 3 ? 9 : 0); S.cnt.hurt++; }
     if (h.hp <= 0) { h.hp = S.hpMax; S.cnt.die++; if (S.cnt.die >= S.lives) { finish(S, false, 'ko'); return; } }
     respawn(S);
   }
