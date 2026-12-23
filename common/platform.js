@@ -31,7 +31,7 @@
 // 起動の見はり：前の版のページ（オフライン用に保存した HTML）が、新しい版の .js を読むと、ゲームが動きださない（通信がおそいときに起きる）。
 // 読み込みの途中で このサイトの .js が落ちたら、新しいページを取り直して保存し、1回だけ 自動で開き直す。だめなら「もういちど」のボタンを出す。読み込みが終わったあとの エラーでは 何もしない
 (function (w) {
-  if (typeof document === 'undefined' || !w.addEventListener || !w.location || !/^http/.test(w.location.protocol) || !document.currentScript) return;
+  if (typeof document === 'undefined' || !w.addEventListener || !w.location || !/^http/.test(w.location.protocol) || !document.currentScript || typeof URL !== 'function' || typeof fetch !== 'function') return;
   var KEY = 'kobo.reboot', page = w.location.origin + w.location.pathname, busy = false;
   var site = new URL('../', document.currentScript.src).href;
   function done() { w.removeEventListener('error', onError); }
