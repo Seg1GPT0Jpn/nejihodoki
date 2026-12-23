@@ -5,7 +5,7 @@
 // 開いたことのないゲームは、オフラインでは offline.html。ゲームを足すときは games.js に足すだけでよい。ページの中身を変えたら BUILD を上げる。
 importScripts('common/games.js');
 const REG = self.KOBO_REGISTRY || { version: 0, games: [] };
-const BUILD = 160;
+const BUILD = 161;
 const PREFIX = 'kobo-v';
 const VERSION = PREFIX + BUILD + '.' + REG.version;
 const OFFLINE = './offline.html';
@@ -93,6 +93,7 @@ async function offlinePage(c) {
   const html = (await r.text()).split('%SCOPE%').join(SCOPE);
   return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
+const OLD_PAGES = new Set(); // pages (client ids) opened from the saved copy
 async function navigate(e, url) {
   const c = await caches.open(VERSION);
   const key = pageKey(url);
@@ -111,7 +112,8 @@ async function navigate(e, url) {
   try {
     if (!saved) return await net;
     // slow network ("lie-fi"): the saved copy after a few seconds; the network copy still updates the cache
-    return await Promise.race([net, new Promise(res => setTimeout(() => res(saved), NAV_TIMEOUT))]);
+    // …and then this page also gets the saved scripts: an old page with new scripts does not start
+    return await Promise.race([net, new Promise(res => setTimeout(() => { if (e.resultingClientId) OLD_PAGES.add(e.resultingClientId); res(saved); }, NAV_TIMEOUT))]);
   } catch (err) {
     return saved || offlinePage(c);
   }
@@ -163,7 +165,7 @@ self.addEventListener('fetch', e => {
     if (!req.url.startsWith(SCOPE) || url.pathname.includes('/__/')) return;
     if (req.mode !== 'navigate' && isImmutable(url)) { e.respondWith(cacheFirst(req)); return; }
     if (req.mode !== 'navigate' && STALE_OK.some(p => url.pathname.startsWith(new URL(p, SCOPE).pathname))) e.respondWith(staleWhileRevalidate(e, req));
-    else e.respondWith(req.mode === 'navigate' ? navigate(e, url) : sameOrigin(req));
+    else e.respondWith(req.mode === 'navigate' ? navigate(e, url) : OLD_PAGES.has(e.clientId) ? staleWhileRevalidate(e, req) : sameOrigin(req));
   } else if (CACHE_FIRST_HOSTS.includes(url.hostname)) {
     // versioned libraries and fonts never change: saved copy first
     e.respondWith(cacheFirst(req));

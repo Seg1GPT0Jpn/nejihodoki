@@ -27,6 +27,46 @@
 //   KoboPlatform.rankValue(id, getRaw?) / recordValue(id, getRaw?) / recordText(id, t?)
 //   KoboPlatform.game(id) / games() / genres() / launch(search?) / devId() / rankable(mode) / fx
 //   KoboPlatform.theme.get() / set(t) / apply()   html[data-kb-theme]（theme-color の meta は data-kb-theme-color があるときだけ）
+// ---------------------------------------------------------------------------------
+// 起動の見はり：前の版のページ（オフライン用に保存した HTML）が、新しい版の .js を読むと、ゲームが動きださない（通信がおそいときに起きる）。
+// 読み込みの途中で このサイトの .js が落ちたら、新しいページを取り直して保存し、1回だけ 自動で開き直す。だめなら「もういちど」のボタンを出す。読み込みが終わったあとの エラーでは 何もしない
+(function (w) {
+  if (typeof document === 'undefined' || !w.addEventListener || !w.location || !/^http/.test(w.location.protocol) || !document.currentScript) return;
+  var KEY = 'kobo.reboot', page = w.location.origin + w.location.pathname, busy = false;
+  var site = new URL('../', document.currentScript.src).href;
+  function done() { w.removeEventListener('error', onError); }
+  function fresh() { // 保存した写しも 新しいページに 入れかえる（次も おそい通信で 前のページに もどらないように）
+    var ctl = w.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
+    return fetch(page, { cache: 'reload', credentials: 'same-origin', signal: ctl ? ctl.signal : undefined }).then(function (r) {
+      if (!r.ok) throw new Error('page ' + r.status);
+      if (!w.caches) return null;
+      return caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('kobo-v') === 0; }).map(function (k) { return caches.open(k).then(function (c) { return c.match(page).then(function (hit) { return hit ? c.put(page, r.clone()) : null; }); }); })); }).catch(function () {});
+    }).then(function (x) { clearTimeout(tm); return x; }, function (e) { clearTimeout(tm); throw e; });
+  }
+  function ask() {
+    var put = function () {
+      if (document.getElementById('koboReboot')) return;
+      var en = false; try { en = JSON.parse(localStorage.getItem('kobo.lang') || '""') === 'en' || localStorage.getItem('kobo.lang') === 'en'; } catch (e) {}
+      var d = document.createElement('div'); d.id = 'koboReboot'; d.setAttribute('role', 'alert');
+      d.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483000;width:min(340px,calc(100vw - 48px));box-sizing:border-box;padding:20px;border-radius:16px;background:#fff;color:#1c2140;font:16px/1.6 sans-serif;text-align:center;box-shadow:0 8px 40px rgba(0,0,0,.5)';
+      var t = document.createElement('div'); t.textContent = en ? 'The game could not be loaded.' : 'ゲームを読みこめませんでした。';
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = en ? 'Try again' : 'もういちど読みこむ';
+      b.style.cssText = 'margin-top:14px;min-height:48px;padding:8px 20px;border:0;border-radius:12px;background:#1f5fbf;color:#fff;font:bold 16px sans-serif';
+      b.onclick = function () { b.disabled = true; var go = function () { w.location.reload(); }; fresh().then(go, go); };
+      d.appendChild(t); d.appendChild(b); document.body.appendChild(d);
+    };
+    if (document.body) put(); else document.addEventListener('DOMContentLoaded', put);
+  }
+  function onError(e) {
+    if (busy || !e || !e.error || String(e.filename || '').indexOf(site) !== 0) return; // ほかのサイトの .js・拡張機能・画像の 読みこみ失敗は 見ない
+    busy = true; done(); var last = 0, ok = false;
+    try { last = Number(sessionStorage.getItem(KEY + ':' + page)) || 0; sessionStorage.setItem(KEY + ':' + page, String(Date.now())); ok = true; } catch (x) {}
+    if (!ok || Date.now() - last < 120000) { ask(); return; } // さっき 開き直したばかり（くりかえさない）
+    fresh().then(function () { w.location.reload(); }, ask);
+  }
+  w.addEventListener('error', onError);
+  w.addEventListener('load', function () { setTimeout(done, 0); });
+})(typeof window !== 'undefined' ? window : globalThis);
 (function (root) {
   'use strict';
 
