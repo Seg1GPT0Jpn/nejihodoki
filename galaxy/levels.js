@@ -382,37 +382,7 @@
   const g4 = (root.GalaxyPlacesCandy || require('./places/candy.js')).make({ Builder, T, dir, WORLDS });
 
   // ================== 5. ぷかぷかあわ星ぐん ==================
-  function g5() {
-    const b = Builder('g5', T('ぷかぷか あわ星ぐん', 'Bubble Bay'), 'ocean', { n1: [0.04, 0.28, 0.55], n2: [0.25, 0.85, 0.85], band: [0.6, 0.7, 0.3], sun: [0.3, 0.65, -0.6], sunc: [0.9, 1, 1], stars: 0.9 });
-    b.sph('bb1', [0, 0, 0], 8, { surf: 'water' }); b.sph('bb2', [24, 6, 0], 5, { surf: 'water' }); b.sph('bb3', [44, -4, 8], 4, { surf: 'moss' });
-    b.sph('sa', [0, 0, 60], 5, { surf: 'water' }); b.sph('sb', [22, 0, 60], 5, { surf: 'water' }); b.sph('mm', [8.5, 0, 60], 2.4, { surf: 'moss', mv: [{ t: 'lin', d: [6, 0, 0], T: 7 }] });
-    // m1：あわの パイプめぐり
-    const m1 = ['g5m1'];
-    b.ent('launch', 'bb1', b.at('bb1', b.to('bb1', 'bb2'), 0.9), { m: m1.concat('g5hunt'), id: 'P1', mode: 'pipe', T: 1.4, arc: 4, to: { b: 'bb2', l: b.at('bb2', b.to('bb2', 'bb1'), 2.6) } });
-    b.ent('launch', 'bb2', b.at('bb2', b.to('bb2', 'bb3'), 0.9), { m: m1.concat('g5hunt'), id: 'P2', mode: 'pipe', T: 1.4, arc: 4, to: { b: 'bb3', l: b.at('bb3', b.to('bb3', 'bb2'), 2.6) } });
-    b.ent('coin', 'bb1', b.ll('bb1', 30, 30, 1), { m: m1, id: 'a1' }); b.ent('coin', 'bb1', b.ll('bb1', 20, 60, 1), { m: m1, id: 'a2' }); b.ent('coin', 'bb2', b.at('bb2', b.to('bb2', 'bb1'), 1.2), { m: m1, id: 'a3' }); b.ent('crystal', 'bb3', b.at('bb3', b.to('bb3', 'bb2'), 1.2), { m: m1, id: 'a4' });
-    b.ent('walker', 'bb2', b.at('bb2', [0.1, 1, 0.1], 0.6), { m: m1, id: 'w1', l0: b.at('bb2', [0.1, 1, 0.1], 0.6), ax: [0, 0, 1], w: 0.7, ph: 1 });
-    b.ent('shard', 'bb3', b.at('bb3', [0, 1, 0.2], 1.0), { m: m1, id: 's1' });
-    // m2：ゆれる 月の はし
-    const m2 = ['g5m2'];
-    b.ent('coin', 'mm', b.at('mm', [0, 1, 0], 1.0), { m: m2, id: 'cL' }); b.ent('coin', 'mm', b.at('mm', [1, 0, 0], 1.0), { m: m2, id: 'cR' }); b.ent('coin', 'sb', b.at('sb', [-1, 0, 0], 1.0), { m: m2, id: 'cB' });
-    b.ent('shard', 'sb', b.at('sb', [0, 1, 0], 1.0), { m: m2, id: 's2' });
-    // m3：あわの すいせい
-    const m3 = ['g5m3'];
-    for (let i = 0; i < 6; i++) b.ent('orb', 'bb1', b.ll('bb1', -20, 60 + i * 55, 1.0), { m: m3, id: 'o' + (i + 1) });
-    b.ent('launch', 'bb1', b.at('bb1', b.to('bb1', 'bb2'), 0.9), { m: m3, id: 'Lc', mode: 'star', T: 1.0, arc: 5, to: { b: 'bb2', l: b.at('bb2', b.to('bb2', 'bb1'), 2.4) } });
-    b.ent('shard', 'bb2', b.at('bb2', b.to('bb2', 'bb1'), 1.0), { m: m3, id: 's3', req: 'orbs' });
-    b.ent('lumi', 'bb1', b.ll('bb1', -50, 200, 1.2), { id: 'lu1', n2: 0 }); b.ent('lumi', 'bb2', b.at('bb2', [0.3, -1, 0.3], 1.2), { id: 'lu2', n2: 1 }); b.ent('lumi', 'bb3', b.at('bb3', [0.5, 0.6, 1], 1.2), { id: 'lu3', n2: 2 });
-    b.d.deco = [{ dir: [-0.5, 0.2, -0.8], r: 44, col: [0.4, 0.8, 0.95], ring: 0 }, { dir: [0.7, 0.5, -0.4], r: 18, col: [0.8, 1, 0.9], ring: 1 }, { dir: [0.0, -0.4, 0.9], r: 20, col: [0.5, 0.6, 1] }];
-    const scope = (ids, m) => b.d.bodies.forEach(bd => { if (ids.indexOf(bd.id) >= 0) bd.m = (bd.m || []).concat(m); });
-    scope(['bb1', 'bb2', 'bb3'], ['_x']); scope(['sa', 'sb', 'mm'], ['_x']);
-    course(b, 'g5m1', [{ k: 'pods', modes: ['pipe', 'pipe'] }, { k: 'kite' }, { k: 'swing' }, { k: 'hop', n: 6, surf: 'stone' }, { k: 'pods', modes: ['pipe', 'pipe'] }, { k: 'walk', r: 10, laps: 3, w: 4 }, { k: 'stones', n: 10, surf: 'stone' }, { k: 'swing' }, { k: 'walk', r: 10, laps: 3, w: 4 }, { k: 'bridge' }, { k: 'updraft' }], { rev: 2, hz: 1.6, surf: 'water', name: T('あわの パイプめぐり', 'Bubble Pipes'), desc: T('パイプと ゆれる月で あわの星ぐんを めぐる ながい たび', 'A long trip through pipes and swinging moons.'), par: 165 });
-    course(b, 'g5m2', [{ k: 'swing' }, { k: 'kite' }, { k: 'pods', modes: ['pipe', 'star'] }, { k: 'swing', T: 6 }, { k: 'hop', n: 6, surf: 'stone' }, { k: 'lagoon' }, { k: 'stones', n: 10, surf: 'stone' }, { k: 'pods', modes: ['pipe', 'pipe'] }, { k: 'walk', r: 9, laps: 3, w: 4 }, { k: 'updraft' }, { k: 'bridge' }], { rev: 2, hz: 1.6, surf: 'water', name: T('ゆれる 月の はし', 'The Swinging Moon'), desc: T('行ったり来たりする 小さな月に のって 向こうの星へ。ながい コース', 'Ride the swinging little moons across a long course.'), par: 170 });
-    course(b, 'g5m3', [{ k: 'walk', r: 9, laps: 2, w: 1, orb: 1 }, { k: 'pods', modes: ['pipe', 'pipe'] }, { k: 'swing' }, { k: 'walk', r: 9, laps: 2, w: 2, orb: 1 }], { kind: 'comet', timer: 100, surf: 'water', hz: 0.5, name: T('あわの すいせい', 'Bubble Comet'), desc: T('すいせいのかけらを あつめて ゴールへ。はやいほど ランクが アップ', 'Collect the comet orbs and reach the goal. Faster means a better rank.'), par: 100 });
-    course(b, 'g5hunt', [{ k: 'walk', r: 9, laps: 3, w: 2, lumi: 0 }, { k: 'swing' }, { k: 'walk', r: 9, laps: 3, w: 2, lumi: 1 }, { k: 'bridge' }, { k: 'updraft' }, { k: 'walk', r: 9, laps: 3, w: 2 }, { k: 'walk', r: 10, laps: 4, w: 3, lumi: 2, li: 26 }], { kind: 'hunt', surf: 'water', hz: 0.5, name: T('かくれルミを さがせ', 'Hidden Lumi Hunt'), desc: T('あわの星々に かくれた ルミを みつけよう', 'Find the Lumi in the bubble worlds.'), par: 160 });
-    course(b, 'g5m4', [{ k: 'swing' }, { k: 'lagoon' }, { k: 'pods', modes: ['pipe', 'pipe'] }, { k: 'updraft' }, { k: 'kite' }, { k: 'bridge' }, { k: 'walk', r: 10, laps: 4, w: 3 }, { k: 'pods', modes: ['pipe', 'pipe'] }, { k: 'stones', n: 10, surf: 'stone' }, { k: 'walk', r: 10, laps: 4, w: 4 }, { k: 'hop', n: 6, surf: 'stone' }, { k: 'whirl', boss: { hp: 3, spd: 0.5, rs: 12, stun: 6, look: 'tide' } }], { rev: 3, kind: 'boss', hz: 1.3, name: T('ボス うずしおおう', 'Boss: Whirlpool King'), desc: T('ぐるぐる まわる うずの 上！ とび石に のれば ながされない。スキに 3かい', 'A spinning whirlpool! The stepping stones keep you from being swept along. Strike 3 times when it is dazed.'), par: 230 });
-    return b.d;
-  }
+  const g5 = (root.GalaxyPlacesBubble || require('./places/bubble.js')).make({ Builder, T, dir, WORLDS });
 
   // ================== 6. ぜんまいの いせき（ボスつき） ==================
   function g6() {
@@ -621,7 +591,7 @@
     g2: [{ id: 'g2v1', as: 'g2m3', rev: 3, leg: 2, rule: { nospin: 1 }, name: T('ちょうせん：くるくる きんし', 'Challenge: No Spinning'), desc: T('スピンが つかえない。われる 氷を 一筆で わたり、雪だまは からだだけで おしていこう', 'You cannot spin. Cross the breaking ice in one stroke, then roll the snowball with your body alone.'), par: 190 }],
     g3: [{ id: 'g3v1', as: 'g3m2', rev: 3, leg: 1, rule: { moon: 0.5 }, name: T('ちょうせん：月の 重さ', 'Challenge: Moon Weight'), desc: T('重さが はんぶん。ジャンプは たかく ながく、おりるのも ゆっくり。とびすぎに ちゅうい', 'Half gravity. Jumps soar and falls are slow, so mind where you land.'), par: 210 }],
     g4: [{ id: 'g4v1', as: 'g4m4', rev: 3, leg: 2, rule: { coins: 70 }, name: T('ちょうせん：ほしくず そうじ', 'Challenge: Star-bit Sweep'), desc: T('ゴールは ない。アリの テーブルで、さとうの 橋を かけながら、ほしくずを 70こ あつめたら おしまい', 'There is no goal line. Lead the ants from table to table and gather 70 star bits.'), par: 160 }],
-    g5: [{ id: 'g5v1', as: 'g5m1', rule: { shades: 1 }, name: T('ちょうせん：ながれを さかのぼる かげ', 'Challenge: Shadow in the Current'), desc: T('海の コースを、じぶんの かげに おいかけられながら すすもう', 'Cross the ocean course while your own shadow follows your wake.'), par: 190 }],
+    g5: [{ id: 'g5v1', as: 'g5m1', rev: 3, leg: 2, rule: { shades: 1 }, name: T('ちょうせん：ながれを さかのぼる かげ', 'Challenge: Shadow in the Current'), desc: T('海の コースを、じぶんの かげに おいかけられながら すすもう', 'Cross the ocean course while your own shadow follows your wake.'), par: 190 }],
     g7: [{ id: 'g7v1', as: 'g7m3', rule: { nospin: 1 }, name: T('ちょうせん：しずかな 夜', 'Challenge: Quiet Night'), desc: T('スピンを つかわずに、おばけを よけて ちょうちんと かけらを あつめよう', 'Light the lanterns and gather the orbs without a single spin.'), par: 100 }],
     g8: [{ id: 'g8v1', as: 'g8m2', rule: { moon: 0.5 }, name: T('ちょうせん：ふわふわ ガントレット', 'Challenge: Weightless Gauntlet'), desc: T('重さが はんぶんの ガントレット。ひととびが とても ながい', 'The gauntlet at half gravity. Every leap goes a long way.'), par: 150 }],
     g10: [{ id: 'g10v1', as: 'g10m1', rule: { coins: 100 }, name: T('ちょうせん：さばくの たからさがし', 'Challenge: Desert Treasure'), desc: T('すきな 所を まわって、ほしくずを 100こ あつめたら おしまい', 'Roam where you like. The run ends when you have 100 star bits.'), par: 150 }] };

@@ -452,7 +452,7 @@
     // とんだ 直後（LATE_F コマまで）に ドスンが かさなったら、しゃがみジャンプの つもりだった とみる。着地の すぐ手前なら ドスンに せず、着いてから しゃがむ
     if (po && !grounded0 && !jumped && h.pound === 0 && S.f - h.jf <= K.LATE_F) { const vu = dot(v, gu), vh = sub(v, mul(gu, vu)), kd = len(vh) >= K.LJ_MIN && !(h.pw && h.pw.k === 'kite') ? 4 : 5; v = add(trickV(h, kd, vh, gu, dirW, g.gm), mul(gu, trickUp(kd, g.gm))); h.jk = kd; h.tj = 0; h.jf = -99; S.cnt[kd === 4 ? 'lj' : 'bf']++; S.ev.push(['jump', h.x[0], h.x[1], h.x[2], 0, kd]); }
     else if (po && !grounded0 && h.pound === 0 && !h.sw && dot(v, gu) < -2 && g.i >= 0 && g.d - HR < 0.7) { /* 着地したら しゃがむ */ }
-    else if (po && !grounded0 && h.pound === 0) { noTrick(h); h.pq = 2; h.pound = 1; S.cnt.pound++; v = mul(gu, -K.POUND_V); S.ev.push(['poundgo', h.x[0], h.x[1], h.x[2]]); }
+    else if (po && !grounded0 && h.pound === 0 && !h.nd) { noTrick(h); h.pq = 2; h.pound = 1; S.cnt.pound++; v = mul(gu, -K.POUND_V); S.ev.push(['poundgo', h.x[0], h.x[1], h.x[2]]); }
     if (h.pound === 1) { v = mul(gu, -K.POUND_V); }
     // カイト：グライド（風があると上へ）
     if (h.pw && h.pw.k === 'kite' && !grounded0 && jh && h.hov > 0 && h.pound === 0 && !jumped) { const vu = dot(v, gu), lift = (h.kw || 0) > 0, tgt = lift ? 3.4 : -2.4; if (vu < tgt) v = add(v, mul(gu, (tgt - vu) * Math.min(1, 9 * DT))); h.hov -= DT * (lift ? 0.25 : 1); } // カイト：風にのって ふわっと。風がなければ ゆっくり おちるだけ
@@ -512,7 +512,7 @@
     { S.gate = -1; for (const i of S.act) { const e = L.ents[i]; if (e.k === 'gate' && h.on >= 0 && len(sub(h.x, S.ep[i])) < 2.4) { S.gate = i; break; } } }
     if (h.spin > 0) spinHit(S);
     if (S.rule && S.rule.shades) shades(S);
-    if (S.g) GM.step(S, hypotD(sx, sy));
+    if (S.g) GM.step(S, hypotD(sx, sy), { bt, d: dirW });
     if (S.boss) bossStep(S);
     // 空に出てしまった
     { const dd = nearestD(S, h.x); if (dd > K.VOID) voidOut(S); }
@@ -879,7 +879,7 @@
     const dir = add(mul(fw, -cosD(p)), mul(up, sinD(p))); const tgt = add(h.x, mul(up, 0.7));
     let dd = dist || 7.5;
     // 手前からカメラの位置まで、少しずつ進んで、体にぶつかる手前でとめる（めりこまない・遮られない）
-    for (let t = 0.8; t <= dd; t += 0.35) { const pos = add(tgt, mul(dir, t)); let hit = false; for (let i = 0; i < S.L.bodies.length; i++) { if (!bAct(S, i)) continue; const f = S.xf[i], b = S.L.bodies[i]; if (len(sub(pos, f.p)) > b.br + 3) continue; if (sdfW(S, i, pos)[0] < (nr && t < 5 ? 0.35 : 0.6)) { hit = true; break; } } if (hit) { dd = Math.max(1.8, t - 0.5); break; } }
+    for (let t = 0.8; t <= dd; t += 0.35) { const pos = add(tgt, mul(dir, t)); let hit = false; for (let i = 0; i < S.L.bodies.length; i++) { if (S.L.bodies[i].nv || !bAct(S, i)) continue; const f = S.xf[i], b = S.L.bodies[i]; if (len(sub(pos, f.p)) > b.br + 3) continue; if (sdfW(S, i, pos)[0] < (nr && t < 5 ? 0.35 : 0.6)) { hit = true; break; } } if (hit) { dd = Math.max(1.8, t - 0.5); break; } }
     return { pos: add(tgt, mul(dir, dd)), tgt, fw: norm(sub(tgt, add(tgt, mul(dir, dd)))), up, dist: dd };
   }
   // スティックの「あそび」と曲がり：dz 以下は 0、そこから 1 までをなめらかに（小さく倒すとゆっくり歩く）

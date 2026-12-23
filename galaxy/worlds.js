@@ -293,6 +293,25 @@
     }
     return [g14, g15, g16, g17];
   }
-  const GalaxyWorlds = { sections: X, secret, make, help: { sinD, cosD, TAU, r3, hyp, down, foe, round, ringPosts, bossEnt, hearts, fin } };
+  // ---------- 作りなおした 銀河の 場所（places/*.js）で つかう 道具（g5 から） ----------
+  // const K = kit({ b, g:'g5', T, dir, rev:3 }) → 体・もの・道すじを たてる みじかい 名前と、場所を つなぐ trip()
+  function kit({ b, g, dir, rev, surf }) {
+    const D = Math.PI / 180, B = b.B, K = { mid: '', pre: '', pts: {}, D };
+    const add = K.add = (a, c) => [a[0] + c[0], a[1] + c[1], a[2] + c[2]], sub = K.sub = (a, c) => [a[0] - c[0], a[1] - c[1], a[2] - c[2]], mul = K.mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s], dot = K.dot = (a, c) => a[0] * c[0] + a[1] * c[1] + a[2] * c[2]; K.nrm = a => mul(a, 1 / Math.sqrt(dot(a, a))); K.rotN = (la, lo) => [(90 - la) * D, lo * D, 0];
+    const body = K.body = (id, k, p, o) => { id = g + id; if (B[id]) throw new Error('two bodies ' + id); b.body(id, k, r3(p), {}, Object.assign({ m: [K.mid] }, o)); return id; };
+    const ent = K.ent = (k, bid, l, o) => { const e = Object.assign({ m: [K.mid] }, o || {}); if (e.id) e.id = K.pre + e.id; return b.ent(k, bid && g + bid, r3(l), e); };
+    const ll = K.ll = (bid, la, lo, h) => mul(dir(la, lo), B[g + bid].r + (h == null ? 1 : h)); K.pt = (k, bid, l) => { K.pts[k] = bid ? { b: g + bid, l: r3(l) } : r3(l); return k; };
+    K.coins = (bid, q) => q.forEach(c => ent('coin', bid, ll(bid, c[0], c[1], c[2] == null ? 1 : c[2]))); K.coinP = q => q.forEach(p => ent('coin', null, p)); K.coinR = (bid, n, r, y) => { for (let i = 0; i < n; i++) ent('coin', bid, [r * cosD(i * 360 / n * D), y, r * sinD(i * 360 / n * D)]); };
+    K.down = (c, h) => b.zone({ s: 'box', c: r3(c), h, m: 'dir', dir: [0, -1, 0], ms: [K.mid] }); K.launch = (bid, l, id, req) => { ent('launch', bid, l, { id, req }); return K.pre + id; }; K.isl = (id, p, r, o) => body(id, 'y', p, Object.assign({ r, hh: 1, rr: 0.35, surf }, o || {}));
+    K.gw = (v, d, T) => ({ v, d, T: T || 0.9, hide: 1 }); K.hop = (rt, k, j, tol) => rt.push({ to: k, j: j || 4.6, tol: tol || 1.0, land: 1 }); K.set = id => { K.mid = K.pre = id; K.pts = {}; };
+    // 場所を 道に つなぐ：1つめは はじまり、2つめからは 通過点。はっしゃ星の 行き先は つぎの 場所の 入り口
+    K.trip = (id, stops, meta) => {
+      K.set(id); const made = stops.map(f => f()), route = [], legs = [];
+      made.forEach((q, i) => { if (i) { b.ent('cp', q.entry.b, q.entry.l.map(v => v * 0.999), { m: [id], id: id + 'cp' + i }); route.push({ wait: 30 }); } legs.push({ i: route.length, st: q.entry }); route.push(...q.rt);
+        if (i < made.length - 1) { const e = b.d.ents.find(x => x.id === q.end), nx = made[i + 1].entry; Object.assign(e, { mode: 'star', T: 2.6, arc: 14, lane: 1, to: { b: nx.b, l: nx.l.slice(), lift: 1.5 } }); route.push({ to: q.end, launch: 1 }); } else if (q.last) route.push(q.last); });
+      const hunt = meta.kind === 'hunt', st = made[0].entry; b.mission(Object.assign({ id, rev, redo: 1, soft: 1, start: { b: st.b, l: st.l, fw: made[0].fw || [0, 0, 1] }, shard: hunt ? undefined : id + 's', lumi: hunt ? 3 : undefined, pts: K.pts, route, legs, long: hunt || meta.kind === 'comet' ? 0 : 1, par: 200 }, meta)); };
+    return K;
+  }
+  const GalaxyWorlds = { sections: X, secret, make, kit, help: { sinD, cosD, TAU, r3, hyp, down, foe, round, ringPosts, bossEnt, hearts, fin } };
   if (typeof module !== 'undefined' && module.exports) module.exports = GalaxyWorlds; else root.GalaxyWorlds = GalaxyWorlds;
 })(typeof window !== 'undefined' ? window : globalThis);

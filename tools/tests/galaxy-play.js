@@ -435,7 +435,7 @@ async function layouts(env) {
 
 // 12b. ボスせん：ほんとうに かかれた カメラ（__galaxy.camOut()）で たしかめる。エンジンだけの テストでは、ページが カメラの かたむきを 落とした 不具合に 気づけなかった。
 // きろくの とおりに 1コマずつ すすめ、「ふりかぶり」の あいだ ボスが がめんに いること・ピップが いちども かくれないことを、よこ長と たて長で 見る。作りなおした ボスは ここに 足す。
-const BOSSES = ['g1m5', 'g2m4', 'g3m3', 'g4m4'];
+const BOSSES = ['g1m5', 'g2m4', 'g3m3', 'g4m4', 'g5m4'];
 async function boss(env) {
   console.log('12b. boss fights with the camera that is really drawn');
   for (const spec of ['land', 'ip12']) { const s = await open(env, { vp: spec, touch: true }), p = s.page; for (const mid of BOSSES) {
