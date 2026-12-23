@@ -51,7 +51,7 @@ async function startReal(p, gal, mid) {
   if ((await st(p)).scene) { await p.keyboard.press('Escape'); await wait(p, () => !__kb.state().scene); } // the arrival scene of a galaxy seen for the first time
 }
 // ほしみ台の 門（ドア・あおぼし）の d だけ 手前に 立って、そちらを 向く
-const put = (p, id, d) => p.evaluate(([id, d]) => { const G = __galaxy, S = G.S, E = G.E, V = E.vec, i = S.L.eidx[id], e = S.L.ents[i], q = S.ep[i], u = E.entUp(S, i), room = S.m.id !== 'free', o = e.door ? S.xf[S.L.idx['h' + e.door]].p : null, s = V.norm(o ? E.projT(V.sub(q, o), u) : room ? [0, 0, 1] : E.perp(u)); const h = E.sdfW(S, e.bi, q)[0]; G.setPos(V.add(q, V.add(V.mul(u, 0.55 - h), V.mul(s, d))), u); S.cam.fw = V.norm(E.projT(V.sub(q, S.h.x), u)); S.cam.up = u.slice(); }, [id, d]);
+const put = (p, id, d) => p.evaluate(([id, d]) => { const G = __galaxy, S = G.S, E = G.E, V = E.vec, i = S.L.eidx[id], e = S.L.ents[i], q = S.ep[i], u = E.entUp(S, i), room = G.G.mid !== 'free', o = e.door ? S.xf[S.L.idx['h' + e.door]].p : null, s = V.norm(o ? E.projT(V.sub(q, o), u) : room ? [0, 0, 1] : E.perp(u)); const h = E.sdfW(S, e.bi, q)[0]; G.setPos(V.add(q, V.add(V.mul(u, 0.55 - h), V.mul(s, d))), u); S.cam.fw = V.norm(E.projT(V.sub(q, S.h.x), u)); S.cam.up = u.slice(); }, [id, d]);
 const holdKeys = async (p, keys, ms) => { for (const k of keys) await p.keyboard.down(k); await sleep(p, ms); for (const k of keys) await p.keyboard.up(k); };
 
 async function first(env) {
@@ -131,7 +131,7 @@ async function hub(env) {
 // へや：ぜんぶの へやと 銀河へ、キー・ゆび・パッドで 行けること。もどる 場所・むかしの データ・画面の 大きさ
 async function rooms(env) {
   console.log('2b. rooms and blue stars: every room and galaxy, by keys, finger and pad; returning; old saves; layouts');
-  const RM = require('../../galaxy/rooms.js'), full = { v: 1, sh: {}, tut: 1, cn: 3000, stats: { gauntlet: 1, final: 1 }, sn: { a: 0x3ffff } }; for (const g of LV.GALAXIES) if (g.id !== 'g13') full.sh[g.id] = (1 << LV.def(g.id).missions.length) - 1;
+  const RM = require('../../galaxy/rooms.js'), full = { v: 1, sh: {}, tut: 1, cn: 3000, stats: { gauntlet: 1, final: 1 }, sn: { a: 0x3ffff } }; for (const g of LV.GALAXIES) if (g.id !== 'g13') LV.def(g.id).missions.forEach((m, i) => { if (m.kind !== 'hunt') full.sh[g.id] = full.sh[g.id] | (1 << i); });
   const pad = `(() => { const pad = { id: 'Fake Pad', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), timestamp: 1 }; window.__pad = pad; navigator.getGamepads = () => [pad, null, null, null]; })();`;
   const calm = async p => { for (let i = 0; i < 12; i++) { const a = await st(p); if (!a.scene) return; await p.keyboard.press('Escape'); await sleep(p, 250); } };
   for (const io of ['keys', 'touch', 'pad']) {
@@ -141,13 +141,13 @@ async function rooms(env) {
     const press = async b => { await p.evaluate(i => { __pad.buttons[i].pressed = true; }, b); await sleep(p, 160); await p.evaluate(i => { __pad.buttons[i].pressed = false; }, b); await sleep(p, 160); }, until = async (f, arg) => { try { await wait(p, f, arg, 15000); return true; } catch (e) { return false; } };
     const lost = [], wrong = [], back = [];
     for (const pl of RM.PLACES) {
-      if (pl.room) { await p.evaluate(() => __galaxy.enterHub({ quiet: true })); await sleep(p, 120); await put(p, 'door' + pl.id, 4); await fwd(true); const ok = await until(id => __kb.state().room === id, pl.id); await fwd(false); if (!ok) { lost.push(pl.id); continue; } await sleep(p, 250); } else { await p.evaluate(() => __galaxy.enterHub({ quiet: true })); await sleep(p, 120); await put(p, 'star' + pl.id, 4); }
-      await fwd(true); const ok = await until(() => !!__kb.state().sky); await fwd(false); if (!ok) { lost.push('star ' + pl.id); continue; }
+      if (pl.room) { await p.evaluate(() => __galaxy.enterHub({ quiet: true })); await sleep(p, 120); await put(p, 'door' + pl.id, 4); await fwd(true); const ok = await until(id => __kb.state().room === id, pl.id); await fwd(false); if (!ok) { lost.push(pl.id); console.log('    lost ' + pl.id, io, JSON.stringify(await st(p)).slice(0, 300)); continue; } await sleep(p, 250); } else { await p.evaluate(() => __galaxy.enterHub({ quiet: true })); await sleep(p, 120); await put(p, 'star' + pl.id, 4); }
+      await fwd(true); const ok = await until(() => !!__kb.state().sky); await fwd(false); if (!ok) { lost.push('star ' + pl.id); console.log('    lost star ' + pl.id, io, JSON.stringify(await st(p)).slice(0, 300)); continue; }
       await until(() => __kb.state().sky && __kb.state().sky.ph === 'view'); if (io === 'keys') { await sleep(p, 350); await shot(p, 'sky-' + pl.id); }
       if ((await st(p)).sky.gals.join() !== pl.gals.join()) wrong.push(pl.id);
       for (let k = 0; k < pl.gals.length; k++) { const g = pl.gals[k];
         if (io === 'touch') { await p.tap(`#skGrid [data-g="${g}"]`); } else if (io === 'keys') { for (let t = 0; t < 8 && (await p.evaluate(() => document.activeElement.dataset.g)) !== g; t++) await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter'); } else { for (let t = 0; t < 8 && (await p.evaluate(() => document.activeElement.dataset.g)) !== g; t++) await press(15); await press(0); }
-        const seen = await until(() => __kb.state().sel); if (!seen || (await p.locator('#selTitle').innerText()) !== LV.GALAXIES.find(x => x.id === g).name.ja) { lost.push(g); if (!seen) continue; }
+        const seen = await until(() => __kb.state().sel); if (!seen || (await p.locator('#selTitle').innerText()) !== LV.def(g).name.ja) { lost.push(g); if (!seen) continue; }
         if (io === 'touch') await p.tap('#selClose'); else if (io === 'keys') await p.keyboard.press('Escape'); else await press(1); if (!(await until(() => __kb.state().sky && __kb.state().sky.ph === 'view'))) back.push('list ' + g); }
       if (io === 'touch') await p.tap('#skyClose'); else if (io === 'keys') await p.keyboard.press('Escape'); else await press(1); await until(() => !__kb.state().sky); await sleep(p, 350); const a = await st(p); if (a.sky || a.mode !== 'hub' || a.room !== (pl.room ? pl.id : 'free') || a.paused) back.push(pl.id);
       if (pl.room) { await put(p, 'exit' + pl.id, 4); await p.evaluate(() => { const S = __galaxy.S, V = __galaxy.E.vec, i = S.act.find(i => S.L.ents[i].exit), q = S.ep[i]; __galaxy.setPos([q[0], 0.55, q[2] - 4], [0, 1, 0]); S.cam.fw = [0, 0, 1]; S.cam.up = [0, 1, 0]; }); await fwd(true); const out = await until(() => __kb.state().room === 'free'); await fwd(false); if (!out) back.push('exit ' + pl.id); else { await sleep(p, 500); if ((await st(p)).room !== 'free') back.push('bounced ' + pl.id); } }

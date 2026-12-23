@@ -477,6 +477,7 @@ function readSave(id) {
   const F = loadFiles(); let k = id; if (k === undefined) { let a = null; try { a = sessionStorage.getItem(LAST_KEY); } catch (e) {} const live = Object.keys(F.f).filter(x => F.f[x].s).sort((x, y) => F.f[y].u - F.f[x].u); k = [a, store.get(LAST_KEY)].find(x => x && F.f[x] && F.f[x].s) || live[0] || null; }
   cur = k && F.f[k] ? k : null; curRaw = cur ? rawOf(F, cur) : null; ptAcc = 0; const s = useSet(F, cur ? dataOf(F, cur) : parseSave(null)); recompute(s); curBase = JSON.stringify(plain(s)); return s;
 }
+let DBG_UNLOCK = false; /* readSave が prog() で つかう：先に 作る */
 let save = readSave();
 const slotOf = id => { const e = loadFiles().f[id]; return e ? e.s : 0; };
 function putSet(F) { const sh = GF.shared(save.set); if (GF.sameSet(sh, setSeen)) return false; F.set = Object.assign(sh, { t: GF.stamp(F, F.set && { u: F.set.t }, Date.now()) }); setSeen = GF.shared(save.set); return true; }
@@ -495,7 +496,6 @@ function writeSave() {
   saveFiles(F); curRaw = rawOf(loadFiles(), cur); curBase = JSON.stringify(plain(save));
 }
 const stat = (k, n) => { save.stats[k] = Math.min(1e9, (save.stats[k] || 0) + (n || 0)); };
-let DBG_UNLOCK = false;
 const galUnlocked = id => { const g = GALS.find(x => x.id === id); if (!g || DBG_UNLOCK) return true; if (save.pts < g.need || (g.coins && save.cn < g.coins)) return false; if (g.reqStats) for (const k in g.reqStats) if ((save.stats[k] || 0) < g.reqStats[k]) return false; return true; };
 // まだ ひらかない わけ：★の あと なんこ → ほしくず → ものがたり の じゅん（短い ふだ用と、えらぶ画面の 文）
 const lockShort = g => save.pts < g.need ? L('（あと★', ' (need ★') + (g.need - save.pts) + L('）', ')') : g.coins && save.cn < g.coins ? L('（あと ●', ' (need ●') + (g.coins - save.cn) + L('）', ')') : L('（おはなしが すすむと）', ' (story first)');
