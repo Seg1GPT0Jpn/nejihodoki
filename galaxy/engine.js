@@ -710,7 +710,7 @@
   function bossStep(S) {
     if (S.boss.st === 'gone' && S.bq) { const q = S.bq.indexOf(S.boss.i); if (q >= 0 && q < S.bq.length - 1) mkBoss(S, S.bq[q + 1]); }
     const bo = S.boss, h = S.h, L = S.L, e = L_(S), b = L.bodies[e.bi], R = b.r;
-    if (e.bump && !bo.met) { if (h.lau || h.gb !== e.bi) return; bo.met = 1; bo.t = 1.6; } if ((e.flat || e.bk) && !bo.met) { if (len(sub(h.x, S.xf[e.bi].p)) > 34 || h.lau) return; bo.met = 1; } // 台に ついてから うごきだす
+    if ((e.bump || e.cam) && !bo.met) { if (h.lau || h.gb !== e.bi) return; bo.met = 1; bo.t = 1.6; } if ((e.flat || e.bk) && !bo.met) { if (len(sub(h.x, S.xf[e.bi].p)) > 34 || h.lau) return; bo.met = 1; } // 台に ついてから うごきだす
     bo.t -= DT; bo.flash = Math.max(0, bo.flash - DT);
     if (e.bk === 'moth') return mothStep(S, bo, e); if (e.bk === 'eel') return eelStep(S, bo, e); if (e.bk === 'horse') return horseStep(S, bo, e); if (e.bk === 'cat') return catStep(S, bo, e); if (e.bk === 'box') return boxStep(S, bo, e);
     const F = !!e.flat, lh = mtv(S.xf[e.bi].R, sub(h.x, S.xf[e.bi].p)), FR = F ? (e.rim || 11) / FN : 0; let hq = norm(lh); if (F) { hq = [lh[0] / FN, 0, lh[2] / FN]; const l = len(hq); if (l > FR) hq = mul(hq, FR / l); }

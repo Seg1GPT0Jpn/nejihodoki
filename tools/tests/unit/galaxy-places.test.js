@@ -100,6 +100,14 @@ const fight = (LL, mid, seed) => { const e = LL.ents.find(q => q.k === 'boss' &&
 for (const [name, LL, mid, share] of [['Slide King', () => L2, 'g2m4', { portrait: 0.6, landscape: 0.8 }], ['thorn plant (you have to work on its far side)', () => L1, 'g1m5', { portrait: 0.38, landscape: 0.4 }]]) test('boss camera, ' + name + ': in view for most of the fight and in every wind-up, for a skilled and for a clumsy player, on a tall and on a wide screen', () => {
   for (const seed of [0, 1, 3, 5]) { const c = fight(LL(), mid, seed), w = mid + (seed ? ' clumsy ' + seed : ' skilled'); ok(c.ok, w + ' cleared'); ok(c.att >= 3, w + ' attacks ' + c.att); for (const k in share) ok(c[k] / c.n >= share[k], w + ' ' + k + ' share ' + (c[k] / c.n).toFixed(2)); eq(c.blind, 0, w + ': every attack was in view for the last 0.7 s of its wind-up'); ok(c.wp / c.w >= 0.95 && c.wl / c.w >= 0.95, w + ' wind-up ' + (c.wp / c.w).toFixed(3) + ' ' + (c.wl / c.w).toFixed(3)); ok(c.turn < 5, w + ' turns ' + c.turn.toFixed(1) + ' rad/s'); }
 });
+test('boss camera: a boss sleeps until the hero stands on its planet: no warning, no step, no attack in the places before it', () => {
+  let n = 0; for (const g of LV.GALAXIES) { const LL = LV.compile(E, g.id); for (const m of LL.mlist) { const e = LL.ents.find(q => q.k === 'boss' && q.cam && q.m.includes(m.as || m.id)); if (!e) continue; n++;
+    const bot = Bot.create(LL, m.id), idle = E.create(LL, m.id, {}), play = E.create(LL, m.id, {}); let met = 0;
+    for (const [S, act, max] of [[idle, () => I(), 2400], [play, s => E.unpack(E.pack(E.quant(bot.act(s)))), 40000]]) { const d0 = S.boss.d.slice(), hp = S.boss.hp; let away = 0;
+      while (S.f < max && !S.over) { E.step(S, act(S)); if (S.h.gb === e.bi && !S.h.lau) { met++; break; } away++; const bad = S.ev.find(q => /^boss/.test(q[0])); ok(!bad, m.id + ' ' + (bad && bad[0]) + ' at ' + S.f); ok(S.boss.st === 'walk' && S.boss.hp === hp && V.len(V.sub(S.boss.d, d0)) < 1e-9, m.id + ' the boss moves at ' + S.f); }
+      ok(away > 1500, m.id + ' there is a way before the boss'); if (S === play) for (let k = 0; k < 900 && !S.over && !S.ev.some(q => q[0] === 'bosswarn'); k++) E.step(S, act(S)); if (S === play) ok(S.over || S.boss.met && S.f < max, m.id + ' wakes up'); }
+    eq(met, 1, m.id + ' reached'); } } ok(n >= 2, 'bosses with the camera ' + n);
+});
 test('boss camera: it lets go while you turn the camera yourself, and an unseen attack is announced first', () => {
   const route = L2.missions.g2m4, k = route.legs[3], keep = route.start; route.start = { b: k.st.b, l: k.st.l, fw: [0, 0, 1] }; try {
     const go = inp => { const S = E.create(L2, 'g2m4', { assist: { nofall: true } }), ev = []; for (let i = 0; i < 1500; i++) { S.h.hp = 3; E.step(S, I(inp(S, i))); for (const q of S.ev) ev.push([S.f, q[0], S.boss.st]); } return { S, ev }; };
