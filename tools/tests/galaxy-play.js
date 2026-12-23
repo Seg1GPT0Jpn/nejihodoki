@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ぐるぐる星わたりの通しプレイ（Playwright）。キーボード・タッチ（CDP）・ゲームパッドは本物の入力。?debug の window.__kb / __galaxy は状態を読む・
 // 「手動の刻み」（__galaxy.manual(true) → hold / stepN：ループを止めて、決まった入力で n フレームだけ進める）だけに使う。
-//   node tools/tests/galaxy-play.js [first,story,hub,rooms,keys,proofs,touch,jumps,pause,save,files,volume,gamepad,english,orient,layouts,perf,nogl,settings]
+//   node tools/tests/galaxy-play.js [first,story,hub,rooms,keys,proofs,touch,jumps,pause,save,files,volume,gamepad,english,orient,layouts,boss,perf,nogl,settings]
 // 1. 初回のあそびかた→ほしみ台  2. ゲートとミッションえらび・ロック  3. 本物のキーで歩く（星の表面にいる）・ジャンプ・スピン・ドスン  4. 保存した証明（ボットの入力）を、
 // ページの本物のエンジンで全10ミッション再生  5. タッチのスティック・ボタン・カメラ  6. 一時停止  7. 保存と再読み込み  8. ゲームパッド  9. 英語  10. 画面のむき  11. 画面サイズ×ja/en
 // 12. 速さ（FPS・画質の自動調整）  13. WebGL なしの案内  14. せってい（たすけ・うごきをへらす・かるい描画）
@@ -433,6 +433,24 @@ async function layouts(env) {
   }
 }
 
+// 12b. ボスせん：ほんとうに かかれた カメラ（__galaxy.camOut()）で たしかめる。エンジンだけの テストでは、ページが カメラの かたむきを 落とした 不具合に 気づけなかった。
+// きろくの とおりに 1コマずつ すすめ、「ふりかぶり」の あいだ ボスが がめんに いること・ピップが いちども かくれないことを、よこ長と たて長で 見る。作りなおした ボスは ここに 足す。
+const BOSSES = ['g1m5', 'g2m4', 'g3m3', 'g4m4'];
+async function boss(env) {
+  console.log('12b. boss fights with the camera that is really drawn');
+  for (const spec of ['land', 'ip12']) { const s = await open(env, { vp: spec, touch: true }), p = s.page; for (const mid of BOSSES) {
+    const tag = `[${spec} ${mid}]`;
+    const o = await p.evaluate(([mid, rec]) => {
+      const A = __galaxy, E = GalaxyEngine, V = E.vec; A.unlockAll(); A.R.setQuality(0, true); A.manual(true); A.startMission(mid.match(/g\d+/)[0], mid, { noIntro: true }); A.skip(); A.G.intro = false;
+      const S = A.G.S, e = S.L.ents[S.boss.i], asp = innerWidth / innerHeight, th = Math.tan(asp < 0.8 ? 0.625 : 0.5), W = [th * asp, th], O = { n: 0, w: 0, ws: 0, hid: 0, cam: 0 }; let i = 0;
+      while (i < rec.length && !S.over && !(S.h.gb === e.bi && !S.h.lau && S.boss.met)) { A.runRec(rec.slice(i, i + 20)); i += 20; }
+      for (; i < rec.length && !S.over; i++) { A.runRec([rec[i]]); const bo = S.boss; if (bo.st === 'gone' || bo.st === 'dead' || S.h.lau) continue; const c = A.camOut(); O.n++; if (E.bossPose(S)) O.cam++; if (!E.camSees(S, c, V.add(S.h.x, V.mul(S.h.up, 0.4)), ...W)) O.hid++; if (bo.st === 'aim' || bo.st === 'jump') { O.w++; if (E.bossSeen(S, c, ...W)) O.ws++; } }
+      O.ok = !!(S.res && S.res.ok); return O;
+    }, [mid, E.unrle(PROOFS[mid].rec)]);
+    check(`${tag} the recorded fight runs to the end on the page`, o.ok && o.n > 600 && o.w > 30 && o.cam > o.n * 0.9, o); check(`${tag} the boss is on the picture while he winds up (${(o.ws / o.w).toFixed(3)} of ${o.w} frames)`, o.ws / o.w >= 0.95, o); check(`${tag} the hero is never hidden or off the picture`, o.hid === 0, o); check(`${tag} no page errors`, !s.log.pageErrors.length, s.log.pageErrors);
+  } await s.close(); }
+}
+
 async function perf(env) {
   console.log('12. speed: frame rate, draw cost, automatic quality');
   const s = await open(env, { vp: 'ip12', touch: true }); const p = s.page; await startReal(p, 'g1', 'g3' === 'x' ? '' : 'g1m3');
@@ -492,7 +510,7 @@ async function museum(env) {
   const env = { server: srv, browser: noGl => { if (!noGl) return browser; return noglBrowser; } };
   noglBrowser = await B.launch({ noGl: true });
   const t0 = Date.now(); const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, story, museum, hub, rooms, keys, proofs, ending, touch, jumps, pause, save: saveTest, files, volume, gamepad, english, orient, layouts, perf, nogl, settings };
+  const all = { first, story, museum, hub, rooms, keys, proofs, ending, touch, jumps, pause, save: saveTest, files, volume, gamepad, english, orient, layouts, boss, perf, nogl, settings };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

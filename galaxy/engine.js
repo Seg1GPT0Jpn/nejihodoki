@@ -289,7 +289,7 @@
     else { place(S, S.stCfg); }
     S.trail = []; h.ht = 0; h.ic = 0; if (h.car) dropNut(S); if (S.gd) S.gd = {}; if (S.cue) S.cue = {}; h.hk = 0; h.lp = -1; S.fs = 0; unpaint(S); if (S.td) for (const g in S.td) S.td[g] = 0; // さかさまの 部屋も、切りかえた あかりも はじめから
     if (h.rl) h.rl = null; h.v = [0, 0, 0]; h.on = -1; h.lau = null; noTrick(h); h.lost = 0; h.pound = 0; h.spin = 0; h.dead = 0; h.inv = DIF.inv[S.dif]; if (h.hp <= 0) h.hp = S.hpMax;
-    const g = gravAt(S, h.x, -1); h.gb = g.i; if (g.up) h.up = g.up.slice(); S.ev.push(['respawn', h.x[0], h.x[1], h.x[2]]);
+    const g = gravAt(S, h.x, -1); h.gb = g.i; if (g.up) h.up = g.up.slice(); if (S.g) S.g.bk = 1; /* しかけの 計算は この あとの コマなので、できごと だけでは とどかない */ S.ev.push(['respawn', h.x[0], h.x[1], h.x[2]]);
   }
   // 動く足場：崩れる（cr）・ひっこむ（ph：T 周期の d 割だけ出る）・スイッチで出る（sw）
   function bAct(S, i) {
@@ -512,7 +512,7 @@
     { S.gate = -1; for (const i of S.act) { const e = L.ents[i]; if (e.k === 'gate' && h.on >= 0 && len(sub(h.x, S.ep[i])) < 2.4) { S.gate = i; break; } } }
     if (h.spin > 0) spinHit(S);
     if (S.rule && S.rule.shades) shades(S);
-    if (S.g) GM.step(S);
+    if (S.g) GM.step(S, hypotD(sx, sy));
     if (S.boss) bossStep(S);
     // 空に出てしまった
     { const dd = nearestD(S, h.x); if (dd > K.VOID) voidOut(S); }
@@ -721,7 +721,7 @@
     // かるたの 上の ボス：足もとの ふだが うらがえると、あなに おちて 目を まわす
     if (e.deck) { if (bo.st === 'walk' || bo.st === 'aim' || bo.st === 'land' || bo.st === 'charge') { bo.hole = 0; const g = bossGround(S, bo.d); let on = false; for (let i = 0; i < L.bodies.length; i++) { const q = L.bodies[i]; if (q.fs == null || !q.h || !bAct(S, i)) continue; const w = sub(g, S.xf[i].p); if (Math.abs(w[0]) < q.h[0] + 0.2 && Math.abs(w[2]) < q.h[2] + 0.2 && Math.abs(w[1]) < 2) { on = true; break; } } if (!on) { dizzy(); bo.sunk = 1; const p = bossPos(S); S.ev.push(['sink', p[0], p[1], p[2]]); } } if (bo.st === 'stun' || bo.st === 'hurt') bo.hole = Math.min(liftOf(S), (bo.hole || 0) + 14 * DT); else bo.hole = 0; }
     if (bo.st === 'walk') {
-      bo.off = 0; const ang = F ? len(sub(hq, bo.d)) : geod(bo.d, hq), step = e.gap && ang < e.gap ? (ang < e.gap - 0.05 ? -0.5 * DT : 0) : e.cam && e.bump && ang < 0.55 ? (ang < 0.5 ? -0.5 * DT : 0) /* 近すぎたら すべって はなれる：かまえが 見えて、よける 間が ある */ : Math.min(ang, ((e.spd || 0.42) * DIF.boss[S.dif] + (e.spd ? 0.025 : 0.12) * (bo.hp0 - bo.hp)) * DT * slow);
+      bo.off = 0; const ang = F ? len(sub(hq, bo.d)) : geod(bo.d, hq), step = bo.rb > 0 ? (bo.rb -= DT, -1.15 * DT) /* つぶされた いきおいで ころがって にげる */ : e.squash && h.on < 0 && ang < 0.62 ? 0 /* はねて いる 人を 見あげて、あしが とまる */ : e.gap && ang < e.gap ? (ang < e.gap - 0.05 ? -0.5 * DT : 0) : e.cam && e.bump && ang < 0.55 ? (ang < 0.5 ? -0.5 * DT : 0) /* 近すぎたら すべって はなれる：かまえが 見えて、よける 間が ある */ : Math.min(ang, ((e.spd || 0.42) * DIF.boss[S.dif] + (e.spd ? 0.025 : 0.12) * (bo.hp0 - bo.hp)) * DT * slow);
       if (F) { if (ang > 0.03) bo.d = add(bo.d, mul(sub(hq, bo.d), Math.min(1, step / ang))); }
       else if (ang > 1e-4) bo.d = norm(add(mul(bo.d, cosD(step)), mul(norm(sub(hq, mul(bo.d, dot(hq, bo.d)))), sinD(step))));
       if (bo.t <= 0 && bossHold(S, bo, e)) { /* まだ みえて いない */ }
@@ -761,7 +761,7 @@
       if (bo.t <= 0) bo.st = 'gone';
     }
     // 歩きまわっているあいだに、体にふれる
-    if (bo.st === 'walk' || bo.st === 'jump' || bo.st === 'aim' || bo.st === 'charge' || bo.st === 'blow') { const p = bossPos(S); if (len(sub(p, h.x)) < 1.6 + HR + 0.2) hurt(S, p); }
+    if (bo.st === 'walk' || bo.st === 'jump' || bo.st === 'aim' || bo.st === 'charge' || bo.st === 'blow') { const p = bossPos(S); if (len(sub(p, h.x)) < 1.6 + HR + 0.2) { if (L_(S).squash && h.on < 0) { const ab = dot(sub(h.x, p), h.up) > 0.9; if (h.pound === 0 && (!ab || dot(h.v, h.up) < 0)) { const o = projT(sub(h.x, p), h.up), t = sub(h.v, mul(h.up, dot(h.v, h.up))); h.v = add(ab || len(o) < 0.1 ? t : mul(norm(o), 5), mul(h.up, ab ? 13 : 8)); /* 頭の 上からは 高く はねる：もう いちど ねらえる */ noTrick(h); S.ev.push(['kingbop', p[0], p[1], p[2]]); } } /* 体は ぷよぷよ：くうちゅうで さわると、いたくなくて はねかえる。じめんに いる ときだけ いたい */ else hurt(S, p); } }
     else if (bo.st === 'land') { const p = bossPos(S); if (len(sub(p, h.x)) < 1.5 + HR) hurt(S, p); }
     stompBoss(S, bo);
   }

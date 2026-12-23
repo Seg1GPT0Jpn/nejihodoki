@@ -146,7 +146,7 @@
   const TG = 15, tailAt = (S, k) => { const tr = S.trail, n = tr.length; return tr[Math.max(0, n - 1 - TG * (k + 1))] || S.h.x; };
   function snake(S, i, e) {
     const m = M(S), h = S.h, L = S.L; if (S.flag[e.fl] || h.gb !== e.bi || h.lau) return; const lose = () => { for (const j of m.tail) S.e[j] = 0; for (const j of m.tail) S.ep[j] = A.bodyAt(S, L.ents[j].bi, L.ents[j].l); const n = m.tail.length; m.tail = []; m.cd = S.t + 1.2; say(S, 'tailcut', h.x, n); };
-    if (S.ev.some(q => q[0] === 'hurt' || q[0] === 'respawn') && m.tail.length) { lose(); return; } if (m.cd > S.t && !m.tail.length) return;
+    if ((S.ev.some(q => q[0] === 'hurt') || S.g.bk) && m.tail.length) { lose(); return; } if (m.cd > S.t && !m.tail.length) return;
     for (let k = 3; k < m.tail.length; k++) if (V.len(V.sub(tailAt(S, k), h.x)) < 0.85) { lose(); return; }
     each(S, 'spk', (j, w) => { if (dist(S, j) > 1.6) return; S.e[j] = 1; m.tail.push(j); say(S, 'sparkle', S.ep[j] || h.x, m.tail.length); if (m.tail.length >= e.gn) { m.tail = []; done(S, e.fl); } else if (e.g2 && m.tail.length >= e.g2 && !S.flag[e.fl2]) { S.flag[e.fl2] = 1; say(S, 'steamgate', h.x); } });
   }
@@ -161,7 +161,7 @@
 
   // ---------- まいコマ ----------
   function step(S) {
-    const m = M(S), h = S.h, L = S.L, D = A.DT, K = L.gm.k, back = S.ev.some(e => e[0] === 'respawn');
+    const m = M(S), h = S.h, L = S.L, D = A.DT, K = L.gm.k, back = !!S.g.bk;
     if (m.burn) { m.burn = 0; A.hurt(S, null); h.v = V.mul(h.up, 9); }
     if (m.fl) { m.fl.t += D; if (m.fl.t >= 0.5) { const f = m.fl; m.fl = null; splash(S, m, f); } }
     if (back) { m.sp = []; m.fl = null; m.bo = []; m.vb = null; m.ig = null; }

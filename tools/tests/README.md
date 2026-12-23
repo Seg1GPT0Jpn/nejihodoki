@@ -95,7 +95,7 @@ node tools/tests/unit/sports-engine.test.js  # ぽかぽか島スポーツの中
 node tools/tests/unit/sports-world.test.js   # 3Dの島の中身（種つきの高さの地図・ランドマーク・飛行機・リング）
 node tools/tests/unit/sports-island.test.js  # 島の暮らし（NPC・生き物・ものがたり・スタンプ帳・解放ルール）
 node tools/tests/unit/sports-air.test.js  # 空のイベント（グライダー・フォーメーション降下・風船バトル）のボット検証
-node tools/tests/galaxy-play.js [first,story,volume,hub,rooms,keys,proofs,touch,jumps,pause,save,files,gamepad,english,orient,layouts,perf,nogl,settings]  # ぐるぐる星わたりの通し（プロローグ・とばす・話す・絵本・であい・おわり・前の版のセーブ・ほしみ台・ゲート・本物のキー／タッチ／ゲームパッド・全10ミッションの証明の再生・保存・英語・画面のむき・320px〜タブレット・FPS・WebGL なしの案内・たすけ）
+node tools/tests/galaxy-play.js [first,story,volume,boss,hub,rooms,keys,proofs,touch,jumps,pause,save,files,gamepad,english,orient,layouts,perf,nogl,settings]  # ぐるぐる星わたりの通し（プロローグ・とばす・話す・絵本・であい・おわり・前の版のセーブ・ほしみ台・ゲート・本物のキー／タッチ／ゲームパッド・全10ミッションの証明の再生・保存・英語・画面のむき・320px〜タブレット・FPS・WebGL なしの案内・たすけ・ボスの かまえが 画面に 入って いるか（よこ・たて））
 node tools/tests/unit/galaxy-engine.test.js  # 星の表面にとどまる・局所重力のジャンプ・かべキック・重力ゾーン・はっしゃの軌道・すり抜けない・動く足場・決まった刻みと複製・体力とふっかつ
 node tools/tests/unit/galaxy-jumps.test.js   # 3だんジャンプ・幅とび・後ろ宙返り・横宙返り・しゃがむ（うけつけの はし、切れる条件、高さの じゅん、球・うらがわ・うごく床・小さな星、決まった刻み）
 node tools/tests/unit/galaxy-files.test.js   # 6つの セーブデータの ルール（作る・けす・写す・端末どうしの まぜかた・データ1の うつりかわり）

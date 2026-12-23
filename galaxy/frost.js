@@ -84,7 +84,7 @@
 
   // ---------- まいコマ ----------
   function step(S) {
-    const h = S.h, L = S.L, D = A.DT, z = Z(S), sp = V.len(h.v), back = S.ev.some(e => e[0] === 'respawn' || e[0] === 'launch');
+    const h = S.h, L = S.L, D = A.DT, z = Z(S), sp = V.len(h.v), back = S.g.bk || S.ev.some(e => e[0] === 'launch');
     if (back) { z.em = 0; z.tw = {}; for (const i in z.on) reset(S, L.ents[i], z.on[i]); }
     // 雪だんご：おした むきへ まっすぐ。ぶつかるか、すべりきると くだけて 広い 雪に なる
     each(S, 'puck', (i, e) => { const R = L.bodies[e.bi].r + 0.6; let q = z.pk[i]; if (!q) q = z.pk[i] = { p: V.mul(V.norm(e.l), R), d: null, s: 0, w: 0, t: 0 }; if (q.t > 0) { q.t -= D; if (q.t <= 0) z.pk[i] = null; return; }

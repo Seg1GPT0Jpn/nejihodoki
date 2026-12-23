@@ -378,39 +378,8 @@
   // ================== 3. ようがんぐつぐつ星ぐん（places/lava.js） ==================
   const g3 = (root.GalaxyPlacesLava || require('./places/lava.js')).make({ Builder, T, dir, WORLDS });
 
-  // ================== 4. あまあまキャンディ星ぐん ==================
-  function g4() {
-    const b = Builder('g4', T('あまあま キャンディ星ぐん', 'Sugar Sprinkle'), 'candy', { n1: [0.75, 0.28, 0.58], n2: [1, 0.75, 0.9], band: [0.4, 0.8, 0.4], sun: [0.4, 0.55, -0.7], sunc: [1, 0.92, 0.9], stars: 0.3 });
-    b.sph('cand1', [0, 0, 0], 9, { surf: 'candy' }); b.sph('cand2', [26, 4, 0], 5, { surf: 'candy' }); b.sph('cand3', [70, 0, 0], 14, { surf: 'candy', ring: 1 });
-    // m1：あまあま さんぽ（てきの ガミーが うろうろ）
-    const m1 = ['g4m1'], E1 = (k, ll, o) => b.ent(k, 'cand1', b.ll('cand1', ll[0], ll[1], ll[2] == null ? 1 : ll[2]), Object.assign({ m: m1 }, o || {}));
-    E1('coin', [40, 0], { id: 'a1' }); E1('coin', [14, 0], { id: 'a2' }); E1('crystal', [-14, 0], { id: 'a3' }); E1('coin', [-38, 0], { id: 'a4' }); E1('shard', [-66, 0], { id: 's1' });
-    b.ent('walker', 'cand1', b.ll('cand1', 26, 0, 0.6), { m: m1, id: 'w1', l0: b.ll('cand1', 26, 0, 0.6), ax: [0, 0, 1], w: 0.7, ph: 0 });
-    b.ent('walker', 'cand1', b.ll('cand1', -26, 0, 0.6), { m: m1, id: 'w2', l0: b.ll('cand1', -26, 0, 0.6), ax: [0, 0, 1], w: -0.8, ph: 2 });
-    // m2：ほのおスピンで、アメのトゲの わをとかす
-    const m2 = ['g4m2'], sd = b.ll('cand1', -30, 90, 0).map(v => v); const sdir = LVdir(-30, 90);
-    b.ent('crate', 'cand1', b.ll('cand1', 40, 90, 0.7), { m: m2, id: 'fc', drop: 'fire' });
-    ringAround(b, 'cand1', sdir, 1.5, 6, 0.5).forEach((l, i) => b.ent('spike', 'cand1', l, { m: m2, id: 'sp' + (i + 1) }));
-    b.ent('coin', 'cand1', b.ll('cand1', 10, 90, 1), { m: m2, id: 'c1' }); b.ent('shard', 'cand1', b.ll('cand1', -30, 90, 1.0), { m: m2, id: 's2' });
-    // m3：スケートで すきまを とびこえる（スケートがないと とどかない：ちから＝足の速さ）
-    const m3 = ['_x']; b.box('sa', [0, 0, 300], [24, 1.5, 6], { rr: 0.6, surf: 'candy', m: m3 }); b.box('sb', [62, 0, 300], [24, 1.5, 6], { rr: 0.6, surf: 'candy', m: m3 });
-    b.ent('crate', 'sa', [-19, 2.3, 0], { m: m3, id: 'sk', drop: 'skate' });
-    [-14, -9, -4, 1].forEach((x, i) => b.ent('orb', 'sa', [x, 2.4, 0], { m: m3, id: 'o' + (i + 1) }));
-    b.ent('coin', 'sb', [-21, 2.4, 0], { m: m3, id: 'bc' }); b.ent('shard', 'sb', [0, 2.4, 0], { m: m3, id: 's3', req: 'orbs' });
-    // かくれルミ
-    b.ent('lumi', 'cand1', b.ll('cand1', 50, 220, 1.2), { id: 'lu1', n2: 0 }); b.ent('lumi', 'cand1', b.ll('cand1', -55, 20, 1.2), { id: 'lu3', n2: 2 }); b.ent('lumi', 'cand2', b.at('cand2', [-0.3, 1, 0.5], 1.2), { id: 'lu2', n2: 1 });
-    b.ent('launch', 'cand1', b.at('cand1', b.to('cand1', 'cand2'), 0.9), { m: ['g4hunt'], id: 'LH', mode: 'cannon', T: 1.6, arc: 6, to: { b: 'cand2', l: b.at('cand2', b.to('cand2', 'cand1'), 2.4) } });
-    b.d.deco = [{ dir: [-0.6, 0.3, -0.7], r: 40, col: [1, 0.6, 0.8], ring: 1 }, { dir: [0.7, 0.4, -0.4], r: 16, col: [0.6, 0.9, 1] }, { dir: [0.1, -0.3, 0.9], r: 24, col: [1, 0.9, 0.5] }];
-    const scope = (ids, m) => b.d.bodies.forEach(bd => { if (ids.indexOf(bd.id) >= 0) bd.m = (bd.m || []).concat(m); });
-    scope(['cand1', 'cand2'], ['_x']); scope(['cand3'], ['_x']);
-    course(b, 'g4m1', [{ k: 'jellytower' }, { k: 'bouncepads' }, { k: 'hop', n: 5, surf: 'stone' }, { k: 'bouncepads' }, { k: 'pods' }, { k: 'melt', w: 2 }, { k: 'stones', n: 10, surf: 'stone' }, { k: 'bouncepads' }, { k: 'roll' }, { k: 'crumble', n: 5 }], { secret: { id: 'g4x1', k: 4, on: 'a', trig: 'bell', at: [60, 200], sec: { k: 'leaves', n: 7, mush: 1 }, name: T('おかしの 木の てっぺん', 'Top of the Sweet Tree'), desc: T('たかい ところで、だれも 鳴らせない ベルが 光っている', 'A bell nobody can reach is shining up high.'), hint: T('ひろった 実を ベルへ なげて', 'Throw a nut at the bell') }, scenery: 'candy', hz: 0.4, surf: 'candy', name: T('あまあま さんぽ', 'Sweet Stroll'), desc: T('ガミーを スピンで やっつけて、アメのトゲを とかしながら すすむ ながい たび', 'A long trip: spin the gummy guards and melt the candy spikes.'), par: 170 });
-    course(b, 'g4m2', [{ k: 'melt' }, { k: 'jellytower' }, { k: 'melt', w: 1 }, { k: 'stones', n: 10, surf: 'stone' }, { k: 'hop', n: 6, surf: 'stone' }, { k: 'melt', w: 2 }, { k: 'bouncepads' }, { k: 'pods' }, { k: 'bouncepads' }, { k: 'crumble', n: 5 }, { k: 'roll' }], { scenery: 'candy', hz: 0.4, surf: 'candy', name: T('ほのおスピンで とかせ！', 'Melt It With Fire Spin'), desc: T('ほのおの箱を スピンでわって、トゲの わを とかしていく ながい コース', 'A long course melting rings of candy spikes with fire spin.'), par: 170 });
-    course(b, 'g4m3', [{ k: 'walk', r: 9, laps: 2, w: 1, orb: 1 }, { k: 'leap', surf: 'candy' }, { k: 'walk', r: 9, laps: 2, w: 2, orb: 1 }], { kind: 'comet', timer: 90, surf: 'candy', name: T('スケートで ジャンプ！', 'Skate Leap'), desc: T('スケートの箱で はやく走って、ふつうでは とどかない すきまを とびこえよう。はやいほど ランクが アップ', 'Grab the skate crate and leap the gap that normal jumps cannot cross. Faster means a better rank.'), par: 100 });
-    course(b, 'g4hunt', [{ k: 'walk', r: 9, laps: 3, w: 2, lumi: 0 }, { k: 'melt' }, { k: 'walk', r: 9, laps: 3, w: 2, lumi: 1 }, { k: 'crumble', n: 5 }, { k: 'roll' }, { k: 'walk', r: 9, laps: 3, w: 2 }, { k: 'walk', r: 10, laps: 4, w: 3, lumi: 2, li: 26 }], { kind: 'hunt', surf: 'candy', hz: 0.4, name: T('かくれルミを さがせ', 'Hidden Lumi Hunt'), desc: T('おかしの星々に かくれた ルミを みつけよう', 'Find the Lumi hiding on the candy worlds.'), par: 160 });
-    course(b, 'g4m4', [{ k: 'bouncepads' }, { k: 'walk', r: 10, laps: 3, w: 3 }, { k: 'melt', w: 1 }, { k: 'bouncepads' }, { k: 'walk', r: 10, laps: 3, w: 3 }, { k: 'jellytower' }, { k: 'melt', w: 2 }, { k: 'walk', r: 10, laps: 4, w: 3 }, { k: 'bouncepads' }, { k: 'pods' }, { k: 'cake', boss: { hp: 3, spd: 0.5, rs: 12, stun: 7, look: 'gumking', dblAt: 1 } }], { rev: 3, kind: 'boss', hz: 0.3, name: T('ボス ぽよぽよガムおう', 'Boss: Bouncy Gum King'), desc: T('大きな ケーキの 上の たたかい！ グミの こぶで たかく はねて わを よけ、スキに 3かい', 'A duel on top of a giant cake! Bounce high off the gumdrops to clear its rings, then strike 3 times.'), par: 230 });
-    return b.d;
-  }
-  const LVdir = dir;
+  // ================== 4. あまあま キャンディ星ぐん（places/candy.js） ==================
+  const g4 = (root.GalaxyPlacesCandy || require('./places/candy.js')).make({ Builder, T, dir, WORLDS });
 
   // ================== 5. ぷかぷかあわ星ぐん ==================
   function g5() {
@@ -651,7 +620,7 @@
     g1: [{ id: 'g1v1', as: 'g1m3', leg: 3, rule: { shades: 2 }, name: T('ちょうせん：うしろの 正面', 'Challenge: Who Is Behind You'), desc: T('じぶんの かげが 2つ、とおった 道を そのまま おいかけてくる。立ちどまると つかまるよ', 'Two shadows retrace your exact steps. Stand still and they catch you.'), par: 200 }],
     g2: [{ id: 'g2v1', as: 'g2m3', rev: 3, leg: 2, rule: { nospin: 1 }, name: T('ちょうせん：くるくる きんし', 'Challenge: No Spinning'), desc: T('スピンが つかえない。われる 氷を 一筆で わたり、雪だまは からだだけで おしていこう', 'You cannot spin. Cross the breaking ice in one stroke, then roll the snowball with your body alone.'), par: 190 }],
     g3: [{ id: 'g3v1', as: 'g3m2', rev: 3, leg: 1, rule: { moon: 0.5 }, name: T('ちょうせん：月の 重さ', 'Challenge: Moon Weight'), desc: T('重さが はんぶん。ジャンプは たかく ながく、おりるのも ゆっくり。とびすぎに ちゅうい', 'Half gravity. Jumps soar and falls are slow, so mind where you land.'), par: 210 }],
-    g4: [{ id: 'g4v1', as: 'g4m4', rule: { coins: 70 }, name: T('ちょうせん：ほしくず そうじ', 'Challenge: Star-bit Sweep'), desc: T('ゴールは ない。コースの どこからでも、ほしくずを 70こ あつめたら おしまい', 'There is no goal line. Gather 70 star bits from anywhere on the course.'), par: 160 }],
+    g4: [{ id: 'g4v1', as: 'g4m4', rev: 3, leg: 2, rule: { coins: 70 }, name: T('ちょうせん：ほしくず そうじ', 'Challenge: Star-bit Sweep'), desc: T('ゴールは ない。アリの テーブルで、さとうの 橋を かけながら、ほしくずを 70こ あつめたら おしまい', 'There is no goal line. Lead the ants from table to table and gather 70 star bits.'), par: 160 }],
     g5: [{ id: 'g5v1', as: 'g5m1', rule: { shades: 1 }, name: T('ちょうせん：ながれを さかのぼる かげ', 'Challenge: Shadow in the Current'), desc: T('海の コースを、じぶんの かげに おいかけられながら すすもう', 'Cross the ocean course while your own shadow follows your wake.'), par: 190 }],
     g7: [{ id: 'g7v1', as: 'g7m3', rule: { nospin: 1 }, name: T('ちょうせん：しずかな 夜', 'Challenge: Quiet Night'), desc: T('スピンを つかわずに、おばけを よけて ちょうちんと かけらを あつめよう', 'Light the lanterns and gather the orbs without a single spin.'), par: 100 }],
     g8: [{ id: 'g8v1', as: 'g8m2', rule: { moon: 0.5 }, name: T('ちょうせん：ふわふわ ガントレット', 'Challenge: Weightless Gauntlet'), desc: T('重さが はんぶんの ガントレット。ひととびが とても ながい', 'The gauntlet at half gravity. Every leap goes a long way.'), par: 150 }],

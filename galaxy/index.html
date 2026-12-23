@@ -395,6 +395,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
 
 <script src="frost.js"></script>
 <script src="magma.js"></script>
+<script src="candy.js"></script>
 <script src="gimmicks.js"></script>
 <script src="engine.js"></script>
 <script src="worlds.js"></script>
@@ -403,12 +404,14 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
 <script src="places/meadow.js"></script>
 <script src="places/ice.js"></script>
 <script src="places/lava.js"></script>
+<script src="places/candy.js"></script>
 <script src="levels.js"></script>
 <script src="shade.js"></script>
 <script src="gl.js"></script>
 <script src="art2.js"></script>
 <script src="frostart.js"></script>
 <script src="magmaart.js"></script>
+<script src="candyart.js"></script>
 <script src="gimart.js"></script>
 <script src="art.js"></script>
 <script src="cast.js"></script>
@@ -520,6 +523,19 @@ const mname = m => L(m.name.ja, m.name.en);
 const tone = (f, d, o) => { if (A) A.tone(f, d, o); };
 const noise = (d, o) => { if (A && A.noise) A.noise(d, o); };
 const SND = {
+  // おかしの 場所（candy.js）
+  boing: (x) => { const f = [330, 392, 494, 659][x | 0] || 330; tone(f, 0.32, { type: 'sine', vol: 0.12, slide: f * 1.9 }); tone(f * 1.5, 0.2, { type: 'triangle', vol: 0.04 + (x | 0) * 0.012, delay: 0.05 }); }, cherry: () => { [784, 988, 1319].forEach((f, i) => tone(f, 0.18, { type: 'triangle', vol: 0.06, delay: i * 0.06 })); noise(0.08, { vol: 0.08, freq: 2200 }); },
+  tracedot: (x) => { tone(520 + (x || 0) * 6, 0.09, { type: 'triangle', vol: 0.05 }); }, traceno: () => { tone(300, 0.16, { type: 'triangle', vol: 0.05, slide: 220 }); }, cookieup: () => { noise(0.25, { vol: 0.12, freq: 900 }); [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.065, delay: 0.06 + i * 0.07 })); },
+  puffon: (x) => { noise(0.12, { vol: 0.07, freq: 1500 }); tone(440 - (x || 0) * 35, 0.14, { type: 'sine', vol: 0.07, slide: 380 - (x || 0) * 35 }); }, rinsed: () => { noise(0.5, { vol: 0.12, freq: 3000 }); tone(500, 0.3, { type: 'sine', vol: 0.05, slide: 900 }); }, panlt: () => { tone(620, 0.14, { type: 'triangle', vol: 0.05, slide: 700 }); }, panhv: () => { tone(200, 0.25, { type: 'triangle', vol: 0.08, slide: 130 }); }, panok: () => { tone(784, 0.16, { type: 'triangle', vol: 0.06 }); }, panlock: () => { noise(0.08, { vol: 0.12, freq: 2600 }); [587, 784, 1175].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.065, delay: i * 0.07 })); },
+  gumstick: () => { noise(0.08, { vol: 0.09, freq: 700 }); tone(260, 0.16, { type: 'sine', vol: 0.09, slide: 200 }); }, gumoff: () => { tone(300, 0.14, { type: 'sine', vol: 0.07, slide: 180 }); }, gumshot: (x) => { tone(180, 0.5, { type: 'sine', vol: 0.11, slide: 500 + (x || 0) * 9 }); noise(0.15, { vol: 0.09, freq: 1100 }); },
+  coldchoc: () => { tone(280, 0.12, { type: 'triangle', vol: 0.06, slide: 230 }); }, chocmelt: () => { noise(0.35, { vol: 0.09, freq: 1000 }); tone(330, 0.3, { type: 'sine', vol: 0.07, slide: 200 }); }, chocflow: () => { noise(0.9, { vol: 0.09, freq: 520 }); tone(180, 0.7, { type: 'sine', vol: 0.07, slide: 260 }); }, chocoset: () => { [494, 659, 988].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.065, delay: i * 0.08 })); }, chocohalf: () => { tone(494, 0.2, { type: 'triangle', vol: 0.06 }); }, chocono: () => { tone(330, 0.18, { type: 'triangle', vol: 0.05, slide: 240 }); },
+  stoveon: () => { noise(0.3, { vol: 0.1, freq: 1800 }); [440, 554, 659].forEach((f, i) => tone(f, 0.14, { type: 'triangle', vol: 0.055, delay: i * 0.06 })); }, embget: () => { noise(0.2, { vol: 0.07, freq: 2600 }); tone(660, 0.25, { type: 'triangle', vol: 0.07, slide: 990 }); }, lockmelt: (x) => { noise(0.3, { vol: 0.1, freq: 1500 }); tone(523 + (x || 0) * 90, 0.25, { type: 'triangle', vol: 0.07, slide: 780 }); }, nofire: () => { tone(300, 0.14, { type: 'triangle', vol: 0.05, slide: 230 }); noise(0.1, { vol: 0.04, freq: 1200 }); },
+  malpuff: (x) => { noise(0.2, { vol: 0.08, freq: 900 }); tone(262 + (x || 0) * 90, 0.3, { type: 'sine', vol: 0.1, slide: 420 + (x || 0) * 120 }); }, burnt: () => { noise(0.5, { vol: 0.12, freq: 700 }); tone(300, 0.45, { type: 'triangle', vol: 0.07, slide: 110 }); }, sealoff: () => { noise(0.25, { vol: 0.09, freq: 2400 }); tone(740, 0.2, { type: 'triangle', vol: 0.07, slide: 988 }); }, cupoff: () => { noise(0.2, { vol: 0.13, freq: 500 }); tone(150, 0.5, { type: 'sine', vol: 0.11, slide: 330 }); [659, 880].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.06, delay: 0.18 + i * 0.08 })); }, cupno: () => { noise(0.08, { vol: 0.12, freq: 1800 }); tone(230, 0.2, { type: 'triangle', vol: 0.07, slide: 190 }); },
+  decoput: (x) => { tone([440, 523, 659, 784][x | 0] || 440, 0.14, { type: 'triangle', vol: 0.07 }); noise(0.06, { vol: 0.07, freq: 1200 }); }, decook: () => { [659, 784, 988, 1319].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.065, delay: i * 0.07 })); }, dyed: (x) => { noise(0.2, { vol: 0.08, freq: 1300 }); tone(330 + (x || 0) * 50, 0.25, { type: 'sine', vol: 0.08, slide: 500 + (x || 0) * 50 }); },
+  sugarget: () => { noise(0.25, { vol: 0.06, freq: 5600 }); tone(784, 0.14, { type: 'triangle', vol: 0.05 }); }, sugarwet: () => { noise(0.35, { vol: 0.12, freq: 1600 }); tone(420, 0.3, { type: 'sine', vol: 0.07, slide: 160 }); }, sugarout: () => { tone(392, 0.2, { type: 'triangle', vol: 0.06, slide: 262 }); }, sugarno: () => { tone(392, 0.16, { type: 'triangle', vol: 0.05, slide: 330 }); }, sugarpk: (x) => { tone(660 + (x || 0) * 110, 0.2, { type: 'triangle', vol: 0.07 }); }, antsoff: () => { for (let i = 0; i < 6; i++) tone(620 + (i % 2) * 120, 0.06, { type: 'square', vol: 0.018, delay: i * 0.08 }); }, antsgo: () => { [587, 740, 880, 1175].forEach((f, i) => tone(f, 0.18, { type: 'triangle', vol: 0.065, delay: i * 0.07 })); },
+  drawout: () => { noise(0.22, { vol: 0.1, freq: 600 }); tone(240, 0.16, { type: 'triangle', vol: 0.07, slide: 320 }); }, drawin: () => { noise(0.18, { vol: 0.09, freq: 420 }); tone(300, 0.14, { type: 'triangle', vol: 0.06, slide: 200 }); }, cutin: () => { noise(0.14, { vol: 0.1, freq: 2000 }); tone(587, 0.12, { type: 'triangle', vol: 0.06 }); }, cutout: () => { tone(440, 0.12, { type: 'triangle', vol: 0.05, slide: 350 }); }, cutok: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.065, delay: i * 0.08 })); }, cutbad: () => { tone(330, 0.18, { type: 'triangle', vol: 0.06 }); tone(262, 0.24, { type: 'triangle', vol: 0.05, delay: 0.14 }); }, caketurn: () => { noise(0.4, { vol: 0.06, freq: 800 }); tone(440, 0.3, { type: 'sine', vol: 0.05, slide: 587 }); },
+  cookget: () => { tone(660, 0.1, { type: 'triangle', vol: 0.06 }); tone(880, 0.16, { type: 'triangle', vol: 0.06, delay: 0.08 }); }, cookput: () => { noise(0.08, { vol: 0.08, freq: 1600 }); tone(520, 0.16, { type: 'triangle', vol: 0.06, slide: 440 }); }, nibout: () => { tone(1175, 0.09, { type: 'sine', vol: 0.045 }); tone(988, 0.12, { type: 'sine', vol: 0.045, delay: 0.1 }); }, nibbite: () => { noise(0.05, { vol: 0.06, freq: 2600 }); noise(0.05, { vol: 0.05, freq: 2200 }); }, nibrun: () => { [1319, 1175, 988].forEach((f, i) => tone(f, 0.08, { type: 'sine', vol: 0.06, delay: i * 0.05 })); }, nibgot: () => { [784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.18, { type: 'triangle', vol: 0.065, delay: i * 0.06 })); },
+  bank: (x) => { const f = 330 + Math.min(4, x || 1) * 80; tone(f, 0.3, { type: 'sine', vol: 0.12, slide: f * 2 }); noise(0.12, { vol: 0.08, freq: 1500 }); }, bankoff: () => { tone(420, 0.25, { type: 'sine', vol: 0.06, slide: 250 }); }, lowpound: () => { noise(0.12, { vol: 0.1, freq: 500 }); tone(220, 0.18, { type: 'sine', vol: 0.09, slide: 300 }); }, kingbop: () => { tone(260, 0.25, { type: 'sine', vol: 0.1, slide: 520 }); }, squash: () => { noise(0.35, { vol: 0.18, freq: 420 }); tone(140, 0.45, { type: 'sine', vol: 0.15, slide: 60 }); tone(520, 0.4, { type: 'triangle', vol: 0.06, slide: 900, delay: 0.12 }); },
   // ようがんの 場所（magma.js）
   fizz: () => { noise(0.3, { vol: 0.07, freq: 4200 }); }, cooled: () => { noise(0.5, { vol: 0.14, freq: 3400 }); tone(500, 0.3, { type: 'sine', vol: 0.06, slide: 180 }); }, doused: () => { noise(0.6, { vol: 0.15, freq: 2800 }); [523, 659, 784].forEach((f, i) => tone(f, 0.18, { type: 'triangle', vol: 0.05, delay: 0.1 + i * 0.07 })); }, meltoff: () => { noise(0.3, { vol: 0.07, freq: 900 }); tone(300, 0.25, { type: 'sine', vol: 0.05, slide: 140 }); },
   islelit: () => { [659, 988].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.06, delay: i * 0.08 })); }, steamup: () => { noise(0.25, { vol: 0.05, freq: 5200 }); }, steamgate: () => { noise(0.4, { vol: 0.12, freq: 4600 }); [392, 587, 784].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.06, delay: i * 0.07 })); }, lob: () => { noise(0.25, { vol: 0.12, freq: 500 }); tone(200, 0.6, { type: 'sine', vol: 0.08, slide: 620 }); },
@@ -564,7 +580,7 @@ const SND = {
 };
 const paintN = () => { let n = 0; if (G && G.S.pn) for (const k in G.S.pn) n += G.S.pn[k] ? 1 : 0; return n; };
 const lastSnd = {};
-function snd(n) { if (!SND[n]) return; const t = performance.now(); const gap = (n === 'coin' || n === 'orb' || n === 'spin') ? 60 : 45; if (lastSnd[n] && t - lastSnd[n] < gap) return; lastSnd[n] = t; SND[n](); }
+function snd(n, x) { if (!SND[n]) return; const t = performance.now(); const gap = (n === 'coin' || n === 'orb' || n === 'spin') ? 60 : 45; if (lastSnd[n] && t - lastSnd[n] < gap) return; lastSnd[n] = t; SND[n](x); }
 
 // ---------- renderer ----------
 const glowMode = () => /[?&]glow=on\b/.test(location.search) ? 1 : DEBUG && !/[?&]glow=/.test(location.search) ? 2 : save.set.gl | 0;
@@ -1046,6 +1062,27 @@ function drawYard(objs, S, t) {
   if (V.len(V.sub(fx.eye || S.h.x, y.bell)) < 4.5) return; const a = E.perp(y.a.up), w = save.set.rm ? 0 : Math.sin(t * 9) * 0.35 * y.sw / 3; O('bellm', V.add(y.bell, V.mul(y.a.up, 0.5)), a, V.norm(V.add(y.a.up, V.mul(a, w))), 0.95, null, 0.14); fx.glow(y.bell, [1, 0.8, 0.35], 4, 0.25);
 }
 const TIP1 = {
+  boing: ['おちた しゅんかんに ジャンプで、もっと 高く！', 'Press jump just as you land to go higher!'],
+  traceno: ['はんたいまわり。はじめから なぞろう', 'Wrong way. Start tracing again'],
+  puffon: ['くっつくと 重くなって 低く とぶ', 'Fluff makes you heavy, so you jump lower'],
+  panlt: ['まだ 軽い。わたあめを つけよう', 'Too light. Pick up more cotton candy'],
+  panhv: ['重すぎる！ ふんすいで あらおう', 'Too heavy! Rinse off at the fountain'],
+  gumstick: ['そのまま はなれて、のびたら スピン！', 'Walk away to stretch it, then spin!'],
+  coldchoc: ['ほのおの 力が いるよ。箱を こわそう', 'You need fire. Break the fire crate'],
+  chocono: ['橋に とどかない。べつの 道を とかそう', 'That way misses the bridge. Melt another'],
+  nofire: ['火が ない。コンロで もらおう', 'No flames left. Get more at the stove'],
+  burnt: ['こげて しぼんだ！ もう いちど やこう', 'Burnt! It shrank, so toast it again'],
+  cupno: ['ふちの あめが まだ のこって いるよ', 'Some candy seals still hold the rim'],
+  sugarwet: ['ぬれて きえた！ 水を よけて まこう', 'The water washed it away! Go around'],
+  sugarout: ['さとうが たりない。近道を さがそう', 'Out of sugar. Look for a shorter way'],
+  sugarno: ['イチゴを ぜんぶ とおってから', 'Pass by every strawberry first'],
+  cutbad: ['いちごの 数が ちがうよ。切りなおそう', 'Not equal shares. Move a cut'],
+  nibout: ['出てきた！ 見つからない ように 後ろから', 'Out it comes! Sneak up from behind'],
+  nibrun: ['見つかった！ また クッキーを おこう', 'It saw you! Set out another cookie'],
+  bankoff: ['いきおいが きえた。もう いちど カーブへ', 'You lost your speed. Take the bends again'],
+  lowpound: ['ひくい！ ゼリーで はねてから ドスン', 'Too low! Bounce on jelly, then pound'],
+  drawin: ['いちどに 開くのは 2つまで', 'Only 2 drawers stay open at once'],
+  sugarget: ['歩いた あとに さとうの 道が できるよ', 'You leave a sugar trail as you walk'],
   cooled: ['ようがんが 岩に なった！ のこる 岩は 3つまで', 'The lava turned to rock! 3 rocks last at a time'],
   meltoff: ['いちばん 古い 岩が とけたよ', 'Your oldest rock melted away'],
   steamup: ['明るい かんの さきに つぎの 石が 出る', 'Bright pipes lead to the next stones'],
@@ -1108,7 +1145,7 @@ function onEvents(S) {
   fx.event(S.ev, S, {});
   for (const e of S.ev) {
     const k = e[0]; if (k === 'banner') { if (e[1] === 'basket') { toast(G.m.legs ? L('ぜんぶ そろった！', 'That is all of them!') : L('かごが いっぱい！ ゴールへの みちが ひらいた', 'The basket is full! The way ahead opened'), G.m.legs ? 1500 : 2400); snd('switch'); } else if (e[1] === 'bells') { toast(L('かねが ぜんぶ なった！', 'Every bell has rung!'), 2200); snd('chime'); } else if (e[1] === 'paint') { toast(L('ひとふでで ぬれた！', 'All in one stroke!'), 2200); snd('done'); } else if (e[1] === 'foes') { toast(L('かたづいた！ さきへ すすめるよ', 'All clear! The way is open'), 2000); snd('switch'); } else if (e[1] === 'orbs') toast(L('すいせいのかけら ぜんぶ！ スターシャードが あらわれた', 'All orbs! The Star Shard appeared'), 2400); else if (e[1] === 'lanterns' && G.m.legs) { toast(L('あかりが ぜんぶ ともった！', 'Every lamp is lit!'), 1500); snd('switch'); } else if (e[1] === 'lanterns') toast(L('ちょうちん ぜんぶ ともった！ スターシャードが あらわれた', 'All lanterns lit! The Star Shard appeared'), 2400); else if (e[1] === 'boss') toast(L('おうさまを たおした！ スターシャードが あらわれた', 'The king is down! A Star Shard appeared'), 2600); continue; }
-    snd(k === 'jump' && e[5] > 1 ? 'jump' + e[5] : k); if (k === 'jump' && e[5] > 2) { didMove(e[5]); if (e[5] !== 4) camV.zoom = Math.max(camV.zoom, 0.62); }
+    snd(k === 'jump' && e[5] > 1 ? 'jump' + e[5] : k, e[4]); if (k === 'jump' && e[5] > 2) { didMove(e[5]); if (e[5] !== 4) camV.zoom = Math.max(camV.zoom, 0.62); }
     if (k === 'bossalert') { showBanner(L('あぶない！ ボスが くるよ', 'Watch out! Here it comes'), L('まわりを 見て、うごいて よけよう', 'Look around and keep moving'), 2200); if (!save.set.rm) fx.shake = Math.max(fx.shake, 0.3); } if (k === 'phase') { const nm = G.m.phaseNames && G.m.phaseNames[e[1] - 1], gm = nm && window.KOBO_GAMES && KOBO_GAMES.find(x => x.id === nm); showBanner(L('へんしん！ だんかい ', 'Phase ') + e[1], gm ? (EN ? gm.title.en : gm.title.ja) : '', 2400); snd('arrive'); } else if (k === 'shard') toast(L('スターシャード ゲット！', 'Star Shard get!'), 1800); else if (k === 'lumi') toast(L('ひみつの ルミを みつけた！', 'You found a hidden Lumi!'), 2000); else if (k === 'power') toast(({ kite: L('カイトの力！ ジャンプ おしっぱなしで ふわり', 'Kite suit! Hold jump to glide'), wet: L('スカーフが ぬれた！ スピンで 水を まこう', 'Scarf soaked! Spin next to a dry sprout'), jelly: L('ゼリーの力！ 着地に あわせて ジャンプ', 'Jelly suit! Jump as you land'), dash: L('コメットダッシュ！ 空中で もう1回 ジャンプ', 'Comet dash! Press jump again in mid-air'), drill: L('ドリルの力！ てつの はこも こわせる', 'Drill suit! Breaks iron crates'), skate: L('スケートの力！ とってもはやい', 'Skate power! Super speed'), fire: L('ほのおスピン！ トゲをとかせる', 'Fire spin! Melts spikes'), glow: L('ランプの光！ てらした 床だけ のれるよ', 'Lamp light! Only lit floors hold you'), frost: L('こおりの くつ！ お湯の 上を 走れるよ', 'Frost boots! Run across hot water'), shield: L('バリア！ 1回だけ ダメージをふせぐ', 'Shield! Blocks one hit') })[e[4]] || '', 2200);
     else if (TIP1[k] && !tipOnce[k]) { tipOnce[k] = 1; toast(L(TIP1[k][0], TIP1[k][1]), 3200); }
     else if (k === 'grab' && !tipOnce.grab) { tipOnce.grab = 1; toast(L('スピンで なげられるよ。むいている 方へ とんでいく', 'Spin to throw it the way you are facing'), 2600); } else if (k === 'grav' && !tipOnce.grav) { tipOnce.grav = 1; toast(L('じゅうりょくの むきが かわった！ やじるしの 方が「した」だよ', 'Gravity turned! The arrow now points down'), 2600); } else if (k === 'gale') toast(L('とっぷうが くる！ 岩の うしろに かくれて', 'A gale is coming! Get behind a rock'), 2000); else if (k === 'snuff') toast(L('あかりが きえた！ ライトの 台を ふんで', 'Lights out! Step on a lamp switch'), 2000); else if (k === 'cp') toast(L('チェックポイント', 'Checkpoint'), 1200); else if (k === 'lantern') toast(L('あかりが ともった', 'Lantern lit') + (G.m.legs ? '' : L('（', ' (') + S.lit.length + '/' + S.need.lan + L('）', ')')), 1100); else if (k === 'void') toast(L('宇宙にでちゃった！', 'Lost in space!'), 1500);

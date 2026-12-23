@@ -2,9 +2,9 @@
 // 形は build(b) で 登録、ent() が 1つずつ 描く（描いたら true）。どれも オリジナル。
 (function (root) {
   'use strict';
-  const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)); const V = (root.GalaxyEngine || require('./engine.js')).vec; const FA = root.GalaxyFrostArt || require('./frostart.js'), MA = root.GalaxyMagmaArt || require('./magmaart.js'); let C = null, hex = null;
+  const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)); const V = (root.GalaxyEngine || require('./engine.js')).vec; const FA = root.GalaxyFrostArt || require('./frostart.js'), MA = root.GalaxyMagmaArt || require('./magmaart.js'), CA = root.GalaxyCandyArt || require('./candyart.js'); let C = null, hex = null;
   function build(k) {
-    FA.build(k); MA.build(k);
+    FA.build(k); MA.build(k); CA.build(k);
     const { m, w, around, qd } = k; C = k.C; hex = k.hex; const gr = hex('#5cb04a'), gr2 = hex('#3f8a3c'), br = hex('#a8794a'), br2 = hex('#6f4a2a');
     m('pegm', b => { b.lathe(0, 0, 0, [[0.52, -0.6], [0.56, 0], [0.54, 0.9], [0.5, 1.02], [0.5, 1.02], [0.62, 1.04], [0.66, 1.12], [0.64, 1.24], [0.54, 1.3], [0, 1.32]], br, 22); w(b, 'gold', () => { b.lathe(0, 0.78, 0, [[0.55, 0], [0.6, 0.03], [0.6, 0.15], [0.55, 0.18]], C.gold, 22); b.star(0, 0, 0, 0.001, 0.001, 0.001, C.gold); }); w(b, 'candy', () => { around(5, (x, z) => b.ell(x * 0.3, 1.33, z * 0.3, 0.14, 0.04, 0.14, C.scarf, 3, 8)); b.ell(0, 1.34, 0, 0.17, 0.05, 0.17, C.gold2, 4, 10); }); }, 'wood');
     m('pegend', b => { b.lathe(0, 0, 0, [[0.62, -0.3], [0.62, 0.02], [0.54, 0.1], [0, 0.12]], br, 20); w(b, 'candy', () => { around(5, (x, z) => b.ell(x * 0.3, 0.13, z * 0.3, 0.14, 0.04, 0.14, C.scarf, 3, 8)); b.ell(0, 0.14, 0, 0.17, 0.05, 0.17, C.gold2, 4, 10); }); }, 'wood');
@@ -40,7 +40,7 @@
   // 1つ 描く。k：{ p, up, hd, E, shade, look, ROT, S, L, h }
   function ent(e, i, S, t, fx, O, k) {
     const { p, up, hd, E, shade, look, ROT } = k, g = S.g; if (!g) return false; const L = S.L, h = S.h, pr = E.perp(up), low = V.add(p, V.mul(up, -0.5)), fl = e.fl && S.flag[e.fl];
-    if (FA.ent(e, i, S, t, fx, O, k) || MA.ent(e, i, S, t, fx, O, k)) return true;
+    if (FA.ent(e, i, S, t, fx, O, k) || MA.ent(e, i, S, t, fx, O, k) || CA.ent(e, i, S, t, fx, O, k)) return true;
     switch (e.k) {
       case 'peg': { const v = clamp(g.v[e.fl] || 0, 0, 1), q = fl ? 0.12 : 1, wr = e.wrap && !(g.ch[i] > 0) && e.wrap.some(f => S.flag[f]); O('pegm', low, pr, up, [1, q, 1], fl ? [0.8, 0.8, 0.75] : null, fl ? 0 : 0.05); if (wr) O('vinew', low, pr, up, 1 + Math.sin(t * 3 + i) * 0.03, null, 0.05); if (!fl) { shade(p, up, e.bi, 0.8, 0.6); if (!wr) fx.glow(V.add(p, V.mul(up, 1.2)), LIT, 2.6 + Math.sin(t * 4) * 0.4, 0.26); if (hd < 7) look(V.add(p, V.mul(up, 0.8)), hd); }
         if (!e.back && !e.q) { const n = V.norm(e.l), B = L.bodies[e.bi]; if (fl) { const x = S.xf[e.bi], r = e.bi >= 0 && B.k === 's' ? B.r : 0; if (r && !L.bodies.some(b => b.gw && b.gw.v === e.fl)) { const u2 = V.mv(x.R, V.mul(n, -1)); O('pegend', V.add(x.p, V.mul(u2, r - 0.3 + v)), E.perp(u2), u2, 1, null, 0.05); } } }
@@ -67,7 +67,7 @@
   }
   // 形だけの つけたし：池・はっしゃ星の 行き先・月の レール・つりばしの つな・いもむしの かお・ぬれた スカーフ
   function bits(S, t, fx, O, E, shade) {
-    const L = S.L, h = S.h, g = S.g; if (!g) return; FA.bits(S, t, fx, O, E); MA.bits(S, t, fx, O, E); if (!L.ga) { L.ga = { pond: L.ents.filter(e => e.k === 'power' && e.type === 'wet').map(e => e.i), aim: L.ents.filter(e => e.tos).map(e => e.i), roll: L.bodies.map((b, i) => i).filter(i => L.bodies[i].roll), dish: L.ents.filter(e => e.k === 'bask' && e.look === 'dish').map(e => e.i) }; }
+    const L = S.L, h = S.h, g = S.g; if (!g) return; FA.bits(S, t, fx, O, E); MA.bits(S, t, fx, O, E); CA.bits(S, t, fx, O, E); if (!L.ga) { L.ga = { pond: L.ents.filter(e => e.k === 'power' && e.type === 'wet').map(e => e.i), aim: L.ents.filter(e => e.tos).map(e => e.i), roll: L.bodies.map((b, i) => i).filter(i => L.bodies[i].roll), dish: L.ents.filter(e => e.k === 'bask' && e.look === 'dish').map(e => e.i) }; }
     const act = i => S.act.indexOf(i) >= 0;
     for (const i of L.ga.pond) { if (!act(i)) continue; const e = L.ents[i], p = E.entPos(S, i), up = E.entUp(S, i), r = (e.rad || 1.5) * 0.82; if (V.len(V.sub(p, h.x)) > 60) continue; O('pondm', V.add(p, V.mul(up, -0.62)), E.perp(up), up, [r, 1, r], null, 0.12); if (!(h.pw && h.pw.k === 'wet')) fx.glow(p, [0.4, 0.85, 1], 4, 0.24); if (!fx.rm && fx.rnd() < 0.06) fx.burst(p, 2, [0.6, 0.9, 1], { sp: 1.4, life: 0.6, size: 0.24, up }); }
     for (const i of L.ga.aim) { if (!act(i) || h.lau) continue; const e = L.ents[i], p = S.ep[i]; if (!p || V.len(V.sub(p, h.x)) > 22) continue; const c = e.cyc || 1.6, n = Math.floor(S.t / c) % e.tos.length, q = e.tos[n], to = V.add(S.xf[q.b].p, V.mv(S.xf[q.b].R, q.l)), up = E.entUp(S, i), N = fx.low ? 10 : 18, fr = 1 - (S.t / c) % 1; for (let j = 1; j <= N; j++) { const s = j / N, w = V.add(V.add(V.mul(p, 1 - s), V.mul(to, s)), V.mul(up, e.arc * 4 * s * (1 - s))); fx.glow(w, [1, 0.75, 0.95], (j / N < fr ? 1.7 : 0.8), (j / N < fr ? 0.6 : 0.25)); } const x = S.xf[q.b].p, u = V.norm(V.sub(p, x)); O('ring', x, u, E.perp(u), L.bodies[q.b].r + 0.9 + Math.sin(t * 6) * 0.12, [1.8, 0.9, 1.5], 0.9); }
@@ -80,5 +80,5 @@
   function bask(e, i, S, t, fx, O, k) { const { p, up, E } = k, n = (S.fc && S.fc[e.grp]) || 0; if (e.look === 'worm') { const f = [-1, 0, 0], eat = S.h.car ? Math.sin(t * 7) * 0.05 : 0; O('wormh', V.add(S.xf[e.bi].p, V.mul([0, 1, 0], 0.5)), f, [0, 1, 0], [1 + eat, 1 - eat, 1 + eat], null, 0.05, { ey: [Math.sin(t * 0.9) > 0.98 ? 0.08 : 1, 0, 0] }); if (S.h.car) fx.glow(V.add(p, [0, 1, 0]), [1, 0.85, 0.4], 6, 0.36); return true; } if (e.look === 'dish') { O('dishm', V.add(p, V.mul(up, -0.55)), E.perp(up), up, 1, null, 0); for (let q = 0; q < n; q++) O('nut4', V.add(p, [Math.cos(q * 1.9) * 0.62, -0.1 + (q > 2 ? 0.5 : 0), Math.sin(q * 1.9) * 0.62]), [1, 0, 0], up, 0.95, null, 0.05); if (S.h.car) fx.glow(V.add(p, V.mul(up, 1.0)), [1, 0.85, 0.4], 6, 0.36); return true; } return false; }
   // てきの つけたし：とげの よろい・くわえた 果物
   function foe(e, i, S, t, fx, O, k) { const { pos, f, u } = k; if (e.thorn) O('thornc', pos, f, u, 1.12, null, 0.05); if (e.held) O('nut' + (e.held === 1 ? 3 : e.held), V.add(pos, V.mul(u, 0.85)), f, u, 0.85, null, 0.12); }
-  const api = { build, ent, bits, bask, foe, event: (fx, n, p, S, x) => FA.event(fx, n, p, S, x) || MA.event(fx, n, p, S, x) }; if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GalaxyGimArt = api;
+  const api = { build, ent, bits, bask, foe, event: (fx, n, p, S, x) => FA.event(fx, n, p, S, x) || MA.event(fx, n, p, S, x) || CA.event(fx, n, p, S, x) }; if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GalaxyGimArt = api;
 })(typeof window !== 'undefined' ? window : globalThis);
