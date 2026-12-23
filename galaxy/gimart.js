@@ -2,9 +2,9 @@
 // 形は build(b) で 登録、ent() が 1つずつ 描く（描いたら true）。どれも オリジナル。
 (function (root) {
   'use strict';
-  const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)); let V = null, C = null, hex = null;
+  const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)); const V = (root.GalaxyEngine || require('./engine.js')).vec; let C = null, hex = null;
   function build(k) {
-    const { m, w, around, qd } = k; V = k.V; C = k.C; hex = k.hex; const gr = hex('#5cb04a'), gr2 = hex('#3f8a3c'), br = hex('#a8794a'), br2 = hex('#6f4a2a');
+    const { m, w, around, qd } = k; C = k.C; hex = k.hex; const gr = hex('#5cb04a'), gr2 = hex('#3f8a3c'), br = hex('#a8794a'), br2 = hex('#6f4a2a');
     m('pegm', b => { b.lathe(0, 0, 0, [[0.52, -0.6], [0.56, 0], [0.54, 0.9], [0.5, 1.02], [0.5, 1.02], [0.62, 1.04], [0.66, 1.12], [0.64, 1.24], [0.54, 1.3], [0, 1.32]], br, 22); w(b, 'gold', () => { b.lathe(0, 0.78, 0, [[0.55, 0], [0.6, 0.03], [0.6, 0.15], [0.55, 0.18]], C.gold, 22); b.star(0, 0, 0, 0.001, 0.001, 0.001, C.gold); }); w(b, 'candy', () => { around(5, (x, z) => b.ell(x * 0.3, 1.33, z * 0.3, 0.14, 0.04, 0.14, C.scarf, 3, 8)); b.ell(0, 1.34, 0, 0.17, 0.05, 0.17, C.gold2, 4, 10); }); }, 'wood');
     m('pegend', b => { b.lathe(0, 0, 0, [[0.62, -0.3], [0.62, 0.02], [0.54, 0.1], [0, 0.12]], br, 20); w(b, 'candy', () => { around(5, (x, z) => b.ell(x * 0.3, 0.13, z * 0.3, 0.14, 0.04, 0.14, C.scarf, 3, 8)); b.ell(0, 0.14, 0, 0.17, 0.05, 0.17, C.gold2, 4, 10); }); }, 'wood');
     m('vinew', b => { for (let q = 0; q < 2; q++) { const p = []; for (let i = 0; i <= 14; i++) { const a = i / 14 * TAU * 1.3 + q * 3.1; p.push([Math.cos(a) * 0.68, 0.1 + i / 14 * 1.1, Math.sin(a) * 0.68, 0.085]); } b.tube(p, hex('#6b2f6a'), 7); for (let i = 1; i < 14; i += 1) { const a = i / 14 * TAU * 1.3 + q * 3.1, y = 0.1 + i / 14 * 1.1; b.tube([[Math.cos(a) * 0.72, y, Math.sin(a) * 0.72, 0.05], [Math.cos(a) * 1.02, y + 0.1, Math.sin(a) * 1.02, 0.004]], hex('#e08ac0'), 4); } } }, 'leaf');
