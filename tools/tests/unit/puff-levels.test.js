@@ -91,6 +91,10 @@ test('rooms: every contraption room stands alone below the road, its doors lead 
   for (let w = 1; w <= 10; w++) { const k = new Set(); for (let i = 1; i <= 5; i++) (RM.PLAN[w + '-' + i] || []).forEach(n => n && k.add(n)); ok(k.size >= 3, 'world ' + w + ' has ' + k.size + ' kinds of room'); }
 });
 
+test('saved medals keep their meaning: the three medals are numbered left to right along the road, one in a side room counts at its door', () => {
+  for (const d of LV.LEVELS) { const L = E.parse(d), x = L.medals.map(m => { if (m.y < 13) return m.x; const r = d.rooms.findIndex(q => m.x >= q[0] && m.x <= q[2] && m.y >= q[1] && m.y <= q[3]), w = d.warps.find(q => q[1] < 13 && q[2] >= d.rooms[r][0] && q[2] <= d.rooms[r][2] && q[3] >= d.rooms[r][1]); return w[0]; }); ok(x[0] < x[1] && x[1] < x[2], d.id + ' ' + x); L.medals.forEach((m, i) => eq(L.medalAt[m.y * L.W + m.x], i)); }
+});
+
 test('puzzles: all eight abilities are needed somewhere, every puzzle kind appears, each world brings new ones, gates always have their provider just before them', () => {
   const need = new Set(), kinds = new Set(), perWorld = LV.WORLDS.map(() => new Set());
   for (const d of LV.LEVELS) {

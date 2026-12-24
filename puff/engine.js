@@ -71,6 +71,8 @@
     L.rooms = (lv.rooms || [[0, 0, W - 1, H - 1]]).map(r => r.slice()); L.multi = !!lv.rooms; L.bh = (L.rooms[0][3] + 1) * TS;
     // warp doors come in pairs [ax, ay, bx, by]; cannons: 'x,y' -> [vx, vy, frames]; a cannon with a fuse beside it only fires when the flame arrives
     L.warp = {}; for (const w of lv.warps || []) { L.warp[w[1] * W + w[0]] = [w[2], w[3]]; if (!w[4]) L.warp[w[3] * W + w[2]] = [w[0], w[1]]; }
+    // the three medals keep their old places in the save (left to right along the road): a medal in a side room counts where its door is
+    if (L.multi) { const rm = (x, y) => L.rooms.findIndex(r => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]), at = m => { const r = rm(m.x, m.y); if (!r) return m.x; const w = (lv.warps || []).find(q => rm(q[0], q[1]) === 0 && rm(q[2], q[3]) === r); return w ? w[0] : m.x; }; L.medals.sort((a, b) => at(a) - at(b)); L.medals.forEach((m, i) => { L.medalAt[m.y * W + m.x] = i; }); }
     L.can = {}; for (const c of lv.cannons || []) { const i = c[1] * W + c[0]; L.can[i] = { v: [c[2], c[3], c[4]], fuse: [i - 1, i + 1, i - W, i + W].some(j => L.t[j] === T.FUSE) }; }
     for (const e of L.ents) if (e.k === 'taiho') L.t[e.y * W + e.x] = T.BRICK;
     return L;
