@@ -295,7 +295,7 @@
     // ボス
     if (S.boss && S.boss.st !== 'gone' && !opt.noBoss) {
       const bo = S.boss, bp = E.bossPos(S), e = L.ents[bo.i], R = S.xf[e.bi].R, c = S.xf[e.bi].p, B = L.bodies[e.bi], rad = B.r, flat = !!(e.flat || e.bk), up = E.bossUp(S); drawBoss(objs, S, t, fx); if (e.flat) arena(S, t, fx, O, bo, e); fx.glow(bp, [1, 0.5, 0.2], 9, bo.st === 'aim' || bo.st === 'charge' ? 0.42 : 0.2); look(bp, 1);
-      if (flat) flatBoss(S, t, fx, O, bo, e, bp, up); else { { const d = Math.max(0, V.len(V.sub(bp, c)) - rad - 1.6); O('shadow', V.add(c, V.mul(up, rad + 0.05)), E.perp(up), up, 1.75 * (1 - Math.min(0.5, d * 0.06)), null, 0, { cv: 1 / rad, a: 0.75 }); }
+      if (flat) flatBoss(S, t, fx, O, bo, e, bp, up); else { { const d = Math.max(0, V.len(V.sub(bp, c)) - rad - 1.6); O('shadow', V.add(c, V.mul(up, rad + 0.05)), E.perp(up), up, 1.75 * (1 - Math.min(0.5, d * 0.06)), null, 0, { cv: 1 / rad, a: e.fly ? 0.3 : 0.75 }); }
       if (bo.st === 'jump' && bo.tg) { const mp = V.add(c, V.mv(R, V.mul(bo.tg, rad + 0.1))), mu = V.norm(V.mv(R, bo.tg)), pulse = 1 + Math.sin(t * 20) * 0.1; O('ring', mp, mu, E.perp(mu), 2.2 * pulse, [1.6, 0.4, 0.25], 1); }
       if (bo.st === 'land' && bo.ring > 0) { const bc = V.add(c, V.mul(up, rad * Math.cos(bo.ring / rad) + 0.2)), rr = rad * Math.sin(bo.ring / rad); if (rr > 0.1) O('stonering', bc, up, E.perp(up), rr, [3, 1.2, 0.3], 1); } }
     }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ぐるぐる星わたりの通しプレイ（Playwright）。キーボード・タッチ（CDP）・ゲームパッドは本物の入力。?debug の window.__kb / __galaxy は状態を読む・
 // 「手動の刻み」（__galaxy.manual(true) → hold / stepN：ループを止めて、決まった入力で n フレームだけ進める）だけに使う。
-//   node tools/tests/galaxy-play.js [first,story,hub,rooms,keys,proofs,touch,jumps,pause,save,files,volume,gamepad,english,orient,layouts,boss,perf,nogl,settings]
+//   node tools/tests/galaxy-play.js [first,story,hub,rooms,keys,proofs,touch,jumps,taps,pause,save,files,volume,gamepad,english,orient,layouts,boss,perf,nogl,settings]
 // 1. 初回のあそびかた→ほしみ台  2. ゲートとミッションえらび・ロック  3. 本物のキーで歩く（星の表面にいる）・ジャンプ・スピン・ドスン  4. 保存した証明（ボットの入力）を、
 // ページの本物のエンジンで全10ミッション再生  5. タッチのスティック・ボタン・カメラ  6. 一時停止  7. 保存と再読み込み  8. ゲームパッド  9. 英語  10. 画面のむき  11. 画面サイズ×ja/en
 // 12. 速さ（FPS・画質の自動調整）  13. WebGL なしの案内  14. せってい（たすけ・うごきをへらす・かるい描画）
@@ -265,6 +265,26 @@ async function jumps(env) {
   s = await ready({ vp: '1024x640', initScripts: [init] }); p = s.page; const btn = (k, v) => p.evaluate(([i, v]) => { __pad.buttons[i].pressed = v; }, [k === 'J' ? 0 : 1, v]); await moves('pad', p, { dn: k => btn(k, true), up: k => btn(k, false), st: (x, y) => p.evaluate(([x, y]) => { __pad.axes[0] = x; __pad.axes[1] = -y; }, [x, y]) }, false); check('[pad] no page errors', !s.log.pageErrors.length, s.log.pageErrors); await s.close();
 }
 
+// コマが 長く 止まって いる あいだに おして はなした ボタン：1回だけ とどく。画面の 中の 1つの しごとで 両方の イベントを 出すので、あいだに コマは 入らない（まいかい 同じ 結果に なる）
+async function taps(env) {
+  console.log('5c. short taps inside one stalled frame: handed over exactly once, never carried out of a menu, a talk or a respawn');
+  const init = `(() => { const pad = { id: 'Fake Pad', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), timestamp: 1 }; window.__pad = pad; navigator.getGamepads = () => (window.__padOn ? [pad, null, null, null] : []); })();`;
+  const s = await open(env, { vp: 'land', touch: true, initScripts: [init] }), p = s.page; await startReal(p, 'g1', 'g1m1');
+  await p.evaluate(() => { window.__tap = { stall: ms => { const t = performance.now(); while (performance.now() - t < ms); }, key: (up, code) => document.dispatchEvent(new KeyboardEvent(up ? 'keyup' : 'keydown', { code: code || 'Space', bubbles: true, cancelable: true })), btn: (id, up) => document.getElementById(id).dispatchEvent(new PointerEvent(up ? 'pointerup' : 'pointerdown', { pointerId: 77, pointerType: 'touch', bubbles: true, cancelable: true })) }; });
+  const land = async () => { await wait(p, () => __galaxy.S.h.on >= 0 && !__galaxy.S.pb); await sleep(p, 250); }, n = () => p.evaluate(() => { const c = __galaxy.S.cnt; return [c.jump, c.spin, c.die]; });
+  const one = async (label, k, f) => { await land(); const a = await n(); await p.evaluate(f); await sleep(p, 900); await land(); const b = await n(); check(label, b[k] === a[k] + 1, [a, b]); };
+  await one('a key pressed and released inside one stalled frame jumps exactly once', 0, () => { __tap.stall(120); __tap.key(0); __tap.stall(160); __tap.key(1); __tap.stall(120); });
+  await one('the jump button too', 0, () => { __tap.stall(120); __tap.btn('bJ', 0); __tap.stall(160); __tap.btn('bJ', 1); __tap.stall(120); });
+  await one('and the spin button', 1, () => { __tap.stall(120); __tap.btn('bS', 0); __tap.stall(160); __tap.btn('bS', 1); __tap.stall(120); });
+  await one('a press that stays held jumps once, not twice', 0, () => { __tap.key(0); setTimeout(() => __tap.key(1), 500); });
+  await land(); let a = await n(); await p.evaluate(() => __tap.key(0)); await sleep(p, 900); await wait(p, () => __galaxy.S.h.on >= 0); let b = await n(); check('holding on does not jump again', b[0] === a[0] + 1, [a, b]); await p.evaluate(() => { __tap.key(1); __tap.key(0); __tap.stall(120); __tap.key(1); }); await sleep(p, 900); await land(); let c = await n(); check('let go and pressed again inside one stalled frame: one more jump', c[0] === b[0] + 1, [b, c]);
+  await p.evaluate(() => { window.__padOn = 1; }); await sleep(p, 300); await one('a pad press seen in a single frame jumps once', 0, () => { __pad.buttons[0].pressed = true; requestAnimationFrame(() => { __pad.buttons[0].pressed = false; }); }); /* ページの コマは さきに よやくされて いるので、ちょうど 1コマだけ 見える */ await p.evaluate(() => { window.__padOn = 0; });
+  // もちこさない：ポーズ・おはなし・やられた あと
+  await land(); a = await n(); await p.evaluate(() => { __tap.key(0); __tap.key(1); __tap.key(0, 'Escape'); }); await wait(p, () => __kb.state().pauseOpen); await sleep(p, 200); await p.locator('[role=dialog] button', { hasText: 'つづける' }).first().click(); await wait(p, () => !__kb.state().pauseOpen && !__kb.state().paused); await sleep(p, 500); b = await n(); check('a press just before the pause menu does not come back out of it', b[0] === a[0], [a, b]);
+  await land(); a = await n(); await p.evaluate(() => { __tap.key(0); __tap.key(1); __galaxy.playScene(__galaxy.ST.scene('prologue')); }); await wait(p, () => __kb.state().scene); await p.keyboard.press('Escape'); await wait(p, () => !__kb.state().scene); await sleep(p, 500); b = await n(); check('nor out of a story window', b[0] === a[0], [a, b]);
+  await land(); a = await n(); await p.evaluate(() => { const S = __galaxy.S; S.h.hp = 1; S.h.inv = 0; GalaxyEngine.hurt(S, [0, 0, 0]); }); await p.waitForFunction(d => { const S = __galaxy.S; if (S.cnt.die === d) return false; if (S.h.dead > 0) { for (const u of [0, 1]) __tap.key(u); return false; } return S.h.on >= 0; }, a[2], { polling: 'raf', timeout: 20000 }).catch(() => {}); await sleep(p, 700); b = await n(); check('nothing is stored through a respawn', b[2] === a[2] + 1 && b[0] === a[0], [a, b]);
+  check('[taps] no page errors', !s.log.pageErrors.length && !s.log.consoleErrors.length, [...s.log.pageErrors, ...s.log.consoleErrors].slice(0, 3)); await s.close();
+}
 async function pause(env) {
   console.log('6. pause, resume, hidden page');
   const s = await open(env); const p = s.page; await startReal(p, 'g1', 'g1m1'); await p.keyboard.press('Escape'); await wait(p, () => __kb.state().pauseOpen);
@@ -435,7 +455,7 @@ async function layouts(env) {
 
 // 12b. ボスせん：ほんとうに かかれた カメラ（__galaxy.camOut()）で たしかめる。エンジンだけの テストでは、ページが カメラの かたむきを 落とした 不具合に 気づけなかった。
 // きろくの とおりに 1コマずつ すすめ、「ふりかぶり」の あいだ ボスが がめんに いること・ピップが いちども かくれないことを、よこ長と たて長で 見る。作りなおした ボスは ここに 足す。
-const BOSSES = ['g1m5', 'g2m4', 'g3m3', 'g4m4', 'g5m4', 'g6m4'];
+const BOSSES = ['g1m5', 'g2m4', 'g3m3', 'g4m4', 'g5m4', 'g6m4', 'g7m4'];
 async function boss(env) {
   console.log('12b. boss fights with the camera that is really drawn');
   for (const spec of ['land', 'ip12']) { const s = await open(env, { vp: spec, touch: true }), p = s.page; for (const mid of BOSSES) {
@@ -519,7 +539,7 @@ async function museum(env) {
   const env = { server: srv, browser: noGl => { if (!noGl) return browser; return noglBrowser; } };
   noglBrowser = await B.launch({ noGl: true });
   const t0 = Date.now(); const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, story, museum, hub, rooms, keys, proofs, ending, touch, jumps, pause, save: saveTest, files, volume, gamepad, english, orient, layouts, boss, perf, nogl, settings };
+  const all = { first, story, museum, hub, rooms, keys, proofs, ending, touch, jumps, taps, pause, save: saveTest, files, volume, gamepad, english, orient, layouts, boss, perf, nogl, settings };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }
