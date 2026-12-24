@@ -12,12 +12,12 @@ test('islanders, wildlife and stories: data is complete, English has no Japanese
   eq(I.NPCS.length, 8); eq(new Set(I.NPCS.map(n => n.id)).size, 8); const marks = new Set(W.SPOT_IDS);
   for (const n of I.NPCS) { ok(marks.has(n.spot), n.id + ' spot ' + n.spot); ok(n.ja && n.en && JP.test(n.ja) && !JP.test(n.en), n.id + ' names'); ok(n.lines.length >= 2); for (const l of n.lines) ok(JP.test(l[0]) && !JP.test(l[1]) && l[1].length > 20, n.id + ' line'); ok(n.av && n.av.k >= 0 && n.av.k <= 3 && n.av.c >= 0 && n.av.c <= 7 && n.av.h >= 0 && n.av.h <= 5); }
   eq(I.WILD.length, 4); for (const w of I.WILD) ok(w.ja && w.en && !JP.test(w.en) && !JP.test(w.note[1]) && JP.test(w.note[0]));
-  eq(I.STORY_IDS.length, 16); for (const id of W.SPOT_IDS) { const t = I.STORIES[id]; ok(t, 'story ' + id); ok(JP.test(t[0]) && !JP.test(t[1]) && t[1].length > 25, id); }
+  eq(I.STORY_IDS.length, 17); for (const id of W.SPOT_IDS) { const t = I.STORIES[id]; ok(t, 'story ' + id); ok(JP.test(t[0]) && !JP.test(t[1]) && t[1].length > 25, id); }
   ok(!JP.test(I.GUIDE.en)); deep(I.npcLine(I.NPCS[0], 20261126), I.npcLine(I.NPCS[0], 20261126)); const seen = new Set(); for (let d = 20261101; d < 20261140; d++) seen.add(I.npcLine(I.NPCS[0], d)[0]); eq(seen.size, 2, 'lines change by day');
   eq(I.NPCS.length + I.WILD.length <= 12, true, 'bk bits fit');
 });
 test('stamp book: starts empty, fills from play, stars, photos, islanders, wildlife and variants; the count is the sum', () => {
-  const s = C.newSave(); const total = I.stampList(s).length; eq(total, 11 + 11 + 16 + 8 + 4 + Object.keys(C.VARIANTS).length); eq(I.stampCount(s), 0); eq(new Set(I.stampList(s).map(x => x.id)).size, total, 'unique ids');
+  const s = C.newSave(); const total = I.stampList(s).length; eq(total, 12 + 12 + 17 + 8 + 4 + Object.keys(C.VARIANTS).length); eq(I.stampCount(s), 0); eq(new Set(I.stampList(s).map(x => x.id)).size, total, 'unique ids');
   C.record(s, 'archery', 0, 112); eq(I.stampList(s).find(x => x.id === 'play.archery').got, true); eq(I.stampList(s).find(x => x.id === 'star.archery').got, true);
   s.fl.ph = 0b101; s.bk.n = 0b11; s.bk.w = 0b1000; s.vb = { spares: [0, 60, 0] }; const L = I.stampList(s); eq(L.filter(x => x.group === 'photo' && x.got).length, 2); eq(L.filter(x => x.group === 'npc' && x.got).length, 2); eq(L.find(x => x.id === 'wild.dolphin').got, true); eq(L.find(x => x.id === 'var.spares').got, true); eq(I.stampCount(s), L.filter(x => x.got).length);
   const t = C.sanitize(JSON.parse(JSON.stringify(s))); deep(t.bk, s.bk); eq(C.sanitize({ bk: { n: 99999, w: 99999 } }).bk.n, 99999 & 0xff);

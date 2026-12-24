@@ -15,6 +15,7 @@
     { id: 'archery', a: 0.6, r: 0.42 }, { id: 'disc', a: 1.25, r: 0.5 }, { id: 'bowling', a: 1.9, r: 0.45 }, { id: 'kendo', a: 2.5, r: 0.38 }, { id: 'hoops', a: 3.1, r: 0.52 }, { id: 'golf', a: 3.7, r: 0.46 },
     { id: 'canoe', a: 4.3, r: 0.6 }, { id: 'pingpong', a: 4.8, r: 0.4 }, { id: 'cycling', a: 5.4, r: 0.5 }, { id: 'jump', a: 5.9, r: 0.62 }, { id: 'tennis', a: 0.05, r: 0.55 },
     { id: 'town', a: 1.6, r: 0.22, big: 1 }, { id: 'lighthouse', a: 2.2, r: 0.72, coast: 1 }, { id: 'harbor', a: 3.4, r: 0.74, coast: 1 }, { id: 'airstrip', a: 5.1, r: 0.66, coast: 1, big: 1 }, { id: 'volcano', fixed: 1 },
+    { id: 'thumb', a: 2.8, r: 0.24 }, // あとから 足した 種目は うしろへ（まえからの 場所を 動かさない）
   ];
   const SPOT_IDS = SPOTS.map(s => s.id);
 

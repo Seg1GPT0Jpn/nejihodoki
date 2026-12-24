@@ -39,8 +39,10 @@
       thr: [[70, 95, 115], [65, 90, 112], [55, 80, 105]] },
     { id: 'tennis', bit: 10, ja: 'テニス', en: 'Tennis', mode: 'real', col: '#9ac12b', map: [0.40, 0.92], two: 'versus',
       thr: [[60, 100, 130], [60, 100, 135], [70, 115, 150]] },
+    { id: 'thumb', bit: 11, ja: 'ゆび相撲', en: 'Thumb Sumo', mode: 'real', col: '#d9486b', map: [0.66, 0.62], two: 'versus',
+      thr: [[900, 1800, 2700], [900, 1800, 2700], [900, 1800, 2700]] },
   ];
-  const SPORT_IDS = SPORTS.map(s => s.id);
+  const SPORT_IDS = SPORTS.map(s => s.id), BITS = SPORTS.reduce((a, s) => a | 1 << s.bit, 0);
   const sportOf = id => SPORTS.find(s => s.id === id) || null;
   // 難しさの名前
   const DIFF_NAMES = { ja: ['やさしい', 'ふつう', 'むずかしい'], en: ['Easy', 'Normal', 'Hard'] };
@@ -78,7 +80,7 @@
   function fromOld(key, diff, score) { const o = OLD[key]; if (!o || !(score > 0)) return score; const n = (VARIANTS[key] || sportOf(key)).thr[clamp(diff | 0, 0, 2)], t = o[clamp(diff | 0, 0, 2)]; let k = 0; while (k < 3 && score >= t[k]) k++; return k === 3 ? n[2] : clamp(Math.floor(score), k ? n[k - 1] : 1, n[k] - 1); }
 
   // ---------- 保存 ----------
-  const STAT_KEYS = ['plays', 'daily', 'twop', 'wins2p', 'stars3', 'strikes', 'spares', 'turkey', 'perfect', 'bulls', 'hio', 'birdie', 'swish', 'catches', 'parry', 'ace', 'jumpM', 'canoeW', 'cycW', 'rallyW', 'streak', 'tiltOn', 'tutAll', 'clears', 'flights', 'photos', 'rings', 'landings', 'pops', 'matchW', 'stamps', 'airs', 'duelWins'];
+  const STAT_KEYS = ['plays', 'daily', 'twop', 'wins2p', 'stars3', 'strikes', 'spares', 'turkey', 'perfect', 'bulls', 'hio', 'birdie', 'swish', 'catches', 'parry', 'ace', 'jumpM', 'canoeW', 'cycW', 'rallyW', 'streak', 'tiltOn', 'tutAll', 'clears', 'flights', 'photos', 'rings', 'landings', 'pops', 'matchW', 'stamps', 'airs', 'duelWins', 'thumbW', 'kinds'];
   function newSave() { return { v: 1, rv: REV, pts: 0, b: {}, x: {}, dl: { k: 0, id: '', sc: 0, st: 0 }, stats: {}, set: { sens: 1, tilt: 0, vib: 1, who: 0, lp: 0, gh: 9, av: null, av2: null, last: {} }, fl: { b: [0, 0, 0], ph: 0, n: 0 }, gf: { b: [0, 0, 0], m: 0 }, vb: {}, bk: { n: 0, w: 0 }, tm: 0, tu: 0, tut: 0 }; }
   function sanitize(o) {
     const s = newSave();
@@ -101,11 +103,12 @@
     if (o.vb && typeof o.vb === 'object') for (const k of Object.keys(VARIANTS)) { const b = o.vb[k]; if (Array.isArray(b)) s.vb[k] = [0, 1, 2].map(i => Math.max(0, Math.min(999999, Math.floor(num(b[i], 0))))); }
     if (o.bk && typeof o.bk === 'object') s.bk = { n: Math.max(0, Math.floor(num(o.bk.n, 0))) & 0xff, w: Math.max(0, Math.floor(num(o.bk.w, 0))) & 0xf };
     if (!(num(o.rv, 0) >= 1)) for (const k of Object.keys(OLD)) { const b = VARIANTS[k] ? s.vb[k] : s.b[k]; if (b) for (let i = 0; i < 3; i++) b[i] = fromOld(k, i, b[i]); }
-    s.tm = Math.max(0, Math.floor(num(o.tm, 0))) & 0x7ff; s.tu = Math.max(0, Math.floor(num(o.tu, 0))) & 0x7ff; s.tut = o.tut ? 1 : 0;
+    s.tm = Math.max(0, Math.floor(num(o.tm, 0))) & BITS; s.tu = Math.max(0, Math.floor(num(o.tu, 0))) & BITS; s.tut = o.tut ? 1 : 0;
     derive(s);
     return s;
   }
-  function derive(s) { s.pts = totalStars(s); return s; }
+  // 遊んだ 種目の 数（実績「11種目めぐり」は 数で 見る。種目が ふえても、まえの 11種目で とれる）
+  function derive(s) { s.pts = totalStars(s); let n = 0; for (const sp of SPORTS) if (s.tm >> sp.bit & 1) n++; if (n) s.stats.kinds = n; return s; }
   function bestOf(s, id, diff) { const b = s.b[id]; return b ? b[diff] | 0 : 0; }
   function starsOf(s, id, diff) { return starsFor(id, diff, bestOf(s, id, diff)); }
   function sportStars(s, id) { return starsOf(s, id, 0) + starsOf(s, id, 1) + starsOf(s, id, 2); }
