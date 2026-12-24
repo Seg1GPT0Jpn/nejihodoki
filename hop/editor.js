@@ -20,7 +20,7 @@
     return (turns ? 'HP2:' : 'HP1:') + THEMES.indexOf(d.theme) + ':' + GEARS.indexOf(d.gear || '') + ':' + (turns ? f + ':' : '') + rle;   // courses without a reverse side keep the old code
   }
   function decode(code) {
-    const m = /^HP(1:[0-5]:[0-3]|2:[0-5]:[0-3]:\d):(.+)$/.exec(String(code || '').trim()); if (!m) return null;
+    const m = /^HP(1:[0-5]:[0-3]|2:[0-5]:[0-3]:\d\d?):(.+)$/.exec(String(code || '').trim()); if (!m) return null;
     const [, th, ge, fl] = m[1].split(':').map(Number); if (fl !== undefined && !FLIPS[fl]) return null;
     const rows = m[2].split('|'); if (rows.length !== H) return null;
     const out = [];
