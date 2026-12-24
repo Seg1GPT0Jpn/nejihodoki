@@ -28,7 +28,7 @@
     { id: 'hoops', bit: 4, ja: 'バスケシュート', en: 'Hoops', mode: 'turn', col: '#ff7a33', map: [0.37, 0.43], two: 'pass',
       thr: [[10, 17, 24], [8, 14, 21], [6, 11, 17]] },
     { id: 'golf', bit: 5, ja: 'ゴルフ', en: 'Golf', mode: 'turn', col: '#3aa655', map: [0.62, 0.45], two: 'pass',
-      thr: [[60, 80, 100], [55, 75, 95], [45, 65, 85]] },
+      thr: [[55, 75, 90], [55, 75, 90], [45, 65, 80]] },
     { id: 'canoe', bit: 6, ja: 'カヌー', en: 'Canoe', mode: 'real', col: '#1aa7c8', map: [0.88, 0.58], two: 'split',
       thr: [[140, 190, 240], [130, 185, 235], [120, 175, 225]] },
     { id: 'pingpong', bit: 7, ja: '卓球', en: 'Table Tennis', mode: 'real', col: '#e6567a', map: [0.28, 0.72], two: 'versus',

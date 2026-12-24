@@ -120,12 +120,14 @@
     st.update = function (dt) { for (const q of live) { q.t += dt; q.v[1] -= q.g * dt; q.p[0] += q.v[0] * dt; q.p[1] += q.v[1] * dt; q.p[2] += q.v[2] * dt; } live = live.filter(q => q.t < q.T && q.p[1] > -3); };
     // カメラ：to = { p, at, fov, roll }。ease で なめらかに おいかける（0 = すぐ）
     st.look = function (to, dt, ease) { if (!cam || !ease) cam = { p: to.p.slice(), at: to.at.slice(), fov: to.fov || 0.9, roll: to.roll || 0 }; else { const k = 1 - Math.exp(-ease * dt); cam.p = mixV(cam.p, to.p, k); cam.at = mixV(cam.at, to.at, k); cam.fov = lerp(cam.fov, to.fov || 0.9, k); cam.roll = lerp(cam.roll, to.roll || 0, k); } };
+    let adaptMs = 0; // 画質の かえどきは 描く まえに（描いた あとに かえると、画面が 消えて 1コマ 黒くなる）
     st.render = function (t, focus) {
+      if (adaptMs) { R.adapt(adaptMs); adaptMs = 0; }
       parts.n = 0; for (const q of live) { const k = 1 - q.t / q.T, o = parts.n * 8, a = parts.a; a[o] = q.p[0]; a[o + 1] = q.p[1]; a[o + 2] = q.p[2]; a[o + 3] = q.s; a[o + 4] = q.c[0] * k * q.k; a[o + 5] = q.c[1] * k * q.k; a[o + 6] = q.c[2] * k * q.k; a[o + 7] = 1; parts.n++; }
       const f = nrm(sub(cam.at, cam.p)); let r = nrm(cross(f, [0, 1, 0])), u = cross(r, f); if (cam.roll) u = add(mulS(u, Math.cos(cam.roll)), mulS(r, Math.sin(cam.roll)));
       const fov = Z.aspect < 1.1 ? 2 * Math.atan(Math.tan(cam.fov / 2) * Math.min(1.75, 1.1 / Z.aspect)) : cam.fov; R.render({ cam: { p: cam.p, f, u, fov }, t, xf, on, objs, parts, focus: focus ? { p: focus.p, r: focus.r || 9 } : { p: cam.at, r: 11 } });
     };
-    st.adapt = ms => R.adapt(ms); st.free = () => { live = []; objs.length = 0; }; st.setLow = lo => R.setQuality(lo ? 0 : 2, !!lo);
+    st.adapt = ms => { adaptMs = ms; }; st.free = () => { live = []; objs.length = 0; }; st.setLow = lo => R.setQuality(lo ? 0 : 2, !!lo);
     return st;
   }
   // 会場で よく使う ならべもの：海ぞいの 草地。w 幅・d 奥ゆき
