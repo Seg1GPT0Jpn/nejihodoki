@@ -509,11 +509,11 @@ async function online(env) {
   const os = p => p.evaluate(() => __gomoku.onlineState());
   const inGame = p => p.evaluate(() => { const s = __kb.state(); return s.net && s.started && !s.title; });
   const playNet = async (p, max) => {
-    for (let i = 0; i < (max || 500); i++) {
+    for (let i = 0, end = Date.now() + 150000; i < (max || 500) && Date.now() < end;) { // 数えるのは 自分の手だけ（相手や CPU の番は 時間で まつ。長い 対局でも おわるまで）
       const s = await st(p);
       if (s.result) return s;
       if (!s.human) { await p.waitForTimeout(25); continue; }
-      const pl = await p.evaluate(() => __gomoku.plan('cpu'));
+      i++; const pl = await p.evaluate(() => __gomoku.plan('cpu'));
       if (pl) { await clickCell(p, pl.cell).catch(() => {}); await p.waitForTimeout(40); }
     }
     return st(p);
