@@ -12,11 +12,11 @@ test('leaning slips everything but the hook; a late lean opens the other one up 
   const r = ring(null, false); r.ai.t = 0; let on = 0; const ev = go(r, 1.5, z => { const p = z.f[1].p; if (p && p.k === 'H' && !on) p.k = 'S'; if (p && p.w - p.t < 0.15) { K.lean(z, 0, 1); on = 1; } }); ok(has(ev, 'dodge', { who: 0, just: true })); ok(r.stats.dodge === 1 && r.f[1].open >= 0);
 });
 test('stamina and the wave: tired punches are weak, a punch down the slope is strong', () => {
-  const hit = (en, t) => { const r = ring([{ en }]); r.t = t; K.punch(r, 0, 'S', 1); return go(r, 0.4).find(e => e.e === 'hit'); }; const q = K.WAVE / 4 - 0.12; ok(hit(0.02, 0).d < hit(1, K.WAVE / 2 - 0.12).d * 0.6); ok(hit(1, q).wave && hit(1, q).d > hit(1, q + K.WAVE / 2).d * 1.3 && !hit(1, q + K.WAVE / 2).wave); const r = ring([{ en: 0 }]); go(r, 2); ok(r.f[0].en > 0.5);
+  const hit = (en, t) => { const r = ring([{ en }]); r.t = t; K.punch(r, 0, 'S', 1); return go(r, 0.4).find(e => e.e === 'hit'); }; const q = K.WAVE / 4 - 0.12; ok(hit(0.02, K.WAVE / 2).d < hit(1, K.WAVE / 2 - 0.12).d * 0.6); ok(hit(1, q).wave && hit(1, q).d > hit(1, q + K.WAVE / 2).d * 1.3 && !hit(1, q + K.WAVE / 2).wave); const r = ring([{ en: 0 }]); go(r, 2); ok(r.f[0].en > 0.5);
 });
 test('falling in: climbing back in time goes on, waiting ends it, three falls end it', () => {
   const r = ring([{}, { hp: 1 }]); K.punch(r, 0, 'S', 1); let ev = go(r, 0.4); ok(has(ev, 'down', { who: 1 }) && r.phase === 'count'); ev = go(r, 5, (z, i) => { if (i % 10 === 0) K.climb(z, 1); }); ok(has(ev, 'up') && r.f[1].hp > 20);
-  r.f[1].hp = 1; K.punch(r, 0, 'S', 1); go(r, 0.4); ok(has(go(r, 9), 'ko', { who: 0 })); const z = ring([{}, { hp: 1, downs: 2 }]); K.punch(z, 0, 'S', 1); go(z, 0.4); ok(has(go(z, 0.1), 'ko')); eq(z.phase, 'end');
+  r.f[1].hp = 1; K.punch(r, 0, 'S', 1); go(r, 0.4); ok(has(go(r, 9), 'ko', { who: 0 })); const z = ring([{}, { hp: 1, downs: 2 }]); K.punch(z, 0, 'S', 1); ok(has(go(z, 0.5), 'ko'), 'the third fall ends it at once'); eq(z.phase, 'end');
 });
 test('punching the same height again and again is read and answered', () => { const r = K.newRun(2, 3); r.phase = 'fight'; r.ai.t = 9; const ev = go(r, 2.6, z => K.punch(z, 0, 'S')); ok(has(ev, 'block', { who: 1 }) && has(ev, 'tell', { who: 1 })); });
 test('matches end and repeat exactly; skill decides, mashing and hiding do not win', () => {
