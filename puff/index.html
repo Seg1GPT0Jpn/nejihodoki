@@ -109,6 +109,7 @@ body.playing #pauseBtn { display: grid; }
 .opt[aria-pressed="true"] { background: var(--kb-surface); color: var(--kb-ink); box-shadow: inset 0 0 0 2px var(--kb-accent); }
 .og { margin: 8px 0 0; text-align: left; } .og .ol { font-size: 11.5px; font-weight: 800; color: var(--kb-dim); margin: 0 0 3px 2px; }
 .howto { max-width: 480px; text-align: left; } .howto h2 { text-align: center; }
+.mvlist h3 { margin: 12px 0 4px; font-size: 14px; color: var(--kb-ink); } .mvlist h3.cur { color: var(--kb-accent-text); } .mvlist ul { list-style: none; margin: 0; padding: 0; } .mvlist li { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--kb-line); font-size: 13px; line-height: 1.4; } .mvlist b { flex: 0 0 44%; color: var(--kb-ink); } .mvlist span { flex: 1; color: var(--kb-dim); }
 .howto h3 { margin: 12px 0 2px; font-size: 13.5px; color: var(--kb-accent-text); }
 .howto ul { margin: 4px 0; padding-left: 20px; font-size: 12.5px; line-height: 1.55; color: var(--kb-ink); } .howto li { margin: 3px 0; }
 .langrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--kb-line); font-size: 12.5px; font-weight: 800; }
@@ -235,6 +236,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip 
 <script src="engine.js"></script>
 <script src="levels.js"></script>
 <script src="levels2.js"></script>
+<script src="scene.js"></script>
 <script src="art.js"></script>
 <script src="overworld.js"></script>
 <script src="../common/howto.js"></script>
@@ -323,6 +325,8 @@ const SND = {
   fire: () => noise(0.12, { vol: 0.07, freq: 900 }),
   ice: () => tone(1500, 0.1, { type: 'sine', vol: 0.04, slide: 2200 }),
   zap: () => { tone(900, 0.12, { type: 'sawtooth', vol: 0.04, slide: 300 }); noise(0.08, { vol: 0.05, freq: 3000 }); },
+  slide: () => noise(0.16, { vol: 0.06, freq: 1400 }), guard: () => { tone(520, 0.07, { type: 'triangle', vol: 0.07 }); tone(780, 0.09, { type: 'triangle', vol: 0.05, delay: 0.04 }); },
+  dive: () => tone(900, 0.2, { type: 'sine', vol: 0.05, slide: 420 }), charged: () => { tone(880, 0.07, { type: 'square', vol: 0.035 }); tone(1320, 0.12, { type: 'square', vol: 0.035, delay: 0.06 }); }, inhale2: () => noise(0.3, { vol: 0.09, freq: 700 }),
   slash: () => tone(1100, 0.08, { type: 'sawtooth', vol: 0.04, slide: 300 }),
   stone: () => tone(150, 0.14, { type: 'square', vol: 0.06, slide: 70 }),
   leaf: () => tone(780, 0.08, { type: 'triangle', vol: 0.05, slide: 520 }),
@@ -457,7 +461,7 @@ window.addEventListener('blur', () => { down.clear(); padOff(); });
 const stick = $('stick'), knob = $('knob'); let stickId = null;
 function stickSet(e) {
   const r = stick.getBoundingClientRect(), R = r.width / 2, dx = (e.clientX - (r.left + R)) / R, dy = (e.clientY - (r.top + R)) / R; let m = 0;
-  if (dx < -0.28) m |= B.L; else if (dx > 0.28) m |= B.R; if (dy < -0.55) m |= B.U; else if (dy > 0.5) m |= B.D;
+  if (dx < -0.28) m |= B.L; else if (dx > 0.28) m |= B.R; if (dy < -0.55) m |= B.U; else if (dy > 0.5 && dy > Math.abs(dx) * 0.9) m |= B.D; // a thumb that only drifts down while running must not crouch
   tmask = (tmask & ~(B.L | B.R | B.U | B.D)) | m;
   const len = Math.hypot(dx, dy) || 1, k = Math.min(1, len) * R * 0.5; knob.style.transform = 'translate(' + (dx / len * k).toFixed(1) + 'px,' + (dy / len * k).toFixed(1) + 'px)';
 }
@@ -690,6 +694,7 @@ function showHowto(first) {
   const li = a => a.map(x => '<li>' + esc(x) + '</li>').join('');
   $('howBody').innerHTML = '<p style="color:var(--kb-ink);font-weight:800;font-size:13px">' + esc(L('雲の子「ぱふ」で、ゴールの扉までたどりつこう。敵は すいこんで、のんで、コピー！', 'Guide Puff, a little cloud, to the goal door. Inhale enemies, swallow them and copy their powers!')) + '</p>' +
     '<h3>' + esc(L('そうさ', 'Controls')) + '</h3><ul>' + li(EN ? ['Arrows / WASD: move. Z / Space / Up / W: jump. Press jump again in the air to float (up to 6 puffs).', 'X / J: inhale (hold). With a mouthful: press again to spit a star. With an ability: use it.', 'C / L / Shift: swallow what is in your mouth (copy the ability). With an ability: drop it for a candy.', 'Two players: left hand A D S + W (jump) + F (inhale) + G (swallow); right hand arrows + Up + comma + period. Esc / P: pause.', 'Gamepad: stick or d-pad, A jump, X or B inhale, Y or bumpers swallow, Start pause.'] : ['矢印キー・WASD：うごく　Z・スペース・↑・W：ジャンプ。空中でもう一度ジャンプすると、ふわっと浮く（6回まで）', 'X・J：すいこむ（押しっぱなし）。口にいれたらもう一度で、ほしの弾をはく。わざがあるときは、そのわざ', 'C・L・Shift：口の中のものを「のむ」（わざをコピー）。わざをもっているときは、すてる（キャンディになる）', 'ふたりプレイ：左手 A D S ＋ W（ジャンプ）・F（すいこむ）・G（のむ）／ 右手 矢印 ＋ ↑ ・「,」・「.」。Esc・P：ポーズ', 'ゲームパッド：スティックか十字、A ジャンプ、X か B すいこむ、Y かバンパー のむ、Start ポーズ']) + '</ul>' +
+    '<h3>' + esc(L('わざ', 'Moves')) + '</h3><ul>' + li(BASIC_TX.map(b => EN ? b[2] : b[0] + '：' + b[1]).concat([L('コピーした わざは、↑や ↓と くみあわせると べつの わざに なる。ぜんぶの わざは ポーズの「わざ いちらん」で 見られる', 'Copied abilities have more moves with ↑ or ↓. See them all under “Move list” in the pause menu.')])) + '</ul>' +
     '<h3>' + esc(L('しかけ', 'Puzzles')) + '</h3><ul>' + li(EN ? ['Rope nets and snow or ash heaps: Fire or Bomb. Vines: Blade, Leaf or Fire.', 'Cracked blocks: Stone or Bomb. Water and lava: Ice freezes it, Bubble swims in it.', 'Sockets: zap with Spark to open the electric door. Three medals hide in every stage.', 'Later worlds add slippery floors, conveyor belts, gusts of wind, dark rooms and a wall that chases you. Shy ghosts freeze while you look at them.', 'Every world has 7 stops: four stages, a boss, a copy dojo (practice) and a secret stage, shown above the road on the map. Switch worlds with the pill at the top (or PageUp / PageDown).', 'Enemies come back after a while, so you can always copy the ability again.'] : ['ロープのあみ・雪や灰の山：ほのお か ばくだん。ツタ：きりさき・はっぱ・ほのお', 'われたブロック：いし か ばくだん。水や溶岩：こおりで固める／あわで泳ぐ', 'ソケット：でんきでビリビリ → 電気のとびらがひらく。メダルは各ステージに3つ', 'あとのワールドには、すべる床・ベルトコンベア・風・暗い部屋・おいかけてくるかべも。おばけは じっと見つめると固まる', '各ワールドは7つ：ふつうのステージ4つ・ボス・コピーのどうじょう（れんしゅう）・ひみつのステージ（ちずの道の上に出る）。ちずの上のボタン（PageUp・PageDown）でワールドをとべる', 'やっつけた敵はしばらくするともどってくるので、わざは何度でもコピーできる']) + '</ul>' +
     '<h3>' + esc(L('やさしさ', 'Assists')) + '</h3><ul>' + li(EN ? ['Hearts are generous, hearts and candies heal you, and there is no game over: you restart from the checkpoint. “Never lose” mode and 2-player co-op are in Settings.'] : ['ハートはたっぷり。ハートやキャンディで回復し、ゲームオーバーはありません（チェックポイントから再開）。せっていで「やられない」と「ふたりプレイ」が選べます']) + '</ul>';
   if (window.KoboHow) KoboHow('puff', $('howBody'));
@@ -719,11 +724,34 @@ KoboI18n.add({ en: { 'ステージをやめて、画面のむきをかえます�
 $('tSet').onclick = () => showSettings(); $('setClose').onclick = () => { $('ovSet').hidden = true; if (G && mode === 'play') openPause(); else if (mode === 'ow') { $('ovSet').hidden = true; document.body.classList.add('ow'); } else showTitle(); };
 
 // ---------- pause menu, sound, theme ----------
+// the move list (pause menu): the basic moves, then every ability with all its moves; the one you hold comes first
+const MOVE_TX = {
+  fire: [['', 'ほのおの いき', 'Flame breath'], ['u', 'ふんすい', 'Fire fountain'], ['d', 'ひのたま つっこみ', 'Fireball dash']],
+  spark: [['', 'ビリビリ バリア', 'Static shield'], ['u', 'かみなり ばしら', 'Thunder pillar'], ['d', 'いなずま おとし', 'Lightning drop'], ['c', 'ビリビリだま', 'Static ball']],
+  ice: [['', 'こおりの いき', 'Frost breath'], ['u', 'ふぶき', 'Blizzard'], ['d', 'こおりの あめ', 'Ice shower']],
+  blade: [['', 'きりさき', 'Slash'], ['u', 'きりあげ', 'Rising cut'], ['d', 'くるくる ぎり', 'Spin cut'], ['c', 'かぜの やいば', 'Wind blade']],
+  stone: [['', 'おもい いし', 'Heavy stone'], ['u', 'いわの アッパー', 'Rock uppercut']],
+  leaf: [['', 'はっぱ ブーメラン', 'Leaf boomerang'], ['u', 'このは がくれ（むてき）', 'Leaf veil (invincible)'], ['d', 'はばたき（ゆっくり おりる）', 'Flutter (slow fall)']],
+  bubble: [['', 'あわだま', 'Bubble'], ['u', 'みつご あわ', 'Triple bubble'], ['d', 'みずの ふんしゃ（うかぶ）', 'Water jet (rise)']],
+  bomb: [['', 'ばくだん なげ', 'Throw'], ['u', 'たかなげ', 'High throw'], ['d', 'ましたに おとす', 'Drop']],
+};
+const MOVE_KEY = { '': ['こうげき', 'Attack'], u: ['↑ ＋ こうげき', '↑ + Attack'], d: ['くうちゅうで ↓ ＋ こうげき', '↓ + Attack in the air'], c: ['ためて はなす', 'Hold, then let go'] };
+const BASIC_TX = [
+  ['↓', 'ガード（てきと たまを ふせぐ）', 'Guard: blocks enemies and shots'], ['↓ ＋ ジャンプ', 'スライディング', 'Slide'], ['うかんで こうげき', 'くうきだん', 'Float, then attack: air shot'],
+  ['すいこみ つづける', 'つよい すいこみ（とおく・トゲも）', 'Keep inhaling: a stronger pull, even spiky foes'], ['2ひき いっしょに', 'おおきな ほし（つきぬける）', 'Two at once: a big star that goes through'], ['たかい ところから', 'まっさかさま アタック', 'A long fall: dive attack']];
+function showMoves() {
+  const cur = G && G.S.ps[0].ab, ks = Object.keys(MOVE_TX).sort((a, b) => (b === cur) - (a === cur));
+  const row = (k, v) => '<li><b>' + esc(k) + '</b><span>' + esc(v) + '</span></li>';
+  const html = '<h3>' + esc(L('きほん', 'Basics')) + '</h3><ul class="mv">' + BASIC_TX.map(b => row(EN ? b[2].split(':')[0] : b[0], EN ? (b[2].split(': ')[1] || '') : b[1])).join('') + '</ul>' +
+    ks.map(k => '<h3' + (k === cur ? ' class="cur"' : '') + '>' + esc(AB[k].n) + (k === cur ? ' ★' : '') + '</h3><ul class="mv">' + MOVE_TX[k].map(m => row(MOVE_KEY[m[0]][EN ? 1 : 0], m[EN ? 2 : 1])).join('') + '</ul>').join('');
+  const body = document.createElement('div'); body.className = 'mvlist'; body.innerHTML = html;
+  paused = true; UI.modal({ title: L('わざ いちらん', 'Move list'), body, actions: [{ label: L('とじる', 'Close'), variant: 'primary' }], onClose: () => openPause() }).open();
+}
 function openPause() {
   if (!UI || mode !== 'play' || (pm && pm.isOpen)) return;
   paused = true; padOff(); down.clear();
   pm = UI.pauseMenu({ title: T('一時停止'), home: '../',
-    extra: [{ label: L('つまった？ チェックポイントからやり直す', 'Stuck? Retry from the checkpoint'), icon: 'restart', onClick: () => { pm.close(); if (G && G.live) { E.toCheckpoint(G.S); G.S.cam.x = E.camTarget(G.S); fx = new ART.Fx(); G.hinted = {}; } paused = false; acc = 0; dirty = true; kick(); } },
+    extra: [{ label: L('わざ いちらん', 'Move list'), icon: 'star', onClick: () => { pm.close(); showMoves(); } }, { label: L('つまった？ チェックポイントからやり直す', 'Stuck? Retry from the checkpoint'), icon: 'restart', onClick: () => { pm.close(); if (G && G.live) { E.toCheckpoint(G.S); G.S.cam.x = E.camTarget(G.S); fx = new ART.Fx(); G.hinted = {}; } paused = false; acc = 0; dirty = true; kick(); } },
       { label: L('ヒント（なにをすればいい？）', 'Hint (what do I do?)'), icon: 'help', onClick: () => { pm.close(); paused = false; acc = 0; showHint(); kick(); } },
       { label: L('ちずへ', 'Level map'), icon: 'menu', onClick: () => { pm.close(); paused = false; showOverworld(G && G.id); } },
       { label: L('せってい', 'Settings'), icon: 'settings', onClick: () => { pm.close(); showSettings(); } }],

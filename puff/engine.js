@@ -21,7 +21,7 @@
     mogu: { w: 12, h: 12, hp: 1, inh: 1 }, bobo: { w: 12, h: 12, hp: 1, ab: 'fire', inh: 1 }, piri: { w: 12, h: 12, hp: 1, ab: 'spark', inh: 1, fly: 1 },
     kogori: { w: 12, h: 12, hp: 1, ab: 'ice', inh: 1 }, kiriri: { w: 12, h: 12, hp: 1, ab: 'blade', inh: 1 }, goro: { w: 12, h: 12, hp: 2, ab: 'stone', inh: 1 },
     hirari: { w: 12, h: 10, hp: 1, ab: 'leaf', inh: 1, fly: 1 }, puka: { w: 12, h: 12, hp: 1, ab: 'bubble', inh: 1, fly: 1 }, bakuda: { w: 12, h: 12, hp: 1, ab: 'bomb', inh: 1 },
-    tobi: { w: 12, h: 10, hp: 1, inh: 1, fly: 1 }, togeko: { w: 12, h: 12, hp: 3, inh: 0 }, taiho: { w: 16, h: 16, hp: 99, inh: 0 },
+    tobi: { w: 12, h: 10, hp: 1, inh: 1, fly: 1 }, togeko: { w: 12, h: 12, hp: 3, inh: 0, big: 1 }, taiho: { w: 16, h: 16, hp: 99, inh: 0 },
     pyoko: { w: 12, h: 12, hp: 1, inh: 1 }, kurage: { w: 12, h: 12, hp: 1, ab: 'spark', inh: 1, fly: 1 }, gia: { w: 14, h: 14, hp: 99, inh: 0 },
     obake: { w: 12, h: 12, hp: 1, ab: 'ice', inh: 1, fly: 1 }, hoshi: { w: 12, h: 12, hp: 1, ab: 'blade', inh: 1, fly: 1 },
     mush: { w: 28, h: 26 }, lava: { w: 30, h: 22 }, snowk: { w: 26, h: 32 }, cloud: { w: 34, h: 22 }, moon: { w: 24, h: 24 },
@@ -71,7 +71,7 @@
   // ---- state
   function newPlayer(x, y, id) {
     return { id, x, y, w: PW, h: PH, vx: 0, vy: 0, face: 1, on: false, coy: 0, jh: false, flaps: 0, puff: 0, hp: MAXHP, inv: 0, stun: 0, ab: null, held: null, inh: 0, pm: 0, cd: 0, act: 0, zap: 0,
-      slash: 0, stone: 0, dead: 0, swim: false, sx: x, sy: y, gulp: 0, leaf: 0, fire: 0, flash: 0, ci: 0 };
+      slash: 0, stone: 0, dead: 0, swim: false, sx: x, sy: y, gulp: 0, leaf: 0, fire: 0, flash: 0, ci: 0, slide: 0, guard: 0, fallT: 0, dive: 0, mv: null, mt: 0, chg: 0 };
   }
   function newState(L, opts) {
     opts = opts || {};
@@ -111,7 +111,7 @@
   }
 
   // ---- cloning (the core is plain data; the static level is shared)
-  const cl1 = o => { const r = {}; for (const k in o) r[k] = o[k]; if (o.held) r.held = { k: o.held.k, ab: o.held.ab }; return r; };
+  const cl1 = o => { const r = {}; for (const k in o) r[k] = o[k]; if (o.mv) r.mv = Object.assign({}, o.mv); if (o.held) r.held = { n: o.held.n, k: o.held.k, ab: o.held.ab }; return r; };
   const clArr = a => a.map(cl1);
   function snapOf(S) { return { ps: clArr(S.ps), en: clArr(S.en), pr: [], it: clArr(S.it), mod: Object.assign({}, S.mod), stars: S.stars, med: S.med, rng: S.rng, sockOn: S.sockOn, sg: S.sg.slice(), bossDead: S.bossDead, cpIdx: S.cpIdx, doorOpen: S.doorOpen, ch: S.ch && { i: S.ch.i, x: S.ch.x }, chd: S.chd }; }
   function clone(S) {
@@ -179,9 +179,12 @@
   const cx = o => o.x + o.w / 2, cy = o => o.y + o.h / 2;
   function nearest(S, o) { let b = null, bd = 1e9; for (const p of S.ps) { if (p.dead) continue; const d = Math.abs(cx(p) - cx(o)) + Math.abs(cy(p) - cy(o)) * 0.5; if (d < bd) { bd = d; b = p; } } return b || S.ps[0]; }
   const near = (S, o, r) => S.ps.some(p => !p.dead && Math.abs(cx(p) - cx(o)) < r);
-  function hurtP(S, p, src, dmg) {
+  // guard (crouching): blocks creatures and their shots, only a little push; spikes, water and falls (raw) go through
+  function hurtP(S, p, src, dmg, raw) {
     if (p.inv > 0 || p.dead || p.stone > 0 || S.res) return false;
-    S.hurts++; p.inv = 90; p.stun = 12; p.vy = -2.2; p.vx = (cx(p) < src ? -1.5 : 1.5); p.puff = 0; p.inh = 0; p.zap = 0; p.slash = 0;
+    if (!raw && p.guard > 0 && p.on) { p.inv = 16; p.vx = cx(p) < src ? -1.1 : 1.1; ev(S, 'guard', cx(p), cy(p)); return false; }
+    if (!raw && (p.slide > 6 || p.dive > 0)) return false;
+    S.hurts++; p.inv = 90; p.stun = 12; p.vy = -2.2; p.vx = (cx(p) < src ? -1.5 : 1.5); p.puff = 0; p.inh = 0; p.zap = 0; p.slash = 0; p.slide = 0; p.guard = 0; p.dive = 0; p.mv = null; p.chg = 0;
     if (!S.assist.hearts) { p.hp -= dmg || 1; if (p.hp <= 0) { p.hp = 0; p.dead = 1; p.held = null; ev(S, 'die', cx(p), cy(p)); } }
     ev(S, 'hurt', cx(p), cy(p));
     return true;
@@ -236,10 +239,15 @@
     const cxp = cx(p), cyp = cy(p);
     p.swim = p.ab === 'bubble' && (tl(S, Math.floor(cxp / TS), Math.floor(cyp / TS)) === T.WATER || tl(S, Math.floor(cxp / TS), Math.floor((p.y + p.h - 3) / TS)) === T.WATER);
     const dx = ((m & B.R) ? 1 : 0) - ((m & B.L) ? 1 : 0);
-    const busy = p.stone > 0;
+    const busy = p.stone > 0 || p.mt > 0 && p.mv.lock > 0;
+    // crouch = guard; crouch + jump = slide (on a thin floor it still drops through)
+    p.guard = (m & B.D) && p.on && !busy && !p.stun && !p.held && !p.slide && !(m & B.ACT) && !p.zap && !p.slash ? Math.min(99, p.guard + 1) : 0;
+    if (p.slide > 0) { p.slide--; if (!p.on) p.slide = 0; }
     const under = p.on ? tl(S, Math.floor(cxp / TS), Math.floor((p.y + p.h + 1) / TS)) : 0, slip = under === T.SLIP;
     // ---- horizontal
-    if (!p.stun && !busy) {
+    if (p.slide > 0) p.vx = p.face * (1.1 + 2.1 * p.slide / 22);
+    else if (p.guard > 0) { p.vx *= slip ? 0.98 : 0.78; if (Math.abs(p.vx) < 0.05) p.vx = 0; if (dx) p.face = dx; }
+    else if (!p.stun && !busy) {
       const slow = p.held ? 0.7 : p.inh > 0 || p.zap > 0 || p.slash > 0 ? 0.5 : 1;
       const mx = (p.puff ? 1.15 : 1.4) * slow, acc = p.on ? (slip ? 0.05 : 0.22) : 0.12;
       if (dx) { p.vx += dx * acc; if (Math.abs(p.vx) > mx) p.vx -= Math.sign(p.vx) * Math.min(Math.abs(p.vx) - mx, 0.3); if (!p.inh && !p.slash) p.face = dx; }
@@ -247,17 +255,23 @@
     } else if (busy) p.vx *= 0.8;
     // ---- vertical: jump, flap (puff), swim
     if (p.on) { p.coy = 5; p.flaps = 0; p.puff = 0; } else if (p.coy > 0) p.coy--;
-    const jp = edge(B.J);
-    if (!p.stun && !busy && jp) {
-      if (p.coy > 0 && p.vy >= 0 && !p.swim) { p.vy = -3.55; p.jh = true; p.coy = 0; p.on = false; ev(S, 'jump', cxp, p.y + p.h); }
+    const jp = edge(B.J); if (p.ab === null) { p.mv = null; p.mt = 0; p.chg = 0; }
+    const nearGround = () => { if (p.vy <= 0.6 || p.flaps || p.puff) return false; const y = p.y + p.h; for (const x of [p.x + 1, p.x + p.w - 1]) { const ty = Math.floor((y + 7) / TS), t = tl(S, Math.floor(x / TS), ty); if ((SOLID[t] || t === T.ONEWAY) && y <= ty * TS + 1) return true; } return false; }; // the button came a moment before landing: that is a jump, not a flap
+    if (!p.stun && !busy && jp && p.guard > 0 && under !== T.ONEWAY) { p.slide = 22; p.guard = 0; ev(S, 'slide', cxp, p.y + p.h); }
+    else if (!p.stun && !busy && jp && !p.slide) {
+      if (nearGround()) p.coy = Math.max(p.coy, 1);
+      if (p.coy > 0 && p.vy >= 0 && !p.swim) { p.dive = 0; p.vy = -3.55; p.jh = true; p.coy = 0; p.on = false; ev(S, 'jump', cxp, p.y + p.h); }
       else if (p.swim) { p.vy = -1.6; ev(S, 'swim', cxp, cyp); }
-      else if (!p.held && p.flaps < MAXFLAP) { p.vy = -2.6; p.flaps++; p.puff = 1; p.jh = false; p.inh = 0; ev(S, 'flap', cxp, cyp); }
+      else if (!p.held && p.flaps < MAXFLAP) { p.vy = -2.6; p.flaps++; p.puff = 1; p.jh = false; p.inh = 0; p.dive = 0; p.fallT = 0; ev(S, 'flap', cxp, cyp); }
     }
     if (!(m & B.J)) { if (p.jh && p.vy < -1.4) p.vy *= 0.55; p.jh = false; }
     let g = 0.22, fall = 3.4;
     if (p.swim) { g = 0.06; fall = 0.8; } else if (p.puff) { g = p.vy > 0 ? 0.1 : 0.14; fall = 0.85; if ((m & B.D) && p.vy > 0) { p.puff = 0; } }
     if (busy) { g = 0.55; fall = 5.2; }
     if (p.vy < fall) p.vy = Math.min(fall, p.vy + g); else p.vy = fall;
+    // a long drop turns into a head-first dive that knocks creatures out and bounces
+    if (p.on || p.puff || p.swim || p.stun || busy) { if (p.on) p.dive = 0; p.fallT = 0; } else if (p.vy >= 3.2 && ++p.fallT > 16 && !p.dive) { p.dive = 1; ev(S, 'dive', cxp, cyp); }
+    if (p.slide > 0 || p.dive > 0) for (const e of S.en) if (!e.dead && e.k !== 'boss' && !e.mid && ov({ x: p.x - 3, y: p.y, w: p.w + 6, h: p.h + 3 }, e)) { const v = e.hp; hurtEnemy(S, e, 1, 'body'); if (p.dive && (e.dead || e.hp < v)) { p.vy = -2.6; p.dive = 0; p.fallT = 0; p.inv = Math.max(p.inv, 12); } }
     // ---- inhale / attack / spit
     if (!p.stun) useAction(S, p, m, edge);
     // ---- swallow / drop
@@ -287,11 +301,11 @@
     // ---- hazards
     let hz = 0;
     eachTile(S, p.x + 1, p.y + 1, p.x + p.w - 1, p.y + p.h - 1, (tx, ty, t) => { if (t === T.SPIKE) hz = 1; else if (t === T.WATER && p.ab !== 'bubble' && p.stone === 0) hz = Math.max(hz, 2); });
-    if (hz === 1) hurtP(S, p, cx(p) + (p.vx >= 0 ? 1 : -1) * 6, 1);
-    else if (hz === 2 && p.inv < 60) { if (hurtP(S, p, cx(p), 1) || p.inv < 1) { ev(S, 'splash', cx(p), cy(p)); } if (!p.dead) { p.x = p.sx; p.y = p.sy; p.vx = 0; p.vy = 0; p.inv = Math.max(p.inv, 70); } }
+    if (hz === 1) hurtP(S, p, cx(p) + (p.vx >= 0 ? 1 : -1) * 6, 1, 1);
+    else if (hz === 2 && p.inv < 60) { if (hurtP(S, p, cx(p), 1, 1) || p.inv < 1) { ev(S, 'splash', cx(p), cy(p)); } if (!p.dead) { p.x = p.sx; p.y = p.sy; p.vx = 0; p.vy = 0; p.inv = Math.max(p.inv, 70); } }
     if (p.y > L.H * TS + 14) {
       ev(S, 'fall', cx(p), L.H * TS);
-      hurtP(S, p, cx(p), 1); p.inv = 70;
+      hurtP(S, p, cx(p), 1, 1); p.inv = 70;
       if (!p.dead) { p.x = p.sx; p.y = p.sy; p.vx = 0; p.vy = 0; }
     }
   }
@@ -318,32 +332,73 @@
     const held = (m & B.ACT) > 0, ae = edge(B.ACT), mo = mouth(p);
     if (p.stone > 0) return;
     if (p.ab) { p.inh = 0; useAbility(S, p, held, ae, mo); return; }
-    if (p.held) { p.inh = 0; if (ae) { addPr(S, 'star', { x: mo.x - 3, y: mo.y, w: 8, h: 8, vx: p.face * 3.4, t: 60, dmg: 2, who: p.id, ab: 'star' }); ev(S, 'spit', mo.x, mo.y, p.held.k); p.held = null; } return; }
+    if (p.held && (ae || !held || p.inh <= 0 || (p.held.n | 0) >= 2)) { // two creatures at once spit out as one big star that goes through everything
+      p.inh = 0; if (ae) { const big = (p.held.n | 0) >= 2; addPr(S, 'star', { x: mo.x - (big ? 6 : 3), y: mo.y - (big ? 5 : 0), w: big ? 16 : 8, h: big ? 16 : 8, vx: p.face * 3.4, t: big ? 90 : 60, dmg: big ? 4 : 2, big: big ? 1 : 0, who: p.id, ab: 'star' }); ev(S, 'spit', mo.x, mo.y, p.held.k); p.held = null; } return; }
     if (p.puff) { p.inh = 0; if (ae) { addPr(S, 'air', { x: mo.x - 3, y: mo.y, w: 10, h: 10, vx: p.face * 2.6, t: 14, dmg: 1, who: p.id, ab: 'air' }); p.puff = 0; p.vy = Math.min(p.vy, 0.5); ev(S, 'puffout', mo.x, mo.y); } return; }
     if (held && p.on !== undefined) {
       p.inh++; if (p.inh === 1) ev(S, 'inhale', mo.x, mo.y);
-      const R = 62;
+      const strong = p.inh > 70 && !p.held, R = strong ? 96 : 62; if (p.inh === 71 && strong) ev(S, 'inhale2', mo.x, mo.y);
       const x0 = p.face > 0 ? mo.x : mo.x - R, x1 = p.face > 0 ? mo.x + R : mo.x, my = p.y + p.h / 2;
       const grab = (o, inh) => {
         const ox = cx(o), oy = cy(o);
         if (ox < x0 || ox > x1) return false;
-        const d = Math.abs(ox - mo.x), reach = 10 + d * 0.35;
+        const d = Math.abs(ox - mo.x), reach = 10 + d * (strong ? 0.5 : 0.35);
         if (Math.abs(oy - my) > reach) return false;
         o.pull = S.f;
         const mx = mo.x - p.face * 2 - ox, my2 = my - oy, len = Math.hypot(mx, my2) || 1, sp = Math.min(len, 1.6 + (R - d) / 40);
         o.x += mx / len * sp; o.y += my2 / len * sp;
-        if (len < 9) { p.held = { k: o.k, ab: inh ? (DEF[o.k] && DEF[o.k].ab) || null : null }; S.inhaled++; ev(S, 'gulp', ox, oy, o.k); return true; }
+        if (len < 9) { if (p.held) { p.held.n = 2; if (inh && DEF[o.k] && DEF[o.k].ab) p.held.ab = DEF[o.k].ab; } else p.held = { n: strong && inh && !DEF[o.k].inh ? 2 : 1, k: o.k, ab: inh ? (DEF[o.k] && DEF[o.k].ab) || null : null }; S.inhaled++; ev(S, 'gulp', ox, oy, o.k); return true; }
         return false;
       };
       let got = false;
-      for (const e of S.en) { if (got) break; if (e.dead || !DEF[e.k] || !DEF[e.k].inh || e.k === 'boss') continue; if (grab(e, true)) { e.dead = 1; e.rt = 0; e.pull = -9; got = true; } }
+      for (const e of S.en) { if (got) break; if (e.dead || !DEF[e.k] || !(DEF[e.k].inh || strong && DEF[e.k].big) || e.k === 'boss') continue; if (grab(e, true)) { e.dead = 1; e.rt = 0; e.pull = -9; got = true; } }
       for (const q of S.pr) { if (got) break; if (q.own !== 1 || !q.inh) continue; if (grab(q, false)) { q.t = 0; got = true; } }
       for (const it of S.it) { if (got) break; if (it.k === 'ball') continue; }
     } else p.inh = 0;
   }
+  // every copy ability has more than one move: the button alone, up + button, down + button in the air, and for some: hold and let go.
+  // t = frames, lock = the hero cannot steer meanwhile
+  const MOVES = {
+    fire: { up: { n: 'uFire', t: 26 }, air: { n: 'aFire', t: 34, lock: 1 } }, ice: { up: { n: 'uIce', t: 30 }, air: { n: 'aIce', t: 30 } },
+    spark: { up: { n: 'uSpark', t: 24 }, air: { n: 'aSpark', t: 26, lock: 1 }, chg: { n: 'cSpark', t: 10 } }, blade: { up: { n: 'uBlade', t: 22 }, air: { n: 'aBlade', t: 40, lock: 1 }, chg: { n: 'cBlade', t: 14 } },
+    stone: { up: { n: 'uStone', t: 24, lock: 1 } }, leaf: { up: { n: 'uLeaf', t: 46 }, air: { n: 'aLeaf', t: 40 } },
+    bubble: { up: { n: 'uBubble', t: 14 }, air: { n: 'aBubble', t: 30 } }, bomb: { up: { n: 'uBomb', t: 10 }, air: { n: 'aBomb', t: 10 } },
+  };
+  const CHARGE = 42;
+  function startMove(S, p, mv) { p.mv = { n: mv.n, lock: mv.lock | 0, t: mv.t }; p.mt = mv.t; p.chg = 0; p.zap = 0; p.slash = 0; p.fire = 0; p.puff = 0; p.cd = mv.t + 6; S.moves = (S.moves | 0) | (1 << MOVE_IDS.indexOf(mv.n)); ev(S, 'move', cx(p), cy(p), mv.n); }
+  const MOVE_IDS = []; for (const a in MOVES) for (const k in MOVES[a]) MOVE_IDS.push(MOVES[a][k].n);
+  const area = (S, p, x, y, w, h, dmg, ab, tiles, evn) => { const b = { x, y, w, h }; for (const e of S.en) if (!e.dead && ov(b, e)) hurtEnemy(S, e, dmg, ab, 'move'); if (tiles) affect(S, x, y, x + w, y + h, tiles, evn); for (const q of S.pr) if (q.own === 1 && q.inh && ov(b, q)) q.t = 0; collectBox(S, p, b); };
+  const sockets = (S, rx, ry, r) => eachTile(S, rx - r, ry - r, rx + r, ry + r, (tx, ty, t) => { if (t === T.SOCKET && Math.hypot(tx * TS + 8 - rx, ty * TS + 8 - ry) < r + 2) { setTl(S, tx, ty, T.SOCKON); S.sockOn++; const g = S.L.sockG[ty * S.L.W + tx]; S.sg[g] = (S.sg[g] | 0) + 1; ev(S, 'sock', tx * TS + 8, ty * TS + 8); checkDoor(S, g); } });
+  function stepMove(S, p) {
+    const n = p.mv.n, t = p.mv.t - p.mt, x = cx(p), y = cy(p), f = p.face, last = p.mt === 1, hit3 = t % 8 === 2; p.mt--;
+    if (n === 'uFire') { if (t % 3 === 0) addPr(S, 'flame', { x: x - 5 + f * 2, y: p.y - 8, w: 10, h: 10, vx: f * 0.35 + sn(t * 0.5) * 0.4, vy: -2.4, t: 20, who: p.id, ab: 'fire' }); }
+    else if (n === 'aFire') { p.vx = f * 1.9; p.vy = Math.min(3, 0.4 + t * 0.14); if (hit3 || t === 0) area(S, p, x - 13, y - 13, 26, 26, 2, 'fire', K_FIRE, 'burn'); if (p.on && t > 2) { p.vy = -2; p.mt = 0; } }
+    else if (n === 'uIce') { p.vx *= 0.7; if (hit3) area(S, p, x - 30, y - 22, 60, 34, 1, 'ice', K_ICE, 'freeze'); }
+    else if (n === 'aIce') { p.vy = Math.min(p.vy, 0.5); if (t % 9 === 1) addPr(S, 'icebr', { x: x - 6 + ((t / 9 | 0) - 1) * 5, y: p.y + p.h, w: 12, h: 12, vx: ((t / 9 | 0) - 1) * 0.5, vy: 2.6, t: 26, who: p.id, ab: 'ice' }); }
+    else if (n === 'uSpark') { if (hit3) { area(S, p, x - 9, p.y - 62, 18, 64, 1, 'spark'); for (let i = 0; i < 4; i++) sockets(S, x, p.y - 8 - i * 16, 14); } }
+    else if (n === 'aSpark') { p.vy = t < 5 ? -0.6 : 4.4; p.vx = 0; if (hit3) area(S, p, x - 12, y - 8, 24, 26, 2, 'spark'); sockets(S, x, y, 16); if (p.on && t > 5) { area(S, p, x - 30, p.y - 6, 60, 20, 2, 'spark'); sockets(S, x, y, 30); ev(S, 'zap', x, y); p.mt = 0; } else if (last && !p.on) p.mt = 2; }
+    else if (n === 'cSpark') { if (t === 0) addPr(S, 'zball', { x: f > 0 ? p.x + p.w : p.x - 16, y: y - 8, w: 16, h: 16, vx: f * 2.2, t: 80, dmg: 3, who: p.id, ab: 'spark' }); }
+    else if (n === 'uBlade') { if (t === 0) p.vy = -3.3; if (t < 14 && t % 6 === 0) area(S, p, x - 12 + f * 6, p.y - 16, 26, 32, 2, 'blade', K_CUT, 'cut'); }
+    else if (n === 'aBlade') { p.vy = Math.min(p.vy, 1.1); p.vx = f * 1.2; if (t % 6 === 0) area(S, p, x - 18, y - 12, 36, 24, 1, 'blade', K_CUT, 'cut'); if (p.on && t > 4) p.mt = 0; }
+    else if (n === 'cBlade') { if (t === 2) addPr(S, 'beam', { x: f > 0 ? p.x + p.w : p.x - 12, y: y - 13, w: 12, h: 26, vx: f * 3.6, t: 44, dmg: 3, who: p.id, ab: 'blade' }); }
+    else if (n === 'uStone') { if (t === 0) { p.vy = -3.6; ev(S, 'quake', x, p.y + p.h); } if (t < 16 && t % 5 === 0) area(S, p, x - 11, p.y - 14, 22, 28, 3, 'stone', K_STONE, 'crack'); }
+    else if (n === 'uLeaf') { if (t % 10 === 0) area(S, p, x - 24, y - 20, 48, 40, 1, 'leaf', K_CUT, 'cut'); p.inv = Math.max(p.inv, 3); }
+    else if (n === 'aLeaf') { p.vy = Math.min(p.vy, 0.35); if (t % 10 === 1) addPr(S, 'air', { x: x - 5, y: p.y + p.h - 2, w: 12, h: 10, vx: sn(t) * 0.6, vy: 2.6, t: 16, dmg: 1, who: p.id, ab: 'leaf' }); }
+    else if (n === 'uBubble') { if (t % 5 === 0 && t < 13) addPr(S, 'bub', { x: x - 6 + (t / 5 - 1) * 9, y: p.y - 10, w: 12, h: 12, vx: (t / 5 - 1) * 0.5, vy: -1.5, t: 60, dmg: 2, who: p.id, ab: 'bubble' }); }
+    else if (n === 'aBubble') { p.vy = Math.max(p.vy - 0.34, -1.3); if (t % 6 === 0) addPr(S, 'air', { x: x - 5, y: p.y + p.h, w: 10, h: 12, vx: 0, vy: 3, t: 18, dmg: 1, who: p.id, ab: 'bubble' }); }
+    else if (n === 'uBomb') { if (t === 0) addPr(S, 'bomb', { x: x - 4, y: p.y - 8, w: 8, h: 8, vx: f * 0.7, vy: -4.6, g: 0.2, t: 62, dmg: 3, who: p.id, ab: 'bomb' }); }
+    else if (n === 'aBomb') { if (t === 0) { addPr(S, 'bomb', { x: x - 4, y: p.y + p.h, w: 8, h: 8, vx: 0, vy: 2.4, g: 0.2, t: 40, dmg: 3, who: p.id, ab: 'bomb' }); p.vy = -1.8; } }
+    if (p.mt <= 0) p.mv = null;
+  }
   function useAbility(S, p, held, ae, mo) {
-    const a = p.ab, f = p.face;
+    const a = p.ab, f = p.face, mvs = MOVES[a] || {};
     S.abUse[a] = (S.abUse[a] || 0) + (ae ? 1 : 0);
+    if (p.mv) { stepMove(S, p); return; }
+    if (ae && p.cd <= 0 && !p.zap && !p.slash) {
+      const bombs = a === 'bomb' ? S.pr.filter(q => q.k === 'bomb' && q.who === p.id).length : 0;
+      if (bombs < 2) { if ((p.in & B.U) && mvs.up) { startMove(S, p, mvs.up); return; } if ((p.in & B.D) && !p.on && mvs.air) { startMove(S, p, mvs.air); return; } }
+    }
+    if (mvs.chg) { if (held) { if (++p.chg === CHARGE) ev(S, 'charged', cx(p), cy(p)); } else { if (p.chg >= CHARGE && p.cd <= 0 && !p.zap && !p.slash) { startMove(S, p, mvs.chg); return; } p.chg = 0; } }
     if (a === 'fire') {
       if (held && p.cd <= 0) {
         if (p.fire === 0) ev(S, 'fire', mo.x, mo.y);
@@ -398,12 +453,14 @@
         const oy = q.y; q.y += q.vy;
         if (q.vy > 0 && solid(S, Math.floor(cx(q) / TS), Math.floor((q.y + q.h) / TS))) { q.y = Math.floor((q.y + q.h) / TS) * TS - q.h; q.vy = -q.vy * 0.35; q.vx *= 0.7; if (Math.abs(q.vy) < 0.5) q.vy = 0; } else if (q.vy < 0 && solid(S, Math.floor(cx(q) / TS), Math.floor(q.y / TS))) { q.y = oy; q.vy = 0; }
         if (q.t <= 0) { explode(S, cx(q), cy(q), 0, q.who); dead = true; }
-      } else if (q.k === 'flame' || q.k === 'icebr' || q.k === 'air' || q.k === 'star' || q.k === 'bub') {
+      } else if (q.k === 'flame' || q.k === 'icebr' || q.k === 'air' || q.k === 'star' || q.k === 'bub' || q.k === 'zball' || q.k === 'beam') {
         q.x += q.vx; q.y += q.vy;
         if (q.k === 'bub') { q.vy -= 0.004; q.vx *= 0.985; }
         const wall = solid(S, Math.floor((q.vx > 0 ? q.x + q.w : q.x) / TS), Math.floor(cy(q) / TS));
         if (q.k === 'flame') { affect(S, q.x, q.y, q.x + q.w, q.y + q.h, K_FIRE, 'burn'); if (wall) { q.t = 0; affect(S, q.x + q.vx * 4, q.y, q.x + q.w + q.vx * 4, q.y + q.h, K_FIRE, 'burn'); } }
         else if (q.k === 'icebr') { affect(S, q.x - 2, q.y, q.x + q.w + 2, q.y + q.h + 6, K_ICE, 'freeze'); if (wall) q.t = 0; }
+        else if (q.k === 'zball') { sockets(S, cx(q), cy(q), 16); if (wall) q.t = 0; }
+        else if (q.k === 'beam') { affect(S, q.x, q.y, q.x + q.w, q.y + q.h, K_CUT, 'cut'); if (wall) q.t = 0; }
         else if (wall) { q.t = 0; if (q.k === 'star') ev(S, 'starpop', cx(q), cy(q)); }
       } else if (q.k === 'spore' || q.k === 'fb' || q.k === 'ball' || q.k === 'pellet' || q.k === 'drop' || q.k === 'spike' || q.k === 'rock') {
         if (q.k === 'ball' && q.roll) {                  // rolls along the floor
@@ -429,9 +486,9 @@
           if (q.k === 'bub' && e.k !== 'boss' && DEF[e.k] && DEF[e.k].hp <= 2) { hurtEnemy(S, e, q.dmg, 'bubble'); dead = true; ev(S, 'pop', cx(q), cy(q)); break; }
           if (q.k === 'bub' && e.k === 'boss') { hurtEnemy(S, e, 1, 'bubble'); dead = true; ev(S, 'pop', cx(q), cy(q)); break; }
           hurtEnemy(S, e, q.dmg, q.ab);
-          if (q.k === 'star' || q.k === 'air') dead = true;
+          if ((q.k === 'star' && !q.big) || q.k === 'air') dead = true;
         }
-        if (q.k === 'star' || q.k === 'air') for (const r of S.pr) if (r.own === 1 && r.k !== 'bolt' && r.k !== 'pillar' && !r.inh && ov(q, r)) { r.t = 0; dead = true; }
+        if (q.k === 'star' || q.k === 'air') for (const r of S.pr) if (r.own === 1 && r.k !== 'bolt' && r.k !== 'pillar' && !r.inh && ov(q, r)) { r.t = 0; if (!q.big) dead = true; }
       } else if (q.k === 'bolt' || q.k === 'pillar') {
         if (q.live) for (const p of S.ps) if (!p.dead && ov(q, p)) hurtP(S, p, cx(q), 1);
       } else if (q.pull !== S.f) { for (const p of S.ps) if (!p.dead && ov(q, p)) { if (hurtP(S, p, cx(q), 1)) { if (q.k !== 'spike') dead = true; } } }

@@ -308,4 +308,46 @@ test('a creature that gives an ability stays near its spot (it does not wander o
   const S = flat({ 10: '  P   R' }, 160); const g = S.en.find(e => e.k === 'goro'); const x0 = g.x; let far = 0; for (let i = 0; i < 1500; i++) { E.step(S, 0); far = Math.max(far, Math.abs(g.x - x0)); } ok(far < 80, 'stayed within ' + far);
 });
 
+// ---- the wider move set
+const foe = (S, k, dx, dy) => { const p = P0(S), d = E.DEF[k]; S.en.push({ k, x: p.x + dx, y: p.y + p.h - d.h + (dy || 0), w: d.w, h: d.h, vx: 0, vy: 0, dir: -1, t: 1, s: 0, hp: d.hp || 1, dead: 0, rt: 0, fr: 0, hit: 0, pull: -9, on: true, ox: p.x + dx, oy: p.y, inv: 0, ph: 0 }); return S.en[S.en.length - 1]; };
+
+test('guard: crouching blocks a creature and a shot, but spikes still hurt', () => {
+  const S = flat({}, 60); runN(S, 6, B.D); ok(P0(S).guard > 0); const hp = P0(S).hp; foe(S, 'mogu', 6); runN(S, 4, B.D); eq(P0(S).hp, hp, 'blocked'); eq(S.hurts, 0);
+  const N = flat({}, 60); foe(N, 'mogu', 4); runN(N, 4, 0); ok(N.hurts > 0, 'without the guard it hurts');
+  const K = flat({ 10: '  P^' }, 60); P0(K).x = 3 * 16 + 2; runN(K, 8, B.D); ok(K.hurts > 0, 'spikes go through the guard');
+});
+test('slide: crouch + jump slides forward, knocks a creature out and stays on the ground', () => {
+  const S = flat({}, 60), x0 = P0(S).x, e = foe(S, 'mogu', 30); runN(S, 4, B.D); E.step(S, B.D | B.J); ok(P0(S).slide > 0); runN(S, 20, B.D); ok(P0(S).x - x0 > 30, 'moved ' + (P0(S).x - x0)); ok(e.dead); eq(S.hurts, 0); ok(P0(S).on);
+});
+test('air shot: attacking while floating blows a short puff of air that hits', () => {
+  const S = flat({}, 60); E.step(S, B.J); runN(S, 6, 0); E.step(S, B.J); runN(S, 3, 0); ok(P0(S).puff); E.step(S, B.ACT); ok(S.pr.some(q => q.k === 'air')); ok(!P0(S).puff, 'the float ends');
+});
+test('two creatures at once become one big star that goes through several foes; one creature is a normal star', () => {
+  const S = flat({}, 80); foe(S, 'mogu', 24); foe(S, 'mogu', 34); runN(S, 60, B.ACT); ok(P0(S).held, 'inhaled'); eq(P0(S).held.n, 2); runN(S, 2, 0);
+  const a = foe(S, 'mogu', 50), b = foe(S, 'mogu', 80); E.step(S, B.ACT); const q = S.pr.find(r => r.k === 'star'); ok(q && q.big); runN(S, 40, 0); ok(a.dead && b.dead, 'both hit');
+  const O = flat({}, 60); foe(O, 'mogu', 24); runN(O, 40, B.ACT); eq(P0(O).held.n, 1); runN(O, 2, 0); E.step(O, B.ACT); ok(!O.pr.find(r => r.k === 'star').big);
+});
+test('the pull grows when you keep inhaling: a spiky creature that normally cannot be inhaled comes in', () => {
+  const S = flat({}, 60); const e = foe(S, 'togeko', 50); e.fr = 9999; runN(S, 60, B.ACT); ok(!e.dead && !P0(S).held, 'not yet'); runN(S, 60, B.ACT); ok(P0(S).held && P0(S).held.k === 'togeko', 'now it does');
+});
+test('a jump pressed a moment before landing is a jump, not a float', () => {
+  const S = flat({}, 60); E.step(S, B.J); runN(S, 10, B.J); let i = 0; for (; i < 200; i++) { const p = P0(S), gap = 11 * 16 - (p.y + p.h); if (p.vy > 0.8 && gap < 6 && gap > 0) break; E.step(S, 0); } E.step(S, B.J); ok(!P0(S).puff && P0(S).vy < 0, 'jumped');
+});
+test('every ability has its extra moves (up, down in the air, hold and let go), each one ends by itself and does something', () => {
+  const run1 = (ab, how) => {
+    const S = flat({}, 60); const p = P0(S); p.ab = ab; const seen = new Set(), y0 = p.y;
+    if (how === 'a') { p.y -= 70; p.on = false; E.step(S, B.D); E.step(S, B.D | B.ACT); } else if (how === 'u') { E.step(S, B.U); E.step(S, B.U | B.ACT); } else { runN(S, 50, B.ACT); S.pr.length = 0; runN(S, ab === 'spark' ? 1 : 1, 0); }
+    const n = p.mv && p.mv.n; ok(n, ab + ' ' + how + ' starts'); let k = 0; while (p.mv && k++ < 200) { E.step(S, 0); S.pr.forEach(q => seen.add(q.k)); } ok(!p.mv, n + ' ends'); return n;
+  };
+  const got = []; for (const ab of ['fire', 'ice', 'spark', 'blade', 'stone', 'leaf', 'bubble', 'bomb']) { got.push(run1(ab, 'u')); if (ab !== 'stone') got.push(run1(ab, 'a')); }
+  for (const ab of ['spark', 'blade']) got.push(run1(ab, 'c'));
+  eq(new Set(got).size, 17, got.join());
+  // and they hit: a creature above, below or in front
+  const hits = (ab, dx, dy, air) => { const S = flat({}, 60), p = P0(S); p.ab = ab; if (air) { p.y -= 60; p.on = false; } const e = foe(S, 'mogu', dx, dy); e.fr = 9999; E.step(S, air ? B.D : B.U); E.step(S, (air ? B.D : B.U) | B.ACT); p.inv = 999; runN(S, 60, 0); return e.dead; };
+  for (const [ab, dx, dy, air] of [['fire', 0, -30], ['spark', 0, -40], ['blade', 8, -20], ['stone', 0, -20], ['leaf', 16, 0], ['spark', 0, 60, 1]]) ok(hits(ab, dx, dy, air), ab + (air ? ' air' : ' up') + ' hits');
+});
+test('the extra moves keep the replay exact (a clone in the middle of a move goes on identically)', () => {
+  const L = mk({ 10: '  P   M   F' }, 80), a = E.newState(L, { ab: 'blade' }), inp = i => (i % 60 < 50 ? B.ACT : 0) | (i % 40 > 30 ? B.D : 0) | (i % 45 === 0 ? B.J : 0) | (i % 90 > 60 ? B.U : 0) | B.R; for (let i = 0; i < 107; i++) E.step(a, inp(i)); const c = E.clone(a); for (let i = 107; i < 400; i++) { E.step(a, inp(i)); E.step(c, inp(i)); } eq(E.sig(a), E.sig(c));
+});
+
 run('puff-engine');
