@@ -37,7 +37,9 @@
   const SIZE = { giant: [20, 28, 16], tiny: [6, 8, 5] };
   // patches (one at a time, chosen before a course): 1 high crouch jump, 2 longer twirl, 3 coin magnet, 4 one rescue from a pit, 5 faster run, 6 sticky wall jumps
   const PATCH = { heel: 1, fluff: 2, magnet: 3, charm: 4, swift: 5, sticky: 6 };
-  const fk = S => S.flip ? S.L.meta.flip || 'feather' : '';
+  // a course has one rule for its reverse side (flip), or one for each stretch (zones: [first column, rule]); 'ceil' and 'ride' are never mixed with others
+  const ruleAt = (m, tx) => { if (!m.zones) return m.flip || 'feather'; let r = m.zones[0][1]; for (const z of m.zones) if (tx >= z[0]) r = z[1]; return r; };
+  const fk = S => !S.flip ? '' : S.L.meta.zones ? ruleAt(S.L.meta, S.p.x / TS) : S.L.meta.flip || 'feather';
   const ACT_R = 300;               // enemies only move when the player is within this many px (fixed, so the sim never depends on the screen size)
 
   // ---- deterministic sine (table + linear interpolation; no Math.sin in the sim)
@@ -844,7 +846,7 @@
     return (h >>> 0).toString(16);
   }
 
-  const HE = { FLIPS, BEAT, GUST, gustOf, fast, face, PATCH, fk, side, givePower, useReserve, TS, B, T, CH, DEF, GEAR, PW, PH, BOSS_HP, parse, newState, step, clone, hash, sig, rle, unrle, runReplay, tl, solid, overlap, camTarget, hasGround, bossAI: {}, SOLID };
+  const HE = { ruleAt, FLIPS, BEAT, GUST, gustOf, fast, face, PATCH, fk, side, givePower, useReserve, TS, B, T, CH, DEF, GEAR, PW, PH, BOSS_HP, parse, newState, step, clone, hash, sig, rle, unrle, runReplay, tl, solid, overlap, camTarget, hasGround, bossAI: {}, SOLID };
   if (typeof module === 'object' && module && module.exports) module.exports = HE;
   root.HopEngine = HE;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

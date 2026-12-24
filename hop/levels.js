@@ -208,6 +208,17 @@
   raw('arenaGolem', arena('                    X               '), { arena: 1 });
   ch('windGap', '####...........####', { 2: '        www', 3: '        www', 4: '        www', 5: '        www', 6: '        www', 7: '        www', 8: '        www', 9: '        www' });
 
+  // 6-x: two reverse sides in one course, each asked once more in a new way
+  ch('w6b1', '####.....##.....#####......#######', { 3: '                        c c', 5: '      c c    c c        c c' });
+  ch('w6b2', '##########################', { 1: '              m', 2: '           ########', 3: '           #      #', 4: '           # c  c #', 5: '           #      #', 6: '    ###', 7: '    ###    ', 8: '    ###           #', 9: '    ###    b  b   #' });
+  ch('w6g1', '######.......###^^^^###.......######', { 5: '        c c              c c', 6: '      c     c          c     c', 9: '              ' });
+  ch('w6d1', '######....####....####.....########', { 5: '       c        c        c', 6: '      c c      c c      c c', 7: '                             ##', 8: '            #               ###', 9: '            #              ####' });
+  ch('w6e1', '#####......................#####', { 4: '              m', 5: '               ', 7: '            {{{{     ', 8: '', 9: '', 10: '#####}}}}{{{..}}}..{{{}}}}}#####' });
+  ch('w6s1', '##############################', { 0: '     ####           ####', 1: '     ####           ####', 2: '     ####    c c    ####', 3: '     ####   #####   ####', 4: '     ####   #####   ####', 5: '     ####   #####   ####', 6: '            #####', 7: '      c     #####    c c', 8: '     c c    #####  a', 9: '            #####' });
+  ch('w6t1', '####................##########', { 3: '      l       l       l', 7: '      c  c  c', 9: '    M       M         t' });
+  ch('w6h1', '############################', { 4: '              ####', 5: '              BBBB   c c', 6: '              BBBB', 7: '     c c      BBBB', 8: '              BBBB', 9: '     b  b     BBBB   n   n' });
+  ch('w6k1', '#####................#####', { 5: '           }}}', 7: '      }}}       }}}', 6: '            c' });
+
   // ===== the level list =====
   // parts: chunk names. A part can also be an array [name, replace-map] for the daily generator.
   const LEVELS = [];
@@ -235,10 +246,10 @@
   lvl('5-2', 5, { ja: 'ふりこ時計の塔', en: 'Pendulum Clock Tower' }, 'night', ['start2', 'clockTower', 'liftA', 'springUp', 'pendRow', 'cp', 'gateOn', 'tim1', 'tim2', 'cp', 'tim3', 'tim4', 'gateOff', 'clockTower', 'plain', 'goal'], { par: 80, rev: 2, flip: 'time', dark: true, gimmick: { ja: 'うらがえすと、止まるあいだ時間も止まる', en: 'Turn it over: time stops while you stand still' }, put: [[1, 8, 7, 'm'], [7, 15, 6, 'm'], [11, 10, 5, 'm'], [13, 12, 7, 'm']] });
   lvl('5-3', 5, { ja: 'ぬいぐるみの穴ぐら', en: 'Plushie Burrows' }, 'night', ['start2', 'burrowA', 'lampHall', 'burrowP', 'rollers', 'cp', 'caveIn', 'cei0', 'ceb1', 'ceiCp', 'ceb2', 'ceiOff', 'windups', 'plain', 'goal', 'secretA', 'secretB'], { par: 75, rev: 2, flip: 'ceil', dark: true, gimmick: { ja: 'うらがえすと、天井に穴ぐらがある', en: 'Turn it over: there are burrows in the ceiling' } });
   lvl('5-4', 5, { ja: 'とけいネズミの間', en: 'Clock Mouse Chamber' }, 'night', ['start2', 'lampHall', 'kick3', 'cp', 'gateOn', 'tim1', 'tim4', 'gateOff', 'cp', 'arenaMouse', 'goal'], { par: 85, rev: 2, flip: 'time', dark: true, boss: 'mouse', gimmick: { ja: '止まる時計と、ボス：とけいネズミ', en: 'Stopped clocks and the Clock Mouse' }, put: [[1, 12, 6, '!'], [0, 8, 7, 'm'], [6, 10, 5, 'm'], [9, 10, 6, 'm'], [9, 26, 6, 'm']] });
-  lvl('6-1', 6, { ja: 'ネジの森', en: 'Screw Forest' }, 'atelier', ['startR', 'springA', 'umbrellas', 'ribbonGap', 'cp', 'frogs', 'ribbonGap', 'plain', 'goal'], { par: 30, gear: 'ribbon', gimmick: { ja: 'リボンのわっか・ばね', en: 'Ribbon rings and springs' }, put: [[2, 12, 6, '!'], [1, 8, 3, 'm'], [2, 10, 7, 'm'], [3, 9, 6, 'm'], [5, 12, 7, 'm'], [6, 9, 6, 'm']] });
-  lvl('6-2', 6, { ja: 'ぎこぎこ工房', en: 'Creaking Workshop' }, 'atelier', ['startQ', 'conv1', 'crumbles', 'pend1', 'cp', 'convGap', 'cannons', 'plain', 'goal'], { par: 30, gear: 'boots', gimmick: { ja: 'ベルト・くずれる足場・大砲', en: 'Belts, crumbling floors and cannons' }, put: [[1, 9, 6, 'm'], [2, 6, 7, 'm'], [3, 9, 7, 'm'], [6, 11, 4, 'm']] });
-  lvl('6-3', 6, { ja: 'そらとぶ工房', en: 'Sky Workshop' }, 'atelier', ['start2', 'capeBlock', 'updraft', 'birds', 'cp', 'liftA', 'windGap', 'birds', 'plain', 'goal'], { par: 50, gear: 'cape', wind: 0.05, gimmick: { ja: '上昇風とマント', en: 'Updrafts and the cape' }, put: [[1, 8, 7, 'm'], [2, 9, 2, 'm'], [3, 9, 6, 'm'], [6, 9, 2, 'm'], [7, 9, 7, 'm']] });
-  lvl('6-4', 6, { ja: 'ネジまわしゴーレムの間', en: 'Screwdriver Golem Hall' }, 'atelier', ['startR', 'conv1', 'cp', 'arenaGolem', 'goal'], { par: 30, gear: 'ribbon', boss: 'golem', gimmick: { ja: 'ボス：ネジまわしゴーレム', en: 'Boss: Screwdriver Golem' }, put: [[1, 12, 6, '!'], [0, 9, 7, 'm'], [1, 10, 6, 'm'], [2, 5, 7, 'm'], [3, 6, 6, 'm'], [3, 28, 6, 'm']] });
+  lvl('6-1', 6, { ja: 'ネジの森', en: 'Screw Forest' }, 'atelier', ['startR', 'springA', 'umbrellas', 'ribbonGap', 'frogs', 'cp', 'gateOn', 'w6b1', 'w6b2', 'gateOff', 'cp', 'gateOn', 'gus1', 'w6g1', 'gateOff', 'ribbonGap', 'plain', 'goal'], { par: 85, rev: 2, flips: ['bouncy', 'gust'], gear: 'ribbon', gimmick: { ja: 'うらが2つ：はずむ地面と大風', en: 'Two reverse sides: cushions, then a gale' }, put: [[2, 12, 6, '!'], [1, 8, 3, 'm'], [2, 10, 7, 'm'], [3, 9, 6, 'm'], [12, 18, 4, 'm']] });
+  lvl('6-2', 6, { ja: 'ぎこぎこ工房', en: 'Creaking Workshop' }, 'atelier', ['startQ', 'conv1', 'crumbles', 'pend1', 'cannons', 'cp', 'gateOn', 'w6d1', 'dash3', 'gateOff', 'cp', 'gateOn', 'beat1', 'w6e1', 'gateOff', 'convGap', 'plain', 'goal'], { par: 85, rev: 2, flips: ['dash', 'beat'], gear: 'boots', gimmick: { ja: 'うらが2つ：走りだす足と拍子の布', en: 'Two reverse sides: runaway feet, then the beat' }, put: [[1, 9, 6, 'm'], [2, 6, 7, 'm']] });
+  lvl('6-3', 6, { ja: 'そらとぶ工房', en: 'Sky Workshop' }, 'atelier', ['start2', 'capeBlock', 'updraft', 'birds', 'cp', 'gateOn', 'w6s1', 'sky3', 'gateOff', 'cp', 'gateOn', 'w6t1', 'tim3', 'gateOff', 'windGap', 'birds', 'plain', 'goal'], { par: 90, rev: 2, flips: ['sky', 'time'], gear: 'cape', gimmick: { ja: 'うらが2つ：空の海と止まる時間', en: 'Two reverse sides: a sea of air, then stopped time' }, put: [[1, 8, 7, 'm'], [2, 9, 2, 'm'], [3, 9, 6, 'm'], [6, 14, 1, 'm'], [11, 12, 5, 'm']] });
+  lvl('6-4', 6, { ja: 'ネジまわしゴーレムの間', en: 'Screwdriver Golem Hall' }, 'atelier', ['startR', 'conv1', 'kick2', 'cp', 'gateOn', 'w6h1', 'flipOff', 'cp', 'gateOn', 'w6k1', 'sha2', 'gateOff', 'cp', 'arenaGolem', 'goal'], { par: 100, rev: 2, flips: ['giant', 'shadow'], gear: 'ribbon', boss: 'golem', gimmick: { ja: '巨大化と影絵、そしてネジまわしゴーレム', en: 'A giant, a shadow play and the Screwdriver Golem' }, put: [[1, 12, 6, '!'], [0, 9, 7, 'm'], [1, 10, 6, 'm'], [10, 20, 4, 'm'], [13, 6, 6, 'm'], [13, 28, 6, 'm']] });
 
   // Worlds not released yet stay in PENDING (they are built and proven, but the map, the counters and the tests only see LEVELS). Stage 2 = set RELEASED_WORLDS to 6.
   const RELEASED_WORLDS = (typeof process !== 'undefined' && process.env && Number(process.env.HOP_WORLDS)) || 6;
@@ -260,6 +271,7 @@
     for (const q of (def.put || [])) { const X = offs[q[0]] + q[1]; rows[q[2]] = rows[q[2]].slice(0, X) + q[3] + rows[q[2]].slice(X + 1); }
     // gates and walls for boss levels: close the arena exit
     const lv = Object.assign({}, def, { rows, W: x });
+    if (def.flips) { let k = 0; lv.zones = []; list.forEach((n, i) => { if (n === 'gateOn') lv.zones.push([k ? offs[i] : 0, def.flips[k++]]); }); if (k !== def.flips.length) throw new Error(def.id + ': one rule for each gateOn'); }
     if (def.boss) {
       // gate: the 'g' column is the last two columns of the arena; ceiling stays solid
       let xx = 0;

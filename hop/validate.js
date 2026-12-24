@@ -87,12 +87,12 @@
     opts = opts || {};
     const base = prepare(L, gear), nodes = new Map(), q = [];
     let med = 0, goal = false, coins = 0;
-    const key = (tx, ty, fl) => (fl * L.H + ty) * L.W + tx, bouncy = L.meta.flip === 'bouncy', ride = L.meta.flip === 'ride', cush = new Map(), late = [];   // late: the same spots at other moments of the beat, tried only when the first moment is not enough
+    const key = (tx, ty, fl) => (fl * L.H + ty) * L.W + tx, ruleOf = tx => E.ruleAt(L.meta, tx), loopOf = tx => { const r = ruleOf(tx); return r === 'beat' ? E.BEAT * 2 : r === 'gust' ? E.GUST : 0; }, ride = L.meta.flip === 'ride', cush = new Map(), late = [];   // late: the same spots at other moments of the beat, tried only when the first moment is not enough
     const solidBelow = (S, tx, ty) => { const t = E.tl(S, tx, ty + 1); return E.SOLID[t] === 1 || t === T.ONEWAY; };
-    const LOOP = L.meta.flip === 'beat' ? E.BEAT * 2 : L.meta.flip === 'gust' ? E.GUST : 0, exact = opts.exact && LOOP;   // exact: a spot remembers the moment of the beat you got there (slower, for the dead-end search)
+    const exact = opts.exact;   // exact: a spot remembers the moment of the beat you got there (slower, for the dead-end search)
     function addNode(tx, ty, fl, bt) {
-      if (exact && fl) { const b = (bt | 0) % LOOP, k = key(tx, ty, fl) + (1 + Math.floor(b / 28)) * L.W * L.H * 2; if (!nodes.has(k)) { nodes.set(k, [tx, ty, fl]); q.push([tx, ty, fl, undefined, b]); } return; }
-      const k = key(tx, ty, fl); if (!nodes.has(k)) { nodes.set(k, [tx, ty, fl]); q.push([tx, ty, fl]); if (fl && LOOP) for (const ph of L.meta.flip === 'beat' ? [E.BEAT, E.BEAT - 10, E.BEAT * 2 - 10] : [60, 110, 150, 215]) late.push([tx, ty, fl, undefined, ph]); } }
+      const LOOP = fl ? loopOf(tx) : 0; if (exact && LOOP) { const b = (bt | 0) % LOOP, k = key(tx, ty, fl) + (1 + Math.floor(b / 28)) * L.W * L.H * 2; if (!nodes.has(k)) { nodes.set(k, [tx, ty, fl]); q.push([tx, ty, fl, undefined, b]); } return; }
+      const k = key(tx, ty, fl); if (!nodes.has(k)) { nodes.set(k, [tx, ty, fl]); q.push([tx, ty, fl]); if (LOOP) for (const ph of ruleOf(tx) === 'beat' ? [E.BEAT, E.BEAT - 10, E.BEAT * 2 - 10] : [60, 110, 150, 215]) late.push([tx, ty, fl, undefined, ph]); } }
     const rings = [];
     for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) if (L.t[y * L.W + x] === T.RING) rings.push([x, y]);
     // creatures only matter on the back of a 'ride' course, and only the ones around the spot (far ones just cost time)
@@ -112,8 +112,9 @@
       const bu = E.face(L, fl).burAt[ty * L.W + tx]; if (bu) addNode(bu.tx, bu.ty, fl, ph);
       // ribbon: any rings in reach make the nearby spots reachable (optimistic model; the solver proves the real swings)
       if (gear === 3) for (const rg of rings) if (Math.hypot(rg[0] - tx, rg[1] - ty) < 6.2 && rg[1] < ty) markRing(rg, fl);
+      const rule = fl ? ruleOf(tx) : '', bouncy = rule === 'bouncy';
       for (const sc of SCRIPTS) {
-        if (sc.flipOnly && !fl || sc.ball && L.meta.flip !== 'ball' || held && (sc.pre || sc.kick)) continue;
+        if (sc.flipOnly && !fl || sc.ball && rule !== 'ball' || held && (sc.pre || sc.kick)) continue;
         if (sc.glide === undefined) sc.glide = gear === 2;
         const S = held ? E.clone(held) : fl ? E.clone(near(tx)) : E.clone(bare);
         const p = S.p; if (!held) { p.x = tx * TS + 3; p.y = (ty + 1) * TS - p.h; p.vx = 0; p.vy = 0; p.on = true; p.inv = 99999; S.assist.hearts = true; S.flip = fl; if (S.L.meta.flip === 'ceil' && fl) { S.L = E.face(S.L, 1); S.mod = {}; } S.bt = ph; p.fl = 1; if (fl && bouncy) { p.on = false; p.vy = 1; } } sc.d = undefined; let tw = 0;

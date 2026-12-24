@@ -11,7 +11,7 @@
   const VALID = new Set(PAL.map(p => p[0]).concat(['x', 'g']));
   const THEMES = ['meadow', 'factory', 'bath', 'snow', 'night', 'atelier'], GEARS = ['', 'boots', 'cape', 'ribbon'];
   // what the reverse side does ('' = only the patches swap). The place in this list is part of the code: add new ones at the end only.
-  const FLIPS = [['', '布が入れかわる', 'Patches swap'], ['bouncy', 'はずむ', 'Bouncy'], ['ride', 'いきものに乗る', 'Creatures lift you'], ['dash', '足が走る', 'Runaway feet'], ['beat', '拍子で入れかわる', 'On the beat'], ['giant', '巨大になる', 'Giant'], ['sky', '空を泳ぐ', 'Sea in the sky'], ['feather', 'シャボン玉', 'Soap bubble'], ['mirror', '上下さかさ', 'Upside down'], ['gust', '大風', 'Gale'], ['ball', '雪玉', 'Snowball'], ['ceil', '天井を歩く', 'Ceiling walk']];
+  const FLIPS = [['', '布が入れかわる', 'Patches swap'], ['bouncy', 'はずむ', 'Bouncy'], ['ride', 'いきものに乗る', 'Creatures lift you'], ['dash', '足が走る', 'Runaway feet'], ['beat', '拍子で入れかわる', 'On the beat'], ['giant', '巨大になる', 'Giant'], ['sky', '空を泳ぐ', 'Sea in the sky'], ['feather', 'シャボン玉', 'Soap bubble'], ['mirror', '上下さかさ', 'Upside down'], ['gust', '大風', 'Gale'], ['ball', '雪玉', 'Snowball'], ['ceil', '天井を歩く', 'Ceiling walk'], ['shadow', '影絵', 'Shadow play'], ['time', '止まる時間', 'Stopped time']];
   const H = 13, MINW = 20, MAXW = 200;
   const blank = w => { const r = []; for (let y = 0; y < H; y++) r.push(' '.repeat(w)); for (let y = 10; y < H; y++) r[y] = '#'.repeat(w); r[9] = 'P' .padEnd(w, ' '); r[9] = ' P' + ' '.repeat(w - 2); r[9] = r[9].slice(0, w - 3) + ' G '; return r; };
   function encode(d) {

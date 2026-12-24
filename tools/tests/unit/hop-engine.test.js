@@ -349,4 +349,10 @@ test('ceiling: you fall up and walk there; the map, coins, flags and lost lives 
   S.p.x = 28 * 16; S.p.y = 140; S.p.vx = 0; run(200, () => !S.flip); eq(S.L, L, 'the second button turns the map back'); eq(E.tl(S, 14, 3), E.T.AIR, 'a taken coin stays taken'); eq(E.tl(S, 40, 9), E.T.SPIKE); run(60); ok(!S.p.dead && S.p.y > 100, 'down on the floor');
 });
 
+test('stopped time: pendulums and soap bars only move while you do', () => {
+  const L = plainL({ flip: 'time' }, r => { r[3] = cut(r[3], 20, 'l'); r[6] = cut(r[6], 14, 'M'); }), S = E.newState(L); S.flip = 1; runN(S, 40, 0); const a = JSON.stringify(S.en.map(e => [e.x, e.y])); runN(S, 60, 0); eq(JSON.stringify(S.en.map(e => [e.x, e.y])), a, 'all still'); eq(S.stop, 1); runN(S, 30, B.R); ok(JSON.stringify(S.en.map(e => [e.x, e.y])) !== a, 'and on again'); eq(S.stop, 0);
+  S.flip = 0; runN(S, 60, 0); const b = JSON.stringify(S.en.map(e => [e.x, e.y])); runN(S, 30, 0); ok(JSON.stringify(S.en.map(e => [e.x, e.y])) !== b, 'on the front time always runs');
+});
+test('a course with two reverse sides uses the rule of the stretch you are in', () => { const L = plainL({ zones: [[0, 'bouncy'], [30, 'gust']] }), S = E.newState(L); eq(E.fk(S), ''); S.flip = 1; eq(E.fk(S), 'bouncy'); S.p.x = 31 * 16; eq(E.fk(S), 'gust'); });
+
 run('hop-engine');
