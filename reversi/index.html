@@ -306,6 +306,7 @@ body.thumb h1, body.thumb .icon, body.thumb .back, body.thumb .kb-layer, body.th
 <script src="puzzles.js"></script>
 <script src="online.js"></script>
 <script src="../common/turnroom.js"></script>
+<script src="../common/howto.js"></script>
 <script src="../common/game.js"></script>
 <script>
 (() => {
@@ -884,6 +885,7 @@ function rulesHTML() {
 function showHowto(first) {
   $('howtoTitle').textContent = T('ルール');
   const body = $('howBody'); body.innerHTML = rulesHTML();
+  if (window.KoboHow) KoboHow('reversi', $('howBody'));
   $('howtoGo').textContent = first ? T('はじめる') : T('とじる');
   if (S) { S.menuWas = S.menu; S.menu = true; }
   const wasTitle = !$('ovTitle').hidden, wasResult = !$('ovResult').hidden;

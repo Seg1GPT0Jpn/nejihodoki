@@ -237,6 +237,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip 
 <script src="levels2.js"></script>
 <script src="art.js"></script>
 <script src="overworld.js"></script>
+<script src="../common/howto.js"></script>
 <script src="../common/game.js"></script>
 <script>
 (() => {
@@ -691,6 +692,7 @@ function showHowto(first) {
     '<h3>' + esc(L('そうさ', 'Controls')) + '</h3><ul>' + li(EN ? ['Arrows / WASD: move. Z / Space / Up / W: jump. Press jump again in the air to float (up to 6 puffs).', 'X / J: inhale (hold). With a mouthful: press again to spit a star. With an ability: use it.', 'C / L / Shift: swallow what is in your mouth (copy the ability). With an ability: drop it for a candy.', 'Two players: left hand A D S + W (jump) + F (inhale) + G (swallow); right hand arrows + Up + comma + period. Esc / P: pause.', 'Gamepad: stick or d-pad, A jump, X or B inhale, Y or bumpers swallow, Start pause.'] : ['矢印キー・WASD：うごく　Z・スペース・↑・W：ジャンプ。空中でもう一度ジャンプすると、ふわっと浮く（6回まで）', 'X・J：すいこむ（押しっぱなし）。口にいれたらもう一度で、ほしの弾をはく。わざがあるときは、そのわざ', 'C・L・Shift：口の中のものを「のむ」（わざをコピー）。わざをもっているときは、すてる（キャンディになる）', 'ふたりプレイ：左手 A D S ＋ W（ジャンプ）・F（すいこむ）・G（のむ）／ 右手 矢印 ＋ ↑ ・「,」・「.」。Esc・P：ポーズ', 'ゲームパッド：スティックか十字、A ジャンプ、X か B すいこむ、Y かバンパー のむ、Start ポーズ']) + '</ul>' +
     '<h3>' + esc(L('しかけ', 'Puzzles')) + '</h3><ul>' + li(EN ? ['Rope nets and snow or ash heaps: Fire or Bomb. Vines: Blade, Leaf or Fire.', 'Cracked blocks: Stone or Bomb. Water and lava: Ice freezes it, Bubble swims in it.', 'Sockets: zap with Spark to open the electric door. Three medals hide in every stage.', 'Later worlds add slippery floors, conveyor belts, gusts of wind, dark rooms and a wall that chases you. Shy ghosts freeze while you look at them.', 'Every world has 7 stops: four stages, a boss, a copy dojo (practice) and a secret stage, shown above the road on the map. Switch worlds with the pill at the top (or PageUp / PageDown).', 'Enemies come back after a while, so you can always copy the ability again.'] : ['ロープのあみ・雪や灰の山：ほのお か ばくだん。ツタ：きりさき・はっぱ・ほのお', 'われたブロック：いし か ばくだん。水や溶岩：こおりで固める／あわで泳ぐ', 'ソケット：でんきでビリビリ → 電気のとびらがひらく。メダルは各ステージに3つ', 'あとのワールドには、すべる床・ベルトコンベア・風・暗い部屋・おいかけてくるかべも。おばけは じっと見つめると固まる', '各ワールドは7つ：ふつうのステージ4つ・ボス・コピーのどうじょう（れんしゅう）・ひみつのステージ（ちずの道の上に出る）。ちずの上のボタン（PageUp・PageDown）でワールドをとべる', 'やっつけた敵はしばらくするともどってくるので、わざは何度でもコピーできる']) + '</ul>' +
     '<h3>' + esc(L('やさしさ', 'Assists')) + '</h3><ul>' + li(EN ? ['Hearts are generous, hearts and candies heal you, and there is no game over: you restart from the checkpoint. “Never lose” mode and 2-player co-op are in Settings.'] : ['ハートはたっぷり。ハートやキャンディで回復し、ゲームオーバーはありません（チェックポイントから再開）。せっていで「やられない」と「ふたりプレイ」が選べます']) + '</ul>';
+  if (window.KoboHow) KoboHow('puff', $('howBody'));
   $('howtoGo').textContent = first ? L('はじめる', 'Start') : L('とじる', 'Close');
   $('howtoGo').onclick = () => { store.set(HOWTO_KEY, '1'); $('howto').hidden = true; if (first || !G) showTitle(); };
   $('howto').hidden = false; try { $('howtoGo').focus({ preventScroll: true }); } catch (e) {}

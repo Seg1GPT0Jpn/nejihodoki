@@ -140,6 +140,7 @@ body.thumb header { display: none !important; }
 <script src="engine.js"></script>
 <script src="online.js"></script>
 <script src="../common/turnroom.js"></script>
+<script src="../common/howto.js"></script>
 <script src="../common/game.js"></script>
 <script>
 (() => {
@@ -254,6 +255,7 @@ function showHowto(first) {
     '<div class="langrow"><label for="langSel">言語 / Language</label><span id="langPick"></span></div></div>' +
     btn('howGo', esc(first ? L('はじめる', 'Start') : L('とじる', 'Close'))));
   const sel = KoboI18n.picker($('langPick')); if (sel) sel.id = 'langSel';
+  if (window.KoboHow) KoboHow('wordwolf', document.querySelector('.howto'));
 }
 
 // ---------- starting ----------

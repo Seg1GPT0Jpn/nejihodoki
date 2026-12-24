@@ -247,6 +247,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn { display: none !impo
 <script src="gen.js"></script>
 <script src="editor.js"></script>
 <script src="validate.js"></script>
+<script src="../common/howto.js"></script>
 <script src="../common/game.js"></script>
 <script>
 (() => {
@@ -661,6 +662,7 @@ function showHowto(first) {
     '<h3>' + esc(L('そうさ', 'Controls')) + '</h3><ul>' + li(EN ? ['Arrows / WASD: move. Down: crouch (in the air: ground pound)', 'Z / Space: jump (hold for a higher jump)', 'X / Shift: run. C: ribbon (when you have it)', 'Esc / P: pause. Touch: D-pad and buttons. Gamepad works too.'] : ['矢印キー・WASD：うごく。↓：しゃがむ（空中では「ドスン」）', 'Z・スペース：ジャンプ（長くおすと高くとべる）', 'X・Shift：ダッシュ。C：リボン（持っているとき）', 'Esc・P：ひとやすみ。タッチ：十字ボタンとボタン。ゲームパッドもOK']) + '</ul>' +
     '<h3>' + esc(L('あつめよう', 'Collect')) + '</h3><ul>' + li(EN ? ['Coins and 5 hidden medals in every level. Hit ? blocks for coins and gift blocks for power-ups, from below by jumping or from above with a ground pound.', 'A fluffy puff makes you BIG (you can break bricks and crush spiny enemies with a pound). Gear makes you big with a suit: Spring boots (jump higher), Cape (hold jump in the air to glide), Ribbon (grab gold rings and swing, pull off shields). A spare item waits in the reserve box: tap it or press E.', 'A hit steps you down one level: suit, big, small. Hit while small, or touch spikes or a pit, and you restart from the last checkpoint flag - as many times as you like, there is no game over.'] : ['コインと、各ステージにかくれた5このメダル。「？」ブロックはコイン、プレゼントのブロックはパワーアップ。下からジャンプでも、上から「ドスン」でも開くよ。', 'ふくらみわたで「おおきい」状態に：ブロックをこわせて、ドスンでとげの敵もつぶせる。どうぐでおおきい＋スーツに：ばね靴（高くとべる）、マント（空中でジャンプおしっぱなしでふわり）、リボン（金のわっかにつかまってゆれる・かさをはがす）。予備のどうぐは左上の箱へ（タップかEキーで使う）。', 'やられると一段ずつ下がる（スーツ→おおきい→ちいさい）。ちいさいときにやられる・とげ・穴に落ちると、最後のチェックポイントから。ゲームオーバーはなく、何度でもやりなおせる。']) + '</ul>' +
     '<h3>' + esc(L('ほしのとりかた', 'Stars')) + '</h3><ul>' + li(EN ? ['★ clear the level   ★ all 5 medals   ★ beat the par time.'] : ['★ クリア　★ メダル5こ　★ めやすのタイム以内。']) + '</ul>';
+  if (window.KoboHow) KoboHow('hop', $('howBody'));
   $('howtoGo').textContent = first ? L('はじめる', 'Start') : L('とじる', 'Close');
   $('howtoGo').onclick = () => { store.set(HOWTO_KEY, '1'); $('howto').hidden = true; if (first || !G) showTitle(); };
   $('howto').hidden = false; try { $('howtoGo').focus({ preventScroll: true }); } catch (e) {}

@@ -135,6 +135,7 @@ body.thumb header, body.thumb #tbtn, body.thumb #pauseFab { display: none !impor
 <script src="engine.js"></script>
 <script src="bot.js"></script>
 <script src="art.js"></script>
+<script src="../common/howto.js"></script>
 <script src="../common/game.js"></script>
 <script>
 (() => {
@@ -493,6 +494,7 @@ function showHowto(first) {
    <h3>${L('はじめての人へ', 'New to shooters?')}</h3><ul><li>${L('「やさしい」から。ゆっくり動く・端っこにいる・弾の間をぬう、の3つだけ。', 'Start on Easy. Stay near the left, move slowly, and weave between bullets.')}</li><li>${L('それでも大変なら、アシスト（スローモーション・オートボム）を使えます。', 'Still tough? Turn on assists (slow motion, auto-bomb).')}</li></ul></div>
    <div class="langrow"><label for="langSel">${L('言語 / Language', 'Language')}</label><span id="langPick"></span></div>${btn('howtoGo', first ? L('はじめる', 'Start') : L('とじる', 'Close'), '', 'data-focus')}`);
   const sel = KoboI18n.picker($('langPick')); if (sel) sel.id = 'langSel';
+  if (window.KoboHow) KoboHow('shmup', document.querySelector('.howto'));
 }
 
 // ---------------------------------------------------------------- clicks

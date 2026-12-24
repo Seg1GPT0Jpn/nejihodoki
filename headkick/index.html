@@ -182,6 +182,7 @@ body.thumb header, body.thumb #ctl, body.thumb #pauseFab, body.thumb #hint { dis
 <script src="art.js"></script>
 <script src="netcode.js"></script>
 <script src="online.js"></script>
+<script src="../common/howto.js"></script>
 <script src="../common/game.js"></script>
 <script>
 (() => {
@@ -708,6 +709,7 @@ function showHowto(first) {
   showOv('howto', `<h2 id="ovTitle">${esc(L('あそびかた', 'How to play'))}</h2><div class="scroll howto"><h3>${esc(L('ルール', 'Rules'))}</h3><ul><li>${esc(L('1しあい 90秒。ゴールを多く入れたほうの勝ち。同点は ひきわけ（延長なし）。', 'A match is 90 seconds. Most goals wins; a tie is a draw (no overtime).'))}</li><li>${esc(L('ボールがクロスバーの下で、ゴールラインを ぜんぶこえたら ゴール。', 'The whole ball must cross the line under the crossbar.'))}</li></ul>
   <h3>${esc(L('そうさ', 'Controls'))}</h3><ul><li>${esc(L('◀ ▶：走る　⤒：ジャンプ（頭ではじく）', '◀ ▶ run; ⤒ jump (head the ball)'))}</li><li>${esc(L('ひくいキック：ひくく まっすぐ。たかいキック：ふわっと とおくへ。', 'Low kick: a straight low shot. High kick: a lofted long shot.'))}</li><li>${esc(L('キー：A D 走る／W ジャンプ／Z（F）ひくい／X（G）たかい／1〜6 ひっさつ／Esc ポーズ。ゲームパッドも使えます。', 'Keys: A D run / W jump / Z (F) low / X (G) high / 1-6 supers / Esc pause. Gamepads work too.'))}</li><li>${esc(L('ふたりで：1P＝A D W・F G・1 2 3、2P＝← → ↑・K L・8 9 0。タッチは左右の はんぶんずつ。', 'Two players: 1P = A D W, F G, 1 2 3; 2P = arrows, K L, 8 9 0. On touch each side has its own pad.'))}</li></ul>
   <h3>${esc(L('ひっさつ', 'Super powers'))}</h3><ul><li>${esc(L('18しゅるいから えらんだものを 1しあいに 1かいずつ。こおらせる・にせボール・巨大化・ばくだんボール・ゴールを広げる など。つぎのひっさつまで 2.5びょうの ひと休み。', '18 powers, each usable once per match: freeze, decoy balls, giant, bomb ball, bigger goal and more. A 2.5 s rest between powers.'))}</li></ul></div>${bt(first ? 'howtoGo' : 'title', L(first ? 'わかった！' : 'もどる', first ? 'Got it!' : 'Back'), '', 'data-focus')}${first ? bt('tutorial', L('チュートリアルを やってみる', 'Try the tutorial'), 'sub') : ''}`);
+  if (window.KoboHow) KoboHow('headkick', document.querySelector('.howto'));
 }
 function showRecords() {
   const s = save.stats, rows = []; for (let i = 0; i < 10; i++) rows.push(`<tr><td>Lv${i + 1}</td><td>${save.cw[i]}</td><td>${save.cp[i]}</td></tr>`);

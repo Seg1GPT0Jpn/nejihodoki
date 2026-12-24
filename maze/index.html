@@ -241,6 +241,7 @@ body.thumb #app { display: flex !important; flex-direction: column; max-width: n
 
 <script src="engine.js"></script>
 <script src="art.js"></script>
+<script src="../common/howto.js"></script>
 <script src="../common/game.js"></script>
 <script>
 (() => {
@@ -710,6 +711,7 @@ function showHowto(first) {
     '<h3>' + esc(L('星のもらいかた', 'Stars')) + '</h3><ul>' + li([L('クリアで★1。最短（par）に近いほど増えます。ヒントを使うと★2まで、こたえを見ると★1まで。', 'Clearing gives 1 star; the closer to par, the more. Hints cap you at 2 stars, viewing the solution at 1.'), L('モード×大きさごとの最高の★が合計に数えられます（ランキング）。毎日・どこまでもの記録も★になります。', 'The best stars per mode and size add up (ranking). Daily and Descend progress give stars too.')]) + '</ul>' +
     '<h3>' + esc(L('モード', 'Modes')) + '</h3><ul>' + li(E.MODES.map(k => mname(k) + '：' + L(MODE[k].dj, MODE[k].de)).concat([L('きょうのめいろ：毎日ひとつ。みんな同じ。ベストタイムとれんぞく日数。', 'Daily maze: one a day, the same for everyone. Best time and streak.'), L('どこまでも下へ：階ごとに大きくなる。時間切れでライフが減る。', 'Descend: bigger every floor. Running out of time costs a life.'), L('合言葉：同じ合言葉なら、だれでも同じめいろ。', 'Codes: the same code is the same maze for everyone.')])) + '</ul>' +
     '<h3>' + esc(L('あつめるもの', 'Collect')) + '</h3><ul>' + li([L('コインと宝石を集めて、40のせかい（めいろの見た目）をひらこう。', 'Collect coins and gems and clear mazes to unlock 40 worlds (looks for your mazes).'), L('同じめいろをもう一度遊ぶと、自己ベストのゴーストと競走できます。', 'Replay a maze and race the ghost of your best run.')]) + '</ul>';
+  if (window.KoboHow) KoboHow('maze', $('howBody'));
   $('howtoGo').textContent = first ? L('はじめる', 'Start') : L('とじる', 'Close');
   $('howtoGo').onclick = () => { store.set(HOWTO_KEY, '1'); $('howto').hidden = true; if (first || !S || S.over) showTitle(); else { hud(); kick(); } };
   $('howto').hidden = false; try { $('howtoGo').focus({ preventScroll: true }); } catch (e) {}

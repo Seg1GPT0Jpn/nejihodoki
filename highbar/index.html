@@ -129,6 +129,7 @@ body.thumb header, body.thumb #ctl, body.thumb #pauseFab, body.thumb #hint { dis
 <script src="engine.js"></script>
 <script src="meta.js"></script>
 <script src="art.js"></script>
+<script src="../common/howto.js"></script>
 <script src="../common/game.js"></script>
 <script>
 (() => {
@@ -360,6 +361,7 @@ function showHowto(first) {
   <h3>${L('3. 点数', '3. Scoring')}</h3><ul><li>${L('難度（D）＋できばえ（E）＋つなぎ。着地がぴたりなら ごほうび。落ちると大きく減点', 'Difficulty (D) + execution (E) + connection bonus. A stuck landing is rewarded, a fall costs a lot')}</li></ul>
   <h3>${L('そうさ', 'Controls')}</h3><ul><li>${L('キーボード：Space／Z＝まげる、X／Enter／Shift＝はなす・つかむ、← →＝ひねり、R＝やりなおし、S＝スローモーション、Esc／P＝ポーズ', 'Keyboard: Space/Z = bend, X/Enter/Shift = release/grab, ←/→ = twist, R = retry, S = slow-mo, Esc/P = pause')}</li><li>${L('タッチ・マウス：画面のボタン、または 画面の左半分＝まげる／右半分＝はなす・つかむ', 'Touch/mouse: on-screen buttons, or left half = bend / right half = release/grab')}</li><li>${L('ゲームパッド：A＝まげる、B／X＝はなす・つかむ、スティック左右＝ひねり、Start＝ポーズ', 'Gamepad: A = bend, B/X = release/grab, stick = twist, Start = pause')}</li></ul>
   <p>${L('まずは「れんしゅう」で。ここではなす！のマークと、スローモーションつきで、ひとつずつ練習できます。', 'Start with Practice: it shows the release zone and has slow motion.')}</p></div>${first ? bt('howtoGo', L('はじめる', 'Start'), '', 'data-focus') : bt('title', L('とじる', 'Close'), '', 'data-focus')}`, 'wide');
+  if (window.KoboHow) KoboHow('highbar', document.querySelector('.howto'));
 }
 function showTitle() {
   run = null; ui.banner = null; document.body.classList.remove('playing'); buildCtl();

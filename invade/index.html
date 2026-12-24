@@ -163,6 +163,7 @@ body.thumb header, body.thumb #ctl, body.thumb #pauseFab, body.thumb #hint { dis
 <script src="engine.js"></script>
 <script src="bot.js"></script>
 <script src="art.js"></script>
+<script src="../common/howto.js"></script>
 <script src="../common/game.js"></script>
 <script>
 (() => {
@@ -553,6 +554,7 @@ function showHowto(first) {
   <div class="langrow"><label for="langSel">${L('言語 / Language', 'Language')}</label><span id="langPick"></span></div></div>${bt('howtoGo', first ? L('はじめる', 'Start') : L('とじる', 'Close'), '', 'data-focus')}`);
   const sel = KoboI18n.picker($('langPick')); if (sel) sel.id = 'langSel';
   void t0;
+  if (window.KoboHow) KoboHow('invade', document.querySelector('.howto'));
 }
 function showTitle() {
   if (run && run.kind === 'live') endLive();

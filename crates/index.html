@@ -279,6 +279,7 @@ body.thumb #app { display: flex !important; flex-direction: column; max-width: n
 <script src="engine.js"></script>
 <script src="levels.js"></script>
 <script src="editor.js"></script>
+<script src="../common/howto.js"></script>
 <script src="../common/game.js"></script>
 <script>
 (() => {
@@ -756,6 +757,7 @@ function showHowto(first) {
     '<h3>' + esc(L('星のもらいかた', 'Stars')) + '</h3><ul><li>' + esc(L('クリアで★1。最短の歩数に近いほど★が増える（★3は最短+15%以内）。', 'Clearing gives ★1. The closer to the shortest solution, the more stars (★3 is within 15% of optimal).')) + '</li></ul>' +
     '<h3>' + esc(L('しかけ', 'Gimmicks')) + '</h3><ul><li>' + esc(L('水色の氷：箱がすべって止まらない。', 'Pale blue ice: crates keep sliding.')) + '</li><li>' + esc(L('矢印の床：矢印の向きにだけ入れる。', 'Arrow tiles: enter only along the arrow.')) + '</li><li>' + esc(L('数字の渦：箱が止まると、同じ数字の渦へとぶ。', 'Numbered swirls: a stopped crate jumps to its twin.')) + '</li></ul>' +
     '<p>' + esc(L('行き止まりになりそうな箱は赤くふちどられます（メニューで切りかえ）。', 'Crates that can no longer be saved get a red outline (toggle in the menu).')) + '</p>';
+  if (window.KoboHow) KoboHow('crates', $('howBody'));
   $('howtoGo').textContent = first ? L('はじめる', 'Start') : L('とじる', 'Close'); $('howtoGo').onclick = () => { store.set(HOWTO_KEY, '1'); $('howto').hidden = true; if (first) showTitle(); else if (!S) showTitle(); };
   $('howto').hidden = false; try { $('howtoGo').focus({ preventScroll: true }); } catch (e) {}
 }

@@ -186,6 +186,7 @@ body.thumb #app { display: flex !important; flex-direction: column; max-width: n
 <script src="fish.js"></script>
 <script src="engine.js"></script>
 <script src="art.js"></script>
+<script src="../common/howto.js"></script>
 <script src="../common/game.js"></script>
 <script>
 (() => {
@@ -513,6 +514,7 @@ function showHowto(first) {
     '<h3>' + esc(L('うごかしかた', 'Controls')) + '</h3><ul>' + li([L('なげる：画面を上へはじく（長さ＝強さ、横＝向き）／ボタン／Space（長押しで強く）。矢印キーで向き。', 'Cast: flick up on the screen (length = power, sideways = aim), tap the button, or press Space (hold for more power). Arrow keys aim.'), L('ウキがしずんだら「あわせる」：タップ／Space。早すぎ・遅すぎでもやり直せます。', 'When the float sinks, hook: tap or Space. Too early or late just means trying again.'), L('巻く：画面やボタンを押しつづける／Space長押し／ゲームパッドのAボタン。', 'Reel: hold the screen or button, hold Space, or hold A on a gamepad.'), L('魚が引くとき（!）ははなす。ひきメーターが赤い所に入るとすべります。体力が減ったら引き寄せます。', 'Let go when the fish pulls (!). If the tension meter hits red the line slips. Tire it out, then pull it in.'), L('最後の「たも」は、帯の緑の所でタップ。', 'For the final net, tap while the marker is in the green zone.')]) + '</ul>' +
     '<h3>' + esc(L('魚の出かた', 'What bites')) + '</h3><ul>' + li([L('場所・時間・天気・季節で、釣れる魚がかわります。時間は「オプション」でゲーム時計や朝・夜に固定もできます。', 'Place, time, weather and season change what bites. Use Options for a game clock or a fixed time.'), L('魚ごとに好きなえさがあります。強い魚には、じょうぶな糸やさおが役立ちます。', 'Fish have favourite baits. Strong fish need sturdy line and rods.'), L('ずかんの解説は、実在の魚は確かなことだけ。「架空」の魚はそう書いてあります。', 'Book notes keep to well-known facts for real fish; invented creatures are marked as fictional.')]) + '</ul>' +
     '<h3>' + esc(L('そのほか', 'More')) + '</h3><ul>' + li([L('オーダー（毎日）と大会（毎週・ボットと競争）でコインをもらえます。', 'Daily orders and a weekly bot tournament pay coins.'), L('るすの間も、すこし釣れています（最大8時間ぶん・レアは出ない・小さめ・半値。オプションでオフ）。', 'While you are away you still catch a few fish (up to 8 hours, no rare fish, smaller, half price; can be turned off).'), L('ランキングは、ずかんに集めた魚の数です。', 'The ranking is how many kinds you have collected.')]) + '</ul>';
+  if (window.KoboHow) KoboHow('fishing', $('howBody'));
   $('howtoGo').textContent = first ? L('はじめる', 'Start') : L('とじる', 'Close'); $('howtoGo').onclick = () => { store.set(HOWTO_KEY, '1'); $('howto').hidden = true; save.tut = 1; writeSave(); };
   $('howto').hidden = false; try { $('howtoGo').focus({ preventScroll: true }); } catch (e) {}
 }

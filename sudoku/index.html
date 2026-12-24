@@ -438,6 +438,7 @@ body.thumb header, body.thumb #bar, body.thumb #pad, body.thumb .kb-layer, body.
   </div>
 </div>
 <script src="engine.js"></script>
+<script src="../common/howto.js"></script>
 <script src="../common/game.js"></script>
 <script>
 (() => {
@@ -1198,6 +1199,7 @@ function showHowto(first) {
     '毎日の1問は、世界中のみんな同じパズル。その日のベストタイムと連続日数が残る',
     'パズルのコードを友だちに送ると、同じパズルを遊べる',
     'キーボード：数字・矢印・N（メモ）・Z（戻す）・Y（やり直し）・H（ヒント）・Backspace（消す）']);
+  if (window.KoboHow) KoboHow('sudoku', $('howBody'));
   $('howtoGo').textContent = first ? T('やってみる') : T('とじる'); $('howtoAlt').hidden = !first;
   hideOverlays(); $('howto').hidden = false;
   try { $('howtoGo').focus({ preventScroll: true }); } catch (e) {}

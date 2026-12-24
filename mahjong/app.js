@@ -1129,7 +1129,7 @@ renderSound(); themeColor(); measure();
 $('iGame').textContent = L('麻雀工房', 'Mahjong Workshop'); $('iBest').textContent = L('最高 ', 'Best ') + fmtN(save.best);
 {
   const first = store.get(HOWTO_KEY) == null && !save.tut;
-  if (first) { store.set(HOWTO_KEY, '1'); showTitle(); showInfo(L('はじめに：麻雀のしくみ', 'Welcome: how mahjong works'), (EN ? TX.BASICS.en : TX.BASICS.ja) + '<p>' + esc(L('まずは「チュートリアル」か「麻雀入門」から。', 'Try the Tutorial or Beginner mahjong first.')) + '</p>', true); $('ovInfo').dataset.from = 'title'; }
+  if (first) { store.set(HOWTO_KEY, '1'); showTitle(); showInfo(L('はじめに：麻雀のしくみ', 'Welcome: how mahjong works'), (EN ? TX.BASICS.en : TX.BASICS.ja) + '<p>' + esc(L('まずは「チュートリアル」か「麻雀入門」から。', 'Try the Tutorial or Beginner mahjong first.')) + '</p>', true); if (window.KoboHow) KoboHow('mahjong', $('iBody')); $('ovInfo').dataset.from = 'title'; }
   else showTitle();
 }
 
