@@ -247,6 +247,7 @@ async function runBase(browser, base) {
       const pg = await ctx.newPage();
       await pg.goto(site + p.path, { waitUntil: 'load', timeout: 30000 }).catch(() => {});
       await settle(pg, p.three ? 2500 : 1200);
+      { const at = pg.url(), t = await pg.evaluate(() => document.body.textContent.slice(0, 80)).catch(() => ''); check(G, `${p.id} stays inside the site when opened`, at.startsWith(site) && !/outside the site/.test(t), at); }
       await pg.close();
     }
     await sleep(5000); // the worker saves each game's ENGINES a few seconds after its page opened

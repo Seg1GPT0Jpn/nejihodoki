@@ -33,6 +33,8 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (root) {
   'use strict';
   const MODES = ['auto', 'land', 'port'];
+  // このファイルが 置いてある場所（…/common/）。boot は ページの中の <script> から呼ばれて currentScript に src がないので、読みこまれた 今のうちに おぼえる（サイトが /nejihodoki/ の下にあっても 正しい）
+  const HERE = (() => { try { const c = document.currentScript; return c && c.src ? c.src.replace(/orient\.js(\?.*)?$/, '') : ''; } catch (e) { return ''; } })();
   let KEY = 'kusoge.orient', DIR = 'cw', SHELL = false, DEF = 'auto';
   const ls = { get(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { root.localStorage.setItem(k, v); } catch (e) {} } };
   const inFrame = () => { try { return root.top !== root.self; } catch (e) { return true; } };
@@ -89,7 +91,7 @@
     o = o || {}; KEY = o.key || KEY; DIR = o.dir === 'ccw' ? 'ccw' : 'cw'; DEF = MODES.indexOf(o.def) >= 0 ? o.def : 'auto';
     if (inFrame()) { listen(); return false; }
     if (typeof document === 'undefined' || get() === 'auto') return false;
-    const cs = document.currentScript, base = cs && cs.src ? cs.src.replace(/orient\.js(\?.*)?$/, '') : root.location.origin + '/common/';
+    const base = HERE || root.location.origin + '/common/';
     const u = root.location.pathname + root.location.search + root.location.hash;
     try { document.documentElement.style.visibility = 'hidden'; } catch (e) {}
     root.location.replace(base + 'orient-shell.html?u=' + encodeURIComponent(u) + '&k=' + encodeURIComponent(KEY) + '&d=' + DIR + (DEF !== 'auto' ? '&f=' + DEF : ''));

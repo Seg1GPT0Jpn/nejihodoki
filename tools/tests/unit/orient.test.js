@@ -38,4 +38,12 @@ test('get / set: saved per device, unknown values are auto, switching between au
     ok(O.set('auto')); eq(reloads.length, 2, 'back to auto reloads'); ok(!O.set('sideways'));
   } finally { g.localStorage = keep.localStorage; g.top = keep.top; g.self = keep.self; delete g.location; }
 });
+test('boot goes to the shell next to orient.js, also when the site lives in a sub-folder (GitHub Pages) and boot is called from an inline script', () => {
+  const src = require('fs').readFileSync(path.join(ROOT, 'common/orient.js'), 'utf8'), vm = require('vm');
+  for (const base of ['https://a.example/', 'https://b.example/nejihodoki/']) {
+    const went = []; const w = { localStorage: { getItem: () => null, setItem() {} }, location: { origin: new URL(base).origin, pathname: new URL(base).pathname + 'diamond/', search: '', hash: '', replace: u => went.push(u) } }; w.top = w; w.self = w; w.window = w;
+    w.document = { currentScript: { src: base + 'common/orient.js?1' }, documentElement: { style: {} } }; vm.createContext(w); vm.runInContext(src, w);
+    w.document.currentScript = { src: '' }; ok(w.KoboOrient.boot({ key: 'k', def: 'land' })); eq(went.length, 1); ok(went[0].startsWith(base + 'common/orient-shell.html?u='), went[0]);
+  }
+});
 run('orient (画面のむき)');
