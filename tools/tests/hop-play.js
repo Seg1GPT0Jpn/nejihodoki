@@ -456,6 +456,10 @@ async function perf(env) {
   const r = await p.evaluate(inputs => { const t0 = performance.now(); let n = 0; for (const m of inputs) { __hop.hold(m); __hop.stepN(1); n++; } __hop.release(); return { ms: performance.now() - t0, n }; }, E.unrle(PROOFS['1-3']).slice(0, 600));
   check(`${(r.ms / r.n).toFixed(2)} ms per frame (step + full redraw, headless software canvas) is well under the 16.7 ms budget`, r.ms / r.n < 8, r);
   console.log('      perf: ' + (r.ms / r.n).toFixed(2) + ' ms/frame over ' + r.n + ' frames');
+  // every kind of reverse side, measured where it is on: 240 frames after the button
+  const LV = require('../../hop/levels.js'), seen = new Set(); for (const L of LV.LEVELS) { const rules = L.flips || [L.flip]; if (rules.every(k => seen.has(k))) continue; rules.forEach(k => seen.add(k)); await startManual(p, L.id);
+    const q = await p.evaluate(inputs => { const out = {}; let n = 0; for (const m of inputs) { const S = __hop.G.S; if (S.res) break; const k = __hop.E.fk(S), o = k && (out[k] = out[k] || { n: 0, ms: 0 }); if (o && o.n < 240) { const t = performance.now(); __hop.hold(m); __hop.stepN(1); o.ms += performance.now() - t; o.n++; } else { __hop.E.step(S, m); S.ev.length = 0; } } __hop.release(); return out; }, E.unrle(PROOFS[L.id]));
+    for (const k of rules) check(`${L.id} ${k}: ${q[k] ? (q[k].ms / q[k].n).toFixed(2) : '-'} ms per frame`, q[k] && q[k].n >= 60 && q[k].ms / q[k].n < 13, q); }
   check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
 }
 
