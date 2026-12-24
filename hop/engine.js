@@ -121,8 +121,8 @@
   function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
   // ---- cloning (the core is plain data; the static level is shared)
-  function cloneEn(e) { const o = {}; for (const k in e) o[k] = e[k]; if (e.rope) o.rope = e.rope; return o; }
-  function cloneP(p) { const o = {}; for (const k in p) o[k] = p[k]; if (p.rope) o.rope = { ax: p.rope.ax, ay: p.rope.ay, len: p.rope.len }; return o; }
+  function cloneEn(e) { return { ...e }; }   // spread keeps one hidden class per kind: the analysis and the solver clone millions of times
+  function cloneP(p) { const o = { ...p }; if (p.rope) o.rope = { ax: p.rope.ax, ay: p.rope.ay, len: p.rope.len }; return o; }
   function snapOf(S) { return { flip: S.flip, bt: S.bt, charm: S.charm, p: cloneP(S.p), en: S.en.map(cloneEn), mod: Object.assign({}, S.mod), coins: S.coins, med: S.med, cpIdx: S.cpIdx, bossDead: S.bossDead, rng: S.rng, safe: S.safe && { x: S.safe.x, y: S.safe.y }, gearsUsed: S.gearsUsed, reserve: S.reserve }; }
   function clone(S) {
     return { flip: S.flip, flipT: S.flipT, bt: S.bt, flips: S.flips, patch: S.patch, charm: S.charm, L: S.L, f: S.f, rng: S.rng, mod: Object.assign({}, S.mod), en: S.en.map(cloneEn), p: cloneP(S.p), cam: { x: S.cam.x }, vw: S.vw, coins: S.coins, med: S.med, hurts: S.hurts, deaths: S.deaths, stomps: S.stomps,

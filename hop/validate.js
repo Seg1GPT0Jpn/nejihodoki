@@ -101,7 +101,8 @@
       for (const nd of allStand(L, base)) if (Math.hypot(nd[0] - rg[0], nd[1] - rg[1]) < 8 && nd[1] >= rg[1]) addNode(nd[0], nd[1], fl);
     }
     if (opts.from) addNode(opts.from[0], opts.from[1], opts.from[2]); else addNode(L.start.x, L.start.y, 0);
-    while (q.length && !(opts.until && goal)) {
+    const all = (1 << L.medals.length) - 1;
+    while (q.length && !(goal && (opts.until || opts.enough && med === all))) {   // enough: the question is answered, the rest of the map cannot change it
       const nd0 = opts.until ? q.pop() : q.shift(), [tx, ty, fl] = nd0, held = nd0[3];
       // burrow: stepping onto a burrow mouth leads to its partner
       const bu = L.burAt[ty * L.W + tx]; if (bu) addNode(bu.tx, bu.ty, fl);
@@ -152,7 +153,7 @@
     if (errors.length || o.fast) return { errors, warnings, info };
     const gears = [0]; const g = def.gear && E.GEAR[def.gear]; if (g) gears.push(g); else if (def.gear === undefined || def.gear === null) { /* no gear in this level */ }
     let med = 0, goal = false, count = 0;
-    for (const gr of gears) { const r = reach(L, gr); med |= r.med; goal = goal || r.goal; count = Math.max(count, r.count); if (gr === 0) info.baseGoal = r.goal; }
+    for (const gr of gears) { const r = reach(L, gr, { enough: !o.full }); med |= r.med; goal = goal || r.goal; count = Math.max(count, r.count); if (gr === 0) info.baseGoal = r.goal; }
     info.medMask = med; info.goal = goal; info.reach = count; info.medals = L.medals.length;
     if (!goal) errors.push('the goal is not reachable by any jump arc (physics analysis)');
     for (let i = 0; i < L.medals.length; i++) if (!((med >> i) & 1)) errors.push('medal ' + i + ' at ' + L.medals[i].x + ',' + L.medals[i].y + ' cannot be touched by any jump arc');
