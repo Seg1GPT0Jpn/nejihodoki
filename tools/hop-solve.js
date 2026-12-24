@@ -53,7 +53,7 @@ function solve(L, opts) {
     next.sort((a, b) => b.sc - a.sc);
     const kept = [];
     for (const n of next) {
-      const key = ((n.S.p.x / 24) | 0) + ':' + ((n.S.p.y / 16) | 0) + ':' + (n.S.p.on ? 1 : 0);
+      const key = ((n.S.p.x / 24) | 0) + ':' + ((n.S.p.y / 16) | 0) + ':' + (n.S.p.on ? 1 : 0) + ':' + n.S.flip;
       const c = cell.get(key) || 0; if (c >= 2) continue; cell.set(key, c + 1); kept.push(n);
       if (kept.length >= beamMax) break;
     }

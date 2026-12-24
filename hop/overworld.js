@@ -143,9 +143,9 @@
     function draw(c, dpr) {
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       const wi = view === 'worlds' ? wcur : world, W = LV.WORLDS[wi - 1], th = ART.THEMES[W.theme];
-      c.save(); ART.sky(c, th, cw, ch, t * 0.25, t, W.theme === 'night');
+      c.save(); { const k = Math.max(0.4, ch / 208), m = c.getTransform().a; c.scale(k, k); root.HopScene.draw(c, cw / k, ch / k, t * 0.25, t, k * m, { theme: W.theme, back: 0 }); }
       c.translate(ox, oy); c.scale(sc, sc);
-      c.beginPath(); ART.rr(c, 4, 6, FW - 8, FH - 12, 26); c.fillStyle = th.far; c.globalAlpha = 0.75; c.fill(); c.globalAlpha = 1; c.lineWidth = 3; c.strokeStyle = th.ink; c.globalAlpha = 0.3; c.stroke(); c.globalAlpha = 1;
+      c.beginPath(); ART.rr(c, 4, 6, FW - 8, FH - 12, 26); c.fillStyle = th.far; c.globalAlpha = 0.75; c.fill(); c.globalAlpha = 1; c.lineWidth = 3; c.strokeStyle = th.ink; c.globalAlpha = 0.3; c.stroke(); c.globalAlpha = 0.9; c.save(); c.setLineDash([9, 6]); c.lineWidth = 2; c.strokeStyle = '#fff'; c.beginPath(); ART.rr(c, 11, 13, FW - 22, FH - 26, 20); c.stroke(); c.restore(); c.globalAlpha = 1;
       deco(c, th, wi, t);
       c.lineCap = 'round'; c.lineJoin = 'round';
       if (view === 'worlds') {

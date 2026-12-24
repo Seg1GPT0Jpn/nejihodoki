@@ -51,10 +51,17 @@
     }
     for (const dir of [1, -1]) for (const run of [0, 1]) for (const jf of [24, 60]) for (const stop of [8, 14, 22]) out.push({ dir, run, pre: 14, jf, stop });
     for (const dir of [1, -1, 0]) for (const pre of [0, 18]) for (const jf of [40, 90, 150]) out.push({ dir, run: 0, pre, jf, pulse: 1 });       // swimming strokes
+    for (const dir of [1, -1]) for (const run of [0, 1]) for (const pre of [0, 14]) out.push({ dir, run, pre, jf: 30, kick: 1 });               // kicking off walls
+    for (const dir of [1, -1]) for (const run of [0, 1]) for (const jf of [24, 60]) out.push({ dir, run, pre: 14, jf, twirl: 1 });
+    for (const dir of [1, -1]) for (const run of [0, 1]) for (const stop of [undefined, 30, 60, 100, 150]) out.push({ dir, run, pre: 0, jf: 260, stop, flipOnly: 1 });   // bouncing on
     return out;
   })();
-  function inputOf(sc, f, air) {
+  function inputOf(sc, f, air, p) {
     let m = 0;
+    if (sc.kick && air) { // turn round at every wall and push off
+      if (sc.d === undefined || f <= sc.pre) sc.d = sc.dir; const go = p.wallT > 0 && p.vy > 0; if (go) sc.d = -p.wall;
+      return (sc.d > 0 ? B.R : B.L) | (go || p.vy < -0.5 ? B.J : 0);
+    }
     const dirOn = sc.stop === undefined || f < sc.pre + sc.stop || !air;
     if (sc.dir > 0 && dirOn) m |= B.R; else if (sc.dir < 0 && dirOn) m |= B.L;
     if (sc.run) m |= B.RUN;
@@ -64,7 +71,7 @@
   }
   function prepare(L, gear) {
     const S = E.newState(L, { gear });
-    S.en = S.en.filter(e => false);
+    const ride = L.meta.flip === 'ride'; S.en = S.en.filter(e => ride && E.DEF[e.k] && e.k !== 'boss' && e.k !== 'pin');      // cushions stay where the reverse side needs them
     // platforms: stand-ins as one-way tiles along their sweep; gates open
     for (const d of L.ents) {
       const x = d.x * TS - 4, y = d.y * TS + 8;
@@ -79,35 +86,43 @@
     opts = opts || {};
     const base = prepare(L, gear), nodes = new Map(), q = [];
     let med = 0, goal = false, coins = 0;
-    const key = (tx, ty) => ty * L.W + tx;
+    const key = (tx, ty, fl) => (fl * L.H + ty) * L.W + tx, bouncy = L.meta.flip === 'bouncy', ride = L.meta.flip === 'ride', cush = new Map();
     const solidBelow = (S, tx, ty) => { const t = E.tl(S, tx, ty + 1); return E.SOLID[t] === 1 || t === T.ONEWAY; };
-    function addNode(tx, ty) { const k = key(tx, ty); if (!nodes.has(k)) { nodes.set(k, [tx, ty]); q.push([tx, ty]); } }
+    function addNode(tx, ty, fl) { const k = key(tx, ty, fl); if (!nodes.has(k)) { nodes.set(k, [tx, ty, fl]); q.push([tx, ty, fl]); } }
     const rings = [];
     for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) if (L.t[y * L.W + x] === T.RING) rings.push([x, y]);
+    // creatures only matter on the back of a 'ride' course, and only the ones around the spot (far ones just cost time)
+    const bare = E.clone(base); if (ride) bare.en = [];
+    let nearX = null, nearS = null; const near = tx => { if (!ride) return base; if (nearX !== tx) { nearX = tx; nearS = E.clone(base); nearS.en = nearS.en.filter(e => Math.abs(e.x / TS - tx) < 26); } return nearS; };
     const markedRing = new Set();
-    function markRing(rg) { // a ring you can grab leads to every ring within a swing and to every spot near it
-      const k = key(rg[0], rg[1]); if (markedRing.has(k)) return; markedRing.add(k);
-      for (const r2 of rings) if (Math.hypot(r2[0] - rg[0], r2[1] - rg[1]) < 7.5) markRing(r2);
-      for (const nd of allStand(L, base)) if (Math.hypot(nd[0] - rg[0], nd[1] - rg[1]) < 8 && nd[1] >= rg[1]) addNode(nd[0], nd[1]);
+    function markRing(rg, fl) { // a ring you can grab leads to every ring within a swing and to every spot near it
+      const k = key(rg[0], rg[1], fl); if (markedRing.has(k)) return; markedRing.add(k);
+      for (const r2 of rings) if (Math.hypot(r2[0] - rg[0], r2[1] - rg[1]) < 7.5) markRing(r2, fl);
+      for (const nd of allStand(L, base)) if (Math.hypot(nd[0] - rg[0], nd[1] - rg[1]) < 8 && nd[1] >= rg[1]) addNode(nd[0], nd[1], fl);
     }
-    addNode(L.start.x, L.start.y);
-    while (q.length) {
-      const [tx, ty] = q.shift();
+    if (opts.from) addNode(opts.from[0], opts.from[1], opts.from[2]); else addNode(L.start.x, L.start.y, 0);
+    while (q.length && !(opts.until && goal)) {
+      const nd0 = opts.until ? q.pop() : q.shift(), [tx, ty, fl] = nd0, held = nd0[3];
       // burrow: stepping onto a burrow mouth leads to its partner
-      const bu = L.burAt[ty * L.W + tx]; if (bu) addNode(bu.tx, bu.ty);
+      const bu = L.burAt[ty * L.W + tx]; if (bu) addNode(bu.tx, bu.ty, fl);
       // ribbon: any rings in reach make the nearby spots reachable (optimistic model; the solver proves the real swings)
-      if (gear === 3) for (const rg of rings) if (Math.hypot(rg[0] - tx, rg[1] - ty) < 6.2 && rg[1] < ty) markRing(rg);
+      if (gear === 3) for (const rg of rings) if (Math.hypot(rg[0] - tx, rg[1] - ty) < 6.2 && rg[1] < ty) markRing(rg, fl);
       for (const sc of SCRIPTS) {
+        if (sc.flipOnly && !fl || held && (sc.pre || sc.kick)) continue;
         if (sc.glide === undefined) sc.glide = gear === 2;
-        const S = E.clone(base);
-        const p = S.p; p.x = tx * TS + 3; p.y = (ty + 1) * TS - p.h; p.vx = 0; p.vy = 0; p.on = true; p.inv = 99999; S.assist.hearts = true;
-        let airborne = false, f = 0;
+        const S = held ? E.clone(held) : fl ? E.clone(near(tx)) : E.clone(bare);
+        const p = S.p; if (!held) { p.x = tx * TS + 3; p.y = (ty + 1) * TS - p.h; p.vx = 0; p.vy = 0; p.on = true; p.inv = 99999; S.assist.hearts = true; S.flip = fl; p.fl = 1; if (fl && bouncy) { p.on = false; p.vy = 1; } } sc.d = undefined; let tw = 0;
+        let airborne = !!held, f = 0;
         for (; f < (sc.pulse ? 420 : 260); f++) {
-          E.step(S, inputOf(sc, f, airborne)); S.ev.length = 0;
+          let m = inputOf(sc, f, airborne, p); if (sc.twirl && airborne && p.vy > 0.5) m = (m & ~B.J) | (tw++ % 60 === 0 ? B.J : 0);
+          E.step(S, m); S.ev.length = 0;
+          if (S.flip !== fl) { addNode(Math.floor((p.x + p.w / 2) / TS), Math.floor((p.y + p.h - 1) / TS), S.flip); break; }
+          if (ride && f > 1) { const ei = S.en.findIndex(e => e.sq === S.f); if (ei >= 0) { const k = 'c' + ei; if (!cush.has(k)) cush.set(k, 0); if (cush.get(k) < 2) { cush.set(k, cush.get(k) + 1); q.push([tx, ty, fl, E.clone(S)]); } } }      // a bounce on a creature: go on from there with every script
+          if (p.bnc === S.f) { const ntx = Math.floor((p.x + p.w / 2) / TS), nty = Math.floor((p.y + p.h + 1) / TS) - 1; if (solidBelow(S, ntx, nty)) addNode(ntx, nty, fl); if (!sc.flipOnly && f > 2) break; }
           if (S.res) { goal = true; break; }
           if (p.dead || p.y > L.H * TS + 4) break;
           if (!p.on) airborne = true;
-          if (p.on && (airborne || f > 0)) { const ntx = Math.floor((p.x + p.w / 2) / TS), nty = Math.floor((p.y + p.h - 1) / TS); if (solidBelow(S, ntx, nty)) addNode(ntx, nty); if (airborne) break; }
+          if (p.on && (airborne || f > 0) && !(fl && bouncy)) { const ntx = Math.floor((p.x + p.w / 2) / TS), nty = Math.floor((p.y + p.h - 1) / TS); if (solidBelow(S, ntx, nty)) addNode(ntx, nty, fl); if (airborne) break; }
           if (!airborne && f > sc.pre + sc.jf + 20) break;
         }
         med |= S.med; coins = Math.max(coins, S.coins);

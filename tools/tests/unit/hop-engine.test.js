@@ -78,7 +78,11 @@ test('jump feel: coyote time (6 frames after leaving a ledge), input buffer (7 f
   for (let i = 0; i < 80; i++) { const nearLand = S.p.vy > 0 && bot(S) > 150 - 4 * S.p.vy && !pressed; E.step(S, nearLand ? B.J : 0); if (nearLand) pressed = true; if (S.ev.some(e => e[0] === 'jump')) landedJump = true; S.ev.length = 0; if (pressed && landedJump) break; }
   ok(pressed && landedJump, 'buffered jump fires on landing');
   // no double jump in the air
-  S = flat(); E.step(S, B.J); runN(S, 5, 0); const vy = S.p.vy; E.step(S, B.J); ok(S.p.vy >= vy, 'cannot jump again in the air');
+  S = flat(); E.step(S, B.J); runN(S, 5, 0); const vy = S.p.vy; E.step(S, B.J); ok(S.p.vy >= vy, 'cannot jump again on the way up');
+  // the twirl is a pause in the air, not a second jump: one per flight, and it lifts by less than half a tile
+  S = flat(); E.step(S, B.J); while (S.p.vy < 1) E.step(S, B.J); E.step(S, 0); const ty = S.p.y; let top = ty, tw = 0, air = 0;
+  for (let i = 0; i < 200 && !S.p.on; i++) { E.step(S, i % 4 === 0 ? B.J : 0); tw += S.ev.filter(e => e[0] === 'twirl').length; S.ev.length = 0; top = Math.min(top, S.p.y); air++; }
+  eq(tw, 1, 'one twirl per flight'); ok(ty - top < 8, 'twirl lift ' + (ty - top)); ok(air > 24, 'and it does hang ' + air);
 });
 
 test('collision: walls stop the hero, ceilings stop a jump, one-way floors are passable from below and solid from above, down+jump drops through', () => {
@@ -216,10 +220,43 @@ test('moving platforms carry the hero, crumbling ones fall and come back', () =>
   const cr = S.en.find(e => e.sub === 'c'); runN(S, 400, 0); eq(cr.s, 0, 'and it is back');
 });
 
+test('wall kick: slide down a wall, kick off it; the same wall twice in a row gains nothing, two walls can be climbed', () => {
+  const well = w => flat(Object.fromEntries([...Array(10).keys()].map(y => [y, '  ' + (y === 9 ? 'P' : ' ') + ' '.repeat(w - 1) + '#']).map(([y, r]) => [y, '##' + r.slice(2)])));
+  let S = well(3); let kicks = 0, top = 999, dir = B.R; E.step(S, B.RUN | B.J | dir);
+  for (let i = 0; i < 400; i++) { const go = S.p.wallT > 0 && S.p.vy > 0; if (go) dir = S.p.wall > 0 ? B.L : B.R; E.step(S, B.RUN | dir | (go || S.p.vy < -0.5 ? B.J : 0)); kicks += S.ev.filter(e => e[0] === 'kick').length; S.ev.length = 0; top = Math.min(top, S.p.y); }
+  ok(kicks >= 2 && top < 5 * 16, 'climbs between two walls: ' + kicks + ' kicks, top ' + top);
+  S = flat({ 9: '  P     #', 8: '        #', 7: '        #', 6: '        #', 5: '        #', 4: '        #', 3: '        #', 2: '        #', 1: '        #', 0: '        #' }); S.p.x = 7 * 16; top = 999; E.step(S, B.J | B.R); let slid = 9;
+  for (let i = 0; i < 400; i++) { const go = S.p.wallT > 0 && S.p.vy > 0.5; if (S.p.wallT === 7 && S.p.vy > 0) slid = Math.min(slid, 1.25 - S.p.vy); E.step(S, B.R | (go || S.p.vy < -0.5 ? B.J : 0)); if (i > 150) top = Math.min(top, S.p.y); } S.ev.length = 0;
+  ok(slid > -0.7, 'sliding is slow'); ok(top > 3 * 16, 'one wall alone cannot be climbed, top ' + top);
+});
+
+test('the reverse side: a big button turns the world over; two-sided patches, size, dash, beat, cushions and the sky follow the rule of the course', () => {
+  const lv = (flip, over, w) => { const rows = []; for (let y = 0; y < 13; y++) rows.push((y < 10 ? '' : '#'.repeat(w || 60)).padEnd(w || 60)); for (const k in (over || {})) rows[k] = over[k].padEnd(w || 60); return E.newState(E.parse({ id: 'f', rows, flip })); };
+  const press = S => { S.p.x = 6 * 16 + 3; S.p.y = 7 * 16; S.p.vy = 1; S.p.on = false; for (let i = 0; i < 40 && !S.flip; i++) E.step(S, 0); return S; };
+  for (const f of E.FLIPS) { const S = press(lv(f, { 9: '  P   Z' })); eq(S.flip, 1, f + ' turned over'); runN(S, 200, 0); ok(isFinite(S.p.x) && !S.res, f); const h = E.clone(S); eq(E.sig(h), E.sig(S)); runN(S, 60, B.R | B.J); runN(h, 60, B.R | B.J); eq(E.sig(h), E.sig(S), f + ' clone plays the same'); }
+  let S = press(lv('feather', { 9: '  P   Z' })); runN(S, 300, 0); eq(S.flips, 1, 'standing on the button does not turn it again');
+  S = lv('feather', { 9: '  P   Z   {{ }}' }); ok(E.solid(S, 10, 9) && !E.solid(S, 13, 9), 'front patches first'); press(S); ok(!E.solid(S, 10, 9) && E.solid(S, 13, 9), 'back patches after the button');
+  S = press(lv('giant', { 9: '  P   Z   BBB', 8: '          BBB' })); S.p.x = 7 * 16 + 4; runN(S, 120, B.R); eq(S.p.w, 20); eq(S.p.h, 28); ok(S.p.x > 13 * 16, 'a giant runs through bricks ' + S.p.x);
+  S = press(lv('tiny', { 9: '  P   Z', 8: '         ######' })); S.p.x = 7 * 16 + 4; runN(S, 160, B.R); eq(S.p.w, 6); ok(S.p.x > 14 * 16, 'a tiny hero walks under a low roof');
+  S = press(lv('dash', { 9: '  P   Z' })); const x0 = S.p.x; S.p.x += 20; runN(S, 120, 0); ok(S.p.x > x0 + 200, 'runs by itself');
+  S = press(lv('beat', { 9: '  P   Z   {{ }}' })); const a = E.solid(S, 10, 9); runN(S, E.BEAT, 0); ok(E.solid(S, 10, 9) !== a, 'the patches take turns'); eq(E.solid(S, 10, 9), !E.solid(S, 13, 9));
+  S = press(lv('sky', { 9: '  P   Z' })); S.p.x += 24; for (let i = 0; i < 90; i++) E.step(S, i % 12 === 0 ? B.J : 0); ok(S.p.y < 5 * 16, 'swims up through the air ' + S.p.y);
+  S = press(lv('ride', { 9: '  P   Z' })); S.en.push(Object.assign({}, lv('ride', { 9: 'P   b' }).en[0], { x: 160 })); S.p.x = 160; S.p.y = 60; S.p.vy = 1; let b = 0; for (let i = 0; i < 60; i++) { E.step(S, 0); if (S.p.vy < -7) b++; } ok(b > 0 && S.en.length === 1, 'bounced on a creature that stays');
+});
+
+test('patches: six carry-in powers, each does what it says and only one is worn', () => {
+  const mk = (k, over) => { const S = flat(over || {}); S.patch = k; S.charm = k === 4 ? 1 : 0; return S; };
+  const apex = (k) => { const S = mk(k); runN(S, 6, B.D); let top = S.p.y; const y = S.p.y + S.p.h; for (let i = 0; i < 60; i++) { E.step(S, B.D | B.J); top = Math.min(top, S.p.y + S.p.h); } return y - top; };
+  ok(apex(1) > apex(0) + 16, 'heel ' + apex(1) + ' vs ' + apex(0));
+  const far = k => { const S = mk(k); runN(S, 200, B.R | B.RUN); return S.p.vx; }; ok(far(5) > far(0) + 0.25, 'swift');
+  let S = mk(3, { 7: '     c' }); runN(S, 60, B.R); eq(S.coins, 1, 'magnet'); S = mk(0, { 7: '     c' }); runN(S, 60, B.R); eq(S.coins, 0);
+  S = mk(4); S.p.y = 13 * 16 + 30; S.p.x = 100; E.step(S, 0); eq(S.deaths + S.hurts, 0, 'charm saves once'); ok(S.p.vy < -8); eq(S.charm, 0);
+});
+
 test('gear: boots jump higher, cape glides while jump is held, ribbon swings from rings and pulls shields off', () => {
   const apex = g => { const S = flat({}, 60, null, { gear: g }); const y0 = S.p.y; let top = y0; for (let i = 0; i < 90; i++) { E.step(S, B.J); top = Math.min(top, S.p.y); } return y0 - top; };
   ok(apex(1) > apex(0) * 1.35, 'boots ' + apex(1) + ' vs ' + apex(0));
-  const fall = (g, hold) => { const S = flat({ 9: '  P' }, 60, null, { gear: g }); S.p.y = 20; S.p.vy = 1; S.p.on = false; S.p.coy = 0; let n = 0; while (!S.p.on && n < 400) { E.step(S, hold ? B.J : 0); n++; } return n; };
+  const fall = (g, hold) => { const S = flat({ 9: '  P' }, 60, null, { gear: g }); S.p.y = 20; S.p.vy = 1; S.p.on = false; S.p.coy = 0; S.prev = hold ? B.J : 0; let n = 0; while (!S.p.on && n < 400) { E.step(S, hold ? B.J : 0); n++; } return n; };
   ok(fall(2, true) > fall(2, false) * 1.6, 'cape glide ' + fall(2, true) + ' vs ' + fall(2, false)); ok(fall(0, true) <= fall(0, false) + 3, 'no glide without the cape');
   // ribbon: a ring above and ahead
   let S = flat({ 9: '  P', 5: '       o' }, 60, null, { gear: 3 }); S.p.x = 5 * 16; runN(S, 2, 0); E.step(S, B.ACT); ok(S.p.rope, 'attached to the ring'); const ax = S.p.rope.ax; runN(S, 30, B.R); ok(S.p.rope && Math.hypot(S.p.x + 5 - S.p.rope.ax, S.p.y + 7 - S.p.rope.ay) <= S.p.rope.len + 0.5, 'the rope stays taut');

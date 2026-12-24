@@ -52,6 +52,7 @@
     hop: [
       [BG(SKY, R(0, 40, 64, 8, 0, '#5cb85c') + BUN(18, 33) + LN('M24 24q10-20 20 2', '#fff', 2.5, 'stroke-dasharray="3 5"') + R(46, 27, 14, 13, 2, '#c98338')), '右へ走って、「ジャンプ」', 'ボタンを長くおすほど高くとびます', 'Run right and jump', 'Hold it longer to jump higher'],
       [BG(SKY, R(0, 40, 64, 8, 0, '#5cb85c') + P('M22 40q0-10 10-10t10 10z', '#8a5ad0') + EYES(32, 36) + BUN(32, 20) + AR(50, 8, 50, 24, '#fff')), '敵は、上からふんでやっつける', '横からぶつかると、こちらがダメージ', 'Stomp enemies from above', 'Touching them from the side hurts you'],
+      [BG(SKY, R(32, 0, 32, 48, 0, '#6f6da6') + R(0, 40, 32, 8, 0, '#5cb85c') + R(32, 40, 32, 8, 0, '#b48bd0') + R(22, 37, 20, 5, 2, '#ff8fa8') + BUN(14, 33) + BUN(50, 22) + LN('M50 38v-5', '#fff', 2.5, 'stroke-dasharray="2 3"')), '大きなボタンをふむと、世界がうらがえる', 'うらでは、コースごとにちがうふしぎが起きます', 'Big buttons turn the world over', 'Each course has its own surprise on the back'],
       [BG(SKY, R(0, 40, 64, 8, 0, '#5cb85c') + FL(48, 40) + C(12, 28, 4, '#ffc933', 'stroke="#c98a00"') + C(23, 22, 4, '#ffc933', 'stroke="#c98a00"') + C(34, 28, 4, '#ffc933', 'stroke="#c98a00"')), 'ゴールの旗まで行けばクリア', 'コインと、かくれたメダルも集めよう', 'Reach the flag to clear', 'Collect coins and hidden medals too'],
     ],
     puff: [

@@ -15,7 +15,7 @@
     const f = [[], [], []];
     for (const c of floor) {
       const col = c === '#' ? ['#', '#', '#'] : c === '_' ? ['#', '#', '#'] : c === '.' ? [' ', ' ', ' '] : c === '~' ? ['~', '~', '#'] : c === 'i' ? ['i', '#', '#'] : c === '>' ? ['>', '#', '#'] : c === '<' ? ['<', '#', '#']
-        : c === '^' ? ['^', '#', '#'] : c === 'S' ? ['S', '#', '#'] : ['#', '#', '#'];
+        : c === '^' ? ['^', '#', '#'] : c === 'S' ? ['S', '#', '#'] : c === 'Z' ? ['Z', '#', '#'] : ['#', '#', '#'];
       for (let k = 0; k < 3; k++) f[k].push(col[k]);
     }
     const fl = f.map(a => a.join(''));
@@ -54,6 +54,37 @@
   ch('bats', '####################', { 6: '     a       a', 8: '   c c   c c' });
   ch('balloons', '######..######..######', { 6: '       p', 7: '', 8: '        p', 9: '  c' });
   ch('crumbles', '####.......####', { 9: '    F   F' });
+
+  // ---- world 1, the courses built around the reverse side (Z = the big button, { front patch, } back patch)
+  ch('flipOn', '#####Z##########', { 8: '         c c c' });
+  ch('flipOff', '########Z#######', { 8: '   c c' });
+  // 1-1: the cushion side. show: just bounce / try: over a tall wall / twist: islands / combine: a tower with a medal on top
+  ch('bnc1', '######################', { 3: '         c    c    c', 5: '    c   c c  c c  c c', 7: '   c c c' });
+  ch('bnc2', '######################', { 4: '           c c', 5: '          ###', 6: '         c###c', 7: '          ###', 8: '          ###', 9: '          ###' });
+  ch('bnc3', '####....####....####....####', { 3: '            cc      cc', 4: '      c    c  c    c  c', 5: '     c c' });
+  ch('bnc4', '##########################', { 1: '              m', 3: '            #####', 4: '      c     #####', 5: '     c c    #####', 6: '    ###', 7: '    ###               p', 8: '    ###', 9: '    ###' });
+  ch('bnc5', '######.....########', { 2: '        m', 5: '       c c' });
+  // walls to kick between: a chimney with a prize (the way on is open below it)
+  ch('kick1', '####################', { 1: '         m', 2: '       #   #', 3: '       # c #', 4: '       #   #', 5: '       # c #', 6: '       #   #' , 7: '         c' });
+  ch('kick2', '######################', { 2: '        c  c', 3: '       #   ####', 4: '       # c ####', 5: '       #   ####', 6: '       # c ####', 7: '           ####', 8: '           ####', 9: '           ####' });
+  ch('kick3', '#####...############', { 1: '         m', 2: '     #', 3: '     #', 4: '     # c #', 5: '     #   #', 6: '       c #', 7: '         #', 8: '         #', 9: '  c      #' });
+  // 1-2: the side where every creature is a cushion. show: one / try: a tall wall / twist: a wide pit / combine: a ladder of them to the clouds
+  ch('ride1', '######################', { 4: '           c', 5: '          c c', 9: '          b      b' });
+  ch('ride2', '########################', { 4: '             c c', 5: '             ###', 6: '             ###', 7: '             ###', 8: '             ###', 9: '      b   b  ###' });
+  ch('ride3', '#####............#####', { 4: '         c    c', 6: '        c c  c c', 8: '       p    p' });
+  ch('ride4', '######################', { 1: '            m', 2: '           ---', 4: '               p', 6: '          p', 9: '     b' });
+  ch('ride5', '####.............#####', { 3: '          c   c', 5: '      c  c c c c', 7: '      p   p   p' });
+  ch('springTop', '#####S###########', { 2: '       m c c', 3: '       ------', 9: '            j' });
+  ch('springRow', '####..S..S..S..#####', { 2: '         m', 4: '      c  c  c' });
+  // 1-3: the bridge of two-sided patches. show: swap once / try: swap between two / twist: a button in the middle of the bridge / combine: a stair of both
+  ch('swap1', '#####......######', { 8: '      c  c', 10: '     }}}}}}' });
+  ch('swap0', '####......####', { 8: '     c  c', 10: '    {{{{{{' });
+  ch('swap2', '######......Z.....#####', { 8: '       c  c   c c', 10: '      {{{{{{ }}}}}' });
+  ch('swap3', '######################', { 1: '              m', 3: '            }}}}', 6: '      }}}', 7: '                  {{', 9: '  Z' });
+  ch('swap4', '####.....................#####', { 5: '              c', 7: '     c   Z    c     Z', 8: '                        ', 9: '    {{{    }}}   }}}    {{', 10: '' });
+  ch('swapWall', '################', { 4: '        m', 5: '      }}}}', 6: '      }  {', 7: '      }  {', 8: '      }  {', 9: '      }  {', 10: '  Z     Z' });
+  // 1-4: the castle: a shaft to kick up, then the bear
+  ch('shaft', '####################', { 0: '    ############', 1: '               #', 2: '          c    #', 3: '     #         ', 4: '     #   c  ####', 5: '     #      #', 6: '     #    c #', 7: '            #', 8: '            #', 9: '            #' });
 
   // =============================== world 2: toy factory ===============================
   ch('start2', '################', { 8: '    c c c', 9: '  P' });
@@ -112,10 +143,10 @@
   const PENDING = [];    // levels still being proven by the solver; they move into LEVELS when done
   function lvlP(id, world, name, theme, parts, o) { PENDING.push(Object.assign({ id, world, name, theme, parts }, o || {})); }
   function lvl(id, world, name, theme, parts, o) { LEVELS.push(Object.assign({ id, world, name, theme, parts }, o || {})); }
-  lvl('1-1', 1, { ja: 'はじめの丘', en: 'First Hill' }, 'meadow', ['start', 'hill1', 'bugs', 'gap3', 'qrow', 'cp', 'stairs', 'pitplat', 'fakewall', 'bugs2', 'gap4', 'plain', 'goal'], { par: 40, gimmick: { ja: 'はしって、とんで、ふむ', en: 'Run, jump, stomp' }, gear: null , put: [[4, 7, 6, '!']] });
-  lvl('1-2', 1, { ja: 'ばねの谷', en: 'Spring Valley' }, 'meadow', ['start', 'boots', 'springA', 'frogs', 'cp', 'springGap', 'burrowA', 'springUp', 'tallwall', 'canyon', 'plain', 'goal', 'secretA'], { par: 35, gimmick: { ja: 'ばね・ばねぐつ・かくしあな', en: 'Springs, boots and a hidden burrow' }, gear: 'boots', put: [[9, 9, 6, 'm']] });
-  lvl('1-3', 1, { ja: 'つぎはぎ橋', en: 'Patchwork Bridge' }, 'meadow', ['start', 'bats', 'bridgeH', 'balloons', 'cp', 'crumbles', 'bridgeH', 'bats', 'plain', 'goal'], { par: 30, gimmick: { ja: 'うごく足場・こうもり', en: 'Moving platforms and bats' }, gear: null, put: [[1, 5, 6, '!'], [1, 14, 7, 'm'], [2, 7, 6, 'm'], [3, 7, 5, 'm'], [5, 6, 7, 'm'], [7, 15, 7, 'm']] });
-  lvl('1-4', 1, { ja: 'ツギハギぐまのしろ', en: 'Patchbear Castle' }, 'meadow', ['start', 'bugs', 'gap4', 'cp', 'arenaBear', 'goal'], { par: 25, gimmick: { ja: 'ボス：ツギハギぐま', en: 'Boss: Patchbear' }, boss: 'bear', put: [[1, 12, 6, '!'], [0, 8, 7, 'm'], [1, 9, 7, 'm'], [3, 5, 7, 'm'], [4, 6, 6, 'm']] });
+  lvl('1-1', 1, { ja: 'はじめの丘', en: 'First Hill' }, 'meadow', ['start', 'hill1', 'bugs', 'gap3', 'qrow', 'stairs', 'pitplat', 'cp', 'flipOn', 'bnc1', 'bnc2', 'bnc3', 'cp', 'bnc4', 'bnc5', 'flipOff', 'bugs2', 'fakewall', 'gap4', 'hill1', 'goal'], { par: 75, rev: 2, flip: 'bouncy', gimmick: { ja: 'うらがえすと、地面がクッション', en: 'Turn it over: the ground is a cushion' }, gear: null, put: [[4, 7, 6, '!'], [6, 4, 9, ' '], [18, 6, 5, 'c']] });
+  lvl('1-2', 1, { ja: 'ばねの谷', en: 'Spring Valley' }, 'meadow', ['start', 'springA', 'frogs', 'springTop', 'boots', 'springRow', 'burrowA', 'cp', 'flipOn', 'ride1', 'ride2', 'ride3', 'cp', 'ride4', 'ride5', 'flipOff', 'tallwall', 'canyon', 'plain', 'springGap', 'goal', 'secretA'], { par: 75, rev: 2, flip: 'ride', gimmick: { ja: 'うらがえすと、いきものがトランポリン', en: 'Turn it over: creatures are trampolines' }, gear: 'boots', put: [[16, 10, 4, 'c']] });
+  lvl('1-3', 1, { ja: 'つぎはぎ橋', en: 'Patchwork Bridge' }, 'meadow', ['start', 'bats', 'bridgeH', 'swap0', 'flipOn', 'swap1', 'flipOff', 'swap2', 'cp', 'flipOff', 'swap3', 'kick1', 'swapWall', 'cp', 'swap4', 'crumbles', 'balloons', 'plain', 'goal'], { par: 75, rev: 2, flip: 'swap', gimmick: { ja: 'おもての布と、うらの布', en: 'Front patches and back patches' }, gear: null, put: [[1, 5, 6, '!'], [2, 7, 6, 'm'], [15, 7, 5, 'm']] });
+  lvl('1-4', 1, { ja: 'ツギハギぐまのしろ', en: 'Patchbear Castle' }, 'meadow', ['start', 'bugs', 'kick2', 'gap4', 'kick3', 'cp', 'flipOn', 'bnc2', 'flipOff', 'cp', 'arenaBear', 'goal'], { par: 60, rev: 2, flip: 'bouncy', gimmick: { ja: 'かべけりの城と、ボス：ツギハギぐま', en: 'Wall kicks and the boss: Patchbear' }, boss: 'bear', put: [[1, 12, 6, '!'], [1, 9, 7, 'm'], [2, 12, 1, 'm'], [7, 11, 2, 'm']] });
   lvl('2-1', 2, { ja: 'ベルトコンベア工場', en: 'Conveyor Works' }, 'factory', ['start2', 'conv1', 'conv2', 'convGap', 'cp2', 'windups', 'spikes', 'conv1', 'plain', 'goal'], { par: 30, gimmick: { ja: 'ベルトコンベア', en: 'Conveyor belts' }, put: [[2, 7, 6, '!'], [1, 9, 6, 'm'], [2, 8, 4, 'm'], [5, 7, 6, 'm'], [6, 6, 7, 'm']] });
   lvl('2-2', 2, { ja: 'ふりこの回廊', en: 'Pendulum Hall' }, 'factory', ['start2', 'pend1', 'cannons', 'capeBlock', 'updraft', 'cp2', 'pendRow', 'spikeRow', 'plain', 'goal'], { par: 55, gimmick: { ja: 'ふりこ・大砲・マント', en: 'Pendulums, cannons and the cape' }, gear: 'cape', put: [[1, 9, 7, 'm'], [2, 11, 4, 'm'], [4, 9, 2, 'm'], [6, 16, 8, 'm'], [7, 8, 6, 'm']] });
   lvl('2-3', 2, { ja: 'リボンの吊り橋', en: 'Ribbon Rigging' }, 'factory', ['startR', 'umbrellas', 'ribbonGap', 'cp2', 'rollers', 'pins', 'drips', 'plain', 'goal'], { par: 30, gimmick: { ja: 'リボン・かさもち', en: 'The ribbon and umbrella-bugs' }, gear: 'ribbon', put: [[1, 7, 6, '!'], [1, 10, 6, 'm'], [2, 8, 6, 'm'], [4, 8, 7, 'm'], [5, 10, 7, 'm'], [6, 8, 6, 'm']] });

@@ -13,9 +13,9 @@
   const TS = 16;
   const B = { L: 1, R: 2, U: 4, D: 8, J: 16, RUN: 32, ACT: 64, RES: 128 };
   // tile ids
-  const T = { AIR: 0, GROUND: 1, BRICK: 2, QBLK: 3, GBLK: 4, USED: 5, ONEWAY: 6, SPIKE: 7, CSPIKE: 8, WATER: 9, ICE: 10, SPRING: 11, CONVR: 12, CONVL: 13, COIN: 14, MEDAL: 15, GOAL: 16, CP: 17, BURROW: 18, RING: 19, HEART: 20, GATE: 21, FAKE: 22, WIND: 23 };
-  const CH = { '#': T.GROUND, B: T.BRICK, '?': T.QBLK, '!': T.GBLK, x: T.USED, '-': T.ONEWAY, '^': T.SPIKE, v: T.CSPIKE, '~': T.WATER, i: T.ICE, S: T.SPRING, '>': T.CONVR, '<': T.CONVL, c: T.COIN, m: T.MEDAL, G: T.GOAL, K: T.CP, o: T.RING, h: T.HEART, g: T.GATE, f: T.FAKE, w: T.WIND };
-  const SOLID = new Uint8Array(32); [T.GROUND, T.BRICK, T.QBLK, T.GBLK, T.USED, T.ICE, T.SPRING, T.CONVR, T.CONVL, T.GATE].forEach(t => { SOLID[t] = 1; });
+  const T = { AIR: 0, GROUND: 1, BRICK: 2, QBLK: 3, GBLK: 4, USED: 5, ONEWAY: 6, SPIKE: 7, CSPIKE: 8, WATER: 9, ICE: 10, SPRING: 11, CONVR: 12, CONVL: 13, COIN: 14, MEDAL: 15, GOAL: 16, CP: 17, BURROW: 18, RING: 19, HEART: 20, GATE: 21, FAKE: 22, WIND: 23, FLIP: 24, FRONT: 25, BACK: 26, FRONTX: 27, BACKX: 28 };
+  const CH = { '#': T.GROUND, B: T.BRICK, '?': T.QBLK, '!': T.GBLK, x: T.USED, '-': T.ONEWAY, '^': T.SPIKE, v: T.CSPIKE, '~': T.WATER, i: T.ICE, S: T.SPRING, '>': T.CONVR, '<': T.CONVL, c: T.COIN, m: T.MEDAL, G: T.GOAL, K: T.CP, o: T.RING, h: T.HEART, g: T.GATE, f: T.FAKE, w: T.WIND, Z: T.FLIP, '{': T.FRONT, '}': T.BACK };
+  const SOLID = new Uint8Array(32); [T.GROUND, T.BRICK, T.QBLK, T.GBLK, T.USED, T.ICE, T.SPRING, T.CONVR, T.CONVL, T.GATE, T.FLIP, T.FRONT, T.BACK].forEach(t => { SOLID[t] = 1; });
   const BUR_A = 'D([', BUR_B = 'd)]';   // burrow pairs: D<->d  (<->)  [<->]
   const ENEMY_CH = { b: 'bug', n: 'windup', j: 'frog', a: 'bat', p: 'balloon', t: 'cannon', s: 'pin', r: 'roller', y: 'drip', e: 'bird', l: 'pend', u: 'umb' };
   const OBJ_CH = { M: 'platH', N: 'platV', F: 'crumble', Q: 'boots', C: 'cape', R: 'ribbon', X: 'boss' };
@@ -28,6 +28,14 @@
   const BOSS_HP = { bear: 3, general: 3, duck: 3, owl: 3, mouse: 4, golem: 6 };
   const GEAR = { boots: 1, cape: 2, ribbon: 3 };
   const PW = 10, PH = 14, CROUCH_H = 8;
+  // the reverse side of the cloth: a big button (Z) turns the world over, and every course has its own rule there (level.flip)
+  //   swap only the two-sided patches change - bouncy every landing bounces - feather falls slowly - giant / tiny the hero's size - dash the ground runs with you - beat front and back patches take turns
+  //   mirror the picture is upside down - ride creatures are cushions you can bounce on for ever - sky you swim through the air - shadow only outlines are left
+  const FLIPS = ['swap', 'bouncy', 'feather', 'giant', 'tiny', 'dash', 'beat', 'mirror', 'ride', 'sky', 'shadow'], BEAT = 84;
+  const SIZE = { giant: [20, 28, 16], tiny: [6, 8, 5] };
+  // patches (one at a time, chosen before a course): 1 high crouch jump, 2 longer twirl, 3 coin magnet, 4 one rescue from a pit, 5 faster run, 6 sticky wall jumps
+  const PATCH = { heel: 1, fluff: 2, magnet: 3, charm: 4, swift: 5, sticky: 6 };
+  const fk = S => S.flip ? S.L.meta.flip || 'feather' : '';
   const ACT_R = 300;               // enemies only move when the player is within this many px (fixed, so the sim never depends on the screen size)
 
   // ---- deterministic sine (table + linear interpolation; no Math.sin in the sim)
@@ -79,11 +87,11 @@
     const S = {
       L, f: 0, rng: (hashStr(L.id) ^ (opts.seed | 0)) >>> 0, mod: {}, en: [], p: null, cam: { x: 0 }, vw: opts.vw || 320,
       coins: 0, med: 0, hurts: 0, deaths: 0, stomps: 0, maxCombo: 0, pounds: 0, cpIdx: -1, bossDead: 0, res: null, safe: null,
-      assist: { hearts: !!as.hearts, auto: !!as.auto, slow: !!as.slow }, reserve: (opts.reserve | 0), prev: 0, ev: [], snap: null, bump: null, shake: 0, gearsUsed: 0, cond: { ribbon: 0, glide: 0, swim: 0, burrow: 0 },
+      assist: { hearts: !!as.hearts, auto: !!as.auto, slow: !!as.slow }, reserve: (opts.reserve | 0), flip: 0, flipT: 0, bt: 0, flips: 0, patch: (opts.patch | 0), charm: (opts.patch | 0) === 4 ? 1 : 0, prev: 0, ev: [], snap: null, bump: null, shake: 0, gearsUsed: 0, cond: { ribbon: 0, glide: 0, swim: 0, burrow: 0 },
     };
     const st = L.start || { x: 2, y: L.H - 4 };
     S.p = { x: st.x * TS + 3, y: st.y * TS + 2, w: PW, h: PH, vx: 0, vy: 0, face: 1, on: false, coy: 0, buf: 0, jumping: false, crouch: false, pound: 0, inv: 0, gear: opts.gear || 0, swim: false,
-      pw: 0, rope: null, ropeCd: 0, dead: 0, combo: 0, ride: -1, burCd: 0, whiff: 0, hurtT: 0, stand: 0, lastGt: 0, sx: 0, sy: 0, spr: 0 };
+      pw: 0, rope: null, ropeCd: 0, dead: 0, combo: 0, ride: -1, burCd: 0, whiff: 0, hurtT: 0, stand: 0, lastGt: 0, sx: 0, sy: 0, spr: 0, wall: 0, wallT: 0, wallS: 0, lock: 0, spin: 0, spins: 0, wet: 0, fl: 0 };
     if (S.p.gear) S.p.pw = 1;
     spawn(S);
     S.cam.x = camTarget(S);
@@ -93,8 +101,8 @@
   }
   function spawn(S) {
     const L = S.L; S.en = [];
-    for (const d of L.ents) {
-      const x = d.x * TS, y = d.y * TS, k = d.k;
+    for (let di = 0; di < L.ents.length; di++) {
+      const d = L.ents[di], n0 = S.en.length, x = d.x * TS, y = d.y * TS, k = d.k;
       if (k === 'platH') S.en.push({ k: 'plat', sub: 'h', x: x - 4, y: y + 8, w: 40, h: 8, ox: x - 4, oy: y + 8, t: 0, dx: 0, dy: 0, px: 0, py: 0, vx: 0, vy: 0 });
       else if (k === 'platV') S.en.push({ k: 'plat', sub: 'v', x: x - 4, y: y + 8, w: 40, h: 8, ox: x - 4, oy: y + 8, t: 0, dx: 0, dy: 0, px: 0, py: 0, vx: 0, vy: 0 });
       else if (k === 'crumble') S.en.push({ k: 'plat', sub: 'c', x: x - 4, y: y + 8, w: 40, h: 8, ox: x - 4, oy: y + 8, t: 0, s: 0, dx: 0, dy: 0, px: 0, py: 0, vx: 0, vy: 0 });
@@ -107,6 +115,7 @@
         const df = DEF[k];
         S.en.push({ k, x: x + (16 - df.w) / 2, y: y + 16 - df.h, w: df.w, h: df.h, vx: 0, vy: 0, dir: -1, t: (x * 5) % 40, s: 0, on: false, dead: 0, ox: x + (16 - df.w) / 2, oy: y + 16 - df.h, sh: k === 'umb' ? 1 : 0, ph: (x % 7) * 0.9 });
       }
+      for (let i = n0; i < S.en.length; i++) S.en[i].id = di;
     }
   }
   function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -114,16 +123,16 @@
   // ---- cloning (the core is plain data; the static level is shared)
   function cloneEn(e) { const o = {}; for (const k in e) o[k] = e[k]; if (e.rope) o.rope = e.rope; return o; }
   function cloneP(p) { const o = {}; for (const k in p) o[k] = p[k]; if (p.rope) o.rope = { ax: p.rope.ax, ay: p.rope.ay, len: p.rope.len }; return o; }
-  function snapOf(S) { return { p: cloneP(S.p), en: S.en.map(cloneEn), mod: Object.assign({}, S.mod), coins: S.coins, med: S.med, cpIdx: S.cpIdx, bossDead: S.bossDead, rng: S.rng, safe: S.safe && { x: S.safe.x, y: S.safe.y }, gearsUsed: S.gearsUsed, reserve: S.reserve }; }
+  function snapOf(S) { return { flip: S.flip, bt: S.bt, charm: S.charm, p: cloneP(S.p), en: S.en.map(cloneEn), mod: Object.assign({}, S.mod), coins: S.coins, med: S.med, cpIdx: S.cpIdx, bossDead: S.bossDead, rng: S.rng, safe: S.safe && { x: S.safe.x, y: S.safe.y }, gearsUsed: S.gearsUsed, reserve: S.reserve }; }
   function clone(S) {
-    return { L: S.L, f: S.f, rng: S.rng, mod: Object.assign({}, S.mod), en: S.en.map(cloneEn), p: cloneP(S.p), cam: { x: S.cam.x }, vw: S.vw, coins: S.coins, med: S.med, hurts: S.hurts, deaths: S.deaths, stomps: S.stomps,
+    return { flip: S.flip, flipT: S.flipT, bt: S.bt, flips: S.flips, patch: S.patch, charm: S.charm, L: S.L, f: S.f, rng: S.rng, mod: Object.assign({}, S.mod), en: S.en.map(cloneEn), p: cloneP(S.p), cam: { x: S.cam.x }, vw: S.vw, coins: S.coins, med: S.med, hurts: S.hurts, deaths: S.deaths, stomps: S.stomps,
       maxCombo: S.maxCombo, pounds: S.pounds, cpIdx: S.cpIdx, bossDead: S.bossDead, res: S.res && Object.assign({}, S.res), safe: S.safe && { x: S.safe.x, y: S.safe.y }, assist: S.assist, reserve: S.reserve, prev: S.prev, ev: [], snap: S.snap,
       bump: S.bump, shake: S.shake, gearsUsed: S.gearsUsed, cond: Object.assign({}, S.cond) };
   }
   function restore(S) {
     const sn0 = S.snap, c = { p: cloneP(sn0.p), en: sn0.en.map(cloneEn), mod: Object.assign({}, sn0.mod) };
     S.p = c.p; S.en = c.en; S.mod = c.mod; S.coins = sn0.coins; S.med = sn0.med; S.cpIdx = sn0.cpIdx; S.bossDead = sn0.bossDead; S.rng = sn0.rng; S.safe = sn0.safe && { x: sn0.safe.x, y: sn0.safe.y };
-    S.gearsUsed = sn0.gearsUsed; S.reserve = sn0.reserve | 0; S.p.inv = 90; S.p.dead = 0; S.p.vx = 0; S.p.vy = 0; S.p.rope = null; S.cam.x = camTarget(S); S.bump = null;
+    S.flip = sn0.flip | 0; S.bt = sn0.bt | 0; S.charm = S.patch === 4 ? 1 : 0; S.gearsUsed = sn0.gearsUsed; S.reserve = sn0.reserve | 0; S.p.inv = 90; S.p.dead = 0; S.p.vx = 0; S.p.vy = 0; S.p.rope = null; S.cam.x = camTarget(S); S.bump = null;
   }
 
   // ---- tiles
@@ -132,8 +141,11 @@
     if (tx < 0 || tx >= L.W) return T.GROUND;
     if (ty < 0 || ty >= L.H) return T.AIR;
     const i = ty * L.W + tx, m = S.mod[i];
-    return m === undefined ? L.t[i] : m;
+    const t = m === undefined ? L.t[i] : m;
+    return t === T.FRONT ? (side(S) ? T.FRONTX : t) : t === T.BACK ? (side(S) ? t : T.BACKX) : t;
   }
+  // which face of the cloth is up for the two-sided patches (on the beat they take turns)
+  const side = S => fk(S) === 'beat' ? ((S.bt / BEAT) | 0) % 2 ^ 1 : S.flip;
   function setTl(S, tx, ty, v) { S.mod[ty * S.L.W + tx] = v; }
   const solid = (S, tx, ty) => SOLID[tl(S, tx, ty)] === 1;
   const EPS = 0.001;
@@ -186,7 +198,7 @@
     const prev = S.prev; S.prev = inp;
     S.f++;
     if (S.shake > 0) S.shake--;
-    const p = S.p;
+    const p = S.p; if (S.flipT > 0) S.flipT--; if (S.flip) { S.bt++; if (fk(S) === 'beat' && S.bt % BEAT === 0) ev(S, 'beat', p.x, p.y); if (fk(S) === 'beat' && S.bt % BEAT === BEAT - 18) ev(S, 'tick', p.x, p.y); }
     if (p.dead) { deadStep(S); return; }
     for (const e of S.en) if (e.k === 'plat') platStep(S, e);
     playerStep(S, inp, prev);
@@ -237,23 +249,26 @@
     // carried by a platform
     if (p.ride >= 0) { const e = S.en[p.ride]; if (e && e.k === 'plat') { moveX(S, p, e.dx); p.y += e.dy; } }
     const cx = Math.floor((p.x + p.w / 2) / TS), cyb = Math.floor((p.y + p.h / 2) / TS);
-    p.swim = tl(S, cx, cyb) === T.WATER;
+    p.swim = tl(S, cx, cyb) === T.WATER || fk(S) === 'sky' && p.stand < 3;
     const gt = p.on ? p.gt : 0;
     const onIce = p.on && gt === T.ICE;
     // ---- ribbon (tether)
     if (p.gear === 3 && ap && !p.rope && p.ropeCd === 0) ribbonFire(S, u);
     else if (p.rope && (ap || jp)) { p.rope = null; p.ropeCd = 12; if (jp) { p.vy = Math.min(p.vy, -3.2); p.jumping = true; } ev(S, 'unrope', p.x, p.y); }
     // ---- horizontal
-    const dir = (r ? 1 : 0) - (l ? 1 : 0);
+    if (p.lock > 0) p.lock--;
+    const dir = p.lock > 0 ? 0 : fk(S) === 'dash' ? 1 : (r ? 1 : 0) - (l ? 1 : 0);
     if (dir) p.face = dir;
-    p.crouch = p.on && d && !p.swim && !p.rope;
-    if (!p.crouch && p.h !== PH) { // stand up if there is headroom
-      const t = { x: p.x, y: p.y + p.h - PH, w: p.w, h: PH };
-      if (!boxSolid(S, t)) { p.y = t.y; p.h = PH; } else p.crouch = true;
+    p.crouch = p.on && d && !p.swim && !p.rope; if (p.on || p.swim || p.rope) { p.spins = 0; p.wallS = 0; }
+    const kind = fk(S), sz = SIZE[kind], PWn = sz ? sz[0] : PW, PHn = sz ? sz[1] : PH, CHn = sz ? sz[2] : CROUCH_H;
+    if (!p.crouch && (p.h !== PHn || p.w !== PWn)) { // stand up (or change size) if there is headroom
+      let fit = false; for (const ox of [0, 4, -4, 8, -8]) { const t = { x: p.x + (p.w - PWn) / 2 + ox, y: p.y + p.h - PHn, w: PWn, h: PHn }; if (!boxSolid(S, t)) { p.x = t.x; p.y = t.y; p.w = PWn; p.h = PHn; fit = true; break; } }
+      if (!fit) p.crouch = true;
     }
-    if (p.crouch && p.h === PH) { p.y += PH - CROUCH_H; p.h = CROUCH_H; }
+    if (p.crouch && p.h > CHn) { p.y += p.h - CHn; p.h = CHn; }
     let max = p.swim ? 1.05 : (run ? 2.25 : 1.35), acc, fr;
-    if (p.crouch) max = 0.5;
+    if (S.patch === 5 && run && !p.swim) max = 2.6; if (kind === 'giant') max *= 0.9; else if (kind === 'sky') max = 1.7; else if (kind === 'dash') max = r ? 3 : l ? 1.6 : 2.3;
+    if (p.crouch) max = kind === 'dash' ? 2.3 : 0.5;
     if (p.on) { acc = onIce ? 0.035 : (run ? 0.14 : 0.11); fr = onIce ? 0.012 : 0.13; if (dir && Math.sign(p.vx) === -dir) acc += onIce ? 0.03 : 0.16; }
     else { acc = p.swim ? 0.06 : 0.085; fr = p.swim ? 0.03 : 0.012; if (dir && Math.sign(p.vx) === -dir) acc += 0.05; }
     const glide = p.gear === 2 && !p.on && !p.swim && !p.rope && p.vy > 0.3 && jh;
@@ -269,19 +284,28 @@
     if (S.L.meta.wind) push += S.L.meta.wind;
     // ---- jump / swim
     // down + jump on a one-way floor drops through it (no jump)
-    if (p.on && d && jp && p.gt === T.ONEWAY && p.ride < 0) { p.y += 2; p.on = false; p.coy = 0; p.buf = 0; p.vy = 1; p.crouch = false; }
+    if (p.swim) p.wet = 24; else if (p.wet > 0) p.wet--;
+    let dropped = false;
+    if (p.on && d && jp && p.gt === T.ONEWAY && p.ride < 0) { dropped = true; p.y += 2; p.on = false; p.coy = 0; p.buf = 0; p.vy = 1; p.crouch = false; }
     else if (jp) p.buf = 7; else if (p.buf > 0) p.buf--;
     if (p.on) p.coy = 6; else if (p.coy > 0) p.coy--;
     if (p.swim) {
-      if (jp) { const surface = tl(S, cx, cyb - 1) !== T.WATER; p.vy = surface ? -5.4 : -2.5; ev(S, 'swim', p.x, p.y); S.cond.swim++; p.buf = 0; }   // at the surface a stroke hops you out of the water
+      if (jp) { const surface = kind !== 'sky' && tl(S, cx, cyb - 1) !== T.WATER; p.vy = surface ? -5.4 : -2.5; ev(S, 'swim', p.x, p.y); S.cond.swim++; p.buf = 0; }   // at the surface a stroke hops you out of the water
       p.vy = Math.min(p.vy + 0.13, 1.5);
       if (p.vy < -6) p.vy = -6;
     } else if (!p.rope) {
       if (p.buf > 0 && p.coy > 0) {
-        const bonus = Math.abs(p.vx) * 0.14;
-        p.vy = -(6.55 + bonus) * (p.gear === 1 ? 1.24 : 1); p.buf = 0; p.coy = 0; p.jumping = true; p.on = false; p.ride = -1; ev(S, 'jump', p.x, p.y);
+        const bonus = Math.min(2.6, Math.abs(p.vx)) * 0.14;
+        p.vy = -(6.55 + bonus) * (p.gear === 1 ? 1.24 : 1) * (S.patch === 1 && p.crouch ? 1.22 : 1) * (kind === 'giant' ? 1.12 : kind === 'tiny' ? 0.92 : 1); p.buf = 0; p.coy = 0; p.jumping = true; p.on = false; p.ride = -1; ev(S, 'jump', p.x, p.y);
+      } else if (dropped) { /* through the floor */ }
+      else if (jp && p.wallT > 0 && !p.wet && !p.on && !p.pound) { // kick off a wall (the same wall twice in a row gives no height)
+        const s = p.wall, again = p.wallS === s && S.patch !== 6; p.vy = again ? -3.6 : -6.5; p.vx = -s * 2.1; p.face = -s; p.lock = again ? 6 : 9; p.wallS = s; p.wallT = 0; p.wall = 0; p.buf = 0; p.jumping = true; p.spins = 0; ev(S, 'kick', p.x + (s > 0 ? p.w : 0), p.y + p.h / 2);
+      } else if (jp && !p.on && !p.pound && !p.wet && p.vy > -1 && p.coy === 0 && p.gear !== 2 && p.spins < (S.patch === 2 ? 2 : 1) && !hasGround(S, { x: p.x, y: p.y + 14, w: p.w, h: p.h })) { // a little twirl: hang in the air for a moment
+        p.spins++; p.spin = S.patch === 2 ? 30 : 20; p.vy = Math.min(p.vy, -1.5); ev(S, 'twirl', p.x + p.w / 2, p.y + p.h / 2);
       }
-      let g = (p.vy < 0 && jh) ? 0.33 : 0.56;
+      let g = (p.vy < 0 && jh) ? 0.33 : 0.56; if (p.spin > 0) { p.spin--; g = 0.2; if (p.vy > 1.1) p.vy = 1.1; }
+      if (kind === 'feather') { g *= 0.45; if (p.vy > 2.2) p.vy = 2.2; }
+      if (p.wallT > 0) p.wallT--;
       if (p.vy < 0 && !jh && p.jumping && p.vy < -4) p.vy = -4;
       if (p.vy >= 0) p.jumping = false;
       if (glide) { g = 0.12; if (p.vy > 0.95) p.vy = 0.95; S.cond.glide++; if (S.f % 14 === 0) ev(S, 'glide', p.x, p.y); }
@@ -308,7 +332,9 @@
       // ---- move
       const vx = p.vx + push * (p.on ? 1 : (S.L.meta.wind ? 1 : 0));
       const hitX = moveX(S, p, p.swim ? vx : vx);
-      if (hitX) { p.vx = 0; }
+      if (hitX) { if (kind === 'giant' && smashSide(S, vx > 0 ? 1 : -1)) S.shake = 5; else p.vx = 0; }
+      const wd = dir && !p.on && !p.swim && !p.pound && p.vy > -1 && tl(S, dir > 0 ? Math.floor((p.x + p.w + 1) / TS) : Math.floor((p.x - 1) / TS), Math.floor((p.y + p.h * 0.6) / TS));
+      if (wd && SOLID[wd] && wd !== T.ICE && !hasGround(S, { x: p.x, y: p.y + 6, w: p.w, h: p.h })) { if (p.vy > 1.25) { p.vy = 1.25; if (S.f % 6 === 0) ev(S, 'slidewall', dir > 0 ? p.x + p.w : p.x, p.y + p.h); } p.wall = dir; p.wallT = 7; }
       const pb = p.y + p.h;
       const was = p.on;
       p.on = false;
@@ -326,7 +352,9 @@
       if (rv === 1) {
         if (!was || p.vy > 3) { ev(S, 'land', p.x, p.y + p.h); }
         if (p.pound) landPound(S);
-        if (p.gt === T.SPRING) { p.vy = -10.4; if (p.gear === 1) p.vy *= 1.1; p.on = false; p.spr = 8; ev(S, 'spring', p.x, p.y + p.h); p.jumping = jh; p.pound = 0; setSpr(S, p); }
+        if (p.gt !== T.FLIP) p.fl = 0; else if (!was || !p.fl) { p.fl = 1; turnOver(S); }      // once per landing: standing on it does nothing
+        if (kind === 'bouncy' && p.gt !== T.SPRING && p.gt !== T.FLIP && !d) { p.vy = jh ? -8.3 : -4.6; p.on = false; p.jumping = jh; p.pound = 0; p.ride = -1; p.combo = 0; p.spins = 0; p.wallS = 0; p.bnc = S.f; ev(S, 'boing', p.x + p.w / 2, p.y + p.h); }
+        else if (p.gt === T.SPRING) { p.vy = -10.4; if (p.gear === 1) p.vy *= 1.1; p.on = false; p.spr = 8; ev(S, 'spring', p.x, p.y + p.h); p.jumping = jh; p.pound = 0; setSpr(S, p); }
         else { p.on = true; p.vy = 0; p.combo = 0; if (p.ride < 0 || !(S.en[p.ride] && S.en[p.ride].k === 'plat')) p.ride = -1; p.pound = 0; }
         if (p.on && p.ride >= 0 && !(S.en[p.ride] && S.en[p.ride].k === 'plat' && Math.abs(S.en[p.ride].y - (p.y + p.h)) < 1)) p.ride = -1;
       } else {
@@ -343,6 +371,12 @@
     // tile effects
     tileEffects(S, p, dp, jp);
     if (p.on && p.vx === 0 && !dir) { /* idle */ }
+  }
+  function turnOver(S) {
+    const p = S.p; if (S.flipT > 0) return; S.flip ^= 1; S.flipT = 40; S.bt = 0; S.flips++;
+    if (S.flip && fk(S) === 'ride') { const o = { L: S.L, en: [] }; spawn(o); for (const e of o.en) if (DEF[e.k] && e.k !== 'boss' && !S.en.some(q => q.id === e.id)) S.en.push(e); }      // the cushions are all back, or a wall behind one could shut the way
+    S.shake = 6; p.inv = Math.max(p.inv, 30);
+    ev(S, 'flip', p.x + p.w / 2, p.y + p.h, S.flip);
   }
   function setSpr(S, p) { const tx = Math.floor((p.x + p.w / 2) / TS), ty = Math.floor((p.y + p.h + 2) / TS); S.sprAt = { x: tx, y: ty, f: S.f }; }
   function boxSolid(S, b) {
@@ -364,7 +398,7 @@
       S.en.push({ k: 'item', sub, x: tx * TS + 2, y: ty * TS - 12, w: 12, h: 12, vx: 0, vy: 0, t: 0, dead: 0 });
       ev(S, 'itemup', tx * TS + 8, ty * TS);
     } else if (t === T.BRICK) {
-      if (p.pw) { setTl(S, tx, ty, T.AIR); ev(S, 'break', tx * TS + 8, ty * TS + 8); if (!fromAbove) stunAbove(S, tx, ty); } else { S.bump = { x: tx, y: ty, f: S.f }; if (!fromAbove) stunAbove(S, tx, ty); }
+      if (p.pw || fk(S) === 'giant') { setTl(S, tx, ty, T.AIR); ev(S, 'break', tx * TS + 8, ty * TS + 8); if (!fromAbove) stunAbove(S, tx, ty); } else { S.bump = { x: tx, y: ty, f: S.f }; if (!fromAbove) stunAbove(S, tx, ty); }
     }
   }
   function headHit(S, p) {
@@ -374,6 +408,9 @@
   }
   function stunAbove(S, tx, ty) { // bumping a block from below flips the walkers standing on it
     for (const e of S.en) if (!e.dead && DEF[e.k] && DEF[e.k].st && e.k !== 'boss' && e.k !== 'item' && Math.abs(e.x + e.w / 2 - (tx * TS + 8)) < 12 && Math.abs(e.y + e.h - ty * TS) < 3) { kill(S, e, 0); }
+  }
+  function smashSide(S, dir) { // a giant breaks brick walls by running into them
+    const p = S.p, tx = Math.floor((dir > 0 ? p.x + p.w + 1 : p.x - 1) / TS); let n = 0; for (let ty = Math.floor(p.y / TS); ty <= Math.floor((p.y + p.h - 1) / TS); ty++) if (tl(S, tx, ty) === T.BRICK) { setTl(S, tx, ty, T.AIR); ev(S, 'break', tx * TS + 8, ty * TS + 8); n++; } return n;
   }
   function landPound(S) {
     const p = S.p; S.pounds++; S.shake = 8; ev(S, 'pound', p.x + p.w / 2, p.y + p.h);
@@ -436,6 +473,7 @@
       else if (t === T.SPIKE) { if (p.y + p.h > ty * TS + 7 && p.inv === 0) { spikeHit(S); return; } }
       else if (t === T.CSPIKE) { if (p.y < ty * TS + 9 && p.inv === 0) { spikeHit(S); return; } }
     }
+    if (S.patch === 3 && S.f % 3 === 0) { const ox = p.x + p.w / 2, oy = p.y + p.h / 2; for (let ty = Math.floor((oy - 44) / TS); ty <= Math.floor((oy + 44) / TS); ty++) for (let tx = Math.floor((ox - 44) / TS); tx <= Math.floor((ox + 44) / TS); tx++) if (tl(S, tx, ty) === T.COIN) { setTl(S, tx, ty, T.AIR); S.coins++; ev(S, 'coin', tx * TS + 8, ty * TS + 8); } }
     // goal: a tall zone above the goal tile
     if (L.goal) {
       const g = L.goal;
@@ -461,7 +499,7 @@
   }
   // falling into a pit costs every power-up (big, suit and the reserve box), also the copy kept at the checkpoint
   function loseAllPower(S) { const p = S.p; p.pw = 0; p.gear = 0; S.reserve = 0; if (S.snap) { S.snap.p.pw = 0; S.snap.p.gear = 0; S.snap.reserve = 0; } }
-  function fell(S) { const p = S.p; ev(S, 'fall', p.x, S.L.H * TS); loseAllPower(S); spikeHit(S); }
+  function fell(S) { const p = S.p; if (S.charm > 0) { S.charm = 0; p.y = S.L.H * TS - 4; p.vy = -11.5; p.jumping = false; p.pound = 0; p.spins = 0; p.inv = 60; ev(S, 'charm', p.x, p.y); return; } ev(S, 'fall', p.x, S.L.H * TS); loseAllPower(S); spikeHit(S); }
   // returns true when the hit killed the player: gear -> big -> small -> lose
   function hurtCore(S) {
     const p = S.p; S.hurts++;
@@ -726,6 +764,8 @@
         else hurt(S, e.x + e.w / 2);
         continue;
       }
+      if (fk(S) === 'giant' && e.k !== 'umb') { kill(S, e, 1); p.combo++; continue; }      // a giant walks right through them
+      if (above && falling && fk(S) === 'ride' && e.k !== 'pin') { p.vy = -8.4; p.on = false; p.jumping = true; p.pound = 0; p.ride = -1; p.spins = 0; p.wallS = 0; p.y = Math.min(p.y, e.y - p.h); e.sq = S.f; ev(S, 'boing', e.x + e.w / 2, e.y); continue; }
       if (above && falling) {
         if (e.k === 'pin') { if (p.pound && p.pw) { kill(S, e, 1); p.vy = -4; continue; } hurt(S, e.x + e.w / 2); continue; }
         if (e.k === 'umb' && e.sh) {
@@ -763,7 +803,7 @@
   // coarse hash (solver de-duplication)
   function hash(S) {
     const p = S.p;
-    let h = ((p.x / 3) | 0) * 7919 + ((p.y / 3) | 0) * 104729 + ((p.vx * 3) | 0) * 31 + ((p.vy * 2) | 0) * 17 + (p.on ? 1 : 0) + (p.pw ? 5 : 0) + p.gear * 11 + S.reserve * 3 + S.cpIdx * 977 + S.med * 131 + S.coins * 13 + (p.rope ? 3 : 0) + (p.inv > 0 ? 1 : 0) * 23 + (S.bossDead ? 99999 : 0);
+    let h = ((p.x / 3) | 0) * 7919 + ((p.y / 3) | 0) * 104729 + ((p.vx * 3) | 0) * 31 + ((p.vy * 2) | 0) * 17 + (p.on ? 1 : 0) + (p.pw ? 5 : 0) + p.gear * 11 + S.reserve * 3 + S.flip * 7577 + S.cpIdx * 977 + S.med * 131 + S.coins * 13 + (p.rope ? 3 : 0) + (p.inv > 0 ? 1 : 0) * 23 + (S.bossDead ? 99999 : 0);
     for (const e of S.en) if (e.k === 'boss') h += e.hp * 1000003 + e.s * 31;
     return h | 0;
   }
@@ -776,7 +816,7 @@
     return (h >>> 0).toString(16);
   }
 
-  const HE = { givePower, useReserve, TS, B, T, CH, DEF, GEAR, PW, PH, BOSS_HP, parse, newState, step, clone, hash, sig, rle, unrle, runReplay, tl, solid, overlap, camTarget, hasGround, bossAI: {}, SOLID };
+  const HE = { FLIPS, BEAT, PATCH, fk, side, givePower, useReserve, TS, B, T, CH, DEF, GEAR, PW, PH, BOSS_HP, parse, newState, step, clone, hash, sig, rle, unrle, runReplay, tl, solid, overlap, camTarget, hasGround, bossAI: {}, SOLID };
   if (typeof module === 'object' && module && module.exports) module.exports = HE;
   root.HopEngine = HE;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

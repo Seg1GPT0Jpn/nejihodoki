@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ぴょんぴょん冒険の通しプレイ（Playwright）。キーボードもタッチもゲームパッドも本物の入力。?debug の window.__kb / __hop は状態を読む・
 // 「手動の刻み」（__hop.manual(true) → __hop.stepN(n)：ループは止まり、n フレームだけ今の本物の入力状態で進める）のためだけに使う。
-//   node tools/tests/hop-play.js [first,keys,proofs,touch,events,pause,save,gamepad,english,themes,layouts,perf,modes,overworld]
+//   node tools/tests/hop-play.js [first,keys,proofs,touch,events,pause,save,gamepad,english,themes,layouts,perf,modes,overworld,patches]
 // 1. 初回のあそびかた→タイトル→マップ（1-1だけ開いている）  2. 本物のキーで走る・ジャンプの高さ・ダッシュ・しゃがむ  3. 保存した入力の記録（証明）を
 // 本物のキーで再生して全ステージをゴールまで  4. タッチ（十字パッド・ボタン、横画面）で1-1をゴールまで  5. ふむ・コイン・チェックポイント・やられて復活
 // 6. 一時停止・つづける・画面を隠す  7. メダルの保存・ベストが下がらない・次のステージが開く  8. ゲームパッド  9. 英語  10. ライト／ダーク
@@ -20,6 +20,7 @@ const { P: PROOFS } = require('../../hop/proofs.js');
 const OUT = path.join(__dirname, 'out', 'shots', 'hop-play');
 const results = [];
 const check = (name, cond, info) => { results.push({ name, ok: !!cond }); console.log(`  ${cond ? 'ok  ' : 'FAIL'} ${name}${cond ? '' : '  ' + String(JSON.stringify(info)).slice(0, 600)}`); };
+const RK = id => id + (LV.get(id).rev ? '@' + LV.get(id).rev : '');      // a rebuilt course has its own record book
 const SAVE = 'kusoge.hop.save', HOWTO = 'kusoge.hop.howto';
 const Bt = E.B;
 const KEYS = [[Bt.L, 'ArrowLeft'], [Bt.R, 'ArrowRight'], [Bt.U, 'ArrowUp'], [Bt.D, 'ArrowDown'], [Bt.J, 'KeyZ'], [Bt.RUN, 'ShiftLeft'], [Bt.ACT, 'KeyC']];
@@ -139,7 +140,7 @@ async function proofs(env) {
     const a = await st(p);
     check(`${id}: reached the goal through real keys in the same frame count as the engine proof (${ref.res.frames})`, a.res && a.res.frames === ref.res.frames && a.res.med === ref.res.med && a.resultShown, { got: a.res && a.res.frames, want: ref.res.frames, shown: a.resultShown });
     const sv = await stored(p, SAVE);
-    check(`${id}: saved as cleared, best time and medals match`, (sv.lv[i] & 1) === 1 && sv.bt[id] === ref.res.frames && ((sv.lv[i] >> 1) & 31) === ref.res.med, { lv: sv.lv[i], bt: sv.bt[id] });
+    check(`${id}: saved as cleared, best time and medals match`, (sv.lv[i] & 1) === 1 && sv.bt[RK(id)] === ref.res.frames && ((sv.lv[i] >> 1) & 31) === ref.res.med, { lv: sv.lv[i], bt: sv.bt[RK(id)] });
     if (i === 0) { await shot(p, '03-result'); check('the result shows three stars rows and the time', (await p.$$('#rStars svg')).length === 3 && /\d/.test(await p.textContent('#rKv')), await p.textContent('#rKv')); }
     if (i + 1 < ids.length) check(`${id}: the next level opens`, (await p.evaluate(i => !!(__hop.save.lv[i] & 1), i)), sv.lv);
   }
@@ -251,14 +252,14 @@ async function saveTest(env) {
   let a = await st(p); check('two medals picked up in the run (bits 0 and 1)', (a.med & 3) === 3, a);
   await finish(); a = await st(p); let sv = await stored(p, SAVE);
   check('cleared with medals 0,1: bits saved (clear + 2 medals)', a.res && (sv.lv[0] & 1) === 1 && ((sv.lv[0] >> 1) & 31) === 3, sv.lv[0]);
-  const bt1 = sv.bt['1-1']; check('best time saved', bt1 > 0, sv.bt);
+  const bt1 = sv.bt[RK('1-1')]; check('best time saved', bt1 > 0, sv.bt);
   const pts1 = sv.pts;
   // second run: another medal, slower
   await startManual(p, '1-1'); await step(p, 5);
   await p.evaluate(() => { const S = __hop.S; S.assist.hearts = true; const m = S.L.medals[4]; __hop.setPos(m.x * 16 + 3, m.y * 16 + 1); S.p.inv = 9999; __hop.stepN(2); });
   await step(p, 200); await finish(); sv = await stored(p, SAVE);
   check('a later run adds its medal and keeps the earlier ones (bits 0,1,4)', ((sv.lv[0] >> 1) & 31) === (1 | 2 | 16), sv.lv[0]);
-  check('the best time did not get worse', sv.bt['1-1'] <= bt1, [sv.bt['1-1'], bt1]);
+  check('the best time did not get worse', sv.bt[RK('1-1')] <= bt1, [sv.bt[RK('1-1')], bt1]);
   check('points grew with the new medal', sv.pts >= pts1 + 1, [pts1, sv.pts]);
   check('level 1-2 is now open on the overworld', await p.evaluate(() => { __hop.showMap('1-1'); return __hop.ow.isOpen('L2'); }), null);
   // reload keeps it
@@ -433,6 +434,21 @@ async function overworld(env) {
 }
 
 // ---------- 12 ----------
+// ---------- 14 ----------
+async function patches(env) {
+  console.log('15. patches and the reverse side');
+  const lv = new Array(24).fill(0); lv[0] = 63; const s = await open(env, { seed: { [HOWTO]: '1', [SAVE]: JSON.stringify({ v: 1, lv, pt: 6 }) } }); const p = s.page; const k = kb(p);
+  check('a patch that is not open yet cannot be worn from an old save', await p.evaluate(() => __hop.save.pt) === 0, null);
+  await p.click('#tPt'); await wait(p, () => !document.getElementById('ovPatch').hidden);
+  const open5 = await p.evaluate(() => [...document.querySelectorAll('#patchBody button')].map(b => !b.disabled)); check('five medals open the first two patches only', open5.join() === 'true,true,true,false,false,false,false', open5);
+  await p.click('#patchBody [data-p="2"]'); check('chosen and saved', (await stored(p, SAVE)).pt === 2 && await p.evaluate(() => document.querySelector('[data-p="2"]').getAttribute('aria-pressed')) === 'true', null);
+  await p.click('#patchClose'); await wait(p, () => !document.getElementById('ovTitle').hidden);
+  await startManual(p, '1-1'); check('worn in the course', await p.evaluate(() => __hop.S.patch) === 2, null);
+  await runRecording(p, k, PROOFS['1-1']); await k.release(); const a = await p.evaluate(() => ({ res: !!__hop.S.res, flips: __hop.S.flips, x: __hop.S.p.x })); check('the big button really turned the world over on the way', a.flips >= 1, a);
+  check('a run with a patch never becomes the best time or a ghost', !((await stored(p, SAVE)).bt || {})[RK('1-1')] && !(await p.evaluate(() => localStorage.getItem('kusoge.hop.ghost'))), null);
+  check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
+}
+
 async function perf(env) {
   console.log('12. speed: simulation + drawing per frame on a busy level');
   const s = await open(env, { vp: 'ip12', touch: true }); const p = s.page;
@@ -449,7 +465,7 @@ async function perf(env) {
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now();
   const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, keys, proofs, touch, events, pause, save: saveTest, gamepad, english, themes, layouts, perf, modes, overworld };
+  const all = { first, keys, proofs, touch, events, pause, save: saveTest, gamepad, english, themes, layouts, perf, modes, overworld, patches };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }
