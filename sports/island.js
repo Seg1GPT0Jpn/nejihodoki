@@ -15,7 +15,7 @@
     { id: 'sora', ja: 'パイロットのそら', en: 'Sora the pilot', spot: 'airstrip', av: { k: 2, c: 4, h: 1, f: 2 }, lines: [['ひこうじょうに おりるとき、機首を すこし 上げると やさしく着陸できるよ。', 'Lift the nose a little before touchdown for a soft landing.'], ['リングは 順番どおり！ 風船は おまけの ごほうびさ。', 'Rings go in order! Balloons are a bonus.']] },
     { id: 'kama', ja: '火山博士のかまどさん', en: 'Dr. Kamado the volcanologist', spot: 'volcano', av: { k: 1, c: 5, h: 2, f: 0 }, lines: [['まるい火山は もう ねむって 百年。てっぺんの穴は、ぐるぐる飛ぶのに ちょうどいい。', 'The round volcano has slept for a hundred years. Its crater is perfect to circle.'], ['火山の土は あたたかくて、まわりの森は よく育つんだ。', 'The warm volcanic soil makes the forest around it grow well.']] },
     { id: 'mame', ja: 'キャディーのまめ', en: 'Mame the caddie', spot: 'golf', av: { k: 3, c: 2, h: 4, f: 1 }, lines: [['風は 旗を見て。池を こえるときは 1つ大きい クラブがおすすめ。', 'Read the wind from the flag. Take one more club to carry water.'], ['グリーンの 矢印は、ボールが ころがる向き。カップの すこし うえを ねらおう。', 'The green arrows show which way the ball rolls. Aim a little uphill of the cup.']] },
-    { id: 'take', ja: 'しはんのたけ', en: 'Take the sensei', spot: 'kendo', av: { k: 2, c: 0, h: 5, f: 3 }, lines: [['受けは 「ぴたり」が 大事。矢印の輪が 金色に なる いっしゅんを まて。', 'A perfect parry is everything. Wait for the ring to turn gold.'], ['竹は まっすぐ のびる。切るときも まっすぐ、むねを はるのじゃ。', 'Bamboo grows straight. Cut straight, too, and stand tall.']] },
+    { id: 'take', ja: 'しはんのたけ', en: 'Take the sensei', spot: 'kendo', av: { k: 2, c: 0, h: 5, f: 3 }, lines: [['受けは 「十字」が 大事。相手の 切る向きに、刀を 交わらせるのじゃ。', 'Guarding is all about the cross. Set your blade across the incoming slash.'], ['竹は まっすぐ のびる。切るときも まっすぐ、むねを はるのじゃ。', 'Bamboo grows straight. Cut straight, too, and stand tall.']] },
   ];
   // いきもの：どれも島のどこかに（kind: bird = 空、boat = 海、sea = 海の中、beach = はま）
   const WILD = [
@@ -29,7 +29,7 @@
     archery: ['ここは「風読みの原」。むかしの島の人は、風ふきながしで 明日の天気を 当てていたそうです。', 'The Windreader Meadow. Islanders once guessed tomorrow\'s weather from these windsocks.'],
     disc: ['犬の「こむぎ」が はじめて 空中キャッチを した芝生。いまも ここで 毎朝 練習しています。', 'The lawn where Komugi made the first mid-air catch. The dog still practises here every morning.'],
     bowling: ['雨の日の ための ボウリング場。壁に かざってある 100点ごとの 写真が ほこり。', 'A bowling hall for rainy days. The photos on the wall mark every perfect hundred.'],
-    kendo: ['竹林のそばの どうじょう。竹の音は 心を しずめてくれます。', 'A dojo beside the bamboo grove. The sound of bamboo calms the mind.'],
+    kendo: ['海にうかぶ 円い台の どうじょう。おちても だいじょうぶ、海は あたたかいです。', 'A round dojo above the sea. Do not worry if you fall in: the water is warm.'],
     hoops: ['海風の コート。3ポイントの 白い線は 島の子どもたちが 毎年ひき直します。', 'A sea-breeze court. Island kids repaint the three-point line every year.'],
     golf: ['島で いちばん 古い コース。むかしは 牛が 芝を かっていたそうです。', 'The oldest course on the island. Cows used to mow the fairways.'],
     canoe: ['入り江の カヌー乗り場。朝の 水面は まるで ガラスのよう。', 'The canoe dock in the cove. The morning water is like glass.'],

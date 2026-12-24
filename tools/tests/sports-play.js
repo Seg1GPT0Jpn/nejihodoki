@@ -53,7 +53,7 @@ async function sportsTest(env) {
   const s = await open(env, { vp: 'ip12' }); const p = s.page; const b = await box(p); const cx = b.x + b.width / 2, W = b.width, H = b.height, top = b.y;
   const X = f => b.x + W * f, Y = f => top + H * f;
   // archery
-  await play(p, 'archery'); await sleep(p, 300); await drag(p, [[X(0.5), Y(0.5)], [X(0.55), Y(0.45)], [X(0.52), Y(0.47)]], { hold: 400 }); await sleep(p, 1800); check('archery: an arrow is shot', /2\/10/.test(await hud(p)), await hud(p));
+  await play(p, 'archery'); await sleep(p, 300); await drag(p, [[X(0.5), Y(0.5)], [X(0.55), Y(0.45)], [X(0.52), Y(0.47)]], { hold: 400 }); await sleep(p, 1800); check('archery: an arrow is shot', /2\/12/.test(await hud(p)), await hud(p));
   // disc: flick up
   await play(p, 'disc'); await sleep(p, 300); await drag(p, [[X(0.5), Y(0.85)], [X(0.52), Y(0.6)], [X(0.55), Y(0.35)]], { steps: 4 }); await sleep(p, 5500); check('disc: a throw is made', /2\/8/.test(await hud(p)), await hud(p));
   // hoops
@@ -110,11 +110,11 @@ async function variants2Test(env) {
   console.log('2e. archery / kendo / hoops variants');
   for (const lang of ['ja', 'en']) {
     const s = await open(env, { vp: 'ip12', lang, seed: { [SAVE]: RICH } }); const p = s.page; const b0 = async () => box(p);
-    for (const [id, v, hudRe] of [['archery', 'moving', /1\/10/], ['kendo', 'wave', /3|Hearts|ハート/], ['hoops', 'contest', /1\/25/]]) {
+    for (const [id, v, hudRe] of [['archery', 'moving', /1\/12/], ['kendo', 'wave', /3|Hearts|ハート/], ['hoops', 'contest', /1\/25/]]) {
       await p.evaluate(i => __sports.showCard(i), id); check(lang + ': ' + id + ' card has format options', (await p.locator('#segB .opt').count()) === 3);
       if (lang === 'en') { const jp = await p.evaluate(`(${jpScan})(true)`); check('English ' + id + ' card has no Japanese', jp.length === 0, jp.slice(0, 5)); }
       await p.locator('#segB .opt[data-b="' + v + '"]').click(); await p.click('#goBtn'); await sleep(p, 300); let a = await st(p); if (a.ov === 'tut') await p.click('#tNext'); await sleep(p, 700); a = await st(p); check(lang + ': ' + id + ' ' + v + ' starts', a.mode === 'play' && hudRe.test(a.hud), a.hud);
-      const b = await b0(); if (id === 'archery') { await drag(p, [[b.x + b.width * 0.5, b.y + b.height * 0.5], [b.x + b.width * 0.55, b.y + b.height * 0.45]], { hold: 300 }); await sleep(p, 1800); check(lang + ': a moving-target arrow is shot', /2\/10/.test(await hud(p)), await hud(p)); }
+      const b = await b0(); if (id === 'archery') { await drag(p, [[b.x + b.width * 0.5, b.y + b.height * 0.5], [b.x + b.width * 0.55, b.y + b.height * 0.45]], { hold: 300 }); await sleep(p, 1800); check(lang + ': a moving-target arrow is shot', /2\/12/.test(await hud(p)), await hud(p)); }
       else if (id === 'kendo') { for (let i = 0; i < 12; i++) { await p.keyboard.press(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'][i % 4]); await sleep(p, 250); } check(lang + ': cut-through runs', (await st(p)).mode === 'play'); }
       else { await drag(p, [[b.x + b.width * 0.2, b.y + b.height * 0.7], [b.x + b.width * 0.4, b.y + b.height * 0.5], [b.x + b.width * 0.5, b.y + b.height * 0.42]]); await sleep(p, 2500); check(lang + ': a contest shot is taken', /2\/25/.test(await hud(p)), await hud(p)); }
     }
@@ -155,19 +155,22 @@ async function islandTest(env) {
   check('no page errors', !s2.log.pageErrors.length, s2.log.pageErrors.slice(0, 3)); await s2.close();
 }
 
+// つぎの矢を つがえるまで 待つ
+const ready = p => wait(p, () => { const v = __sports.venue; return v && v.state === 'ready'; }, 20000);
+
 async function touchTest(env) {
-  console.log('2b. touch: a full archery game (10 arrows) with real touches, record is saved');
+  console.log('2b. touch: a full archery game (12 arrows) with real touches, record is saved');
   const s = await open(env, { vp: 'se2', touch: true }); const p = s.page; await p.evaluate(() => __sports.startSport({ id: 'archery', diff: 0, players: 1 })); await sleep(p, 300);
   const b = await box(p); const cdp = await p.context().newCDPSession(p);
-  for (let i = 0; i < 10; i++) { const x = b.x + b.width * 0.5, y = b.y + b.height * 0.5; await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 5, y: y + 4 }] }); await sleep(p, 250); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(p, 1700); }
-  await wait(p, () => __kb.state().ov === 'result', 8000).catch(() => {}); const a = await st(p); check('the result panel appears after 10 arrows', a.ov === 'result', a);
+  for (let i = 0; i < 12; i++) { await ready(p); const x = b.x + b.width * 0.5, y = b.y + b.height * 0.5; await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 5, y: y + 4 }] }); await sleep(p, 900); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(p, 300); }
+  await wait(p, () => __kb.state().ov === 'result', 8000).catch(() => {}); const a = await st(p); check('the result panel appears after 12 arrows', a.ov === 'result', a);
   const sv = await p.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), SAVE); check('the record is saved', sv && sv.b && sv.b.archery && sv.b.archery[0] > 0 && sv.stats.plays === 1, sv); await s.close();
 }
 
 async function twopTest(env) {
   console.log('3. two players on one device (archery): hand-over and match result');
   const s = await open(env, { vp: 'se2' }); const p = s.page; await p.evaluate(() => __sports.startSport({ id: 'archery', diff: 0, players: 2 })); await sleep(p, 300); const b = await box(p);
-  const turn = async () => { for (let i = 0; i < 10; i++) { await drag(p, [[b.x + b.width * 0.5, b.y + b.height * 0.5], [b.x + b.width * 0.52, b.y + b.height * 0.48]], { hold: 150 }); await sleep(p, 1650); } };
+  const turn = async () => { for (let i = 0; i < 12; i++) { await ready(p); await drag(p, [[b.x + b.width * 0.5, b.y + b.height * 0.5], [b.x + b.width * 0.52, b.y + b.height * 0.48]], { hold: 900 }); await sleep(p, 300); } };
   await turn(); await wait(p, () => __kb.state().ov === 'hand', 8000); let a = await st(p); check('hand-over to P2', a.ov === 'hand', a); await p.click('#hoGo'); await sleep(p, 300); await turn(); await wait(p, () => __kb.state().ov === 'result', 8000); a = await st(p); check('match result shows after P2', a.ov === 'result' && a.scores.length === 2, a);
   const sv = await p.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), SAVE); check('two-player games do not change the stars', !sv || !sv.b || !sv.b.archery, sv); await s.close();
 }

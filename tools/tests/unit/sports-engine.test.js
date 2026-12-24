@@ -29,16 +29,16 @@ test('stars: the thresholds are inclusive and 0 below the first', () => {
 
 // ---------------------------------------------------------------- 保存
 test('save: sanitize keeps good values, drops garbage, and the rank (pts) is recomputed from the bests', () => {
-  const s = C.sanitize({ v: 1, pts: 999, b: { archery: [65, 82, 93], bowling: [1, 'x', -5], zzz: [1, 2, 3] }, stats: { plays: 5, bulls: 'a', junk: 4 }, set: { sens: 9, tilt: 1, vib: 0, who: 9, last: { golf: 2, jump: 7 } }, tm: 99999, tu: 3, dl: { k: 20261126, id: 'golf', sc: 70, st: 2 } });
+  const s = C.sanitize({ v: 1, rv: 1, pts: 999, b: { archery: [65, 82, 93], bowling: [1, 'x', -5], zzz: [1, 2, 3] }, stats: { plays: 5, bulls: 'a', junk: 4 }, set: { sens: 9, tilt: 1, vib: 0, who: 9, last: { golf: 2, jump: 7 } }, tm: 99999, tu: 3, dl: { k: 20261126, id: 'golf', sc: 70, st: 2 } });
   eq(s.b.archery.join(), '65,82,93'); eq(s.b.bowling.join(), '1,0,0'); ok(!s.b.zzz); eq(s.stats.plays, 5); ok(s.stats.bulls == null && s.stats.junk == null);
   eq(s.set.sens, 1.5); eq(s.set.tilt, 1); eq(s.set.vib, 0); eq(s.set.who, 3); eq(s.set.last.golf, 2); ok(s.set.last.jump == null);
-  eq(s.pts, 7); eq(s.tm, 99999 & 0x7ff); eq(s.tu, 3); eq(s.dl.id, 'golf');
+  eq(s.pts, C.starsFor('archery', 0, 65) + C.starsFor('archery', 1, 82) + C.starsFor('archery', 2, 93)); eq(s.tm, 99999 & 0x7ff); eq(s.tu, 3); eq(s.dl.id, 'golf');
   deep(C.sanitize(null), C.sanitize('x')); eq(C.sanitize(undefined).pts, 0); eq(C.sanitize({ b: 5, stats: 5, set: 5, dl: 5 }).pts, 0);
 });
 test('save: record keeps the best, counts new stars, and the lower-is-better extras', () => {
-  const s = C.newSave(); let r = C.record(s, 'archery', 1, 70); eq(r.isBest, true); eq(r.stars, 2); eq(r.newStars, 2); eq(s.pts, 2);
-  r = C.record(s, 'archery', 1, 60); eq(r.isBest, false); eq(s.b.archery[1], 70); eq(s.pts, 2);
-  r = C.record(s, 'archery', 1, 90); eq(r.stars, 3); eq(r.newStars, 1); eq(s.pts, 3); eq(C.sportStars(s, 'archery'), 3);
+  const s = C.newSave(); let r = C.record(s, 'archery', 1, 85); eq(r.isBest, true); eq(r.stars, 2); eq(r.newStars, 2); eq(s.pts, 2);
+  r = C.record(s, 'archery', 1, 60); eq(r.isBest, false); eq(s.b.archery[1], 85); eq(s.pts, 2);
+  r = C.record(s, 'archery', 1, 100); eq(r.stars, 3); eq(r.newStars, 1); eq(s.pts, 3); eq(C.sportStars(s, 'archery'), 3);
   C.record(s, 'canoe', 0, 200, 60.5); C.record(s, 'canoe', 0, 210, 59); eq(s.x.canoe[0], 59); C.record(s, 'canoe', 0, 205, 70); eq(s.x.canoe[0], 59);
   C.record(s, 'jump', 2, 100, 41); C.record(s, 'jump', 2, 110, 44); ok(s.x.jump[2] === 44, 'jump distance is higher-is-better');
   ok(s.tm & 1 && s.tm & (1 << 6) && s.tm & (1 << 9)); eq(C.totalStars(s), s.pts);
@@ -137,7 +137,7 @@ test('archery variants: moving targets (ring is measured from the target), bonus
   const tx = Archery.targetX(m, 0, 1.7), dr = Archery.drift(m, 0); const s1 = Archery.shoot(m, tx - dr, 0, 1, 1, 1.7); ok(s1.ring >= 9, 'aiming at where the target is scores: ' + s1.ring); const m2 = Archery.newRun(1, 3, { variant: 'moving' }); const s2 = Archery.shoot(m2, -Archery.drift(m2, 0), 0, 1, 1, 1.7); ok(s2.ring < s1.ring || Math.abs(tx) < 0.05, 'ignoring the movement is worse');
   const bn = (() => { const r = Archery.newRun(1, 3, { variant: 'moving' }); r.i = 2; r.cfg = Archery.cfgFor(1, 'moving', 2); const b = r.bonus[2], t = Archery.targetX(r, 2, 0); return Archery.shoot(r, b.x + t - Archery.drift(r, 2), b.y, 0, 0, 0); })(); ok(bn.bonus && bn.score >= 5, 'bonus target hit +5');
   const R = Archery.newRun(1, 4, { variant: 'rounds' }); eq(R.n, 15); ok(R.winds.length === 15); const c0 = Archery.cfgFor(1, 'rounds', 0), c2 = Archery.cfgFor(1, 'rounds', 14); ok(c2.dist > c0.dist && c2.R < c0.R, 'later rounds are farther and smaller'); while (!R.done) Archery.shoot(R, -Archery.drift(R, R.i), 0, 1, 1, 0); eq(R.shots.length, 15); ok(R.total > 60);
-  for (const [v, key] of [['moving', 'archeryMoving'], ['rounds', 'archeryRounds']]) for (let d = 0; d < 3; d++) { let tot = 0; for (let n = 0; n < 8; n++) { const r = Archery.newRun(d, n, { variant: v }); const rg = C.rng(n + 1); while (!r.done) { const t = 1 + rg() * 3, tc = 2 + rg() * 5; Archery.shoot(r, -Archery.drift(r, r.i) + Archery.targetX(r, r.i, tc), 0, t, t, tc); } tot += r.total; } ok(C.variantStars(key, d, tot / 8) >= 2, key + ' level ' + d + ' ' + tot / 8); }
+  for (const [v, key] of [['moving', 'archeryMoving'], ['rounds', 'archeryRounds']]) for (let d = 0; d < 3; d++) { let tot = 0; for (let n = 0; n < 8; n++) { const r = Archery.newRun(d, n, { variant: v }); const rg = C.rng(n + 1); while (!r.done) { const t = 1 + rg() * 3, tc = 2 + rg() * 5; Archery.shoot(r, -Archery.drift(r, r.i) + Archery.targetX(r, r.i, tc), 0, t, t, tc); } tot += r.total; } ok(C.variantStars(key, d, C.fromOld(key, d, tot / 8)) >= 2, key + ' level ' + d + ' ' + tot / 8); }
 });
 test('hoops variants: contest racks and money ball, pick-up vs a seeded CPU, bots reach stars', () => {
   const c = Hoops.newRun(1, 2, { variant: 'contest' }); eq(c.n, 25); eq(c.limit, 60); deep(c.ds.slice(0, 5), [5.6, 6.0, 6.4, 6.0, 5.6]); const sol = i => Hoops.solve(c.ds[i], 0.85, c.cfg.rim); let tot = 0; for (let i = 0; i < 25; i++) { const sh = Hoops.shoot(c, sol(i)); ok(!sh.made || sh.score === (i % 5 === 4 ? 2 : 1), 'money ball counts double'); tot += sh.score; } eq(c.done, true); eq(c.total, tot); ok(tot >= 18, 'perfect bot contest ' + tot); ok(C.variantStars('hoopsContest', 1, tot * 0.6) >= 3);

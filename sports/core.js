@@ -18,13 +18,13 @@
   const DIFFS = ['easy', 'normal', 'hard'];
   const SPORTS = [
     { id: 'archery', bit: 0, ja: 'アーチェリー', en: 'Archery', mode: 'turn', col: '#e5484d', map: [0.20, 0.30], two: 'pass',
-      thr: [[65, 82, 93], [50, 68, 80], [30, 44, 56]] },
+      thr: [[70, 90, 104], [60, 80, 96], [45, 66, 86]] },
     { id: 'disc', bit: 1, ja: 'ディスクドッグ', en: 'Disc Dog', mode: 'turn', col: '#f5a524', map: [0.50, 0.17], two: 'pass',
       thr: [[30, 55, 80], [30, 52, 75], [25, 45, 65]] },
     { id: 'bowling', bit: 2, ja: 'ボウリング', en: 'Bowling', mode: 'turn', col: '#7c5cff', map: [0.80, 0.30], two: 'pass',
       thr: [[70, 110, 150], [75, 115, 155], [75, 110, 145]] },
     { id: 'kendo', bit: 3, ja: 'チャンバラ', en: 'Sword Play', mode: 'real', col: '#2fb67c', map: [0.13, 0.55], two: 'pass',
-      thr: [[800, 1800, 2800], [800, 1800, 2800], [800, 1800, 3000]] },
+      thr: [[900, 1800, 2700], [900, 1800, 2700], [900, 1800, 2700]] },
     { id: 'hoops', bit: 4, ja: 'バスケシュート', en: 'Hoops', mode: 'turn', col: '#ff7a33', map: [0.37, 0.43], two: 'pass',
       thr: [[10, 17, 24], [8, 14, 21], [6, 11, 17]] },
     { id: 'golf', bit: 5, ja: 'ゴルフ', en: 'Golf', mode: 'turn', col: '#3aa655', map: [0.62, 0.45], two: 'pass',
@@ -48,10 +48,10 @@
   // 種目のバリエーション（★の合計には入れない。保存は vb["<キー>"] = [やさしい, ふつう, むずかしい]）
   const VARIANTS = {
     bowling100: { sport: 'bowling', ja: 'ピン100本', en: '100-pin challenge', thr: [[50, 65, 80], [45, 60, 75], [40, 55, 70]] },
-    archeryMoving: { sport: 'archery', ja: 'うごく的', en: 'Moving targets', thr: [[40, 58, 75], [35, 52, 68], [28, 42, 58]] },
-    archeryRounds: { sport: 'archery', ja: '3ラウンド', en: 'Three rounds', thr: [[80, 105, 125], [65, 90, 110], [48, 70, 92]] },
-    kendoWave: { sport: 'kendo', ja: 'れんぞくぎり', en: 'Cut-through', thr: [[2500, 5000, 8000], [2500, 5000, 8000], [2200, 4500, 7500]] },
-    kendoBamboo: { sport: 'kendo', ja: 'たけ切り', en: 'Bamboo cutting', thr: [[2500, 5000, 8000], [2500, 5000, 8000], [2200, 4500, 7500]] },
+    archeryMoving: { sport: 'archery', ja: 'うごく的', en: 'Moving targets', thr: [[60, 85, 102], [50, 75, 92], [38, 60, 80]] },
+    archeryRounds: { sport: 'archery', ja: '照準なし', en: 'No sights', thr: [[60, 85, 110], [50, 75, 100], [40, 62, 85]] },
+    kendoWave: { sport: 'kendo', ja: '百人ぎり', en: 'Crowd fight', thr: [[2500, 5000, 7800], [2500, 5000, 7800], [2500, 5000, 7600]] },
+    kendoBamboo: { sport: 'kendo', ja: '早切り', en: 'Quick draw', thr: [[2500, 5500, 8500], [2500, 5500, 8200], [2200, 5000, 7800]] },
     hoopsContest: { sport: 'hoops', ja: '3ポイントコンテスト', en: '3-point contest', thr: [[8, 13, 18], [7, 11, 16], [6, 9, 13]] },
     hoopsPickup: { sport: 'hoops', ja: 'CPUとピックアップ', en: 'Pick-up vs CPU', thr: [[10, 16, 22], [9, 14, 20], [8, 12, 17]] },
     jetRace: { sport: 'jump', ja: 'ジェットレース', en: 'Jet race', thr: [[190, 250, 290], [170, 225, 260], [150, 200, 235]] },
@@ -71,9 +71,15 @@
     return n;
   }
 
+  // ---------- つくり直した 種目の 点 ----------
+  // アーチェリーと チャンバラは 中身を つくり直して、点の 大きさも かわった。まえの 点は「まえの ★の数」を まもって 新しい 点に うつす
+  // （★は へらない。新しい あそびで こえられない 記録も のこさない）。立体を かけない 端末で まえの 会場を 使うときも、この うつし方で 点を つける
+  const REV = 1, OLD = { archery: [[65, 82, 93], [50, 68, 80], [30, 44, 56]], kendo: [[800, 1800, 2800], [800, 1800, 2800], [800, 1800, 3000]], archeryMoving: [[40, 58, 75], [35, 52, 68], [28, 42, 58]], archeryRounds: [[80, 105, 125], [65, 90, 110], [48, 70, 92]], kendoWave: [[2500, 5000, 8000], [2500, 5000, 8000], [2200, 4500, 7500]], kendoBamboo: [[2500, 5000, 8000], [2500, 5000, 8000], [2200, 4500, 7500]] };
+  function fromOld(key, diff, score) { const o = OLD[key]; if (!o || !(score > 0)) return score; const n = (VARIANTS[key] || sportOf(key)).thr[clamp(diff | 0, 0, 2)], t = o[clamp(diff | 0, 0, 2)]; let k = 0; while (k < 3 && score >= t[k]) k++; return k === 3 ? n[2] : clamp(Math.floor(score), k ? n[k - 1] : 1, n[k] - 1); }
+
   // ---------- 保存 ----------
   const STAT_KEYS = ['plays', 'daily', 'twop', 'wins2p', 'stars3', 'strikes', 'spares', 'turkey', 'perfect', 'bulls', 'hio', 'birdie', 'swish', 'catches', 'parry', 'ace', 'jumpM', 'canoeW', 'cycW', 'rallyW', 'streak', 'tiltOn', 'tutAll', 'clears', 'flights', 'photos', 'rings', 'landings', 'pops', 'matchW', 'stamps', 'airs', 'duelWins'];
-  function newSave() { return { v: 1, pts: 0, b: {}, x: {}, dl: { k: 0, id: '', sc: 0, st: 0 }, stats: {}, set: { sens: 1, tilt: 0, vib: 1, who: 0, lp: 0, gh: 9, av: null, av2: null, last: {} }, fl: { b: [0, 0, 0], ph: 0, n: 0 }, gf: { b: [0, 0, 0], m: 0 }, vb: {}, bk: { n: 0, w: 0 }, tm: 0, tu: 0, tut: 0 }; }
+  function newSave() { return { v: 1, rv: REV, pts: 0, b: {}, x: {}, dl: { k: 0, id: '', sc: 0, st: 0 }, stats: {}, set: { sens: 1, tilt: 0, vib: 1, who: 0, lp: 0, gh: 9, av: null, av2: null, last: {} }, fl: { b: [0, 0, 0], ph: 0, n: 0 }, gf: { b: [0, 0, 0], m: 0 }, vb: {}, bk: { n: 0, w: 0 }, tm: 0, tu: 0, tut: 0 }; }
   function sanitize(o) {
     const s = newSave();
     if (!o || typeof o !== 'object') return s;
@@ -94,6 +100,7 @@
     if (o.gf && typeof o.gf === 'object') { const b = Array.isArray(o.gf.b) ? o.gf.b : []; s.gf = { b: [0, 1, 2].map(i => Math.max(0, Math.min(999999, Math.floor(num(b[i], 0))))), m: Math.max(0, Math.min(99999999, Math.floor(num(o.gf.m, 0)))) }; }
     if (o.vb && typeof o.vb === 'object') for (const k of Object.keys(VARIANTS)) { const b = o.vb[k]; if (Array.isArray(b)) s.vb[k] = [0, 1, 2].map(i => Math.max(0, Math.min(999999, Math.floor(num(b[i], 0))))); }
     if (o.bk && typeof o.bk === 'object') s.bk = { n: Math.max(0, Math.floor(num(o.bk.n, 0))) & 0xff, w: Math.max(0, Math.floor(num(o.bk.w, 0))) & 0xf };
+    if (!(num(o.rv, 0) >= 1)) for (const k of Object.keys(OLD)) { const b = VARIANTS[k] ? s.vb[k] : s.b[k]; if (b) for (let i = 0; i < 3; i++) b[i] = fromOld(k, i, b[i]); }
     s.tm = Math.max(0, Math.floor(num(o.tm, 0))) & 0x7ff; s.tu = Math.max(0, Math.floor(num(o.tu, 0))) & 0x7ff; s.tut = o.tut ? 1 : 0;
     derive(s);
     return s;
@@ -185,6 +192,6 @@
   function tennisServer(gamesPlayed, first) { return (first + gamesPlayed) % 2; }
 
   const api = { hash32, rng, clamp, num, gauss, DIFFS, DIFF_NAMES, SPORTS, SPORT_IDS, sportOf, starsFor, newSave, sanitize, derive, bestOf, starsOf, sportStars, totalStars, MAX_STARS, record, bump, setMax, LOWER_BETTER,
-    VARIANTS, variantStars, dayNumber, dailyOf, dailyStars, bowlingScore, ttDone, ttServer, tennisGameWinner, tennisLabel, tennisSetWinner, tennisServer, STAT_KEYS };
+    VARIANTS, variantStars, fromOld, dayNumber, dailyOf, dailyStars, bowlingScore, ttDone, ttServer, tennisGameWinner, tennisLabel, tennisSetWinner, tennisServer, STAT_KEYS };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.SportsCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

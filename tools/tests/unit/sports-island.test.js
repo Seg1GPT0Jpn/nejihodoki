@@ -18,7 +18,7 @@ test('islanders, wildlife and stories: data is complete, English has no Japanese
 });
 test('stamp book: starts empty, fills from play, stars, photos, islanders, wildlife and variants; the count is the sum', () => {
   const s = C.newSave(); const total = I.stampList(s).length; eq(total, 11 + 11 + 16 + 8 + 4 + Object.keys(C.VARIANTS).length); eq(I.stampCount(s), 0); eq(new Set(I.stampList(s).map(x => x.id)).size, total, 'unique ids');
-  C.record(s, 'archery', 0, 95); eq(I.stampList(s).find(x => x.id === 'play.archery').got, true); eq(I.stampList(s).find(x => x.id === 'star.archery').got, true);
+  C.record(s, 'archery', 0, 112); eq(I.stampList(s).find(x => x.id === 'play.archery').got, true); eq(I.stampList(s).find(x => x.id === 'star.archery').got, true);
   s.fl.ph = 0b101; s.bk.n = 0b11; s.bk.w = 0b1000; s.vb = { spares: [0, 60, 0] }; const L = I.stampList(s); eq(L.filter(x => x.group === 'photo' && x.got).length, 2); eq(L.filter(x => x.group === 'npc' && x.got).length, 2); eq(L.find(x => x.id === 'wild.dolphin').got, true); eq(L.find(x => x.id === 'var.spares').got, true); eq(I.stampCount(s), L.filter(x => x.got).length);
   const t = C.sanitize(JSON.parse(JSON.stringify(s))); deep(t.bk, s.bk); eq(C.sanitize({ bk: { n: 99999, w: 99999 } }).bk.n, 99999 & 0xff);
   for (const x of L) ok(x.ja && x.en, x.id);
