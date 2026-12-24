@@ -15,11 +15,12 @@
   const H = 13;
   const PROV = { fire: 'F', spark: 'Z', ice: 'I', blade: 'Y', stone: 'R', leaf: 'L', bubble: 'U', bomb: 'X' };
   const ALT = { spark: 'Q', ice: 'B', blade: 'H' };     // other creatures that give the same ability
+  const PR = root.PuffRooms || require('./rooms.js');
   const FLY_BOSS = { cloud: 1, oct: 1, spook: 1, nova: 1 };
   const pv = (ab, o) => (o && o.alt && (o.alt === true || o.alt[ab]) && ALT[ab]) || PROV[ab];
   const GATE_AB = { r: ['fire', 'bomb'], v: ['blade', 'leaf', 'fire'], n: ['fire', 'bomb'], k: ['stone', 'bomb'], '~': ['ice', 'bubble'] };
 
-  function Builder() { this.cols = []; this.route = []; this.x = 0; this.hasStart = false; this.cps = 0; this.goalX = -1; this.zones = {}; }
+  function Builder() { this.cols = []; this.route = []; this.x = 0; this.hasStart = false; this.cps = 0; this.goalX = -1; this.zones = {}; this.subs = []; this.warps = []; this.cannons = []; this.plan = [null, null]; this.theme = 'meadow'; this.boss_ = ['stone']; }
   const P = Builder.prototype;
   // add w columns; fn(set, rect, w) draws in local coordinates (x 0..w-1, y 0..12); the default column is open sky over a two-tile floor
   P.seg = function (w, fn, floor) {
@@ -52,12 +53,13 @@
     const x0 = this.seg(w, (set) => { this.row(set, 10, r10 || ''); for (const [dx, y, len, above] of list) { for (let i = 0; i < len; i++) set(dx + i, y, '='); if (above) this.row(set, y - 1, above, dx); } });
     this.go(x0 + w - 1); return x0;
   };
-  P.sky = function (w, spots) {   // a medal high up with a trail of stars
+  P.sky = function (w, spots) {   // a medal high up with a trail of stars (or, when the stage has a secret room, its door)
+    if (this.plan[1]) { const nm = this.plan[1]; this.plan = [this.plan[0], null]; return this.secret(nm); }
     const x0 = this.seg(w, (set) => { for (let i = 0; i < w; i++) if (i > 1 && i < w - 1) set(i, 7 - Math.round(Math.sin(i / w * Math.PI) * 3), 'c'); set(Math.floor(w / 2), 2, 'm'); set(Math.floor(w / 2) - 2, 4, 'c'); set(Math.floor(w / 2) + 2, 4, 'c'); this.row(set, 10, spots || ''); });
     const mx = x0 + Math.floor(w / 2);
     this.route.push({ t: 'go', x: mx, alt: 'sky', y: 2 }); this.go(x0 + w - 1); return x0;
   };
-  P.cp = function () { const x0 = this.seg(5, (set) => { set(2, 10, 'K'); set(4, 10, 'h'); }); this.go(x0 + 2, 'low'); this.go(x0 + 4, 'low'); };    // a flag (the hero always walks over it) and a heart
+  P.cp = function () { const x0 = this.seg(5, (set) => { set(2, 10, 'K'); set(4, 10, 'h'); }); this.go(x0 + 2, 'low'); this.go(x0 + 4, 'low'); if (this.plan[0]) { const nm = this.plan[0]; this.plan = [null, this.plan[1]]; this.via(nm); } };    // a flag (the hero always walks over it) and a heart
   P.tun = function (w, r10) { const x0 = this.seg(w, (set, rect) => { rect(0, 0, w - 1, 6, '#'); this.row(set, 10, r10 || ''); }); this.go(x0 + w - 1, 'tun'); return x0; };
   // an approach with the creature that gives the ability, then a tunnel closed by a 2-wide gate
   P.gate = function (kind, ab, o) {
@@ -118,6 +120,7 @@
   // a boss room: the creatures at the edges give the abilities the boss is weak to
   P.boss = function (bk, provs, o) {
     o = o || {};
+    if (this.plan[0]) { const nm = this.plan[0]; this.plan = [null, this.plan[1]]; this.via(nm); this.run(6); }
     const w = 38, x0 = this.seg(w, (set, rect) => {
       rect(w - 2, 0, w - 1, 10, '#'); set(3, 10, 'K'); set(5, 10, pv(provs[0], o)); set(9, 10, pv(provs[1] || provs[0], o)); set(w - 8, 10, pv(provs[provs.length - 1], o));
       set(w - 5, 10, 'G'); set(20, 10, 'h');
@@ -130,7 +133,35 @@
     this.route.push({ t: 'boss', ab: provs, bk }); this.route.push({ t: 'go', x: x0 + 18, alt: 'sky', y: 3 }); this.go(this.goalX, 'low');
     return x0;
   };
+  // ---- rooms behind warp doors: they lie below the road, side by side, and the camera shows one at a time
+  P.room = function (name) {
+    const r = PR.R[name], foes = PR.FOES[this.theme] || 'MM', q = { name, r, w: r.map[0].length, h: r.map.length, x: this.subs.reduce((a, s) => a + s.w + 2, 1), y: H + 4 };
+    q.need = r.need || (r.mid ? this.boss_[0] : null);
+    q.rows = r.map.map(s => s.replace(/1/g, PROV[q.need || 'fire']).replace(/2/g, foes[0]).replace(/3/g, foes[1]));
+    q.doors = []; for (let x = 0; x < q.w; x++) for (let y = 0; y < q.h; y++) if (q.rows[y][x] === 'd') q.doors.push([q.x + x, q.y + y]);
+    this.subs.push(q); for (const c of r.cannons || []) this.cannons.push([q.x + c[0], q.y + c[1], c[2], c[3], c[4]]);
+    q.route = r.route.map(o => { const k = Object.assign({}, o); if (k.x !== undefined) k.x += q.x; if (k.y !== undefined) k.y += q.y; if (k.fx !== undefined) { k.fx += q.x; k.fy += q.y; } if (k.last) k.last = [k.last[0] + q.x, k.last[1] + q.y]; if (k.t === 'mid') k.ab = this.boss_; if (k.t === 'go' && k.y === undefined) k.room = 1; return k; });
+    return q;
+  };
+  // the way on leads through a room: a wall blocks the road between the two doors
+  P.via = function (name) {
+    const x0 = this.seg(14, (set, rect) => { set(3, 10, 'd'); rect(7, 0, 8, 10, '#'); set(11, 10, 'd'); set(1, 8, 'c'); set(5, 8, 'c'); set(12, 8, 'c'); }), q = this.room(name);
+    this.warps.push([x0 + 3, 10, q.doors[0][0], q.doors[0][1]], [q.doors[1][0], q.doors[1][1], x0 + 11, 10]);
+    this.go(x0 + 2, 'low'); this.route.push({ t: 'warp', x: x0 + 3, y: 10 }, ...q.route, { t: 'warp', x: q.doors[1][0], y: q.doors[1][1] }); this.go(x0 + 13); return x0;
+  };
+  // a side door on a cloud high above the road, with a trail of stars; the medal is inside
+  P.secret = function (name) {
+    const x0 = this.seg(13, (set) => { for (let i = 4; i < 9; i++) set(i, 4, '='); set(6, 3, 'd'); set(2, 9, 'c'); set(3, 7, 'c'); set(10, 7, 'c'); set(4, 2, 'c'); set(8, 2, 'c'); }), q = this.room(name);
+    this.warps.push([x0 + 6, 3, q.doors[0][0], q.doors[0][1]]);
+    this.route.push({ t: 'go', x: x0 + 6, alt: 'sky', y: 2 }, { t: 'warp', x: x0 + 6, y: 3 }, ...q.route, { t: 'warp', x: q.doors[0][0], y: q.doors[0][1] }); this.go(x0 + 12); return x0;
+  };
   P.finish = function () {
+    const subs = this.subs, W = Math.max(this.cols.length, ...subs.map(s => s.x + s.w + 1));
+    if (subs.length) {
+      while (this.cols.length < W) { const c = new Array(H).fill('#'); this.cols.push(c); }
+      const h = H + 4 + Math.max(...subs.map(s => s.h)), rows = []; for (let y = 0; y < h; y++) { let s = ''; for (let x = 0; x < W; x++) { let ch = y < H ? this.cols[x][y] : ' '; for (const q of subs) if (x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h) ch = q.rows[y - q.y][x - q.x]; s += ch === '.' ? ' ' : ch; } rows.push(s); }
+      return { rows, route: this.route, goalX: this.goalX, arena: this.arena, zones: this.zones, more: { rooms: [[0, 0, this.main - 1, H - 1, 0]].concat(subs.map(q => [q.x, q.y, q.x + q.w - 1, q.y + q.h - 1, 1])), warps: this.warps, cannons: this.cannons, midAb: this.boss_[0], subs: subs.map(q => q.name) } };
+    }
     // clamp the ceiling (all stage columns share the same 13 rows)
     const rows = []; for (let y = 0; y < H; y++) rows.push(this.cols.map(c => c[y]).join(''));
     return { rows, route: this.route, goalX: this.goalX, arena: this.arena, zones: this.zones };
@@ -147,11 +178,12 @@
     { id: 5, theme: 'castle', name: { ja: 'おやつ月のお城', en: 'Snack Moon Castle' }, boss: 'moon', abs: ['blade', 'bomb', 'spark', 'stone'] },
   ];
 
+  const BOSS_AB = { mush: ['fire', 'bomb'], lava: ['ice', 'bubble'], snowk: ['fire', 'bomb'], cloud: ['leaf', 'bubble'], moon: ['blade', 'bomb'], gum: ['stone', 'bomb'], oct: ['spark', 'ice'], cog: ['bomb', 'stone'], spook: ['blade', 'leaf'], nova: ['ice', 'bomb'] };
   const DEFS = [];
   function stage(id, theme, name, gimmick, fn, extra) {
-    const b = new Builder(); fn(b);
+    const b = new Builder(); b.id = id; b.theme = theme; b.plan = PR.PLAN[id] || [null, null]; { const w = WORLDS.find(q => q.theme === theme); if (w) b.boss_ = BOSS_AB[w.boss] || b.boss_; } fn(b); b.main = b.cols.length;
     const r = b.finish();
-    const def = Object.assign({ id, theme, name, gimmick, rows: r.rows, route: r.route }, r.arena ? { arena: r.arena } : {}, r.zones, extra || {});
+    const def = Object.assign({ id, theme, name, gimmick, rows: r.rows, route: r.route }, r.arena ? { arena: r.arena } : {}, r.zones, r.more || {}, extra || {});
     DEFS.push(def); return def;
   }
   const N = (ja, en) => ({ ja, en });

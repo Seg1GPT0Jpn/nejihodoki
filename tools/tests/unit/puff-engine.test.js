@@ -350,4 +350,41 @@ test('the extra moves keep the replay exact (a clone in the middle of a move goe
   const L = mk({ 10: '  P   M   F' }, 80), a = E.newState(L, { ab: 'blade' }), inp = i => (i % 60 < 50 ? B.ACT : 0) | (i % 40 > 30 ? B.D : 0) | (i % 45 === 0 ? B.J : 0) | (i % 90 > 60 ? B.U : 0) | B.R; for (let i = 0; i < 107; i++) E.step(a, inp(i)); const c = E.clone(a); for (let i = 107; i < 400; i++) { E.step(a, inp(i)); E.step(c, inp(i)); } eq(E.sig(a), E.sig(c));
 });
 
+// ---- the contraptions of the rooms (rooms.js)
+const slideR = (S, bx) => { const p0 = P0(S); p0.x = (bx || 6) * 16 - 34; p0.vx = 0; E.step(S, B.R); runN(S, 6, B.D); E.step(S, B.D | B.J); runN(S, 40, 0); return S; };
+test('star blocks: solid, broken by a slide, an air shot, a star and a move', () => {
+  const m = { 10: '  P   x' }; const A = flat(m, 60); runN(A, 60, B.R); ok(P0(A).x + 10 <= 6 * 16 + 1, 'solid'); const S = flat(m, 60); slideR(S); eq(tile(S, 6, 10), T.AIR, 'slide');
+  const C = flat(m, 60); P0(C).ab = 'blade'; P0(C).x = 6 * 16 - 14; runN(C, 40, i => i % 20 < 3 ? B.ACT : 0); eq(tile(C, 6, 10), T.AIR, 'blade');
+});
+test('bomb blocks: one hit sets off the whole row, block after block, and takes the star blocks next to it along', () => {
+  const S = flat({ 9: '      qqqqqqqq', 10: '  P   qqqqqqqqx' }, 60); const left = () => [...Array(14).keys()].filter(x => tile(S, x, 10) === T.BOMBB).length; P0(S).inv = 9999; const seen = new Set(); P0(S).x = 62; E.step(S, B.R); runN(S, 6, B.D); E.step(S, B.D | B.J); for (let i = 0; i < 40; i++) { E.step(S, 0); seen.add(left()); } ok(seen.size >= 5, 'one after the other: ' + [...seen]); P0(S).inv = 999; runN(S, 90, 0); eq(left(), 0, 'all gone'); eq(S.tm.length, 0); eq(tile(S, 14, 10), T.AIR, 'the star block too');
+});
+test('crumbling floor: holds you for a moment, falls, and grows back', () => {
+  const S = settle(mkS({ 8: '  P', 9: '  uuu' }, 60)); eq(tile(S, 2, 9), T.CRUMB); let k = 0; while (tile(S, 2, 9) === T.CRUMB && k++ < 200) E.step(S, 0); ok(k > 5 && k < 90, 'after ' + k); runN(S, 260, B.R); eq(tile(S, 2, 9), T.CRUMB, 'back again');
+});
+test('fuse and cannon: only fire lights the fuse, it burns along the line, the cannon shoots the hero that sits in it along its path; a cannon without a fuse goes off by itself', () => {
+  const can = { cannons: [[12, 10, 0, -4, 30]] }, m = { 10: '    P ffffffN' };
+  const S = flat(m, 60, can); P0(S).ab = 'blade'; P0(S).x = 70; runN(S, 40, B.ACT); eq(tile(S, 6, 10), T.FUSE, 'a blade does not light it');
+  P0(S).ab = 'fire'; P0(S).mv = null; runN(S, 30, B.ACT); const p = P0(S); p.x = 12 * 16 + 3; p.y = 8 * 16; p.puff = 0; let k = 0; while (!p.can && k++ < 40) E.step(S, 0); ok(p.can, 'sits in the cannon'); k = 0; while (!p.fly && k++ < 300) E.step(S, 0); ok(p.fly, 'shot'); ok(k > 5); const y0 = p.y; runN(S, 20, 0); ok(p.y < y0 - 50, 'up'); runN(S, 400, 0); eq(tile(S, 8, 10), T.FUSE, 'the fuse comes back for another try');
+  const F = flat({ 10: '  P N' }, 60, { cannons: [[4, 10, 0, -4, 20]] }), q = P0(F); q.x = 4 * 16 + 3; q.y = 8 * 16; k = 0; while (!q.fly && k++ < 200) E.step(F, 0); ok(q.fly, 'by itself');
+});
+test('ladder: up holds on and climbs, you can stand on its top, down climbs back', () => {
+  const r = { 10: '  P l' }; for (let y = 5; y < 10; y++) r[y] = '    l'; const S = flat(r, 60), p = P0(S); runN(S, 16, B.R); p.x = 4 * 16 + 3; runN(S, 10, B.U); ok(p.climb, 'holds'); const y0 = p.y; runN(S, 10, B.U); ok(p.y < y0); runN(S, 10, 0); const y1 = p.y; runN(S, 10, 0); eq(p.y, y1, 'does not slip'); runN(S, 160, B.U); runN(S, 20, 0); ok(p.on && !p.climb && p.y + p.h <= 5 * 16 + 1, 'on top'); runN(S, 60, B.D); ok(p.y + p.h > 6 * 16, 'and down');
+});
+test('key and lock: a locked block opens only for a key, and one key opens one lock', () => {
+  const S = flat({ 10: '  P   p' }, 60); runN(S, 80, B.R); eq(tile(S, 6, 10), T.LOCK); const K = flat({ 10: '  P e  p   p' }, 60); runN(K, 160, B.R); eq(tile(K, 7, 10), T.AIR); eq(tile(K, 11, 10), T.LOCK, 'the second one stays shut'); eq(K.keys | 0, 0);
+});
+test('switch: a hit swaps the red and the blue blocks, another hit swaps them back', () => {
+  const S = flat({ 8: '          j a', 10: '  P   y' }, 60); eq(E.SOLID[tile(S, 10, 8)], 1); eq(E.SOLID[tile(S, 12, 8)] | 0, 0); slideR(S); eq(S.sw, 1); eq(E.SOLID[tile(S, 10, 8)] | 0, 0); eq(E.SOLID[tile(S, 12, 8)], 1); runN(S, 60, 0); slideR(S); eq(S.sw, 0);
+});
+test('warp doors: up in front of a door leads to the other one, into another room; creatures of a room you are not in stay asleep', () => {
+  const rows = []; for (let y = 0; y < 30; y++) rows.push(y === 10 ? '  P d   M'.padEnd(40) : y === 11 || y === 12 || y === 28 || y === 29 ? '#'.repeat(40) : y === 27 ? '#   d     M'.padEnd(39) + '#' : ' '.repeat(40)); rows[10] = rows[10].slice(0, 36) + 'G   ';
+  const S = E.newState(E.parse({ id: 't', theme: 'meadow', rows, rooms: [[0, 0, 39, 12, 0], [0, 17, 39, 29, 1]], warps: [[4, 10, 4, 27]] })); settle(S); const p = P0(S), far = S.en.find(e => e.y > 300), x0 = far.x; runN(S, 60, 0); eq(far.x, x0, 'asleep'); p.x = 4 * 16 + 3; runN(S, 2, 0); runN(S, 2, B.U); runN(S, 40, 0); ok(p.y > 20 * 16, 'in the room'); runN(S, 60, 0); ok(far.x !== x0, 'awake'); ok(S.cam.y > 100, 'the camera follows');
+  p.x = 4 * 16 + 3; runN(S, 2, 0); runN(S, 2, B.U); runN(S, 40, 0); ok(p.y < 13 * 16, 'and back');
+});
+test('the mid-boss: beaten it sits dazed, the gate opens, and inhaling it gives its ability', () => {
+  const S = flat({ 10: '  P        E      z' }, 60, { midAb: 'bomb' }), e = S.en.find(q => q.mid); ok(e && e.hp >= 6); eq(tile(S, 18, 10), T.GATE); P0(S).inv = 9999; P0(S).ab = 'blade'; let k = 0; while (e.s !== 5 && k++ < 6000) { const p = P0(S), d = e.x - p.x; E.step(S, Math.abs(d) > 24 ? (d > 0 ? B.R : B.L) : (k % 30 === 0 ? (d > 0 ? B.R : B.L) : k % 3 ? B.ACT : 0)); }
+  eq(e.s, 5, 'dazed'); runN(S, 5, 0); eq(tile(S, 18, 10), T.AIR, 'the gate is open'); const p = P0(S); p.ab = null; p.mv = null; p.x = e.x - 30; p.face = 1; k = 0; while (!p.held && k++ < 200) E.step(S, B.ACT); ok(p.held, 'inhaled'); runN(S, 2, 0); runN(S, 3, B.SW); eq(p.ab, 'bomb');
+});
+
 run('puff-engine');

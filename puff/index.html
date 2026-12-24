@@ -234,6 +234,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip 
 <div class="sr" id="live" role="status" aria-live="polite"></div>
 
 <script src="engine.js"></script>
+<script src="rooms.js"></script>
 <script src="levels.js"></script>
 <script src="levels2.js"></script>
 <script src="scene.js"></script>
@@ -325,6 +326,7 @@ const SND = {
   fire: () => noise(0.12, { vol: 0.07, freq: 900 }),
   ice: () => tone(1500, 0.1, { type: 'sine', vol: 0.04, slide: 2200 }),
   zap: () => { tone(900, 0.12, { type: 'sawtooth', vol: 0.04, slide: 300 }); noise(0.08, { vol: 0.05, freq: 3000 }); },
+  fuse: () => noise(0.09, { vol: 0.05, freq: 4200 }), shaky: () => noise(0.05, { vol: 0.05, freq: 500 }), enter: () => { [523, 659, 784].forEach((f, i) => tone(f, 0.1, { type: 'sine', vol: 0.06, delay: i * 0.06 })); },
   slide: () => noise(0.16, { vol: 0.06, freq: 1400 }), guard: () => { tone(520, 0.07, { type: 'triangle', vol: 0.07 }); tone(780, 0.09, { type: 'triangle', vol: 0.05, delay: 0.04 }); },
   dive: () => tone(900, 0.2, { type: 'sine', vol: 0.05, slide: 420 }), charged: () => { tone(880, 0.07, { type: 'square', vol: 0.035 }); tone(1320, 0.12, { type: 'square', vol: 0.035, delay: 0.06 }); }, inhale2: () => noise(0.3, { vol: 0.09, freq: 700 }),
   slash: () => tone(1100, 0.08, { type: 'sawtooth', vol: 0.04, slide: 300 }),
@@ -532,6 +534,7 @@ function stepOnce() {
   const m0 = inputMask(0), m1 = G.np === 2 ? inputMask(1) : 0;
   G.rec.push(m0); E.step(S, m0, m1);
   if (G.intro > 0) G.intro--;
+  if (S.L.multi) roomTip(S);
   if (S.ev.length) { ART.feed(fx, S, snd); for (const e of S.ev) { const k = e[0]; if (k === 'burn') G.counts.burn++; else if (k === 'cut') G.counts.cut++; else if (k === 'crack') G.counts.crack++; else if (k === 'freeze' && e[3] === T_WATER) G.counts.ice++; else if (k === 'sock') G.counts.sock++; else if (k === 'swim') G.counts.swim++; } }
   fx.update();
   if (S.res && !G.result) onClear();
@@ -562,15 +565,15 @@ function drawHud() {
     else if (p.held) { txt(L('もぐもぐ…', 'Mouth full'), ax, y, 'left'); }
     y += u * 1.7 * hs;
   });
-  txt('★ ' + S.stars, pad0 + u * 0.2, y, 'left');
+  txt('★ ' + S.stars + (S.keys ? L('　かぎ ', '  Key ') + S.keys : ''), pad0 + u * 0.2, y, 'left');
   for (let i = 0; i < 3; i++) { const x = pad0 + u * 0.4 + i * u * 1.45 + u * 4.4; ART.starPath(c, x, y, u * 0.62, u * 0.3, 5); c.fillStyle = (S.med >> i) & 1 ? '#ffd23f' : 'rgba(255,255,255,.3)'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = 'rgba(30,20,45,.7)'; c.stroke(); }
-  const b = S.en.find(e => e.k === 'boss');
-  if (b && !b.dead) {
+  const b = G.room > 0 ? S.en.find(e => e.mid) : S.en.find(e => e.k === 'boss');
+  if (b && !b.dead && !(G.room > 0 && S.L.meta.subs[G.room - 1] !== 'drum')) {
     const w = Math.min(cw * 0.5, 260), x = (cw - w) / 2, by = ch - Math.max(18, oy * 0.5 + 14) - u;
     c.fillStyle = 'rgba(30,20,45,.6)'; ART.rr(c, x - 3, by - 3, w + 6, u * 0.9 + 6, 6); c.fill(); c.fillStyle = '#ff5f82'; ART.rr(c, x, by, w * Math.max(0, b.hp / b.max), u * 0.9, 4); c.fill();
     c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1; for (let k = 1; k < 3; k++) { c.beginPath(); c.moveTo(x + w * k / 3, by); c.lineTo(x + w * k / 3, by + u * 0.9); c.stroke(); }
   }
-  { const L0 = S.L, vw0 = cw / sc, camx0 = Math.max(0, Math.min(L0.W * 16 - vw0, S.cam.x)); if (G.intro <= 0) drawHints(c, S, camx0, oy, vw0); }
+  { const L0 = S.L, vw0 = cw / sc, camx0 = Math.max(0, Math.min(L0.W * 16 - vw0, S.cam.x)); if (G.intro <= 0) drawHints(c, S, L0.multi ? S.cam.x : camx0, oy - (S.cam.y || 0) * sc, vw0, oy); }
   if (G.intro > 0) {
     const a = Math.min(1, G.intro / 40, (150 - G.intro) / 20); c.globalAlpha = Math.max(0, a); c.font = '800 ' + Math.round(u * 1.9) + 'px sans-serif';
     txt(G.id + '  ' + lvName(G.id), cw / 2, ch * 0.3, 'center'); c.font = '800 ' + Math.round(u * 1.0) + 'px sans-serif';
@@ -586,7 +589,7 @@ const joinAb = a => a.map(k => AB[k].n).join(L(' か ', ' or '));
 // the nearest closed gate around the hero that the current ability cannot open (or null)
 function needNow() {
   if (!G || mode !== 'play') return null; const S = G.S, p = S.ps[0]; if (!p || p.dead) return null;
-  const b = S.en.find(e => e.k === 'boss' && !e.dead);
+  const here = S.L.multi ? E.roomAt(S, p.x + 5, p.y + 6) : null, b = here && here[1] > 0 ? null : S.en.find(e => e.k === 'boss' && !e.dead);
   if (b) { const w = Object.keys(E.BOSS_WEAK[b.bk]); if (!p.ab || w.indexOf(p.ab) < 0) return { ab: w, boss: true, x: b.x + b.w / 2, y: b.y, held: p.ab }; return null; }
   const tx = Math.floor((p.x + 5) / 16), ty = Math.floor((p.y + 6) / 16); let best = null, bd = 99;
   for (let dx = -7; dx <= 8; dx++) for (let y = Math.max(0, ty - 4); y <= Math.min(12, ty + 3); y++) {
@@ -603,14 +606,14 @@ function hintText(n) {
   return (n.boss ? L('ボスは ' + a + ' に よわい！', 'The boss is weak to ' + a + '!') : L(a + 'が ひつよう！', 'You need ' + a + '!')) + ' ' + (n.held ? L('いまのわざを すてて（Cボタン）、', 'Drop your ability (C), then ') : '') + L('その わざを もつ てきを すいこんで「のむ」', 'inhale an enemy that has it and swallow it');
 }
 function showHint() { const n = needNow(); toast(hintText(n), 5000); if (G) G.hintT = 420; }
-function drawHints(c, S, camx, oy, vw) {
+function drawHints(c, S, camx, oy, vw, oy0) {
   const p = S.ps[0], n = needNow(); const u = clamp(cw / 34, 11, 17);
   const show = n || (G.hintT > 0);
   if (G.hintT > 0) G.hintT--;
   if (!n) return;
   const w2s = (x, y) => [(x - camx) * sc, oy + y * sc];
   // icons over the closed gates in view
-  for (let ty = 0; ty < 13; ty++) for (let tx = Math.max(0, Math.floor(camx / 16) - 1); tx < Math.min(S.L.W, Math.floor((camx + vw) / 16) + 2); tx++) {
+  for (let ty = 0; ty < S.L.H; ty++) for (let tx = Math.max(0, Math.floor(camx / 16) - 1); tx < Math.min(S.L.W, Math.floor((camx + vw) / 16) + 2); tx++) {
     const ab = GATE_NEED[E.tl(S, tx, ty)]; if (!ab || E.tl(S, tx, ty - 1) === E.tl(S, tx, ty)) continue; if (E.tl(S, tx, ty) === 7 && E.tl(S, tx, ty - 1) === 7) continue;
     const [x, y] = w2s(tx * 16 + 8, ty * 16 - 9 + Math.sin(S.f * 0.08 + tx) * 2); c.fillStyle = AB[ab[0]].col; c.strokeStyle = 'rgba(30,20,45,.85)'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, u * 0.62, 0, 6.3); c.fill(); c.stroke();
     c.fillStyle = '#fff'; c.font = '800 ' + Math.round(u * 0.7) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', x, y + 1);
@@ -618,7 +621,7 @@ function drawHints(c, S, camx, oy, vw) {
   // the banner
   const line1 = n.boss ? L('ボスは ' + joinAb(n.ab) + ' に よわい！', 'Weak to ' + joinAb(n.ab) + '!') : L(joinAb(n.ab) + 'が ひつよう！', 'Needs ' + joinAb(n.ab) + '!');
   const line2 = n.held ? L('いまのわざを すてて（Cボタン）→ てきを すいこんで「のむ」', 'Drop your ability (C) -> inhale an enemy and swallow') : L('てきを すいこんで「のむ」と コピーできる', 'Inhale an enemy and swallow it to copy');
-  c.save(); c.font = '800 ' + Math.round(u * 1.15) + 'px sans-serif'; const w = Math.min(cw - 16, Math.max(c.measureText(line1).width, c.measureText(line2).width * 0.78) + u * 3.4), x0 = (cw - w) / 2, y0 = Math.max(6, oy * 0.3 + 6) + u * 3.4;
+  c.save(); c.font = '800 ' + Math.round(u * 1.15) + 'px sans-serif'; const w = Math.min(cw - 16, Math.max(c.measureText(line1).width, c.measureText(line2).width * 0.78) + u * 3.4), x0 = (cw - w) / 2, y0 = Math.max(6, oy0 * 0.3 + 6) + u * 3.4;
   c.fillStyle = 'rgba(30,20,45,.74)'; ART.rr(c, x0, y0, w, u * 3.4, 10); c.fill();
   c.fillStyle = AB[n.ab[0]].col; c.beginPath(); c.arc(x0 + u * 1.3, y0 + u * 1.7, u * 0.8, 0, 6.3); c.fill();
   c.fillStyle = '#fff'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(line1, x0 + u * 2.6, y0 + u * 1.0); c.font = '700 ' + Math.round(u * 0.9) + 'px sans-serif'; c.fillStyle = '#ffe9b0'; c.fillText(line2, x0 + u * 2.6, y0 + u * 2.5, w - u * 3);
@@ -639,6 +642,19 @@ const OVL = ['ovTitle', 'ovBook', 'ovResult', 'ovSet', 'howto'];
 const anyOverlay = () => OVL.some(id => !$(id).hidden);
 function hideOverlays() { OVL.forEach(id => { $(id).hidden = true; }); document.body.classList.remove('ow'); }
 function live(s) { $('live').textContent = s; }
+// a short word about the contraption, the first time you step into its room
+const ROOM_TX = {
+  climb: ['はしごは ↑で のぼって、↓で おりる', 'Climb ladders with ↑ and ↓'], blast: ['「ほのお」で どうかせんに 火をつけて、たいほうに のろう', 'Light the fuse with fire, then hop into the cannon'],
+  swap: ['スイッチを こうげき！ 赤と 青の ブロックが いれかわる', 'Hit a switch to swap the red and blue blocks'], chain: ['ばくだんブロックは となりへ つながる。たたいたら はなれて！', 'Bomb blocks set each other off. Hit one and step back!'],
+  bridge: ['のると くずれる ゆか。とまらずに わたろう', 'The floor crumbles under you. Keep moving!'], keys: ['かぎを 見つけて、じょうまえを あけよう', 'Find the key to open the lock'],
+  drum: ['中ボスだ！ とんでくる 岩を すいこんで はきかえそう', 'A mid-boss! Inhale its rocks and spit them back'], pile: ['ほしブロックの 山に なにか うまってる。スライディングで くずそう', 'Something is buried in the star blocks. Slide into them!'],
+  launch: ['たいほうに のって、空の 上へ！', 'Hop into the cannon and fly up!'], vault: ['ばくだんの みちを たどると おたからが…', 'Follow the trail of bombs to the treasure'],
+  twin: ['スイッチを たたくと 足場が いれかわる。どっちで のぼる？', 'The switch swaps the steps. Which way up?'], fall: ['下の ほしブロックの 中に メダルが ある', 'There is a medal inside the star blocks below'],
+};
+function roomTip(S) {
+  const p = S.ps[0], n = p.dead ? G.room | 0 : S.L.rooms.indexOf(E.roomAt(S, p.x + 5, p.y + 6)); if (n === (G.room | 0)) return; G.room = n; G.roomSeen = G.roomSeen || {};
+  const t = n > 0 && ROOM_TX[S.L.meta.subs[n - 1]]; if (t && !G.roomSeen[n]) { G.roomSeen[n] = 1; toast(L(t[0], t[1]), 4200); }
+}
 function toast(msg, ms) { const t = $('toastbar'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, ms || 1800); }
 function starSvg(on, pop) { return '<svg viewBox="0 0 24 24" class="' + (on ? 'on' : 'off') + (pop ? ' pop' : '') + '" aria-hidden="true"' + (pop ? ' style="animation-delay:' + pop + 'ms"' : '') + '><path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 17.5l-5.9 3.2 1.3-6.6L2.5 9.5l6.6-.8z"/></svg>'; }
 function leaveToTitle() { if (G) endRun('quit'); G = null; mode = 'title'; document.body.classList.remove('playing'); showTitle(); }
@@ -738,7 +754,8 @@ const MOVE_TX = {
 const MOVE_KEY = { '': ['こうげき', 'Attack'], u: ['↑ ＋ こうげき', '↑ + Attack'], d: ['くうちゅうで ↓ ＋ こうげき', '↓ + Attack in the air'], c: ['ためて はなす', 'Hold, then let go'] };
 const BASIC_TX = [
   ['↓', 'ガード（てきと たまを ふせぐ）', 'Guard: blocks enemies and shots'], ['↓ ＋ ジャンプ', 'スライディング', 'Slide'], ['うかんで こうげき', 'くうきだん', 'Float, then attack: air shot'],
-  ['すいこみ つづける', 'つよい すいこみ（とおく・トゲも）', 'Keep inhaling: a stronger pull, even spiky foes'], ['2ひき いっしょに', 'おおきな ほし（つきぬける）', 'Two at once: a big star that goes through'], ['たかい ところから', 'まっさかさま アタック', 'A long fall: dive attack']];
+  ['すいこみ つづける', 'つよい すいこみ（とおく・トゲも）', 'Keep inhaling: a stronger pull, even spiky foes'], ['2ひき いっしょに', 'おおきな ほし（つきぬける）', 'Two at once: a big star that goes through'], ['たかい ところから', 'まっさかさま アタック', 'A long fall: dive attack'],
+  ['とびらの まえで ↑', 'とびらに はいる', '↑ at a door: go in'], ['はしごで ↑ ↓', 'のぼる・おりる', '↑ ↓ on a ladder: climb'], ['ほしブロック・スイッチ', 'こうげきや スライディングで たたく', 'Star blocks and switches: hit them or slide into them']];
 function showMoves() {
   const cur = G && G.S.ps[0].ab, ks = Object.keys(MOVE_TX).sort((a, b) => (b === cur) - (a === cur));
   const row = (k, v) => '<li><b>' + esc(k) + '</b><span>' + esc(v) + '</span></li>';

@@ -51,7 +51,7 @@ test('save slots and unlocking: 1-1..5-5 keep the slots 0-24 they always had, th
 
 test('shape: 13 equal rows, exactly one start and one goal, three medals, checkpoints in long stages, creatures stand on something', () => {
   for (const d of LV.LEVELS) {
-    eq(d.rows.length, 13, d.id); const W = d.rows[0].length; ok(d.rows.every(r => r.length === W), d.id + ' width');
+    const road = d.rooms ? d.rooms[0] : [0, 0, d.rows[0].length - 1, 12]; eq(road[3], 12, d.id + ' the road is 13 rows high'); if (!d.rooms) eq(d.rows.length, 13, d.id); const W = d.rows[0].length; ok(d.rows.every(r => r.length === W), d.id + ' width');
     eq(count(d, 'P'), 1, d.id + ' P'); eq(count(d, 'G'), 1, d.id + ' G'); eq(count(d, 'm'), 3, d.id + ' medals');
     ok(count(d, 'c') >= 12, d.id + ' has stars'); ok(W >= 70 && W <= 300, d.id + ' width ' + W);
     for (const [kind, arr] of [['wind', d.wind || []], ['chase', d.chase || []], ['dark', d.dark || []]]) for (const z of arr) { ok(z[0] >= 0 && z[1] < W && z[0] <= z[1], d.id + ' ' + kind + ' zone inside the stage'); if (kind !== 'dark') ok(Math.abs(z[2]) > 0 && Math.abs(z[2]) <= 0.7, d.id + ' ' + kind + ' strength'); }
@@ -65,12 +65,30 @@ test('shape: 13 equal rows, exactly one start and one goal, three medals, checkp
       if (!df.fly) ok(solid(e.x, e.y + 1) || e.k === 'taiho', d.id + ' ' + e.k + ' at ' + e.x + ',' + e.y + ' has no floor');
     }
     const st = L.start; ok(solid(st.x, st.y + 1), d.id + ' start has a floor'); ok(solid(L.goal.x, L.goal.y + 1), d.id + ' goal has a floor');
-    ok(!L.ents.some(e => Math.abs(e.x - st.x) < 4 && e.k !== 'boss'), d.id + ' nothing right at the start');
+    ok(!L.ents.some(e => e.y <= road[3] && Math.abs(e.x - st.x) < 4 && e.k !== 'boss'), d.id + ' nothing right at the start');
     deep(L.sockN.length === L.doorG.length || L.nSock === 0, true, d.id + ' every door has its sockets');
     for (let g = 0; g < L.doorG.length; g++) ok(L.sockN[g] >= 1, d.id + ' door group ' + g + ' has a socket');
     eq(L.medals.length, 3);
-    for (const m of L.medals) ok(m.x >= 0 && m.y >= 0 && m.y < 13);
+    for (const m of L.medals) ok((d.rooms || [road]).some(q => m.x >= q[0] && m.x <= q[2] && m.y >= q[1] && m.y <= q[3]), d.id + ' medal inside a room');
   }
+});
+
+test('rooms: every contraption room stands alone below the road, its doors lead there and back, cannons and creatures stay inside, each kind is used in several worlds', () => {
+  const RM = require(path.join(ROOT, 'puff/rooms.js')), used = {};
+  for (const d of LV.LEVELS) {
+    const plan = (RM.PLAN[d.id] || []).filter(Boolean); eq((d.subs || []).length, plan.length, d.id + ' has the rooms of the plan'); for (const n of plan) { ok(d.subs.includes(n), d.id + ' ' + n); (used[n] = used[n] || new Set()).add(d.id.split('-')[0]); }
+    if (!d.rooms) continue; eq(d.rooms.length, plan.length + 1);
+    d.rooms.forEach((a, i) => d.rooms.forEach((b, k) => { if (i < k) ok(a[2] < b[0] || b[2] < a[0] || a[3] < b[1] || b[3] < a[1], d.id + ' rooms do not overlap'); }));
+    const at = (x, y) => d.rows[y][x], rm = (x, y) => d.rooms.findIndex(q => x >= q[0] && x <= q[2] && y >= q[1] && y <= q[3]);
+    for (const w of d.warps) { eq(at(w[0], w[1]), 'd', d.id + ' a warp starts at a door'); eq(at(w[2], w[3]), 'd', d.id + ' and ends at one'); ok(rm(w[0], w[1]) !== rm(w[2], w[3]), d.id + ' into another room'); }
+    // from the road into every room, and back again
+    for (let i = 1; i < d.rooms.length; i++) { ok(d.warps.some(w => rm(w[0], w[1]) === 0 && rm(w[2], w[3]) === i), d.id + ' way in ' + i); ok(d.warps.some(w => rm(w[0], w[1]) === i && rm(w[2], w[3]) === 0) || d.warps.some(w => rm(w[2], w[3]) === i && !w[4]), d.id + ' way out ' + i); }
+    const cn = []; d.rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'N') cn.push(x + ',' + y); })); deep(cn.sort(), (d.cannons || []).map(c => c[0] + ',' + c[1]).sort(), d.id + ' every cannon knows where it shoots');
+    const mids = E.parse(d).ents.filter(e => e.mid || e.k === 'oni').length; eq(mids, plan.includes('drum') ? 1 : 0, d.id + ' mid-boss');
+  }
+  for (const n of Object.keys(RM.R)) ok(used[n] && used[n].size >= 3, n + ' is met in at least three worlds: ' + [...(used[n] || [])]);
+  for (const n of Object.keys(RM.R)) { const m = RM.R[n].map; ok(m.every(r => r.length === m[0].length), n + ' is a rectangle'); eq(m.join('').split('m').length - 1, RM.R[n].secret ? 1 : 0, n + ' medal only in a secret room'); }
+  for (let w = 1; w <= 10; w++) { const k = new Set(); for (let i = 1; i <= 5; i++) (RM.PLAN[w + '-' + i] || []).forEach(n => n && k.add(n)); ok(k.size >= 3, 'world ' + w + ' has ' + k.size + ' kinds of room'); }
 });
 
 test('puzzles: all eight abilities are needed somewhere, every puzzle kind appears, each world brings new ones, gates always have their provider just before them', () => {
@@ -186,7 +204,7 @@ test('never-lose and two players do not break the stages: the same recordings st
 test('no softlock: a naive player who spits the ability source away, swallows the wrong thing, drops the ability or falls at any gate can still finish (sources come back by themselves)', () => {
   const WRONG = { fire: 'stone', spark: 'bubble', ice: 'blade', blade: 'bomb', stone: 'leaf', leaf: 'fire', bubble: 'spark', bomb: 'ice' };
   for (const d of LV.LEVELS) {
-    const idxs = []; d.route.forEach((it, k) => { if (['get', 'use', 'water', 'sock', 'boss'].indexOf(it.t) >= 0) idxs.push(k); });
+    const idxs = []; d.route.forEach((it, k) => { if (['get', 'use', 'water', 'sock', 'boss', 'light', 'mid', 'smash', 'switch', 'cannon', 'climb', 'warp'].indexOf(it.t) >= 0) idxs.push(k); });
     const pick = idxs.filter((k, n) => d.route[k].t !== 'get' || n % 2 === 0);
     for (const k of pick) for (const variant of ['spat', 'wrong', 'fell']) {
       const L = E.parse(d), S = E.newState(L), bot = PB.create(d); let f = 0, done = false;

@@ -11,10 +11,12 @@
   'use strict';
   const TS = 16;
   const B = { L: 1, R: 2, U: 4, D: 8, J: 16, ACT: 32, SW: 64 };
-  const T = { AIR: 0, GROUND: 1, ONEWAY: 2, CRACK: 3, ROPE: 4, VINE: 5, SNOW: 6, WATER: 7, SPIKE: 8, SOCKET: 9, SOCKON: 10, DOOR: 11, ICEB: 12, COIN: 13, MEDAL: 14, HEART: 15, GOAL: 16, CP: 17, BRICK: 18, SLIP: 19, BELTR: 20, BELTL: 21 };
-  const CH = { '#': T.GROUND, '=': T.ONEWAY, k: T.CRACK, r: T.ROPE, v: T.VINE, n: T.SNOW, '~': T.WATER, '^': T.SPIKE, o: T.SOCKET, D: T.DOOR, i: T.ICEB, c: T.COIN, m: T.MEDAL, h: T.HEART, G: T.GOAL, K: T.CP, b: T.BRICK, _: T.SLIP, '>': T.BELTR, '<': T.BELTL };
-  const SOLID = new Uint8Array(24); [T.GROUND, T.CRACK, T.ROPE, T.VINE, T.SNOW, T.SOCKET, T.SOCKON, T.DOOR, T.ICEB, T.BRICK, T.SLIP, T.BELTR, T.BELTL].forEach(t => { SOLID[t] = 1; });
-  const ENEMY_CH = { M: 'mogu', F: 'bobo', Z: 'piri', I: 'kogori', Y: 'kiriri', R: 'goro', L: 'hirari', U: 'puka', X: 'bakuda', T: 'tobi', S: 'togeko', C: 'taiho', W: 'boss', J: 'pyoko', Q: 'kurage', A: 'gia', B: 'obake', H: 'hoshi' };
+  const T = { AIR: 0, GROUND: 1, ONEWAY: 2, CRACK: 3, ROPE: 4, VINE: 5, SNOW: 6, WATER: 7, SPIKE: 8, SOCKET: 9, SOCKON: 10, DOOR: 11, ICEB: 12, COIN: 13, MEDAL: 14, HEART: 15, GOAL: 16, CP: 17, BRICK: 18, SLIP: 19, BELTR: 20, BELTL: 21,
+    STARB: 22, BOMBB: 23, CRUMB: 24, FUSE: 25, CANNON: 26, LADDER: 27, KEY: 28, LOCK: 29, SWITCH: 30, RED: 31, BLUE: 32, REDX: 33, BLUEX: 34, WARP: 35, GATE: 36 };
+  const CH = { '#': T.GROUND, '=': T.ONEWAY, k: T.CRACK, r: T.ROPE, v: T.VINE, n: T.SNOW, '~': T.WATER, '^': T.SPIKE, o: T.SOCKET, D: T.DOOR, i: T.ICEB, c: T.COIN, m: T.MEDAL, h: T.HEART, G: T.GOAL, K: T.CP, b: T.BRICK, _: T.SLIP, '>': T.BELTR, '<': T.BELTL,
+    x: T.STARB, q: T.BOMBB, u: T.CRUMB, f: T.FUSE, N: T.CANNON, l: T.LADDER, e: T.KEY, p: T.LOCK, y: T.SWITCH, j: T.RED, a: T.BLUE, d: T.WARP, z: T.GATE };
+  const SOLID = new Uint8Array(40); [T.STARB, T.BOMBB, T.CRUMB, T.CANNON, T.LOCK, T.SWITCH, T.RED, T.BLUE, T.GATE, T.GROUND, T.CRACK, T.ROPE, T.VINE, T.SNOW, T.SOCKET, T.SOCKON, T.DOOR, T.ICEB, T.BRICK, T.SLIP, T.BELTR, T.BELTL].forEach(t => { SOLID[t] = 1; });
+  const ENEMY_CH = { M: 'mogu', F: 'bobo', Z: 'piri', I: 'kogori', Y: 'kiriri', R: 'goro', L: 'hirari', U: 'puka', X: 'bakuda', T: 'tobi', S: 'togeko', C: 'taiho', W: 'boss', J: 'pyoko', Q: 'kurage', A: 'gia', B: 'obake', H: 'hoshi', E: 'oni' };
   const ABS = ['fire', 'spark', 'ice', 'blade', 'stone', 'leaf', 'bubble', 'bomb'];
   // w,h = box, hp, ab = the copy ability it gives, inh = can be inhaled
   const DEF = {
@@ -24,6 +26,7 @@
     tobi: { w: 12, h: 10, hp: 1, inh: 1, fly: 1 }, togeko: { w: 12, h: 12, hp: 3, inh: 0, big: 1 }, taiho: { w: 16, h: 16, hp: 99, inh: 0 },
     pyoko: { w: 12, h: 12, hp: 1, inh: 1 }, kurage: { w: 12, h: 12, hp: 1, ab: 'spark', inh: 1, fly: 1 }, gia: { w: 14, h: 14, hp: 99, inh: 0 },
     obake: { w: 12, h: 12, hp: 1, ab: 'ice', inh: 1, fly: 1 }, hoshi: { w: 12, h: 12, hp: 1, ab: 'blade', inh: 1, fly: 1 },
+    oni: { w: 26, h: 24, hp: 9, inh: 0 },
     mush: { w: 28, h: 26 }, lava: { w: 30, h: 22 }, snowk: { w: 26, h: 32 }, cloud: { w: 34, h: 22 }, moon: { w: 24, h: 24 },
     gum: { w: 30, h: 24 }, oct: { w: 32, h: 30 }, cog: { w: 28, h: 28 }, spook: { w: 24, h: 28 }, nova: { w: 28, h: 28 },
   };
@@ -64,6 +67,11 @@
     }
     for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (L.t[y * W + x] === T.MEDAL) { L.medalAt[y * W + x] = L.medals.length; L.medals.push({ x, y }); }
     L.cps.sort((a, b) => a.x - b.x);
+    // rooms: [x0, y0, x1, y1] in tiles (the camera never shows two at once); a stage without them is one room
+    L.rooms = (lv.rooms || [[0, 0, W - 1, H - 1]]).map(r => r.slice()); L.multi = !!lv.rooms; L.bh = (L.rooms[0][3] + 1) * TS;
+    // warp doors come in pairs [ax, ay, bx, by]; cannons: 'x,y' -> [vx, vy, frames]; a cannon with a fuse beside it only fires when the flame arrives
+    L.warp = {}; for (const w of lv.warps || []) { L.warp[w[1] * W + w[0]] = [w[2], w[3]]; if (!w[4]) L.warp[w[3] * W + w[2]] = [w[0], w[1]]; }
+    L.can = {}; for (const c of lv.cannons || []) { const i = c[1] * W + c[0]; L.can[i] = { v: [c[2], c[3], c[4]], fuse: [i - 1, i + 1, i - W, i + W].some(j => L.t[j] === T.FUSE) }; }
     for (const e of L.ents) if (e.k === 'taiho') L.t[e.y * W + e.x] = T.BRICK;
     return L;
   }
@@ -77,18 +85,18 @@
     opts = opts || {};
     const as = opts.assist || {}, np = opts.players === 2 ? 2 : 1;
     const S = { L, f: 0, rng: (hashStr(L.id) ^ (opts.seed | 0)) >>> 0, mod: {}, en: [], pr: [], it: [], ps: [], vw: opts.vw || 320, cam: { x: 0 }, stars: 0, med: 0, hurts: 0, deaths: 0, kills: 0, copies: 0, drops: 0, abGot: 0, inhaled: 0,
-      cpIdx: -1, bossDead: 0, res: null, sockOn: 0, sg: [], wipe: 0, ev: [], assist: { hearts: !!as.hearts }, snap: null, np, shake: 0, doorOpen: 0, abUse: {}, ch: null, chd: 0 };
+      cpIdx: -1, bossDead: 0, res: null, sockOn: 0, sg: [], wipe: 0, ev: [], assist: { hearts: !!as.hearts }, snap: null, np, shake: 0, doorOpen: 0, abUse: {}, ch: null, chd: 0, tm: [], keys: 0, sw: 0, swT: 0, cpm: 0 };
     const st = L.start || { x: 2, y: L.H - 4 };
     for (let i = 0; i < np; i++) S.ps.push(newPlayer(st.x * TS + 3 + i * 12, st.y * TS + 4, i));
     if (opts.ab) S.ps[0].ab = opts.ab;
     spawn(S);
-    S.cam.x = camTarget(S);
+    S.cam.x = camTarget(S); S.cam.y = camY(S);
     S.snap = snapOf(S);
     return S;
   }
   function mkEnemy(k, x, y) {
     const df = DEF[k];
-    const e = { k, x: x * TS + (TS - df.w) / 2, y: y * TS + TS - df.h, w: df.w, h: df.h, vx: 0, vy: 0, dir: -1, t: (x * 5) % 40, s: 0, hp: df.hp || 1, dead: 0, rt: 0, fr: 0, hit: 0, pull: -9, on: false, ox: 0, oy: 0, inv: 0, ph: (x % 7) * 0.9 };
+    const e = { k, x: x * TS + (TS - df.w) / 2, y: y * TS + TS - df.h, w: df.w, h: df.h, vx: 0, vy: 0, dir: -1, t: (x * 5) % 40, s: 0, hp: df.hp || 1, dead: 0, rt: 0, fr: 0, hit: 0, pull: -9, on: false, ox: 0, oy: 0, inv: 0, ph: (x % 7) * 0.9 }; if (k === 'oni') { e.mid = 1; e.max = df.hp; }
     e.ox = e.x; e.oy = e.y;
     if (k === 'taiho') { e.x = x * TS; e.y = y * TS; e.ox = e.x; e.oy = e.y; e.t = 50 + (x * 3) % 40; }
     return e;
@@ -103,27 +111,31 @@
       } else S.en.push(mkEnemy(d.k, d.x, d.y));
     }
   }
+  // the room around a point, and the camera's height inside it (only stages taller than one screen scroll up and down)
+  function roomAt(S, x, y) { const tx = x / TS, ty = y / TS, R = S.L.rooms; for (const r of R) if (tx >= r[0] && tx < r[2] + 1 && ty >= r[1] - 1 && ty < r[3] + 1) return r; return R[0]; }
+  function camY(S) { const L = S.L; if (L.H <= 13) return 0; const p = S.ps.find(q => !q.dead) || S.ps[0], r = roomAt(S, p.x + p.w / 2, p.y + p.h / 2); return Math.max(r[1] * TS, Math.min((r[3] + 1) * TS - 208, p.y + p.h / 2 - 118)); }
   function camTarget(S) {
     const L = S.L, vw = S.vw; let sx = 0, n = 0;
     for (const p of S.ps) if (!p.dead) { sx += p.x + p.w / 2 + p.face * vw * 0.06; n++; }
     if (!n) for (const p of S.ps) { sx += p.x; n++; }
+    if (L.multi) { const p = S.ps.find(q => !q.dead) || S.ps[0], r = roomAt(S, p.x + p.w / 2, p.y + p.h / 2), a = r[0] * TS, b = (r[2] + 1) * TS; return b - a <= vw ? (a + b - vw) / 2 : Math.max(a, Math.min(b - vw, sx / n - vw * 0.5)); }
     return Math.max(0, Math.min(L.W * TS - vw, sx / n - vw * 0.5));
   }
 
   // ---- cloning (the core is plain data; the static level is shared)
   const cl1 = o => { const r = {}; for (const k in o) r[k] = o[k]; if (o.mv) r.mv = Object.assign({}, o.mv); if (o.held) r.held = { n: o.held.n, k: o.held.k, ab: o.held.ab }; return r; };
   const clArr = a => a.map(cl1);
-  function snapOf(S) { return { ps: clArr(S.ps), en: clArr(S.en), pr: [], it: clArr(S.it), mod: Object.assign({}, S.mod), stars: S.stars, med: S.med, rng: S.rng, sockOn: S.sockOn, sg: S.sg.slice(), bossDead: S.bossDead, cpIdx: S.cpIdx, doorOpen: S.doorOpen, ch: S.ch && { i: S.ch.i, x: S.ch.x }, chd: S.chd }; }
+  function snapOf(S) { return { ps: clArr(S.ps), en: clArr(S.en), pr: [], it: clArr(S.it), mod: Object.assign({}, S.mod), stars: S.stars, med: S.med, rng: S.rng, sockOn: S.sockOn, sg: S.sg.slice(), bossDead: S.bossDead, cpIdx: S.cpIdx, doorOpen: S.doorOpen, ch: S.ch && { i: S.ch.i, x: S.ch.x }, chd: S.chd, tm: clArr(S.tm), keys: S.keys, sw: S.sw, cpm: S.cpm }; }
   function clone(S) {
-    return { L: S.L, f: S.f, rng: S.rng, mod: Object.assign({}, S.mod), en: clArr(S.en), pr: clArr(S.pr), it: clArr(S.it), ps: clArr(S.ps), vw: S.vw, cam: { x: S.cam.x }, stars: S.stars, med: S.med, hurts: S.hurts, deaths: S.deaths, kills: S.kills,
+    return { L: S.L, f: S.f, rng: S.rng, mod: Object.assign({}, S.mod), en: clArr(S.en), pr: clArr(S.pr), it: clArr(S.it), ps: clArr(S.ps), vw: S.vw, cam: { x: S.cam.x, y: S.cam.y }, tm: clArr(S.tm), keys: S.keys, sw: S.sw, swT: S.swT, cpm: S.cpm, moves: S.moves | 0, stars: S.stars, med: S.med, hurts: S.hurts, deaths: S.deaths, kills: S.kills,
       copies: S.copies, drops: S.drops, abGot: S.abGot, inhaled: S.inhaled, cpIdx: S.cpIdx, bossDead: S.bossDead, res: S.res && Object.assign({}, S.res), sockOn: S.sockOn, sg: S.sg.slice(), wipe: S.wipe, ev: [], assist: S.assist, snap: S.snap, np: S.np,
       shake: S.shake, doorOpen: S.doorOpen, abUse: Object.assign({}, S.abUse), ch: S.ch && { i: S.ch.i, x: S.ch.x }, chd: S.chd };
   }
   function restore(S) {
     const s = S.snap;
-    S.ps = clArr(s.ps); S.en = clArr(s.en); S.it = clArr(s.it); S.pr = []; S.mod = Object.assign({}, s.mod); S.stars = s.stars; S.med = s.med; S.rng = s.rng; S.sockOn = s.sockOn; S.sg = s.sg.slice(); S.bossDead = s.bossDead; S.doorOpen = s.doorOpen; S.ch = s.ch && { i: s.ch.i, x: s.ch.x }; S.chd = s.chd;
-    for (const p of S.ps) { p.hp = MAXHP; p.inv = 90; p.dead = 0; p.vx = 0; p.vy = 0; p.stone = 0; p.zap = 0; p.slash = 0; p.inh = 0; p.held = null; p.puff = 0; p.stun = 0; p.pm = 0; }
-    S.wipe = 0; S.cam.x = camTarget(S);
+    S.ps = clArr(s.ps); S.en = clArr(s.en); S.it = clArr(s.it); S.pr = []; S.mod = Object.assign({}, s.mod); S.stars = s.stars; S.med = s.med; S.rng = s.rng; S.sockOn = s.sockOn; S.sg = s.sg.slice(); S.bossDead = s.bossDead; S.doorOpen = s.doorOpen; S.ch = s.ch && { i: s.ch.i, x: s.ch.x }; S.chd = s.chd; S.tm = clArr(s.tm); S.keys = s.keys; S.sw = s.sw; S.swT = 0; S.cpm = s.cpm;
+    for (const p of S.ps) { p.can = 0; p.fly = 0; p.climb = 0; p.mv = null; p.mt = 0; p.slide = 0; p.dive = 0; p.guard = 0; p.chg = 0; p.hp = MAXHP; p.inv = 90; p.dead = 0; p.vx = 0; p.vy = 0; p.stone = 0; p.zap = 0; p.slash = 0; p.inh = 0; p.held = null; p.puff = 0; p.stun = 0; p.pm = 0; }
+    S.wipe = 0; S.cam.x = camTarget(S); S.cam.y = camY(S);
   }
 
   // ---- tiles
@@ -133,7 +145,9 @@
     if (ty < 0) return T.GROUND;
     if (ty >= L.H) return T.AIR;
     const i = ty * L.W + tx, m = S.mod[i];
-    return m === undefined ? L.t[i] : m;
+    const t = m === undefined ? L.t[i] : m;
+    if (t === T.RED) return S.sw ? T.REDX : t; if (t === T.BLUE) return S.sw ? t : T.BLUEX;       // the coloured blocks swap when a switch is hit
+    return t;
   }
   function setTl(S, tx, ty, v) { S.mod[ty * S.L.W + tx] = v; }
   const solid = (S, tx, ty) => SOLID[tl(S, tx, ty)] === 1;
@@ -151,6 +165,34 @@
     });
     return n;
   }
+  // any blow opens star blocks, sets off bomb blocks and flips switches; fire also lights fuses
+  function strike(S, x0, y0, x1, y1, fire) {
+    eachTile(S, x0, y0, x1, y1, (tx, ty, t) => {
+      if (t === T.STARB) { setTl(S, tx, ty, T.AIR); ev(S, 'star!', tx * TS + 8, ty * TS + 8); }
+      else if (t === T.BOMBB) arm(S, tx, ty, 6);
+      else if (t === T.SWITCH && S.f - S.swT > 24) { S.swT = S.f; S.sw ^= 1; ev(S, 'switch', tx * TS + 8, ty * TS + 8, S.sw); }
+      else if (t === T.FUSE && fire) light(S, tx, ty);
+    });
+  }
+  const timer = (S, i, k) => S.tm.some(q => q.i === i && q.k === k);
+  function arm(S, tx, ty, d) { const i = ty * S.L.W + tx; if (!timer(S, i, 'b')) { S.tm.push({ k: 'b', i, t: d }); ev(S, 'arm', tx * TS + 8, ty * TS + 8); } }
+  function light(S, tx, ty) { const i = ty * S.L.W + tx; if (!timer(S, i, 'f')) { S.tm.push({ k: 'f', i, t: 9 }); ev(S, 'fuse', tx * TS + 8, ty * TS + 8); } }
+  // timers of tiles: b = a bomb block about to blow, f = a burning fuse, c = a floor that is giving way, r = a tile that comes back
+  function stepTimers(S) {
+    if (!S.tm.length) return; const W = S.L.W, out = [], old = S.tm; S.tm = out;
+    for (const q of old) {
+      if (--q.t > 0) { out.push(q); continue; }
+      const tx = q.i % W, ty = (q.i / W) | 0;
+      if (q.k === 'b') { S.mod[q.i] = T.AIR; explode(S, tx * TS + 8, ty * TS + 8, 1, 0, 1); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (tl(S, tx + a, ty + b) === T.BOMBB) arm(S, tx + a, ty + b, 7); }
+      else if (q.k === 'f') {
+        S.mod[q.i] = T.AIR; out.push({ k: 'r', i: q.i, t: 300, v: T.FUSE });
+        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const t = tl(S, tx + a, ty + b), j = (ty + b) * W + tx + a; if (t === T.FUSE) { if (!old.some(z => z.k === 'f' && z.i === j)) light(S, tx + a, ty + b); } else if (t === T.BOMBB) arm(S, tx + a, ty + b, 4); else if (t === T.CANNON) blast(S, j); }
+      } else if (q.k === 'c') { S.mod[q.i] = T.AIR; ev(S, 'crumble', tx * TS + 8, ty * TS + 8); out.push({ k: 'r', i: q.i, t: 170, v: T.CRUMB }); }
+      else if (q.k === 'r') { const b = { x: tx * TS, y: ty * TS, w: TS, h: TS }; if (q.v === T.CRUMB && S.ps.some(p => !p.dead && ov(p, b))) { q.t = 20; out.push(q); } else S.mod[q.i] = q.v; }
+    }
+  }
+  // the cannon goes off: whoever sits inside flies
+  function blast(S, i) { const c = S.L.can[i]; if (!c) return; const W = S.L.W, x = (i % W) * TS + 8, y = ((i / W) | 0) * TS + 8; ev(S, 'cannon', x, y); S.shake = Math.max(S.shake, 8); for (const p of S.ps) if (p.can === i + 1) { p.can = 0; p.fly = c.v[2]; p.vx = c.v[0]; p.vy = c.v[1]; p.fvx = c.v[0]; p.fvy = c.v[1]; p.x = x - p.w / 2; p.y = y - TS - p.h / 2; p.face = c.v[0] < 0 ? -1 : 1; p.inv = Math.max(p.inv, c.v[2] + 20); p.ck = i + 1; p.ckT = 40; } }
   const K_FIRE = { [T.ROPE]: T.AIR, [T.VINE]: T.AIR, [T.SNOW]: T.AIR }, K_CUT = { [T.VINE]: T.AIR }, K_BOMB = { [T.CRACK]: T.AIR, [T.ROPE]: T.AIR, [T.SNOW]: T.AIR }, K_STONE = { [T.CRACK]: T.AIR }, K_ICE = { [T.WATER]: T.ICEB };
 
   // ---- collision (shared by hero and creatures)
@@ -167,7 +209,7 @@
     const tx0 = Math.floor(o.x / TS), tx1 = Math.floor((o.x + o.w - EPS) / TS);
     if (o.vy >= 0) {
       const ty = Math.floor((o.y + o.h - EPS) / TS);
-      for (let tx = tx0; tx <= tx1; tx++) { const t = tl(S, tx, ty); if (SOLID[t] || (t === T.ONEWAY && !drop && py <= ty * TS + EPS)) { o.y = ty * TS - o.h; o.vy = 0; o.on = true; break; } }
+      for (let tx = tx0; tx <= tx1; tx++) { const t = tl(S, tx, ty); if (SOLID[t] || ((t === T.ONEWAY || (t === T.LADDER && tl(S, tx, ty - 1) !== T.LADDER)) && !drop && py <= ty * TS + EPS)) { o.y = ty * TS - o.h; o.vy = 0; o.on = true; break; } }
     } else {
       const ty = Math.floor(o.y / TS);
       for (let tx = tx0; tx <= tx1; tx++) if (solid(S, tx, ty)) { o.y = (ty + 1) * TS; o.vy = 0; return true; }
@@ -198,12 +240,16 @@
   function hurtEnemy(S, e, dmg, ab, src) {
     if (e.dead || e.inv > 0) return;
     if (e.k === 'boss') return hurtBoss(S, e, dmg, ab);
+    if (e.mid) return hurtMid(S, e, dmg, ab);
     if (e.k === 'taiho' || e.k === 'gia') { ev(S, 'clang', cx(e), cy(e)); return; }
     if (ab === 'ice') { if (e.fr <= 0) { e.fr = 150; e.hit = 8; e.inv = 6; ev(S, 'freeze', cx(e), cy(e)); } return; }      // ice freezes (harmless, can be shattered)
     if (e.fr > 0) dmg = Math.max(dmg, e.hp);                                                                        // anything shatters a frozen creature
     e.hp -= dmg; e.hit = 8; e.inv = 6;
     if (e.hp <= 0) killEnemy(S, e, src); else ev(S, 'hit', cx(e), cy(e));
   }
+  // a mid-boss: when it is beaten it sits there dazed, and can be inhaled for the strong ability it carries
+  function hurtMid(S, e, dmg, ab) { if (e.s === 5) return; e.hp -= ab === 'star' ? dmg + 1 : dmg; e.hit = 10; e.inv = 16; if (e.hp <= 0) { e.hp = 1; e.s = 5; e.n = 0; e.vx = 0; ev(S, 'middown', cx(e), cy(e)); S.kills++; S.shake = 14; if (!S.en.some(q => q.mid && !q.dead && q.s !== 5)) openGates(S); } else ev(S, 'bosshit', cx(e), cy(e), 0); }
+  function openGates(S) { const L = S.L; for (let i = 0; i < L.t.length; i++) if (L.t[i] === T.GATE && S.mod[i] === undefined) { S.mod[i] = T.AIR; ev(S, 'door', (i % L.W) * TS + 8, ((i / L.W) | 0) * TS + 8); } }
   function hurtBoss(S, b, dmg, ab) {
     if (b.dead || b.inv > 0 || b.s === 9 || (b.bk === 'spook' && b.s === 1)) return;
     const w = BOSS_WEAK[b.bk];
@@ -216,8 +262,8 @@
     if (b.hp <= 0) { b.dead = 1; S.bossDead = 1; S.kills++; ev(S, 'bossdown', cx(b), cy(b)); spawnIt(S, 'heart', cx(b) - 5, cy(b) - 5); spawnIt(S, 'heart', cx(b) + 10, cy(b) - 5); S.pr = S.pr.filter(p => p.own === 0); S.shake = 30; return; }
     if (ph !== b.ph) { b.ph = ph; b.s = b.bk === 'lava' ? 0 : 0; b.t = 0; ev(S, 'phase', cx(b), cy(b), ph); spawnIt(S, 'heart', cx(b) - 5, b.y - 10); S.shake = 14; }
   }
-  function explode(S, x, y, own, ownerId) {
-    ev(S, 'boom', x, y); S.shake = Math.max(S.shake, 8);
+  function explode(S, x, y, own, ownerId, block) {
+    ev(S, 'boom', x, y); S.shake = Math.max(S.shake, 8); strike(S, x - 26, y - 26, x + 26, y + 26, 1);
     affect(S, x - 28, y - 28, x + 28, y + 28, K_BOMB, 'crack');
     for (const e of S.en) if (!e.dead && Math.abs(cx(e) - x) < 30 && Math.abs(cy(e) - y) < 30) hurtEnemy(S, e, 3, 'bomb', 'boom');
     for (const p of S.ps) if (own && !p.dead && Math.abs(cx(p) - x) < 24 && Math.abs(cy(p) - y) < 24) hurtP(S, p, x, 1);
@@ -236,7 +282,25 @@
     if (p.dead) { p.dead++; p.vy = -0.2; p.vx = 0; p.y = Math.max(-6, p.y + p.vy); return; }
     if (p.inv > 0) p.inv--; if (p.stun > 0) p.stun--; if (p.cd > 0) p.cd--; if (p.gulp > 0) p.gulp--; if (p.flash > 0) p.flash--;
     const L = S.L, W = L.W * TS;
+    if (p.ckT > 0 && --p.ckT === 0) p.ck = 0;
+    if (p.can) { // inside a cannon: safe, waits for the flame (or fires by itself when there is no fuse); jump climbs out
+      const i = p.can - 1, c = L.can[i]; p.x = (i % L.W) * TS + 8 - p.w / 2; p.y = ((i / L.W) | 0) * TS - 2; p.vx = 0; p.vy = 0; p.inv = Math.max(p.inv, 2); p.canT++; p.on = false;
+      if (edge(B.J) && p.canT > 8) { p.ck = p.can; p.ckT = 40; p.can = 0; p.vy = -3; p.y -= 8; } else if (!c.fuse && p.canT > 34) blast(S, i); return;
+    }
+    if (p.fly > 0) { // shot out of a cannon: a straight flight that knocks creatures out and breaks star blocks
+      p.fly--; p.vx = p.fvx; p.vy = p.fvy; strike(S, p.x - 4, p.y - 4, p.x + p.w + 4, p.y + p.h + 4); for (const e of S.en) if (!e.dead && e.k !== 'boss' && ov({ x: p.x - 4, y: p.y - 4, w: p.w + 8, h: p.h + 8 }, e)) hurtEnemy(S, e, 3, 'body');
+      const h = moveX(S, p); moveY(S, p); if (h || p.on || (p.fvy < 0 && p.vy === 0)) p.fly = 0; if (!p.fly) { p.vx = p.fvx * 0.5; p.vy = Math.min(0, p.fvy * 0.5); p.flaps = 0; } p.pmJ = 0; return;
+    }
     const cxp = cx(p), cyp = cy(p);
+    // warp doors: up while standing in front of one
+    if (p.on && edge(B.U) && L.multi) { const w = L.warp[Math.floor((p.y + p.h - 2) / TS) * L.W + Math.floor(cxp / TS)]; if (w) { for (const q of S.ps) if (!q.dead) { q.x = w[0] * TS + 8 - q.w / 2; q.y = (w[1] + 1) * TS - q.h; q.vx = 0; q.vy = 0; q.sx = q.x; q.sy = q.y; q.puff = 0; q.slide = 0; q.inv = Math.max(q.inv, 30); } S.cam.x = camTarget(S); S.cam.y = camY(S); S.pr = S.pr.filter(q => q.own === 0 && q.t < 0); ev(S, 'enter', cx(p), cy(p)); return; } }
+    // ladders: up or down to climb, jump to let go
+    const lad = tl(S, Math.floor(cxp / TS), Math.floor((p.y + p.h - 3) / TS)) === T.LADDER, ladB = tl(S, Math.floor(cxp / TS), Math.floor((p.y + p.h + 2) / TS)) === T.LADDER;
+    if (!p.climb && !p.held && !p.stun && !p.stone && !p.mt && ((lad && (m & B.U) && !edge(B.J)) || (ladB && !lad && (m & B.D) && p.on))) { p.climb = 1; p.puff = 0; p.slide = 0; p.vx = 0; if (!lad) p.y += 4; }
+    if (p.climb) {
+      const j = edge(B.J) && !(m & B.U); if (!lad && !ladB || p.stun || j) { p.climb = 0; if (j) { p.vy = -2.8; p.flaps = 0; ev(S, 'jump', cxp, p.y + p.h); } }
+      else { const tx = Math.floor(cxp / TS) * TS + 8 - p.w / 2; p.x += Math.max(-1.5, Math.min(1.5, tx - p.x)); p.vy = (m & B.U) ? -1.35 : (m & B.D) ? 1.6 : 0; p.vx = 0; p.flaps = 0; p.fallT = 0; if ((m & B.U) && !lad) { p.vy = -1.35; } const d = ((m & B.R) ? 1 : 0) - ((m & B.L) ? 1 : 0); if (d) p.face = d; const go = p.vy; moveY(S, p, true); if (go > 0 && p.on) p.climb = 0; else if (go < 0 && tl(S, Math.floor(cxp / TS), Math.floor((p.y + p.h - 1) / TS)) !== T.LADDER) { p.climb = 0; p.vy = -1.6; } if (d && !(m & (B.U | B.D))) { p.climb = 0; p.vx = d * 1.2; } return; }
+    }
     p.swim = p.ab === 'bubble' && (tl(S, Math.floor(cxp / TS), Math.floor(cyp / TS)) === T.WATER || tl(S, Math.floor(cxp / TS), Math.floor((p.y + p.h - 3) / TS)) === T.WATER);
     const dx = ((m & B.R) ? 1 : 0) - ((m & B.L) ? 1 : 0);
     const busy = p.stone > 0 || p.mt > 0 && p.mv.lock > 0;
@@ -272,6 +336,7 @@
     // a long drop turns into a head-first dive that knocks creatures out and bounces
     if (p.on || p.puff || p.swim || p.stun || busy) { if (p.on) p.dive = 0; p.fallT = 0; } else if (p.vy >= 3.2 && ++p.fallT > 16 && !p.dive) { p.dive = 1; ev(S, 'dive', cxp, cyp); }
     if (p.slide > 0 || p.dive > 0) for (const e of S.en) if (!e.dead && e.k !== 'boss' && !e.mid && ov({ x: p.x - 3, y: p.y, w: p.w + 6, h: p.h + 3 }, e)) { const v = e.hp; hurtEnemy(S, e, 1, 'body'); if (p.dive && (e.dead || e.hp < v)) { p.vy = -2.6; p.dive = 0; p.fallT = 0; p.inv = Math.max(p.inv, 12); } }
+    if (p.slide > 0) strike(S, p.x - 3, p.y + 2, p.x + p.w + 3, p.y + p.h - 1); else if (p.dive > 0) strike(S, p.x + 1, p.y + p.h, p.x + p.w - 1, p.y + p.h + 4);
     // ---- inhale / attack / spit
     if (!p.stun) useAction(S, p, m, edge);
     // ---- swallow / drop
@@ -286,10 +351,12 @@
     // ---- move
     if (p.stone > 0) { p.stone++; }
     moveX(S, p);
-    { let ride = (under === T.BELTR ? 0.55 : under === T.BELTL ? -0.55 : 0) + windAt(S, cxp);        // belts and gusts carry the hero along
+    { let ride = (under === T.BELTR ? 0.55 : under === T.BELTL ? -0.55 : 0) + windAt(S, cxp, cyp);        // belts and gusts carry the hero along
       if (ride && !busy) { const v = p.vx; p.vx = ride; moveX(S, p); p.vx = v; } }
     const wasVy = p.vy;
     moveY(S, p, (m & B.D) && (m & B.J) && !busy);
+    if (p.on) { const ty = Math.floor((p.y + p.h + 1) / TS); for (const x of [p.x + 1, p.x + p.w - 1]) { const tx = Math.floor(x / TS), t = tl(S, tx, ty), i = ty * L.W + tx; if (t === T.CRUMB && !timer(S, i, 'c')) { S.tm.push({ k: 'c', i, t: 30 }); ev(S, 'shaky', tx * TS + 8, ty * TS); } else if (t === T.CANNON && L.can[i] && p.ck !== i + 1 && !p.held && Math.abs(cx(p) - tx * TS - 8) < 7) { p.can = i + 1; p.canT = 0; p.puff = 0; p.slide = 0; p.guard = 0; ev(S, 'load', tx * TS + 8, ty * TS); break; } } }
+    if (S.keys > 0) for (const x of [p.x - 2, p.x + p.w + 1]) { const tx = Math.floor(x / TS), ty = Math.floor(cy(p) / TS); if (tl(S, tx, ty) === T.LOCK) { S.keys--; let a = ty, b = ty; while (tl(S, tx, a - 1) === T.LOCK) a--; while (tl(S, tx, b + 1) === T.LOCK) b++; for (let y = a; y <= b; y++) setTl(S, tx, y, T.AIR); ev(S, 'unlock', tx * TS + 8, ty * TS + 8); } }
     if (p.stone > 0 && p.on && wasVy > 1) stoneLand(S, p);
     if (p.stone > 0 && !p.on && wasVy > 0) {                       // crush the cracked block under the feet while falling
       if (affect(S, p.x, p.y + p.h, p.x + p.w, p.y + p.h + 2, K_STONE, 'crack')) { p.vy = wasVy; }
@@ -303,28 +370,28 @@
     eachTile(S, p.x + 1, p.y + 1, p.x + p.w - 1, p.y + p.h - 1, (tx, ty, t) => { if (t === T.SPIKE) hz = 1; else if (t === T.WATER && p.ab !== 'bubble' && p.stone === 0) hz = Math.max(hz, 2); });
     if (hz === 1) hurtP(S, p, cx(p) + (p.vx >= 0 ? 1 : -1) * 6, 1, 1);
     else if (hz === 2 && p.inv < 60) { if (hurtP(S, p, cx(p), 1, 1) || p.inv < 1) { ev(S, 'splash', cx(p), cy(p)); } if (!p.dead) { p.x = p.sx; p.y = p.sy; p.vx = 0; p.vy = 0; p.inv = Math.max(p.inv, 70); } }
-    if (p.y > L.H * TS + 14) {
+    if (p.y > (L.multi ? (roomAt(S, p.sx + 5, p.sy + 5)[3] + 1) * TS : L.H * TS) + 14) {
       ev(S, 'fall', cx(p), L.H * TS);
       hurtP(S, p, cx(p), 1, 1); p.inv = 70;
       if (!p.dead) { p.x = p.sx; p.y = p.sy; p.vx = 0; p.vy = 0; }
     }
   }
-  function windAt(S, x) { const w = S.L.meta.wind; if (!w) return 0; const tx = Math.floor(x / TS); for (const z of w) if (tx >= z[0] && tx <= z[1]) return z[2]; return 0; }
+  function windAt(S, x, y) { const w = S.L.meta.wind; if (!w || y > S.L.bh) return 0; const tx = Math.floor(x / TS); for (const z of w) if (tx >= z[0] && tx <= z[1]) return z[2]; return 0; }
   // a chasing wall (the "auto scroll" stages): it starts when a hero enters the zone and sweeps along; whoever it catches is hurt and shoved ahead
   function stepChase(S, zs) {
     if (!S.ch) {
-      for (let i = 0; i < zs.length; i++) if (!((S.chd >> i) & 1) && S.ps.some(q => !q.dead && cx(q) >= (zs[i][0] + 3) * TS && cx(q) < zs[i][1] * TS)) { S.ch = { i, x: zs[i][0] * TS - 60 }; ev(S, 'chase', S.ch.x, 80); break; }
+      for (let i = 0; i < zs.length; i++) if (!((S.chd >> i) & 1) && S.ps.some(q => !q.dead && cy(q) < S.L.bh && cx(q) >= (zs[i][0] + 3) * TS && cx(q) < zs[i][1] * TS)) { S.ch = { i, x: zs[i][0] * TS - 60 }; ev(S, 'chase', S.ch.x, 80); break; }
       return;
     }
     const z = zs[S.ch.i]; S.ch.x += z[2];
     if (S.ch.x > z[1] * TS) { S.chd |= 1 << S.ch.i; S.ch = null; return; }
-    for (const q of S.ps) if (!q.dead && cx(q) < S.ch.x + 4) { hurtP(S, q, S.ch.x - 20, 1); if (!q.dead) { q.vx = Math.max(q.vx, 2.6); q.stun = 0; } }
+    for (const q of S.ps) if (!q.dead && cy(q) < S.L.bh && cx(q) < S.ch.x + 4) { hurtP(S, q, S.ch.x - 20, 1); if (!q.dead) { q.vx = Math.max(q.vx, 2.6); q.stun = 0; } }
   }
   function stoneLand(S, p) {
     ev(S, 'quake', cx(p), p.y + p.h); S.shake = Math.max(S.shake, 6);
     const fy = Math.floor((p.y + p.h - 2) / TS);
     affect(S, p.x - 2, p.y + p.h, p.x + p.w + 2, p.y + p.h + 3, K_STONE, 'crack');
-    affect(S, p.x - 34, fy * TS, p.x + p.w + 34, fy * TS + TS, K_STONE, 'crack');
+    affect(S, p.x - 34, fy * TS, p.x + p.w + 34, fy * TS + TS, K_STONE, 'crack'); strike(S, p.x - 20, p.y, p.x + p.w + 20, p.y + p.h + 4);
     for (const e of S.en) if (!e.dead && Math.abs(cx(e) - cx(p)) < 34 && Math.abs(e.y + e.h - (p.y + p.h)) < 18) hurtEnemy(S, e, e.k === 'boss' ? 2 : 3, 'stone');
     p.stone = Math.max(p.stone, 34);
   }
@@ -347,11 +414,11 @@
         o.pull = S.f;
         const mx = mo.x - p.face * 2 - ox, my2 = my - oy, len = Math.hypot(mx, my2) || 1, sp = Math.min(len, 1.6 + (R - d) / 40);
         o.x += mx / len * sp; o.y += my2 / len * sp;
-        if (len < 9) { if (p.held) { p.held.n = 2; if (inh && DEF[o.k] && DEF[o.k].ab) p.held.ab = DEF[o.k].ab; } else p.held = { n: strong && inh && !DEF[o.k].inh ? 2 : 1, k: o.k, ab: inh ? (DEF[o.k] && DEF[o.k].ab) || null : null }; S.inhaled++; ev(S, 'gulp', ox, oy, o.k); return true; }
+        if (len < 9) { if (p.held) { p.held.n = 2; if (inh && DEF[o.k] && DEF[o.k].ab) p.held.ab = DEF[o.k].ab; } else p.held = { n: strong && inh && !DEF[o.k].inh ? 2 : 1, k: o.k, ab: inh ? (o.mid ? S.L.meta.midAb || 'stone' : DEF[o.k] && DEF[o.k].ab) || null : null }; if (o.mid) o.rt = -1e9; S.inhaled++; ev(S, 'gulp', ox, oy, o.k); return true; }
         return false;
       };
       let got = false;
-      for (const e of S.en) { if (got) break; if (e.dead || !DEF[e.k] || !(DEF[e.k].inh || strong && DEF[e.k].big) || e.k === 'boss') continue; if (grab(e, true)) { e.dead = 1; e.rt = 0; e.pull = -9; got = true; } }
+      for (const e of S.en) { if (got) break; if (e.dead || !DEF[e.k] || !(DEF[e.k].inh || strong && DEF[e.k].big || e.s === 5 && e.mid) || e.k === 'boss') continue; if (grab(e, true)) { e.dead = 1; e.rt = e.mid ? -1e9 : 0; e.pull = -9; got = true; } }
       for (const q of S.pr) { if (got) break; if (q.own !== 1 || !q.inh) continue; if (grab(q, false)) { q.t = 0; got = true; } }
       for (const it of S.it) { if (got) break; if (it.k === 'ball') continue; }
     } else p.inh = 0;
@@ -367,7 +434,7 @@
   const CHARGE = 42;
   function startMove(S, p, mv) { p.mv = { n: mv.n, lock: mv.lock | 0, t: mv.t }; p.mt = mv.t; p.chg = 0; p.zap = 0; p.slash = 0; p.fire = 0; p.puff = 0; p.cd = mv.t + 6; S.moves = (S.moves | 0) | (1 << MOVE_IDS.indexOf(mv.n)); ev(S, 'move', cx(p), cy(p), mv.n); }
   const MOVE_IDS = []; for (const a in MOVES) for (const k in MOVES[a]) MOVE_IDS.push(MOVES[a][k].n);
-  const area = (S, p, x, y, w, h, dmg, ab, tiles, evn) => { const b = { x, y, w, h }; for (const e of S.en) if (!e.dead && ov(b, e)) hurtEnemy(S, e, dmg, ab, 'move'); if (tiles) affect(S, x, y, x + w, y + h, tiles, evn); for (const q of S.pr) if (q.own === 1 && q.inh && ov(b, q)) q.t = 0; collectBox(S, p, b); };
+  const area = (S, p, x, y, w, h, dmg, ab, tiles, evn) => { const b = { x, y, w, h }; for (const e of S.en) if (!e.dead && ov(b, e)) hurtEnemy(S, e, dmg, ab, 'move'); if (tiles) affect(S, x, y, x + w, y + h, tiles, evn); strike(S, x, y, x + w, y + h, ab === 'fire'); for (const q of S.pr) if (q.own === 1 && q.inh && ov(b, q)) q.t = 0; collectBox(S, p, b); };
   const sockets = (S, rx, ry, r) => eachTile(S, rx - r, ry - r, rx + r, ry + r, (tx, ty, t) => { if (t === T.SOCKET && Math.hypot(tx * TS + 8 - rx, ty * TS + 8 - ry) < r + 2) { setTl(S, tx, ty, T.SOCKON); S.sockOn++; const g = S.L.sockG[ty * S.L.W + tx]; S.sg[g] = (S.sg[g] | 0) + 1; ev(S, 'sock', tx * TS + 8, ty * TS + 8); checkDoor(S, g); } });
   function stepMove(S, p) {
     const n = p.mv.n, t = p.mv.t - p.mt, x = cx(p), y = cy(p), f = p.face, last = p.mt === 1, hit3 = t % 8 === 2; p.mt--;
@@ -417,7 +484,7 @@
     // ability timers
     if (p.zap > 0) {
       p.zap--;
-      const rx = cx(p), ry = cy(p);
+      const rx = cx(p), ry = cy(p); if (p.zap % 7 === 0) strike(S, rx - 24, ry - 24, rx + 24, ry + 24);
       for (const e of S.en) if (!e.dead && Math.hypot(cx(e) - rx, cy(e) - ry) < 28 && (p.zap % 7 === 0)) hurtEnemy(S, e, 1, 'spark');
       eachTile(S, rx - 28, ry - 28, rx + 28, ry + 28, (tx, ty, t) => { if (t === T.SOCKET && Math.hypot(tx * TS + 8 - rx, ty * TS + 8 - ry) < 30) { setTl(S, tx, ty, T.SOCKON); S.sockOn++; const g = S.L.sockG[ty * S.L.W + tx]; S.sg[g] = (S.sg[g] | 0) + 1; ev(S, 'sock', tx * TS + 8, ty * TS + 8); checkDoor(S, g); } });
     }
@@ -426,7 +493,7 @@
       const hb = { x: f > 0 ? p.x + p.w - 2 : p.x - 20, y: p.y - 4, w: 22, h: p.h + 8 };
       if (p.slash > 4) {
         for (const e of S.en) if (!e.dead && ov(hb, e)) hurtEnemy(S, e, 2, 'blade');
-        affect(S, hb.x, hb.y, hb.x + hb.w, hb.y + hb.h, K_CUT, 'cut');
+        affect(S, hb.x, hb.y, hb.x + hb.w, hb.y + hb.h, K_CUT, 'cut'); strike(S, hb.x, hb.y, hb.x + hb.w, hb.y + hb.h);
         for (const q of S.pr) if (q.own === 1 && q.inh && ov(hb, q)) q.t = 0;
       }
     }
@@ -441,6 +508,7 @@
       if (q.pull === S.f) { if (q.t > 0) out.push(q); continue; }
       if (q.g) q.vy += q.g;
       let dead = false;
+      if (q.own === 0 && q.k !== 'bomb') { const st = q.vx > 0 ? 3 : 0, sl = q.vx < 0 ? 3 : 0; strike(S, q.x - sl, q.y - (q.vy < -1 ? 3 : 0), q.x + q.w + st, q.y + q.h + (q.vy > 1 ? 3 : 0), q.k === 'flame'); }
       if (q.k === 'leaf') {
         q.n++;
         if (q.n < 20) { /* outbound */ } else { const dx = cx(own) - cx(q), dy = cy(own) - cy(q), len = Math.hypot(dx, dy) || 1; q.vx = dx / len * 3; q.vy = dy / len * 3; if (len < 8) dead = true; }
@@ -499,11 +567,12 @@
     S.pr = out;
   }
   function collectBox(S, p, box) {
-    eachTile(S, box.x, box.y, box.x + box.w, box.y + box.h, (tx, ty, t) => { if (t === T.COIN || t === T.MEDAL || t === T.HEART) take(S, p, tx, ty, t); });
+    eachTile(S, box.x, box.y, box.x + box.w, box.y + box.h, (tx, ty, t) => { if (t === T.COIN || t === T.MEDAL || t === T.HEART || t === T.KEY) take(S, p, tx, ty, t); });
     for (const it of S.it) if (!it.gone && it.t >= (it.wait | 0) && ov(box, it)) pickItem(S, p, it);
   }
   function take(S, p, tx, ty, t) {
     const i = ty * S.L.W + tx;
+    if (t === T.KEY) { S.mod[i] = T.AIR; S.keys++; ev(S, 'key', tx * TS + 8, ty * TS + 8); return; }
     if (t === T.COIN) { S.mod[i] = T.AIR; S.stars++; ev(S, 'star', tx * TS + 8, ty * TS + 8); }
     else if (t === T.MEDAL) { S.mod[i] = T.AIR; S.med |= 1 << S.L.medalAt[i]; ev(S, 'medal', tx * TS + 8, ty * TS + 8); }
     else if (t === T.HEART) { if (p.hp < MAXHP) { S.mod[i] = T.AIR; p.hp = Math.min(MAXHP, p.hp + 2); ev(S, 'heart', tx * TS + 8, ty * TS + 8); } }
@@ -533,10 +602,22 @@
     if (e.hit > 0) e.hit--; if (e.inv > 0) e.inv--;
     if (e.pull === S.f) return;
     if (!near(S, e, ACT_R)) return;
+    // a creature only wakes for a hero in its own room, and never leaves it through a wall
+    if (S.L.multi) { const r = roomAt(S, e.ox + e.w / 2, e.oy + e.h / 2); if (!S.ps.some(q => !q.dead && roomAt(S, cx(q), cy(q)) === r)) return; e.x = Math.max(r[0] * TS, Math.min((r[2] + 1) * TS - e.w, e.x)); }
     if (e.fr > 0) { e.fr--; e.vy = Math.min(e.vy + 0.22, 3.4); if (!DEF[e.k].fly) moveY(S, e); return; }      // frozen
     const p = nearest(S, e), k = e.k, t = ++e.t;
     const fly = DEF[k].fly;
-    if (k === 'mogu') walker(S, e, 0.38, true);
+    if (k === 'oni') { // the mid-boss: strolls, leaps at you, and lobs rocks that you can inhale and spit back
+      e.vy = Math.min(e.vy + 0.24, 3.6);
+      if (e.s === 5) { e.vx = 0; moveY(S, e); if (++e.n > 420) { e.dead = 1; e.rt = -1e9; ev(S, 'kill', cx(e), cy(e), k); } return; }
+      const hurtF = e.hp / e.max < 0.5 ? 1 : 0; if (e.s === 0) { e.dir = cx(p) < cx(e) ? -1 : 1; e.vx = e.dir * (0.35 + hurtF * 0.2); if (Math.abs(cx(p) - cx(e)) < 170 && Math.abs(cy(p) - cy(e)) < 100 && ++e.n > (hurtF ? 70 : 105)) { e.n = 0; e.s = (e.c = (e.c | 0) + 1) % 2 ? 1 : 2; e.vx = 0; } else if (Math.abs(cx(p) - cx(e)) >= 170) e.vx = 0; }
+      else if (e.s === 1) { e.vx = 0; if (++e.n === 26) { e.vy = -4.7; e.on = false; e.s = 3; e.n = 0; e.lx = Math.max(-2, Math.min(2, (cx(p) - cx(e)) / 38)); ev(S, 'jump', cx(e), e.y + e.h); } }
+      else if (e.s === 2) { e.vx = 0; ++e.n; if (e.n === 24 || (hurtF && e.n === 40)) { addPr(S, 'spore', { own: 1, inh: 1, x: cx(e) - 5, y: e.y - 4, w: 10, h: 10, vx: Math.max(-2, Math.min(2, (cx(p) - cx(e)) / 46)), vy: -2.9, g: 0.12, t: 150 }); ev(S, 'shoot', cx(e), cy(e)); } if (e.n > 56) { e.s = 0; e.n = 0; } }
+      else if (e.s === 3) { e.vx = e.lx; }
+      if (moveX(S, e)) e.lx = 0; moveY(S, e);
+      if (e.s === 3 && e.on && ++e.n > 3) { e.s = 0; e.n = 0; ev(S, 'quake', cx(e), e.y + e.h); S.shake = 9; for (const q of S.ps) if (!q.dead && q.on && Math.abs(cx(q) - cx(e)) < 46) hurtP(S, q, cx(e), 1); }
+    }
+    else if (k === 'mogu') walker(S, e, 0.38, true);
     else if (k === 'bobo') { if (e.s === 0) { walker(S, e, 0.3, true); if (t % 130 === 129 && Math.abs(cx(p) - cx(e)) < 130) { e.s = 1; e.n = 0; } } else { e.n++; e.vy = Math.min(e.vy + 0.22, 3.4); moveY(S, e); e.dir = cx(p) < cx(e) ? -1 : 1; if (e.n === 24) addPr(S, 'fb', { own: 1, x: cx(e) - 3 + e.dir * 6, y: cy(e) - 3, w: 7, h: 7, vx: e.dir * 1.3, vy: -0.4, g: 0.025, t: 90 }); if (e.n > 40) e.s = 0; } }
     else if (k === 'kogori') walker(S, e, 0.3, true);
     else if (k === 'goro') walker(S, e, 0.85, true);
@@ -577,7 +658,7 @@
     }
     if (k !== 'taiho' && !fly && e.y > S.L.H * TS + 20) { e.dead = 1; e.rt = 0; return; }
     // contact
-    if (e.k !== 'taiho' || true) for (const q of S.ps) if (!q.dead && ov(q, e) && e.fr <= 0) { if (q.stone > 0) { hurtEnemy(S, e, 3, 'stone'); } else if (k === 'bakuda' && e.s === 0) { /* harmless until it lights */ } else if (!e.shy) hurtP(S, q, cx(e), 1); }
+    if (e.k !== 'taiho' || true) for (const q of S.ps) if (!q.dead && ov(q, e) && e.fr <= 0) { if (q.stone > 0) { hurtEnemy(S, e, 3, 'stone'); } else if (k === 'bakuda' && e.s === 0 || e.s === 5 && e.mid) { /* harmless until it lights; a beaten mid-boss is harmless too */ } else if (!e.shy) hurtP(S, q, cx(e), 1); }
   }
 
   // ---- bosses
@@ -600,7 +681,7 @@
       if (b.s === 0) {
         if (!b.dir) b.dir = -1;
         b.vx = b.dir * (1.15 + 0.2 * ph);
-        if (t > 100) { b.s = 1; b.t = 0; b.vx = 0; b.dir = dirTo; if (ph >= 2) addPr(S, 'fb', { own: 1, x: cx(b) - 3, y: b.y, w: 7, h: 7, vx: dirTo * 1.4, vy: -2.4, g: 0.07, t: 110 }); if (ph >= 3) { const px = Math.max(8, Math.min(W - 24, cx(p) - 8)); addPr(S, 'pillar', { own: 1, x: px, y: S.L.H * TS - 96, w: 16, h: 80, t: 62, warn: 22 }); } }
+        if (t > 100) { b.s = 1; b.t = 0; b.vx = 0; b.dir = dirTo; if (ph >= 2) addPr(S, 'fb', { own: 1, x: cx(b) - 3, y: b.y, w: 7, h: 7, vx: dirTo * 1.4, vy: -2.4, g: 0.07, t: 110 }); if (ph >= 3) { const px = Math.max(8, Math.min(W - 24, cx(p) - 8)); addPr(S, 'pillar', { own: 1, x: px, y: S.L.bh - 96, w: 16, h: 80, t: 62, warn: 22 }); } }
       } else { b.vx = 0; if (t > 70) { b.s = 0; b.t = 0; } }
       if (moveX(S, b) && b.s === 0) b.dir = -b.dir; moveY(S, b);
     } else if (bk === 'snowk') {
@@ -615,7 +696,7 @@
       const ty = 44 + sn(t * 0.04) * 10;
       if (b.s === 0) {
         b.x += Math.max(-0.7 - 0.2 * ph, Math.min(0.7 + 0.2 * ph, cx(p) - cx(b))) * 0.5 * (Math.abs(cx(p) - cx(b)) > 6 ? 1 : 0); b.y += (ty - b.y) * 0.05;
-        if (t % 120 === 100) { const px = Math.max(8, Math.min(W - 24, cx(p) - 8)); addPr(S, 'bolt', { own: 1, x: px, y: b.y + b.h, w: 14, h: S.L.H * TS - (b.y + b.h) - 30, t: 56, warn: 14 }); }
+        if (t % 120 === 100) { const px = Math.max(8, Math.min(W - 24, cx(p) - 8)); addPr(S, 'bolt', { own: 1, x: px, y: b.y + b.h, w: 14, h: S.L.bh - (b.y + b.h) - 30, t: 56, warn: 14 }); }
         if (ph >= 2 && t % 70 === 30) addPr(S, 'drop', { own: 1, x: cx(b) - 3 + ((t / 70) % 3 - 1) * 10, y: b.y + b.h, w: 6, h: 8, vy: 1.6, t: 100 });
         if (ph >= 3 && t > 260) { b.s = 1; b.t = 0; b.dir = dirTo; }
       } else { b.y += (112 - b.y) * 0.08; b.x += b.dir * 2.1; if (b.x < 10 || b.x + b.w > W - 10) { b.dir = -b.dir; b.x = Math.max(10, Math.min(W - 10 - b.w, b.x)); } if (t > 130) { b.s = 0; b.t = 0; } }
@@ -645,8 +726,8 @@
       b.x += Math.max(-sp, Math.min(sp, cx(p) - cx(b))) * 0.5 * (Math.abs(cx(p) - cx(b)) > 8 ? 1 : 0); b.y += (ty - b.y) * 0.05;
       if (t % [150, 120, 96][ph - 1] === 70) addFan(S, b, p, ph);
       const px = Math.max(8, Math.min(W - 24, cx(p) - 8));
-      if (t % [170, 140, 110][ph - 1] === 100) addPr(S, 'pillar', { own: 1, x: px, y: S.L.H * TS - 96, w: 16, h: 80, t: 62, warn: 22 });
-      if (ph >= 3 && t % 140 === 30) addPr(S, 'pillar', { own: 1, x: Math.max(8, Math.min(W - 24, px + (cx(p) < cx(b) ? 46 : -46))), y: S.L.H * TS - 96, w: 16, h: 80, t: 62, warn: 22 });
+      if (t % [170, 140, 110][ph - 1] === 100) addPr(S, 'pillar', { own: 1, x: px, y: S.L.bh - 96, w: 16, h: 80, t: 62, warn: 22 });
+      if (ph >= 3 && t % 140 === 30) addPr(S, 'pillar', { own: 1, x: Math.max(8, Math.min(W - 24, px + (cx(p) < cx(b) ? 46 : -46))), y: S.L.bh - 96, w: 16, h: 80, t: 62, warn: 22 });
       for (const q of S.ps) if (!q.dead && ov(q, b)) hurtP(S, q, cx(b), 1);
       clampBoss(S, b);
       return;
@@ -681,7 +762,7 @@
       if (b.s === 0) {
         b.dir = dirTo; b.x += Math.max(-sp, Math.min(sp, cx(p) - cx(b))) * 0.5 * (Math.abs(cx(p) - cx(b)) > 6 ? 1 : 0); b.y += (56 + sn(t * 0.03) * 14 - b.y) * 0.05;
         if (t % [100, 84, 70][ph - 1] === 40) { const n = 5 + ph, a0 = t * 0.07; for (let i = 0; i < n; i++) { const an = a0 + i * Math.PI * 2 / n; addPr(S, 'pellet', { own: 1, x: cx(b) - 3, y: cy(b) - 3, w: 7, h: 7, vx: Math.cos(an) * 1.0, vy: Math.sin(an) * 1.0, t: 130 }); } ev(S, 'shoot', cx(b), cy(b)); }
-        if (ph >= 2 && t % 130 === 100) { const px = Math.max(8, Math.min(W - 24, cx(p) - 8)); addPr(S, 'bolt', { own: 1, x: px, y: b.y + b.h, w: 14, h: S.L.H * TS - (b.y + b.h) - 30, t: 56, warn: 14 }); }
+        if (ph >= 2 && t % 130 === 100) { const px = Math.max(8, Math.min(W - 24, cx(p) - 8)); addPr(S, 'bolt', { own: 1, x: px, y: b.y + b.h, w: 14, h: S.L.bh - (b.y + b.h) - 30, t: 56, warn: 14 }); }
         if (ph >= 3 && t > 250) { b.s = 1; b.t = 0; b.dir = dirTo; }
       } else { b.y += (112 - b.y) * 0.08; b.x += b.dir * 2.1; if (b.x < 10 || b.x + b.w > W - 10) { b.dir = -b.dir; b.x = Math.max(10, Math.min(W - 10 - b.w, b.x)); } if (t > 120) { b.s = 0; b.t = 0; } }
       for (const q of S.ps) if (!q.dead && ov(q, b)) hurtP(S, q, cx(b), 1);
@@ -727,7 +808,7 @@
       for (const [x, y] of [[a, b], [b, a]]) if (x.dead > 60 && !y.dead && Math.abs(cx(x) - cx(y)) < 36 && Math.abs(cy(x) - cy(y)) < 60) { x.dead = 0; x.hp = 3; x.inv = 100; x.vy = -2; x.pm = 0; ev(S, 'revive', cx(x), cy(x)); }
     }
     if (S.L.meta.chase) stepChase(S, S.L.meta.chase);
-    stepProjectiles(S);
+    stepProjectiles(S); stepTimers(S);
     for (const e of S.en) stepEnemy(S, e);
     if (S.en.length > 40) S.en = S.en.filter(e => !(e.s === 7 && e.dead));
     stepItems(S);
@@ -735,8 +816,8 @@
     for (const p of S.ps) {
       if (p.dead) continue;
       eachTile(S, p.x, p.y, p.x + p.w, p.y + p.h, (tx, ty, t) => {
-        if (t === T.COIN || t === T.MEDAL || t === T.HEART) take(S, p, tx, ty, t);
-        else if (t === T.CP) { const i = S.L.cps.findIndex(c => c.x === tx && c.y === ty); if (i > S.cpIdx) { S.cpIdx = i; ev(S, 'cp', tx * TS + 8, ty * TS + 8); S.snap = snapOf(S); } }
+        if (t === T.COIN || t === T.MEDAL || t === T.HEART || t === T.KEY) take(S, p, tx, ty, t);
+        else if (t === T.CP) { const i = S.L.cps.findIndex(c => c.x === tx && c.y === ty); if (S.L.multi ? !((S.cpm >> i) & 1) : i > S.cpIdx) { S.cpm |= 1 << i; S.cpIdx = i; ev(S, 'cp', tx * TS + 8, ty * TS + 8); S.snap = snapOf(S); } }
         else if (t === T.GOAL && (!S.L.boss || S.bossDead)) {
           S.res = { frames: S.f, med: S.med, stars: S.stars, hurts: S.hurts, deaths: S.deaths, kills: S.kills, copies: S.copies, ab: S.abGot, drops: S.drops, inhaled: S.inhaled, hp: S.ps.map(q => q.hp) };
           ev(S, 'goal', tx * TS + 8, ty * TS + 8);
@@ -746,7 +827,7 @@
     }
     // everyone down: back to the checkpoint
     if (S.ps.every(p => p.dead)) { S.wipe++; if (S.wipe > 50) { S.deaths++; restore(S); ev(S, 'restore', 0, 0); } } else S.wipe = 0;
-    S.cam.x += (camTarget(S) - S.cam.x) * 0.12;
+    S.cam.x += (camTarget(S) - S.cam.x) * 0.12; if (S.L.H > 13) S.cam.y += (camY(S) - S.cam.y) * 0.12;
   }
 
   // ---- recordings / hashing
@@ -775,7 +856,7 @@
   }
 
   function toCheckpoint(S) { if (S.res) return; restore(S); ev(S, 'restore', 0, 0); }
-  const PE = { toCheckpoint, TS, B, T, CH, SOLID, DEF, ABS, BOSSES, BOSS_FLY, BOSS_HP, BOSS_WEAK, ENEMY_CH, MAXHP, MAXFLAP, PW, PH, ACT_R, COOP_SPAN, parse, newState, step, clone, restore, hash, sig, rle, unrle, runReplay, camTarget, tl, solid, cx, cy, ov, sn };
+  const PE = { toCheckpoint, TS, B, T, CH, SOLID, DEF, ABS, BOSSES, BOSS_FLY, BOSS_HP, BOSS_WEAK, ENEMY_CH, MAXHP, MAXFLAP, PW, PH, ACT_R, COOP_SPAN, parse, newState, step, clone, restore, hash, sig, rle, unrle, runReplay, camTarget, camY, roomAt, tl, solid, cx, cy, ov, sn };
   if (typeof module === 'object' && module && module.exports) module.exports = PE;
   root.PuffEngine = PE;
 })(typeof window !== 'undefined' ? window : globalThis);

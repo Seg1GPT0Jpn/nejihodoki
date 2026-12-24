@@ -63,8 +63,8 @@
       for (let y = it.y1; y >= it.y0; y--) { let all = true, fx = null; for (let x = it.x0; x <= it.x1; x++) if (E.tl(S, x, y) === tile) { all = false; if (fx === null) fx = x; } if (all) return null; if (y === it.y1) first = fx; }
       return first;
     }
-    function fight(S, p, it) {
-      const b = S.en.find(e => e.k === 'boss' && !e.dead); if (!b) return 0;
+    function fight(S, p, it, foe) {
+      const b = foe || S.en.find(e => e.k === 'boss' && !e.dead); if (!b) return 0;
       const want = it.ab[0];
       if (p.ab !== want) return acquire(S, p, want);
       const dx = cx(b) - cx(p), dir = dx > 0 ? 1 : -1;
@@ -94,7 +94,8 @@
     bot.step = function (S) {
       bot.frames++;
       const p = S.ps[0];
-      if (S.deaths !== bot.deaths) { bot.deaths = S.deaths; let k = 0; route.forEach((r, j) => { if (r.t === 'go' && r.x * TS <= p.x + 8) k = j; }); for (let b = 0; b < 3 && k > 0 && route[k].t !== 'get'; b++) if (route[k - 1].t === 'get') { k--; break; } else if (route[k - 1].t === 'go') break; else k--; bot.i = Math.min(bot.i, k); }
+      if (S.L.multi) { if (S.cpm !== bot.cpm) { bot.cpm = S.cpm; bot.cpI = bot.i; } if (S.deaths !== bot.deaths) { bot.deaths = S.deaths; bot.i = bot.cpI | 0; bot.sub = 0; bot.flew = bot.key2 = null; } }
+      else if (S.deaths !== bot.deaths) { bot.deaths = S.deaths; let k = 0; route.forEach((r, j) => { if (r.t === 'go' && r.x * TS <= p.x + 8) k = j; }); for (let b = 0; b < 3 && k > 0 && route[k].t !== 'get'; b++) if (route[k - 1].t === 'get') { k--; break; } else if (route[k - 1].t === 'go') break; else k--; bot.i = Math.min(bot.i, k); }
       if (p.dead) return 0;
       if (p.hp <= 3 && !p.held) { let h = null, hd = 260; for (const it2 of S.it) if (it2.k === 'heart' && !it2.gone) { const dd = Math.abs(it2.x - p.x); if (dd < hd) { hd = dd; h = it2; } } if (h) return steer(S, p, h.x + 5, h.y + 5, 3); }
       let it = route[bot.i];
@@ -110,7 +111,8 @@
           if (it.alt === 'low' && ty === null && !p.on && p.puff) m &= ~B.J;
         } else if (it.t === 'get') {
           if (p.ab === it.ab) { bot.i++; it = route[bot.i]; continue; }
-          m = acquire(S, p, it.ab);
+          if (bot.gk !== key) { bot.gk = key; bot.gt = 0; }
+          m = ++bot.gt % 420 > 380 ? B.L : acquire(S, p, it.ab);      // nose to nose with a shy one: take a few steps back and try again
         } else if (it.t === 'use') {
           const r = useGate(S, p, it); if (r === -1) { bot.i++; it = route[bot.i]; continue; } m = r;
         } else if (it.t === 'water') {
@@ -127,6 +129,30 @@
           if (E.tl(S, it.x, it.y) === T.SOCKON) { bot.i++; it = route[bot.i]; continue; }
           if (p.ab !== 'spark') m = acquire(S, p, 'spark');
           else { const sx = it.x * TS + 8, sy = it.y * TS + 8; m = steer(S, p, sx - 14, it.y === 3 ? it.y * TS + 12 : null, 3); if (Math.abs(sx - cx(p)) < 30 && Math.abs(sy - cy(p)) < 24 && (S.f % 8) < 4) m |= B.ACT; }
+        } else if (it.t === 'warp') {                    // stand at the door and press up; done when the hero is somewhere else
+          const tx = it.x * TS + 8, ty = (it.y + 1) * TS - p.h; if (bot.key2 === key && Math.abs(cx(p) - bot.wx) + Math.abs(cy(p) - bot.wy) > 60) { bot.i++; it = route[bot.i]; continue; }
+          bot.key2 = key; bot.wx = cx(p); bot.wy = cy(p);
+          if (Math.abs(cx(p) - tx) < 4 && p.on && Math.abs(p.y - ty) < 4) m = (S.f & 1) ? B.U : 0; else if (p.y > ty + 6) m = steer(S, p, tx, it.y * TS - 14, 3); else { m = steer(S, p, tx, null, 3); if (Math.abs(cx(p) - tx) < 14) m &= ~B.J; }
+        } else if (it.t === 'climb') {                   // a ladder: get under it, then up
+          const tx = it.x * TS + 8; if (cy(p) < (it.y + 1) * TS && p.on && !p.climb) { bot.i++; it = route[bot.i]; continue; }
+          m = p.climb || Math.abs(cx(p) - tx) < 4 ? B.U : steer(S, p, tx, null, 3); if (p.climb) m |= 0;
+        } else if (it.t === 'smash') {                   // slide into blocks until the one at (x, y) is gone (and `last`, for a chain); then keep clear of the blasts
+          const d = it.dir || 1, tl = E.tl(S, it.x, it.y), done = tl === T.AIR || tl === T.MEDAL, lt = it.last ? E.tl(S, it.last[0], it.last[1]) : 0; if (done && lt !== T.BOMBB && !S.tm.length) { bot.i++; it = route[bot.i]; continue; }
+          const sx = it.x * TS + 8 - d * 34; if (it.last && (done || S.tm.length)) m = steer(S, p, (it.x - d * it.back) * TS, null, 4) & ~B.J;
+          else if (p.slide) m = 0; else if ((cx(p) - it.x * TS - 8) * d > -26 ) { m = d > 0 ? B.L : B.R; } else if ((cx(p) - sx) * d < -10) m = steer(S, p, sx, null, 4) & ~B.J; else if (p.face !== d) m = d > 0 ? B.R : B.L; else m = p.guard > 3 ? B.D | B.J : B.D;
+        } else if (it.t === 'switch') {
+          if (S.sw === it.to) { bot.i++; it = route[bot.i]; continue; }
+          const sx = it.x * TS + 8 - 30; m = p.slide ? 0 : cx(p) > it.x * TS - 12 ? B.L : cx(p) < sx - 10 ? steer(S, p, sx, null, 4) & ~B.J : p.face !== 1 ? B.R : p.guard > 3 ? B.D | B.J : B.D;
+        } else if (it.t === 'light') {                   // breathe fire on the fuse
+          if (S.tm.some(q => q.k === 'f') || E.tl(S, it.fx, it.fy) !== T.FUSE) { bot.i++; it = route[bot.i]; continue; }
+          const tx = it.x * TS + 8, d = it.fx < it.x ? -1 : 1; if (Math.abs(cx(p) - tx) > 5) m = steer(S, p, tx, null, 4); else m = p.face !== d ? (d > 0 ? B.R : B.L) : B.ACT;
+        } else if (it.t === 'cannon') {                  // hop on top of the barrel and wait for the flight to end
+          if (p.fly) bot.flew = key; else if (bot.flew === key) { bot.i++; it = route[bot.i]; continue; }
+          const tx = it.x * TS + 8; if (p.can) { m = 0; if (E.tl(S, it.x, it.y) && S.L.can[it.y * S.L.W + it.x].fuse && !S.tm.some(q => q.k === 'f') && p.canT > 30) { const bk = route.slice(0, bot.i).reverse().findIndex(r => r.t === 'light'); if (bk >= 0) { bot.i -= bk + 1; m = B.J; } } }
+          else m = steer(S, p, tx, p.y + p.h > it.y * TS + 2 ? (it.y - 2) * TS : null, 2) & (p.y + p.h > it.y * TS + 2 ? 255 : ~B.J);
+        } else if (it.t === 'mid') {
+          const e = S.en.find(q => q.mid && !q.dead); if (!e || e.s === 5) { bot.i++; it = route[bot.i]; continue; }
+          m = fight(S, p, it, e);
         } else if (it.t === 'boss') {
           if (S.bossDead) { bot.i++; it = route[bot.i]; continue; }
           m = fight(S, p, it);
