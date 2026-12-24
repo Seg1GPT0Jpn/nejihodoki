@@ -53,7 +53,7 @@ async function sportsTest(env) {
   const s = await open(env, { vp: 'ip12' }); const p = s.page; const b = await box(p); const cx = b.x + b.width / 2, W = b.width, H = b.height, top = b.y;
   const X = f => b.x + W * f, Y = f => top + H * f;
   // archery
-  await play(p, 'archery'); await sleep(p, 300); await drag(p, [[X(0.5), Y(0.5)], [X(0.55), Y(0.45)], [X(0.52), Y(0.47)]], { hold: 400 }); await sleep(p, 1800); check('archery: an arrow is shot', /2\/12/.test(await hud(p)), await hud(p));
+  await play(p, 'archery'); await sleep(p, 300); await drag(p, [[X(0.5), Y(0.5)], [X(0.55), Y(0.45)], [X(0.52), Y(0.47)]], { hold: 900 }); await wait(p, () => /2\/12/.test(__kb.state().hud), 20000).catch(() => {}); check('archery: an arrow is shot', /2\/12/.test(await hud(p)), await hud(p));
   // disc: flick up
   await play(p, 'disc'); await sleep(p, 300); await drag(p, [[X(0.5), Y(0.85)], [X(0.52), Y(0.6)], [X(0.55), Y(0.35)]], { steps: 4 }); await sleep(p, 5500); check('disc: a throw is made', /2\/8/.test(await hud(p)), await hud(p));
   // hoops
@@ -67,6 +67,12 @@ async function sportsTest(env) {
   await p.keyboard.down('ArrowUp'); await sleep(p, 300); await p.keyboard.up('ArrowUp'); await sleep(p, 500);
   // kendo: arrows
   await play(p, 'kendo'); await sleep(p, 300); for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) { await p.keyboard.press(k); await sleep(p, 250); } await drag(p, [[X(0.6), Y(0.5)], [X(0.2), Y(0.5)]], { steps: 3 }); check('kendo: swipes and keys run', /3/.test(await hud(p)), await hud(p));
+  { // 右を なぞる = なぞった向きに 切る、左を おさえる = 受ける（まわすと 刀も まわる）、はなすと やめる
+    await play(p, 'kendo'); await wait(p, () => __sports.venue.run && __sports.venue.run.phase === 'fight', 30000); await p.evaluate(() => { __sports.venue.run.ai.t = 999; window.__sw = []; const r = __sports.venue.run, e = r.ev.push; r.ev.push = function (x) { if (x.e === 'swing' && x.who === 0) __sw.push(x.k); return e.apply(this, arguments); }; });
+    const swipe = async (x0, y0, x1, y1) => { await drag(p, [[X(x0), Y(y0)], [X(x1), Y(y1)]], { steps: 3 }); await wait(p, () => __sports.venue.run.f[0].st === 'idle', 20000); };
+    await swipe(0.55, 0.5, 0.9, 0.5); await swipe(0.7, 0.35, 0.7, 0.65); await swipe(0.9, 0.5, 0.55, 0.5); const ks = await p.evaluate(() => __sw.join()); check('kendo: a swipe cuts the way it was drawn (right, down, left)', ks === '0,6,4', ks);
+    await p.mouse.move(X(0.15), Y(0.6)); await p.mouse.down(); await p.mouse.move(X(0.15), Y(0.45), { steps: 4 }); await sleep(p, 200); const g = await p.evaluate(() => ({ st: __sports.venue.run.f[0].st, up: Math.abs(Math.sin(__sports.venue.run.f[0].g)) })); await p.mouse.up(); await sleep(p, 200); check('kendo: holding the left guards and turning the finger turns the blade', g.st === 'guard' && g.up > 0.9, g); check('kendo: letting go lowers the guard', (await p.evaluate(() => __sports.venue.run.f[0].st)) !== 'guard');
+  }
   // canoe: alternate keys after the countdown
   await play(p, 'canoe'); await sleep(p, 1800); for (let i = 0; i < 10; i++) { await p.keyboard.press(i % 2 ? 'KeyD' : 'KeyA'); await sleep(p, 600); } const m = /(\d+)\//.exec(await hud(p)); check('canoe: rowing moves the boat', m && +m[1] > 5, await hud(p));
   // table tennis and tennis: swipe to serve
@@ -114,7 +120,7 @@ async function variants2Test(env) {
       await p.evaluate(i => __sports.showCard(i), id); check(lang + ': ' + id + ' card has format options', (await p.locator('#segB .opt').count()) === 3);
       if (lang === 'en') { const jp = await p.evaluate(`(${jpScan})(true)`); check('English ' + id + ' card has no Japanese', jp.length === 0, jp.slice(0, 5)); }
       await p.locator('#segB .opt[data-b="' + v + '"]').click(); await p.click('#goBtn'); await sleep(p, 300); let a = await st(p); if (a.ov === 'tut') await p.click('#tNext'); await sleep(p, 700); a = await st(p); check(lang + ': ' + id + ' ' + v + ' starts', a.mode === 'play' && hudRe.test(a.hud), a.hud);
-      const b = await b0(); if (id === 'archery') { await drag(p, [[b.x + b.width * 0.5, b.y + b.height * 0.5], [b.x + b.width * 0.55, b.y + b.height * 0.45]], { hold: 300 }); await sleep(p, 1800); check(lang + ': a moving-target arrow is shot', /2\/12/.test(await hud(p)), await hud(p)); }
+      const b = await b0(); if (id === 'archery') { await drag(p, [[b.x + b.width * 0.5, b.y + b.height * 0.5], [b.x + b.width * 0.55, b.y + b.height * 0.45]], { hold: 900 }); await wait(p, () => /2\/12/.test(__kb.state().hud), 20000).catch(() => {}); check(lang + ': a moving-target arrow is shot', /2\/12/.test(await hud(p)), await hud(p)); }
       else if (id === 'kendo') { for (let i = 0; i < 12; i++) { await p.keyboard.press(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'][i % 4]); await sleep(p, 250); } check(lang + ': cut-through runs', (await st(p)).mode === 'play'); }
       else { await drag(p, [[b.x + b.width * 0.2, b.y + b.height * 0.7], [b.x + b.width * 0.4, b.y + b.height * 0.5], [b.x + b.width * 0.5, b.y + b.height * 0.42]]); await sleep(p, 2500); check(lang + ': a contest shot is taken', /2\/25/.test(await hud(p)), await hud(p)); }
     }

@@ -39,9 +39,10 @@
     for (const k in MESH) st.mesh(k, MESH[k], k === 'bowArrow' || k === 'bird' ? { two: 1 } : null);
     const cfg = () => B.cfg(run, sIdx), tgt = () => P(B.target(run, sIdx, tc)), idx = () => Math.min(run.i, 11);
     function enter(s) { sIdx = s; st.load(place(run, s)); stuck = []; intro = 2.1; aim = [Math.atan2(cfg().x, cfg().d), Math.atan2(cfg().y - B.EYE, cfg().d)]; S = 'intro'; env.sfx('select'); env.status(L((s + 1) + 'つめの場：' + cfg().ja + '（' + cfg().d + 'm）', 'Range ' + (s + 1) + ': ' + cfg().en + ' (' + cfg().d + ' m)')); }
-    function start() { run = B.newRun(env.diff, env.seed, env.opts); tc = 0; pops = []; enter(0); hud(); }
+    function start() { pend = null; run = B.newRun(env.diff, env.seed, env.opts); tc = 0; pops = []; enter(0); hud(); }
     function hud() { env.hud(L('ほん ', 'Arrow ') + Math.min(run.i + 1, 12) + '/12  ' + L('てん ', 'Pts ') + run.total); }
-    const ready = () => { S = 'ready'; hold = 0; env.status(L('おさえて ひきしぼり、うごかして ねらい、はなして うつ', 'Hold to draw, move to aim, release to shoot')); };
+    let pend = null; // しょうかいや けっかを とばした 指は、そのまま 弓を 引く 指になる
+    const ready = () => { S = 'ready'; hold = 0; env.status(L('おさえて ひきしぼり、うごかして ねらい、はなして うつ', 'Hold to draw, move to aim, release to shoot')); if (pend) { ptr = pend.id; last = [pend.x, pend.y]; pend = null; S = 'draw'; } };
     const eyeCam = () => { const c = cfg(), T0 = [c.x, c.y, -c.d], fov = clamp(c.R * 9.5 / c.d, 0.2, 0.52); return { p: [0.02, B.EYE + 0.1, 0.2], at: [T0[0] * 0.75 + Math.tan(aim[0]) * c.d * 0.25, lerp(T0[1], B.EYE + Math.tan(aim[1]) * c.d, 0.25) - (st.low ? 0 : 0.1), -c.d], fov }; };
     function loose() { if (S !== 'draw') return; if (hold < 0.18) { S = 'ready'; hold = 0; return; } const sw = B.sway(run, hold); shot = B.shoot(run, aim[0] + sw[0], aim[1] + sw[1], hold, tc); S = 'fly'; ft = 0; env.noise(0.12, { vol: 0.08, freq: 2400 }); env.tone(170, 0.2, { type: 'triangle', vol: 0.09, slide: 60 }); env.buzz(12); }
     function land() {
@@ -54,9 +55,9 @@
     }
     return {
       gl: true, start, resize(a, b) { w = a; h = b; }, get run() { return run; }, get state() { return S; }, get aim() { return aim; }, set aim(v) { aim = v; }, get tc() { return tc; },
-      down(x, y, id) { if (S === 'intro') { intro = 0; return; } if (S === 'result' && rest < 0.8) { rest = 0; return; } if (S !== 'ready') return; ptr = id; last = [x, y]; S = 'draw'; hold = 0; env.noise(0.25, { vol: 0.03, freq: 700 }); },
-      move(x, y, id) { if (S !== 'draw' || ptr !== id) return; const f = eyeCam().fov / h * env.set.sens * 0.95; aim[0] = clamp(aim[0] + (x - last[0]) * f, -0.5, 0.5); aim[1] = clamp(aim[1] - (y - last[1]) * f, -0.15, 0.6); last = [x, y]; },
-      up(x, y, id) { if (S === 'draw' && ptr === id) { ptr = null; loose(); } },
+      down(x, y, id) { if (S === 'intro') { intro = 0; pend = { id, x, y }; return; } if (S === 'result' && rest < 0.8) { rest = 0; pend = { id, x, y }; return; } if (S !== 'ready') return; ptr = id; last = [x, y]; S = 'draw'; hold = 0; env.noise(0.25, { vol: 0.03, freq: 700 }); },
+      move(x, y, id) { if (pend && pend.id === id) { pend.x = x; pend.y = y; } if (S !== 'draw' || ptr !== id) return; const f = eyeCam().fov / h * env.set.sens * 0.95; aim[0] = clamp(aim[0] + (x - last[0]) * f, -0.5, 0.5); aim[1] = clamp(aim[1] - (y - last[1]) * f, -0.15, 0.6); last = [x, y]; },
+      up(x, y, id) { if (pend && pend.id === id) pend = null; if (S === 'draw' && ptr === id) { ptr = null; loose(); } },
       key(code, down) { keys[code] = down; if (code === 'Space' || code === 'Enter') { if (down && S === 'intro') intro = 0; else if (down && S === 'ready') { S = 'draw'; hold = 0; } else if (!down && S === 'draw') loose(); } },
       update(dt) {
         if (!run) return; kt += dt; if (S !== 'result') tc += dt; st.update(dt); for (const p of pops) p.t += dt; pops = pops.filter(p => p.t < 1.5); cheer *= Math.exp(-dt * 1.2);
