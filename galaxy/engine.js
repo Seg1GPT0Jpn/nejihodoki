@@ -703,7 +703,7 @@
   }
   // phs：あてた かずで きまりが かわる ボス。つなげて たたかう ときは bq の じゅん
   // まうらから くいで つつく：dv の 近くに いたら 目を まわす
-  function jab(S, dv, r) { const bo = S.boss; if (bo.st === 'stun' || bo.st === 'hurt' || bo.st === 'dead' || bo.st === 'gone' || bo.st === 'jump') return; const p = bossPos(S); if (geod(norm(bo.d), dv) > r) { S.ev.push(['miss', p[0], p[1], p[2]]); return; } const e = S.L.ents[bo.i], nd = e.layers ? e.layers[Math.min(e.layers.length - 1, (e.hp || 3) - bo.hp)] : 1; bo.jb = (bo.jb || 0) + 1; if (bo.jb < nd) { bo.st = 'walk'; bo.t = 1.1; bo.ring = -1; S.ev.push(['crack', p[0], p[1], p[2]]); return; } bo.jb = 0; /* トゲの かさなり：なんまいか はがすと 目を まわす */ bo.st = 'stun'; bo.t = Math.max(3, (L_(S).stun || 5) * DIF.stun[S.dif]); bo.ring = -1; bo.off = 0; S.ev.push(['flashlit', p[0], p[1], p[2]]); }
+  function jab(S, dv, r) { const bo = S.boss; if (bo.st === 'stun' || bo.st === 'hurt' || bo.st === 'dead' || bo.st === 'gone' || bo.st === 'jump') return; const p = bossPos(S); if (geod(norm(bo.d), dv) > r) { S.ev.push(['miss', p[0], p[1], p[2]]); return; } const e = S.L.ents[bo.i], nd = e.layers ? e.layers[Math.min(e.layers.length - 1, (e.hp || 3) - bo.hp)] : 1; bo.jb = (bo.jb || 0) + 1; if (bo.jb < nd) { bo.st = 'walk'; bo.t = 1.1; bo.ring = -1; S.ev.push(['crack', p[0], p[1], p[2]]); return; } bo.jb = 0; /* トゲの かさなり：なんまいか はがすと 目を まわす */ bo.st = 'stun'; bo.t = Math.max(3, (L_(S).stun || 5) * DIF.stun[S.dif]); bo.ring = -1; if (!e.fly) bo.off = 0; S.ev.push(['flashlit', p[0], p[1], p[2]]); }
   function L_(S) { const e = S.L.ents[S.boss.i]; if (!e.phs) return e; const k = Math.min(e.phs.length - 1, S.boss.pk || 0); if (!S.L.pc) S.L.pc = {}; const id = S.boss.i + ':' + k; return S.L.pc[id] || (S.L.pc[id] = Object.assign({}, e, e.phs[k])); }
   function setPhase(S) { const bo = S.boss, e = S.L.ents[bo.i]; if (!e.phs) return; const n = e.phs.length; let k = 0, c = 0; for (let q = 0; q < n; q++) { c += e.phs[q].hits || 1; if (bo.hp0 - bo.hp >= c) k = q + 1; } bo.pk = Math.min(k, n - 1); for (let q = 0; q < n; q++) S.flag['bp' + q] = q === bo.pk ? 1 : 0; const f = L_(S); bo.ar = f.armor || 0; }
   function mkBoss(S, bs) { const L = S.L, e = L.ents[bs], dif = S.dif; S.boss = { i: bs, hp: (e.hp || 3) + (e.bq == null ? DIF.bhp[dif] : 0), hp0: (e.hp || 3) + (e.bq == null ? DIF.bhp[dif] : 0), xh: e.bq == null ? DIF.bhp[dif] : 0, st: 'walk', t: 2, d: norm(e.l), tg: norm(e.l), ring: -1, rt: 0, flash: 0, off: 0 }; bossInit(S, e); setPhase(S); }
@@ -721,15 +721,15 @@
     // かるたの 上の ボス：足もとの ふだが うらがえると、あなに おちて 目を まわす
     if (e.deck) { if (bo.st === 'walk' || bo.st === 'aim' || bo.st === 'land' || bo.st === 'charge') { bo.hole = 0; const g = bossGround(S, bo.d); let on = false; for (let i = 0; i < L.bodies.length; i++) { const q = L.bodies[i]; if (q.fs == null || !q.h || !bAct(S, i)) continue; const w = sub(g, S.xf[i].p); if (Math.abs(w[0]) < q.h[0] + 0.2 && Math.abs(w[2]) < q.h[2] + 0.2 && Math.abs(w[1]) < 2) { on = true; break; } } if (!on) { dizzy(); bo.sunk = 1; const p = bossPos(S); S.ev.push(['sink', p[0], p[1], p[2]]); } } if (bo.st === 'stun' || bo.st === 'hurt') bo.hole = Math.min(liftOf(S), (bo.hole || 0) + 14 * DT); else bo.hole = 0; }
     if (bo.st === 'walk') {
-      bo.off = 0; const ang = F ? len(sub(hq, bo.d)) : geod(bo.d, hq), step = bo.rb > 0 ? (bo.rb -= DT, -1.15 * DT) /* つぶされた いきおいで ころがって にげる */ : e.squash && h.on < 0 && ang < 0.62 ? 0 /* はねて いる 人を 見あげて、あしが とまる */ : e.gap && ang < e.gap ? (ang < e.gap - 0.05 ? -0.5 * DT : 0) : e.cam && e.bump && ang < 0.55 ? (ang < 0.5 ? -0.5 * DT : 0) /* 近すぎたら すべって はなれる：かまえが 見えて、よける 間が ある */ : Math.min(ang, ((e.spd || 0.42) * DIF.boss[S.dif] + (e.spd ? 0.025 : 0.12) * (bo.hp0 - bo.hp)) * DT * slow);
+      bo.off = e.fly ? Math.min(e.fly, (bo.off || 0) + 4 * DT) /* 空に うかぶ ボス */ : 0; const ang = F ? len(sub(hq, bo.d)) : geod(bo.d, hq), step = bo.rb > 0 ? (bo.rb -= DT, -1.15 * DT) /* つぶされた いきおいで ころがって にげる */ : e.squash && h.on < 0 && ang < 0.62 ? 0 /* はねて いる 人を 見あげて、あしが とまる */ : e.gap && ang < e.gap ? (ang < e.gap - 0.05 ? -0.5 * DT : 0) : e.cam && e.bump && ang < 0.55 ? (ang < 0.5 ? -0.5 * DT : 0) /* 近すぎたら すべって はなれる：かまえが 見えて、よける 間が ある */ : Math.min(ang, ((e.spd || 0.42) * DIF.boss[S.dif] + (e.spd ? 0.025 : 0.12) * (bo.hp0 - bo.hp)) * DT * slow);
       if (F) { if (ang > 0.03) bo.d = add(bo.d, mul(sub(hq, bo.d), Math.min(1, step / ang))); }
       else if (ang > 1e-4) bo.d = norm(add(mul(bo.d, cosD(step)), mul(norm(sub(hq, mul(bo.d, dot(hq, bo.d)))), sinD(step))));
       if (bo.t <= 0 && bossHold(S, bo, e)) { /* まだ みえて いない */ }
       else if (bo.t <= 0 && e.charge && (e.charge === 2 || (bo.n = (bo.n || 0) + 1) % 2 === 0)) { bo.st = 'aim'; bo.t = (e.cam ? 1.1 : 0.85) * DIF.tele[S.dif] + (bo.wr ? 1.2 : 0); bo.tz = 0; bo.tg = hq.slice(); bo.from = bo.d.slice(); S.ev.push(['bosswarn']); }
-      else if (bo.t <= 0 && e.cam && !bo.jp) { bo.jp = 1; bo.st = 'aim'; bo.t = 0.9 * DIF.tele[S.dif]; bo.tz = 0; bo.tg = hq.slice(); bo.from = bo.d.slice(); S.ev.push(['bosswarn']); } /* とぶ まえに 見える ところで かがむ */
+      else if (bo.t <= 0 && e.cam && !bo.jp) { bo.jp = 1; bo.st = 'aim'; bo.t = 0.9 * DIF.tele[S.dif] + (e.tl || 0); bo.tz = 0; bo.tg = hq.slice(); bo.from = bo.d.slice(); S.ev.push(['bosswarn']); } /* とぶ まえに 見える ところで かがむ */
       else if (bo.t <= 0) { bo.cn = e.chain || 0; bo.st = 'jump'; bo.t = 1.15 * DIF.tele[S.dif]; bo.t0 = bo.t; bo.from = bo.d.slice(); bo.tg = hq.slice(); S.ev.push(['bosswarn']); }
     } else if (bo.st === 'jump') {
-      const s = 1 - bo.t / bo.t0; bo.off = (e.cam ? 5 : 7) * 4 * s * (1 - s); if (F) bo.d = add(bo.from, mul(sub(bo.tg, bo.from), s)); else { const ang = geod(bo.from, bo.tg), sn = sinD(ang) || 1e-6;
+      const s = 1 - bo.t / bo.t0; bo.off = (e.cam ? 5 : 7) * 4 * s * (1 - s) + (e.fly || 0) * (1 - s); if (F) bo.d = add(bo.from, mul(sub(bo.tg, bo.from), s)); else { const ang = geod(bo.from, bo.tg), sn = sinD(ang) || 1e-6;
       const w0 = sinD((1 - s) * ang) / sn, w1 = sinD(s * ang) / sn; bo.d = ang > 1e-4 ? norm(add(mul(bo.from, w0), mul(bo.tg, w1))) : bo.from.slice(); }
       if (bo.t <= 0) { bo.st = 'land'; bo.t = 0.9; bo.off = 0; bo.ring = 0; bo.d = bo.tg.slice(); const p = bossPos(S); S.ev.push(['bosslang', p[0], p[1], p[2]]); }
     } else if (bo.st === 'land') {
@@ -753,7 +753,7 @@
       if (bo.t <= 0) { if (tired) dizzy(); else idle(); }
     } else if (bo.st === 'charge') {
       bo.d = norm(rodr(bo.d, bo.ax, (e.bump ? 1.15 : 1.2) * DIF.boss[S.dif] * DT)); if (e.bump) { const k = GM.charge(S, bo, e); if (k === 1 && (bo.jb = (bo.jb || 0) + 1) >= (e.layers ? e.layers[Math.min(e.layers.length - 1, bo.hp0 - bo.hp)] : 1)) { bo.jb = 0; dizzy(); } else if (k || bo.t <= 0) { idle(); bo.t = 1.2; if (k === 1) { const p = bossPos(S); S.ev.push(['crack', p[0], p[1], p[2]]); } } } else if (bo.t <= 0) { bo.st = 'stun'; bo.t = Math.max(1.6, (e.stun || 5) * DIF.stun[S.dif]); bo.ring = -1; }
-    } else if (bo.st === 'stun') {
+    } else if (bo.st === 'stun') { if (e.fly && bo.off > 0) bo.off = Math.max(0, bo.off - 12 * DT); // おちて くる
       if (bo.t <= 0) { bo.st = 'walk'; bo.sunk = 0; if (e.armor) bo.ar = e.armor + (S.L.ents[bo.i].phs && bo.hp === 1 ? 1 : 0); bo.t = 3.2 + rnd(S) * 1.2; }
     } else if (bo.st === 'hurt') {
       if (bo.t <= 0) { bo.st = 'walk'; bo.sunk = 0; bo.t = 2.4 + rnd(S); }
@@ -761,7 +761,7 @@
       if (bo.t <= 0) bo.st = 'gone';
     }
     // 歩きまわっているあいだに、体にふれる
-    if (bo.st === 'walk' || bo.st === 'jump' || bo.st === 'aim' || bo.st === 'charge' || bo.st === 'blow') { const p = bossPos(S); if (len(sub(p, h.x)) < 1.6 + HR + 0.2) { if (L_(S).squash && h.on < 0) { const ab = dot(sub(h.x, p), h.up) > 0.9; if (h.pound === 0 && (!ab || dot(h.v, h.up) < 0)) { const o = projT(sub(h.x, p), h.up), t = sub(h.v, mul(h.up, dot(h.v, h.up))); h.v = add(ab || len(o) < 0.1 ? t : mul(norm(o), 5), mul(h.up, ab ? 13 : 8)); /* 頭の 上からは 高く はねる：もう いちど ねらえる */ noTrick(h); S.ev.push(['kingbop', p[0], p[1], p[2]]); } } /* 体は ぷよぷよ：くうちゅうで さわると、いたくなくて はねかえる。じめんに いる ときだけ いたい */ else hurt(S, p); } }
+    if ((bo.st === 'walk' && !e.fly /* うかんで いる あいだは ふれても いたくない */) || bo.st === 'jump' || bo.st === 'aim' || bo.st === 'charge' || bo.st === 'blow') { const p = bossPos(S); if (len(sub(p, h.x)) < 1.6 + HR + 0.2) { if (L_(S).squash && h.on < 0) { const ab = dot(sub(h.x, p), h.up) > 0.9; if (h.pound === 0 && (!ab || dot(h.v, h.up) < 0)) { const o = projT(sub(h.x, p), h.up), t = sub(h.v, mul(h.up, dot(h.v, h.up))); h.v = add(ab || len(o) < 0.1 ? t : mul(norm(o), 5), mul(h.up, ab ? 13 : 8)); /* 頭の 上からは 高く はねる：もう いちど ねらえる */ noTrick(h); S.ev.push(['kingbop', p[0], p[1], p[2]]); } } /* 体は ぷよぷよ：くうちゅうで さわると、いたくなくて はねかえる。じめんに いる ときだけ いたい */ else hurt(S, p); } }
     else if (bo.st === 'land') { const p = bossPos(S); if (len(sub(p, h.x)) < 1.5 + HR) hurt(S, p); }
     stompBoss(S, bo);
   }
