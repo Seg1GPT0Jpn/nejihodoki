@@ -316,7 +316,7 @@
     if (bo.ar > 0) for (let k = 0; k < bo.ar; k++) { const a = E.perp(up), c = V.cross(up, a), w = t * 1.6 + k / bo.ar * TAU; O('nut', V.add(V.add(bp, V.mul(up, 2.7)), V.add(V.mul(a, Math.cos(w) * 0.9), V.mul(c, Math.sin(w) * 0.9))), a, up, 0.5, null, 0.4); }
   }
   // 台の 上の しかけ：流砂の あな
-  function arena(S, t, fx, O, bo, e) { const top = b => (b.k === 'y' ? b.hh : b.h[1]), B = S.L.bodies[e.bi], x = S.xf[e.bi], at = (a, y, c) => V.add(x.p, V.mv(x.R, [a, top(B) + y, c])), up = E.bossUp(S); for (const q of e.pits || []) { O('sinkring', at(q[0], 0.02, q[1]), V.rodr(E.perp(up), up, -t * 0.6), up, [q[2], 1, q[2]], null, 0); } }
+  function arena(S, t, fx, O, bo, e) { const top = b => (b.k === 'y' ? b.hh : b.h[1]), B = S.L.bodies[e.bi], x = S.xf[e.bi], at = (a, y, c) => V.add(x.p, V.mv(x.R, [a, top(B) + y, c])), up = E.bossUp(S); for (const q of e.jars ? [] : e.pits || []) { O('sinkring', at(q[0], 0.02, q[1]), V.rodr(E.perp(up), up, -t * 0.6), up, [q[2], 1, q[2]], null, 0); } }
   // 手に もった 実・とんでいる もの・こおった 足あと・スポットライト・ついてくる かげ
   function stageBits(S, t, fx, O) {
     A2.bits(S, t, fx, O, E); GA.bits(S, t, fx, O, E); const L = S.L, h = S.h; if (S.ice) for (const q of S.ice) { const a = clamp((4 - (S.t - q.t)) / 0.8, 0, 1), k = clamp((S.t - q.t) * 6, 0.2, 1) * (0.6 + 0.4 * a); O('icepad', q.p, E.perp(q.n), q.n, [k, 1, k], null, 0.12); }

@@ -109,10 +109,23 @@ test('differentiation (A-2): every galaxy has 3+ enemy types with their own beha
 });
 test('new goal types and galaxy rules exist: chase (g7,g10), swim lagoon (g5), tilting gravity (g6), heat zones (g3), shy ghosts (g7), quicksand arena (g10)', () => {
   const mech = id => { const s = new Set(); LV.def(id).missions.forEach(m => (m.mech || []).forEach(k => s.add(k))); return s; };
-  ok(mech('g7').has('chase') && mech('g10').has('chase'), 'chase'); ok(mech('g5').has('lagoon'), 'lagoon'); ok(mech('g6').has('tilt'), 'tilt');
+  ok(mech('g7').has('chase'), 'chase'); ok(LV.def('g10').ents.filter(e => e.k === 'rkr').length >= 3 && mech('g10').has('lurerock'), 'g10: the boulder that chases (see the next test)'); ok(mech('g5').has('lagoon'), 'lagoon'); ok(mech('g6').has('tilt'), 'tilt');
   ok(LV.def('g3').zones.some(z => z.m === 'heat'), 'lava heat zones'); ok(LV.def('g7').ents.some(e => e.shy), 'shy ghosts'); ok(LV.def('g10').zones.some(z => z.m === 'sticky'), 'quicksand');
   ok(mech('g9').has('flight') && LV.def('g9').zones.some(z => z.m === 'fly'), 'flight (g9)'); ok(LV.def('g7').ents.some(e => e.needLit), 'a light-gated boss (g7)'); for (const id of ['g8', 'g11', 'g12']) { const looks = new Set(LV.def(id).ents.filter(e => (e.k === 'walker' || e.k === 'spike') && e.look).map(e => e.look)); ok(looks.size >= 3, id + ' enemy looks ' + [...looks]); }
   ok(LV.def('g5').zones.some(z => z.m === 'swim') && LV.def('g6').zones.some(z => z.rot), 'swim and rotating gravity zones');
+});
+// g10 の 追いかけっこは、作りなおしで「一れつに ならぶと ころがって くる 岩」に なった（g7 の chase と しかけを 重ねない ため、名前では なく 中身を たしかめる）
+test('the chase of g10 is the boulder of g10m1: it is there, it really comes when you line up, it catches and hurts whoever stands still, and from every lined-up spot there is a way out of it unhurt', () => {
+  const L = LV.compile(E, 'g10'), DN = require(path.join(ROOT, 'galaxy/dune.js')), m = L.missions.g10m1, ids = ['g10m1rka', 'g10m1rkb', 'g10m1rkc']; ok(m.kind !== 'comet' && !m.kind || m.kind === 'run', 'a main course'); for (const id of ids) ok(L.ents[L.eidx[id]] && L.ents[L.eidx[id]].m.indexOf('g10m1') >= 0, id);
+  const put = (id, x, z) => { const i = L.eidx[id], e = L.ents[i], S = E.create(L, 'g10m1', {}), up = [0, 1, 0]; const p = DN.rP(e, x, z, 0.55); S.h.x = p.slice(); S.h.v = [0, 0, 0]; S.h.up = up; S.cam.up = up.slice(); S.cam.fw = [1, 0, 0]; S.h.fw = [1, 0, 0]; S.h.on = -1; const ev = []; const go = d => { const f = E.camFrame(S), w = d ? [d[0], 0, d[1]] : [0, 0, 0]; E.step(S, E.unpack(E.pack(E.quant({ sx: V.dot(w, f.r), sy: V.dot(w, f.f), b: 0 })))); S.ev.forEach(q => ev.push(q[0])); }; return { S, e, ev, go, q: () => DN.rkQ(DN.M(S), i, e) }; };
+  const D = [[1, 0], [0, 1], [-1, 0], [0, -1]]; let spots = 0, still = 0;
+  for (const id of ids) { const e = L.ents[L.eidx[id]], free = (x, z) => z >= 0 && z < e.map.length && x >= 0 && x < e.map[0].length && '#%O'.indexOf(e.map[z][x]) < 0; let any = 0;
+    for (let d = 0; d < 4; d++) for (let n = 1; ; n++) { const x = e.r0[0] + D[d][0] * n, z = e.r0[1] + D[d][1] * n; if (!free(x, z)) break; spots++;
+      { const t = put(id, x, z), h0 = t.S.h.hp; for (let k = 0; k < 420 && t.S.h.hp === h0; k++) t.go(null); ok(t.ev.includes('rockwake') && t.ev.includes('rockgo'), id + ' comes to ' + [x, z]); ok(t.ev.includes('rockhit') && t.S.h.hp < h0, id + ' hurts whoever waits at ' + [x, z]); ok(t.ev.indexOf('rockwake') < t.ev.indexOf('rockgo') && t.ev.indexOf('rockgo') < t.ev.indexOf('rockhit'), 'first the warning'); still++; any = 1; }
+      // その場で けいこくを 見てから、よこの ますへ 歩く。よこが かべなら、すすんでから よこへ
+      const side = [(d + 1) % 4, (d + 3) % 4]; let safe = 0; for (const a of side) for (const back of [0, 1, 2, 3, -1]) { if (safe) break; const bx = x + D[d][0] * back, bz = z + D[d][1] * back; if (!free(bx, bz) || !free(bx + D[a][0], bz + D[a][1])) continue; const t = put(id, x, z), h0 = t.S.h.hp; for (let k = 0; k < 420 && !t.ev.includes('rockwake'); k++) t.go(null); for (let k = 0; k < 12; k++) t.go(null); /* 気づくまでの 0.2びょう */ const T1 = DN.rP(e, bx, bz), T2 = DN.rP(e, bx + D[a][0], bz + D[a][1]); const to = (P, n) => { for (let k = 0; k < n; k++) { const dx = P[0] - t.S.h.x[0], dz = P[2] - t.S.h.x[2], l = Math.hypot(dx, dz); if (l < 0.35) return; t.go([dx / l, dz / l]); } }; if (back) to(T1, 200); to(T2, 60); for (let k = 0; k < 60; k++) t.go(null); if (t.S.h.hp === h0 && t.S.cnt.die === 0) safe = 1; } ok(safe, id + ': a way out from ' + [x, z]); }
+    ok(any, id + ' can be lined up with'); }
+  ok(spots >= 12 && still === spots, 'spots ' + spots);
 });
 test('secret final galaxy (C1): hidden until all other shards + the gauntlet + the true ending, a hub gate, tribute planets named after real games, a long course', () => {
   const g = LV.GALAXIES.find(x => x.id === 'g13'); ok(g && g.secret && g.need === 47 && g.reqStats.gauntlet >= 1 && g.reqStats.final >= 1, 'g13 is secret');
