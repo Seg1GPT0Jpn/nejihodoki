@@ -249,4 +249,16 @@ test('balk: throwing over to an empty base balks (runners advance); quick pitch 
   ok(steals(true) !== undefined, 'steals run');
 });
 
+test('control help: with help on, a swing in time and on the ball always connects; without help luck still plays a part; the CPU side is never helped', () => {
+  const go = (as, late, off) => { let c = 0; for (let i = 1; i <= 200; i++) { const S = mk(20000 + i, { as: [as, 0] }); E.startPitch(S, { type: 'ff', tx: 0, ty: 0, q: 1 }); const p = S.pitch, fs = p.N - E.lagOf(S) + (late || 0); while (S.phase === 'flight') E.step(S, { cx: p.x + (off || 0), cy: p.y, swing: p.f === fs ? 1 : 0 }); if (!['swing', 'k'].includes(S.last.k)) c++; } return c; };
+  eq(go(2), 200, 'easy: always'); eq(go(1), 200, 'normal: always'); ok(go(0) < 200, 'hard: as before');
+  eq(go(2, -7), 200, 'easy forgives 7 frames'); eq(go(2, -40), 0, 'way too early still misses'); eq(go(2, 0, 2.1), 0, 'far from the ball still misses');
+  const n = as => { const S = mk(5, { as }); E.startPitch(S, { type: 'ff', tx: 0, ty: 0, q: 1 }); return S.pitch.N; };
+  ok(n([2, 0]) > n([1, 0]) && n([1, 0]) > n([0, 0]), 'help gives more time'); eq(n([0, 2]), n([0, 0]), 'only the helped side gets it');
+});
+test('home runs report where the ball would land beyond the fence', () => {
+  const d = new Set(); for (let g = 0; g < 60 && d.size < 6; g++) { const S = mk(7100 + g); let n = 0; while (!S.over && n++ < 3000) { if (S.phase === 'ready') { E.autoManage(S, 5); AI.playPitch(S, 5, 7); if (S.last.k === 'hr') { between(S.last.hit.dist, 98, 175, 'carry'); d.add(Math.round(S.last.hit.dist)); } } else E.next(S); } }
+  ok(d.size >= 4, 'distances vary: ' + [...d]);
+});
+
 if (require.main === module) run();

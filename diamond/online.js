@@ -53,7 +53,7 @@
   // ---------------------------------------------------------------- 試合のかたち（ホストも再生側も おなじ）
   const pitSeat = S => 1 - S.half, batSeat = S => S.half;
   function newState(o) {
-    const lg = league(), S = E.newGame({ seed: o.sd + 1, teams: [lg[o.ta], lg[o.tb]], innings: o.inn, dh: !!o.dh, mercy: !!o.mc, cur: [1, 1], ask: [false, false] });
+    const lg = league(), S = E.newGame({ seed: o.sd + 1, teams: [lg[o.ta], lg[o.tb]], innings: o.inn, dh: !!o.dh, mercy: !!o.mc, cur: [1, 1], as: [1, 1], ask: [false, false] });
     S.opts.cpu = [!!(o.cb & 1), !!(o.cb & 2)]; S.opts.lv = o.lv || 5; return S;
   }
   // 結果を見せるために last をのこしたまま、つぎの打席（またはイニング）へ進める

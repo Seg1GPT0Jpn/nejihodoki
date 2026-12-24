@@ -95,8 +95,8 @@
       [BG('#141b3c', P('M20 34v-8q0-6 6-6h12q6 0 6 6v8h-7v-6h-10v6z', '#5fd35f') + C(32, 10, 2.5, '#ff7aa8') + LN('M32 4V1', '#ff7aa8', 2)), 'シールドのかげに、かくれられる', '弾があたると、すこしずつけずれます', 'Hide behind the shields', 'Every hit wears them down'],
     ],
     diamond: [
-      [BG(GR, R(20, 6, 24, 30, 2, 'none', 'stroke="#fff" stroke-width="2"') + BALL(37, 16, 5) + C(37, 16, 9, 'none', 'stroke="#ffc933" stroke-width="2.5"')), '打つ：輪をボールに合わせて「ミート」', '早いと引っぱり、遅いと流し打ち', 'Bat: put the ring on the ball, press Contact', 'Early pulls it, late goes the other way'],
-      [BG(GR, C(32, 24, 16, 'none', 'stroke="#fff" stroke-width="2"') + C(32, 24, 7, '#4cc38a') + C(32, 24, 11, 'none', 'stroke="#ffc933" stroke-width="2.5"')), '投げる：輪がちぢんで重なったら、もう一度', 'ぴったりなら、ねらった所へ行きます', 'Pitch: press again when the rings meet', 'Perfect timing hits your target'],
+      [BG(GR, R(20, 6, 24, 30, 2, 'none', 'stroke="#fff" stroke-width="2"') + BALL(37, 16, 5) + C(37, 16, 9, 'none', 'stroke="#ffc933" stroke-width="2.5"')), '輪が重なったら「打つ！」', 'カーソルはボールへ寄っていきます。青い印は見のがそう', 'Swing when the rings meet', 'The cursor follows the ball. Let blue marks go by'],
+      [BG(GR, C(32, 24, 16, 'none', 'stroke="#fff" stroke-width="2"') + C(32, 24, 7, '#4cc38a') + C(32, 24, 11, 'none', 'stroke="#ffc933" stroke-width="2.5"')), '球種とコースを選んで「なげる」', '輪が重なった時にもう一度押すと、いい球に', 'Pick a pitch and a spot, then throw', 'Press again as the rings meet for a better pitch'],
       [BG(GR, P('M32 8L50 26L32 44L14 26z', '#c98a4a') + [[32, 8], [50, 26], [32, 42], [14, 26]].map(p => R(p[0] - 3.5, p[1] - 3.5, 7, 7, 1, '#fff', `transform="rotate(45 ${p[0]} ${p[1]})"`)).join('') + AR(36, 38, 47, 28, '#ffc933')), 'ランナーを一周させると1点', '打ったあとの走塁と、守備は自動で進みます', 'Bring a runner home to score', 'Running and fielding are automatic'],
     ],
     headkick: [

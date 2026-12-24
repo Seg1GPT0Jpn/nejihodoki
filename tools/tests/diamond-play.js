@@ -55,8 +55,8 @@ async function drive(p, o) {
         const inZone = Math.abs(s.px) <= 1.0 && Math.abs(s.py) <= 1.0;
         if (s.pf < 3) { await aimAt(p, s.px, s.py); log.pitches++; }
         const want = o.bat ? o.bat(s, log) : 'good';
-        if (!s.sw && s.pN - s.pf === s.lag + (o.late || 0) && (inZone || s.strikes === 2) && want !== 'take') { await p.keyboard.press(want === 'power' ? 'ShiftLeft' : 'Space'); log.swings++; }
-        else if (!s.sw && s.pN - s.pf === s.lag + 9 && want === 'early') { await p.keyboard.press('Space'); log.swings++; }
+        if (!s.sw && s.pN - s.pf === s.lag + (o.late || 0) && (inZone || s.strikes === 2) && want !== 'take') { if ((want === 'power') !== !!s.pow) await p.keyboard.press('ShiftLeft'); await p.keyboard.press('Space'); log.swings++; }
+        else if (!s.sw && s.pN - s.pf === s.lag + 30 && want === 'early') { await p.keyboard.press('Space'); log.swings++; }
       }
       await ff(p, 1); const t = await st(p); if (t.last && t.ui === 'result') { log.kinds[t.last.k] = (log.kinds[t.last.k] || 0) + 1; if (['hit', 'out', 'hr', 'error', 'foul'].includes(t.last.k)) log.contacts++; }
       continue;
@@ -114,8 +114,33 @@ async function bat(env) {
   const a2 = await st(p); check('the scoreboard and count are consistent', a2.balls <= 3 && a2.strikes <= 2 && a2.outs <= 3 && a2.runs.every(Number.isInteger), a2);
   await shot(p, '03-bat');
   // パワー・バント・盗塁
-  await p.keyboard.press('KeyB'); await p.keyboard.press('ShiftLeft');
+  await p.keyboard.press('KeyB'); const pw0 = (await st(p)).pow; if ((await st(p)).meBats) { await p.keyboard.press('ShiftLeft'); check('Shift switches between the contact and the power cursor', (await st(p)).pow === (pw0 ? 0 : 1)); }
   check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
+}
+
+async function easy(env) {
+  console.log('3b. the control help: lock-on, tap to swing, batting practice, a pitch without the second press');
+  for (const as of [2, 1]) {
+    const s = await open(env, { vp: '844x390', touch: true, seed: { [HOWTO]: '1', [SAVE]: JSON.stringify({ v: 1, set: { as } }) } }); const p = s.page;
+    await act(p, 'bprac'); await manual(p, true);
+    const run = (c, n) => p.evaluate(([c, n]) => { const f = eval(c); for (let i = 0; i < n; i++) { const a = __kb.state(); if (!a.playing || f(a)) return a; __diamond.fastForward(1); } return __kb.state(); }, [c, n]);
+    let con = 0, near = 0, n = 0; const box = await p.evaluate(() => { const r = document.getElementById('cv').getBoundingClientRect(); return { x: r.left + r.width * 0.72, y: r.top + r.height * 0.4 }; });
+    for (; n < 10; n++) {
+      const a = await run("a => a.ui === 'flight' && a.pN - a.pf <= a.lag", 1500); if (!a.playing) break;
+      if (Math.hypot(a.cx - a.px, a.cy - a.py) < (as === 2 ? 0.2 : 0.5)) near++;
+      await p.touchscreen.tap(box.x, box.y); const b = await run("a => a.ui === 'result'", 60); if (b.last && !['swing', 'k', 'strike', 'ball'].includes(b.last.k)) con++; await run("a => a.ui === 'aim'", 900);
+    }
+    check(`help ${as}: the cursor follows the pitch by itself`, near >= 9, { near, n });
+    check(`help ${as}: a well-timed tap on the screen always meets the ball (no random misses)`, con >= (as === 2 ? 10 : 8), { con, n });
+    check(`help ${as}: ten pitches end the practice with a summary`, (await p.evaluate(() => /10/.test(document.getElementById('panel').innerText) && !!document.querySelector('[data-act=bprac]'))));
+    check(`help ${as}: practice does not count as a game`, await p.evaluate(k => { const o = JSON.parse(localStorage.getItem(k) || '{}'); return !(o.stats && o.stats.games); }, SAVE));
+    if (as === 2) {
+      await p.evaluate(() => __diamond.manual(false)); await start(p, { me: 0, opp: 1, inn: 3, lvl: 3, seed: 9, side: 1 }); await manual(p, true); await run("a => a.ui === 'aim' && a.humanPitch", 900);
+      const pos = await p.evaluate(() => { const c = q => { const r = document.querySelector('#ctl [data-pt="' + q + '"]').getBoundingClientRect(); return [r.x, r.y]; }, l = [...document.querySelectorAll('#ctl [data-pt]')].map(b => b.dataset.pt); return { l, ff: c('ff'), rest: l.slice(1).map(c) }; }); check('the pitch pad: the fastball sits on top, the others below it', pos.rest.every(q => q[1] >= pos.ff[1]), pos);
+      await p.tap('#bThrow'); const f = await run("a => a.ui === 'flight'", 90); check('pressing Pitch once is enough: the ball is thrown when the ring ends', f.ui === 'flight', f.ui); check('that pitch keeps its control', await p.evaluate(() => __diamond.game.S.pitch.q >= 0.6));
+    }
+    check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
+  }
 }
 
 async function pitch(env) {
@@ -225,6 +250,7 @@ async function subs(env) {
   await p.evaluate(() => { document.getElementById('ctl').innerHTML = ''; }); await ff(p, 1);
   a = await st(p); check('a catcher sign suggests a pitch type (highlighted)', await p.evaluate(() => !!(__diamond.ui.sign && __diamond.ui.sign.type)));
   await p.evaluate(() => { __diamond.game.S.bases[0] = { i: 0, p: 0 }; }); await p.keyboard.press('KeyS'); await p.keyboard.press('KeyS');
+  check('the extra commands stay folded until Tactics is opened', !(await p.$('#bPk1')) && !!(await p.$('#bOps'))); await p.click('#bOps');
   const ids = await p.$$eval('#ctl .tb', b => b.map(x => x.id)); check('with runners on: pickoff buttons 1-3 and the quick-pitch button show', ['bPk1', 'bPk2', 'bPk3', 'bQuick'].every(x => ids.includes(x)), ids);
   await p.click('#bQuick'); check('the quick-pitch button toggles it on', await p.evaluate(() => __diamond.game.S.quick === 1));
   await p.click('#bPk3'); a = await st(p); check('throwing over to an empty third base is a balk (runners advance)', a.last && /ボーク|Balk/.test(a.last.ja + a.last.en), a.last);
@@ -355,7 +381,7 @@ async function english(env) {
   const srv = await server.start(ROOT); const browser = await B.launch();
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now(); const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, setup, bat, pitch, steal, full, pause, layouts, orient, english, season, subs, meta, polish };
+  const all = { first, setup, bat, easy, pitch, steal, full, pause, layouts, orient, english, season, subs, meta, polish };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

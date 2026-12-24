@@ -10,7 +10,7 @@
   const HUD_FONT = '800 {s}px "M PLUS Rounded 1c", system-ui, sans-serif';
   const font = s => HUD_FONT.replace('{s}', Math.round(s));
 
-  function zoneXY(W, H) { const zs = Math.min(W, H * 0.72) * 0.19; return { zx: W / 2, zy: H * 0.6, zs }; }
+  function zoneXY(W, H) { const zs = Math.min(W, H * 0.72) * (W > H ? 0.222 : 0.19); return { zx: W / 2, zy: H * 0.6, zs }; }
 
   // ---------------------------------------------------------------- 顔つき（選手の id からきまる：はだ・かみ・体つき・ひげ）
   const SKINS = ['#f6d3b3', '#f1c9a0', '#e0ac7e', '#c98e5f', '#a8714a'], HAIRS = ['#1d1713', '#3b2a1c', '#6b4226', '#2a2a2e', '#8a5a2b'];
@@ -218,12 +218,20 @@
     if (v.humanPitch && v.sign && v.ui === 'aim') { ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(255,211,77,.7)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(zx + v.sign.tx * zs, zy - v.sign.ty * zs, zs * 0.2, 0, 7); ctx.stroke(); ctx.restore(); }
     // バッターのカーソル
     if (v.humanBat && (v.ui === 'aim' || v.ui === 'flight' || v.ui === 'wait')) {
-      const cx = zx + v.cx * zs, cy = zy - v.cy * zs, R = zs * (0.86 + b.con * 0.004) * (v.curScale || 1);
-      ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = v.ui === 'flight' && v.swung ? 'rgba(255,255,255,.35)' : '#7ee0ff'; ctx.beginPath(); ctx.arc(cx, cy, R * 0.7, 0, 7); ctx.stroke();
-      ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, R * 0.28, 0, 7); ctx.stroke(); ctx.restore();
+      const cx = zx + v.cx * zs, cy = zy - v.cy * zs, BC = root.DiamondConfig.BAT, asz = root.DiamondConfig.ASSIST[v.as | 0].r, R = zs * ((v.pow ? BC.R_POWER : BC.R_CONTACT) + b.con * BC.R_CON) * (v.curScale || 1) * Math.sqrt(asz), rx = R * (v.pow ? 0.34 : 0.72), ry = R * (v.pow ? 0.34 : 0.42);
+      ctx.save(); ctx.globalAlpha = v.ui === 'flight' && v.swung ? 0.45 : 1; const col = v.pow ? '#ff7a4d' : '#7ee0ff'; ctx.fillStyle = v.pow ? 'rgba(255,110,60,.2)' : 'rgba(110,215,255,.18)'; ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(8,16,40,.5)'; ctx.stroke(); ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke();
+      ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - rx, cy); ctx.lineTo(cx - 6, cy); ctx.moveTo(cx + 6, cy); ctx.lineTo(cx + rx, cy); ctx.moveTo(cx, cy - ry); ctx.lineTo(cx, cy - 6); ctx.moveTo(cx, cy + 6); ctx.lineTo(cx, cy + ry); ctx.stroke(); ctx.restore();
+    }
+    // 着弾点の しるし と、ちぢむ 輪（かさなった ときが 打ちごろ）
+    const pt = v.pitch || S.pitch;
+    if (v.humanBat && v.ui === 'flight' && pt && !v.swung) {
+      const A = root.DiamondConfig.ASSIST[v.as | 0], d = pt.f / pt.N, al = cl((d - A.mark) / 0.12, 0, 1), left = (pt.N - A.lag) - pt.f;
+      if (al > 0) { const mx = zx + pt.x * zs, my = zy - pt.y * zs, str = Math.abs(pt.x) <= 1.04 && Math.abs(pt.y) <= 1.04, c = str ? '#ffe14d' : '#6fb4ff', r0 = zs * 0.17, now = Math.abs(left) <= 3 * A.slow;
+        ctx.save(); ctx.globalAlpha = al; ctx.strokeStyle = 'rgba(8,16,40,.6)'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(mx, my, r0, 0, 7); ctx.stroke(); ctx.strokeStyle = c; ctx.lineWidth = 3.5; ctx.stroke(); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(mx, my, 4, 0, 7); ctx.fill();
+        if (v.guide && left > -4) { const r = r0 + zs * 1.25 * Math.max(0, left) / (pt.N * 0.75); ctx.globalAlpha = al * (now ? 1 : 0.8); ctx.strokeStyle = 'rgba(8,16,40,.45)'; ctx.lineWidth = now ? 10 : 6; ctx.beginPath(); ctx.arc(mx, my, r, 0, 7); ctx.stroke(); ctx.strokeStyle = now ? '#6dff8f' : '#fff'; ctx.lineWidth = now ? 6 : 3; ctx.stroke(); }
+        ctx.restore(); }
     }
     // ボール
-    const pt = v.pitch || S.pitch;
     if (v.ui === 'flight' && pt) {
       const pos = E.pitchPos(pt, Math.min(pt.f, pt.N)), e = pos.d, P0x = zx + (bl ? -0.0 : 0), P0y = H * 0.4;
       const sx = lerp(P0x, zx + pos.x * zs, e), sy = lerp(P0y, zy - pos.y * zs, e), r = 3 + 12 * Math.pow(e, 1.7) * (zs / 100);
@@ -236,10 +244,11 @@
     if (v.ui === 'result' && lastR && lastR.pitch && lastR.pitch.x != null && !(lastR.hit && lastR.k !== 'foul')) {
       const q = lastR.pitch; ctx.fillStyle = lastR.k === 'ball' ? '#9ad1ff' : '#ffd34d'; ctx.beginPath(); ctx.arc(zx + q.x * zs, zy - q.y * zs, 7, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
     }
-    // タイミングガイド
-    if (v.guide && v.humanBat && v.ui === 'flight' && pt) {
-      const left = (pt.N - E.C.LAG) - pt.f; // 0 のときに ボタンを押すのがベスト
-      if (left >= -3) { const r = Math.max(0, left) / 30; ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = left <= 2 && left >= -2 ? '#7dff9a' : 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(W - zs * 1.15, H * 0.5, zs * 0.18 + zs * 0.5 * r, 0, 7); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(W - zs * 1.15, H * 0.5, zs * 0.18, 0, 7); ctx.stroke(); ctx.restore(); }
+    // ふった あと：タイミングの ふりかえり（はやい ← まんなか → おそい）
+    if (v.ui === 'result' && v.humanBat && v.swung && S.tm && lastR && lastR.swing) {
+      const w = zs * 2.2, x0 = zx - w / 2, y0 = zy + zs * 1.22, q = cl(S.tm.d, -1.25, 1.25) / 1.25, e = v.lang === 'en'; ctx.save(); ctx.fillStyle = 'rgba(8,14,34,.86)'; ctx.beginPath(); ctx.roundRect(x0 - 12, y0 - 24, w + 24, 46, 12); ctx.fill();
+      const g = ctx.createLinearGradient(x0, 0, x0 + w, 0); g.addColorStop(0, '#5a86ff'); g.addColorStop(0.36, '#8fd0ff'); g.addColorStop(0.5, '#6dff8f'); g.addColorStop(0.64, '#ffd08a'); g.addColorStop(1, '#ff6a4d'); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x0, y0 + 2, w, 9, 5); ctx.fill();
+      ctx.font = '800 13px sans-serif'; ctx.fillStyle = '#fff'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillText(e ? 'Early' : 'はやい', x0, y0 - 6); ctx.textAlign = 'right'; ctx.fillText(e ? 'Late' : 'おそい', x0 + w, y0 - 6); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#0a1230'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x0 + w / 2 + q * w / 2, y0 + 6.5, 8, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
     }
   }
 

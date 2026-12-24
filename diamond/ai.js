@@ -52,7 +52,7 @@
     if (rnd() > go && !bunt) return { kind: 0, fs: 0, cx: 0, cy: 0 };
     const power = !bunt && b.pow > 62 && S.strikes < 2 && t > 0.15 && rnd() < (0.15 + 0.5 * t * (b.pow - 55) / 45);
     const sig = (6.4 - 5.2 * t) * (1.25 - b.con / 200);
-    const fs = Math.max(0, Math.round(pt.N - 6 + g() * sig + (power ? 0.5 : 0)));
+    const fs = Math.max(0, Math.round(pt.N - E.lagOf(S) + g() * sig + (power ? 0.5 : 0)));
     const cs = 0.3 - 0.22 * t;
     return { kind: bunt ? 3 : power ? 2 : 1, fs, cx: cl(px + g() * cs, -1.8, 1.8), cy: cl(py + g() * cs, -1.8, 1.8) };
   }
@@ -101,7 +101,7 @@
     if (!ov.bat) { E.setShift(S, planDefence(S, pLvl)); E.setSteal(S, planStealing(S, bLvl)); }
     E.startPitch(S, pi);
     const bp = ov.bat || planBat(S, bLvl);
-    for (let i = 0; i < 130 && S.phase === 'flight'; i++) E.step(S, { cx: bp.cx, cy: bp.cy, swing: bp.kind && S.pitch.f === bp.fs ? bp.kind : 0 });
+    for (let i = 0; i < 200 && S.phase === 'flight'; i++) E.step(S, { cx: bp.cx, cy: bp.cy, swing: bp.kind && S.pitch.f === bp.fs ? bp.kind : 0 });
     return bp;
   }
   // 試合まるごと（テスト・ボット）。lv = [away, home]
