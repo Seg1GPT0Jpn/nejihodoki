@@ -291,7 +291,7 @@
     if (p.on) p.coy = 6; else if (p.coy > 0) p.coy--;
     if (p.swim) {
       if (jp) { const surface = kind !== 'sky' && tl(S, cx, cyb - 1) !== T.WATER; p.vy = surface ? -5.4 : -2.5; ev(S, 'swim', p.x, p.y); S.cond.swim++; p.buf = 0; }   // at the surface a stroke hops you out of the water
-      p.vy = Math.min(p.vy + 0.13, 1.5);
+      p.vy = Math.min(p.vy + 0.13, 1.5); if (kind === 'sky' && p.y < 14) { p.y = 14; p.vy = Math.max(p.vy, 0); }   // the sea in the air ends at the top of the picture
       if (p.vy < -6) p.vy = -6;
     } else if (!p.rope) {
       if (p.buf > 0 && p.coy > 0) {
@@ -498,15 +498,18 @@
     p.inv = 90; S.cam.x = camTarget(S);
   }
   // falling into a pit costs every power-up (big, suit and the reserve box), also the copy kept at the checkpoint
-  function loseAllPower(S) { const p = S.p; p.pw = 0; p.gear = 0; S.reserve = 0; regrow(S.L, S.en); if (S.snap) { S.snap.p.pw = 0; S.snap.p.gear = 0; S.snap.reserve = 0; regrow(S.L, S.snap.en); } }
+  function loseAllPower(S) { const p = S.p; p.pw = 0; p.gear = 0; S.reserve = 0; regrow(S.L, S); if (S.snap) { S.snap.p.pw = 0; S.snap.p.gear = 0; S.snap.reserve = 0; regrow(S.L, S.snap); } }
   // a suit that lies in the course comes back to its place when you lose yours, so a gap that needs it is never a dead end
   function gearItem(d, id) { return { k: 'item', sub: GEAR[d.k], x: d.x * TS + 2, y: d.y * TS + 4, w: 12, h: 12, vx: 0, vy: 0, t: 99, dead: 0, id }; }
-  function regrow(L, en) { for (let i = 0; i < L.ents.length; i++) if (GEAR[L.ents[i].k] && !en.some(e => e.id === i && !e.dead)) en.push(gearItem(L.ents[i], i)); }
+  function regrow(L, o) { // o: the running state or the checkpoint copy
+    for (let i = 0; i < L.ents.length; i++) if (GEAR[L.ents[i].k] && !o.en.some(e => e.id === i && !e.dead)) o.en.push(gearItem(L.ents[i], i));
+    if (GEAR[L.meta.gear]) for (const k in o.mod) if (L.t[k] === T.GBLK) delete o.mod[k];      // and the box that held it is full again
+  }
   function fell(S) { const p = S.p; if (S.charm > 0) { S.charm = 0; p.y = S.L.H * TS - 4; p.vy = -11.5; p.jumping = false; p.pound = 0; p.spins = 0; p.inv = 60; ev(S, 'charm', p.x, p.y); return; } ev(S, 'fall', p.x, S.L.H * TS); loseAllPower(S); spikeHit(S); }
   // returns true when the hit killed the player: gear -> big -> small -> lose
   function hurtCore(S) {
     const p = S.p; S.hurts++;
-    if (p.gear > 0) { p.gear = 0; p.rope = null; if (!S.reserve) regrow(S.L, S.en); ev(S, 'gearoff', p.x, p.y); return false; }
+    if (p.gear > 0) { p.gear = 0; p.rope = null; if (!S.reserve) regrow(S.L, S); ev(S, 'gearoff', p.x, p.y); return false; }
     if (p.pw) { p.pw = 0; ev(S, 'shrink', p.x, p.y); return false; }
     if (S.assist.hearts) return false;
     die(S); return true;

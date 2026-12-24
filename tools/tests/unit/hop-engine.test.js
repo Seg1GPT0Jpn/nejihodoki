@@ -316,4 +316,18 @@ test('bosses 3-6: rubber duck is weak only on the surface and fires bubbles from
   S = E.newState(arenaLevel('golem'), { gear: 3 }); g = S.en.find(e => e.k === 'boss'); g.awake = 1; S.p.x = g.x - 30; S.p.y = 146; runN(S, 3, 0); E.step(S, B.ACT); eq(g.sh, 0, 'the ribbon yanks the shield off');
 });
 
+test('a lost suit comes back to its place and to its box, so a gap that needs it is never a dead end; the box stays empty while you wear it', () => {
+  const rows = []; for (let y = 0; y < 13; y++) rows.push((y >= 10 ? '#'.repeat(20) + '    ' + '#'.repeat(16) : ' '.repeat(40))); rows[9] = '  P    R' + ' '.repeat(30) + 'G '; rows[6] = '     !' + ' '.repeat(34);
+  const L = E.parse({ id: 'suit', rows, gear: 'ribbon' }), items = S => S.en.filter(e => e.k === 'item' && !e.dead).length;
+  for (const way of ['hit', 'pit']) {
+    const S = E.newState(L), box = 6 * L.W + 5; S.assist.hearts = true; S.p.gear = 3; S.p.pw = 1; S.en = []; S.mod[box] = E.T.USED; runN(S, 5, 0); eq(items(S), 0); eq(E.tl(S, 5, 6), E.T.USED, 'nothing comes back while you wear it');
+    if (way === 'hit') { S.en.push({ k: 'bug', x: S.p.x + 2, y: S.p.y + 2, w: 12, h: 12, vx: 0, vy: 0, dir: -1, t: 0, s: 0, on: true, dead: 0, ox: 0, oy: 0, ph: 0 }); runN(S, 3, 0); } else { S.p.y = L.H * 16 + 40; runN(S, 3, 0); }
+    eq(S.p.gear, 0, way + ' takes the suit'); eq(items(S), 1, way + ': it lies where it lay'); eq(E.tl(S, 5, 6), E.T.GBLK, way + ': the box is full again');
+  }
+});
+test('the sea in the sky: you swim without water, and never over the top of the picture', () => {
+  const rows = []; for (let y = 0; y < 13; y++) rows.push((y >= 10 ? '#' : ' ').repeat(40)); rows[9] = '  P' + ' '.repeat(35) + 'G ';
+  const S = E.newState(E.parse({ id: 'sea', rows, flip: 'sky' })); S.flip = 1; let top = 999; for (let i = 0; i < 400; i++) { E.step(S, i % 8 < 3 ? B.J : 0); S.ev.length = 0; top = Math.min(top, S.p.y); } ok(top <= 16 && top >= 12, 'top ' + top); ok(S.p.swim && !S.p.dead);
+});
+
 run('hop-engine');

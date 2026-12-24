@@ -88,7 +88,10 @@
     let med = 0, goal = false, coins = 0;
     const key = (tx, ty, fl) => (fl * L.H + ty) * L.W + tx, bouncy = L.meta.flip === 'bouncy', ride = L.meta.flip === 'ride', cush = new Map(), late = [];   // late: the same spots at other moments of the beat, tried only when the first moment is not enough
     const solidBelow = (S, tx, ty) => { const t = E.tl(S, tx, ty + 1); return E.SOLID[t] === 1 || t === T.ONEWAY; };
-    function addNode(tx, ty, fl) { const k = key(tx, ty, fl); if (!nodes.has(k)) { nodes.set(k, [tx, ty, fl]); q.push([tx, ty, fl]); if (fl && L.meta.flip === 'beat') for (const ph of [E.BEAT, E.BEAT - 10, E.BEAT * 2 - 10]) late.push([tx, ty, fl, undefined, ph]); } }
+    const exact = opts.exact && L.meta.flip === 'beat', LOOP = E.BEAT * 2;   // exact: a spot remembers the moment of the beat you got there (slower, for the dead-end search)
+    function addNode(tx, ty, fl, bt) {
+      if (exact && fl) { const b = (bt | 0) % LOOP, k = key(tx, ty, fl) + (1 + Math.floor(b / 28)) * L.W * L.H * 2; if (!nodes.has(k)) { nodes.set(k, [tx, ty, fl]); q.push([tx, ty, fl, undefined, b]); } return; }
+      const k = key(tx, ty, fl); if (!nodes.has(k)) { nodes.set(k, [tx, ty, fl]); q.push([tx, ty, fl]); if (fl && L.meta.flip === 'beat') for (const ph of [E.BEAT, E.BEAT - 10, E.BEAT * 2 - 10]) late.push([tx, ty, fl, undefined, ph]); } }
     const rings = [];
     for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) if (L.t[y * L.W + x] === T.RING) rings.push([x, y]);
     // creatures only matter on the back of a 'ride' course, and only the ones around the spot (far ones just cost time)
@@ -100,12 +103,12 @@
       for (const r2 of rings) if (Math.hypot(r2[0] - rg[0], r2[1] - rg[1]) < 7.5) markRing(r2, fl);
       for (const nd of allStand(L, base)) if (Math.hypot(nd[0] - rg[0], nd[1] - rg[1]) < 8 && nd[1] >= rg[1]) addNode(nd[0], nd[1], fl);
     }
-    if (opts.from) addNode(opts.from[0], opts.from[1], opts.from[2]); else addNode(L.start.x, L.start.y, 0);
+    if (opts.from) addNode(opts.from[0], opts.from[1], opts.from[2], opts.from[3]); else addNode(L.start.x, L.start.y, 0);
     const all = (1 << L.medals.length) - 1;
     while ((q.length || late.length) && !(goal && (opts.until || opts.enough && med === all))) {   // enough: the question is answered, the rest of the map cannot change it
       const nd0 = !q.length ? late.shift() : opts.until ? q.pop() : q.shift(), [tx, ty, fl] = nd0, held = nd0[3], ph = nd0[4] || 0;
       // burrow: stepping onto a burrow mouth leads to its partner
-      const bu = L.burAt[ty * L.W + tx]; if (bu) addNode(bu.tx, bu.ty, fl);
+      const bu = L.burAt[ty * L.W + tx]; if (bu) addNode(bu.tx, bu.ty, fl, ph);
       // ribbon: any rings in reach make the nearby spots reachable (optimistic model; the solver proves the real swings)
       if (gear === 3) for (const rg of rings) if (Math.hypot(rg[0] - tx, rg[1] - ty) < 6.2 && rg[1] < ty) markRing(rg, fl);
       for (const sc of SCRIPTS) {
@@ -117,13 +120,13 @@
         for (; f < (sc.pulse ? 420 : 260); f++) {
           let m = inputOf(sc, f, airborne, p); if (sc.twirl && airborne && p.vy > 0.5) m = (m & ~B.J) | (tw++ % 60 === 0 ? B.J : 0);
           E.step(S, m); S.ev.length = 0;
-          if (S.flip !== fl) { addNode(Math.floor((p.x + p.w / 2) / TS), Math.floor((p.y + p.h - 1) / TS), S.flip); break; }
+          if (S.flip !== fl) { addNode(Math.floor((p.x + p.w / 2) / TS), Math.floor((p.y + p.h - 1) / TS), S.flip, S.bt); break; }
           if (ride && f > 1) { const ei = S.en.findIndex(e => e.sq === S.f); if (ei >= 0) { const k = 'c' + ei; if (!cush.has(k)) cush.set(k, 0); if (cush.get(k) < 2) { cush.set(k, cush.get(k) + 1); q.push([tx, ty, fl, E.clone(S)]); } } }      // a bounce on a creature: go on from there with every script
-          if (p.bnc === S.f) { const ntx = Math.floor((p.x + p.w / 2) / TS), nty = Math.floor((p.y + p.h + 1) / TS) - 1; if (solidBelow(S, ntx, nty)) addNode(ntx, nty, fl); if (!sc.flipOnly && f > 2) break; }
+          if (p.bnc === S.f) { const ntx = Math.floor((p.x + p.w / 2) / TS), nty = Math.floor((p.y + p.h + 1) / TS) - 1; if (solidBelow(S, ntx, nty)) addNode(ntx, nty, fl, S.bt); if (!sc.flipOnly && f > 2) break; }
           if (S.res) { goal = true; break; }
           if (p.dead || p.y > L.H * TS + 4) break;
           if (!p.on) airborne = true;
-          if (p.on && (airborne || f > 0) && !(fl && bouncy)) { const ntx = Math.floor((p.x + p.w / 2) / TS), nty = Math.floor((p.y + p.h - 1) / TS); if (solidBelow(S, ntx, nty)) addNode(ntx, nty, fl); if (airborne) break; }
+          if (p.on && (airborne || f > 0) && !(fl && bouncy)) { const ntx = Math.floor((p.x + p.w / 2) / TS), nty = Math.floor((p.y + p.h - 1) / TS); if (solidBelow(S, ntx, nty)) addNode(ntx, nty, fl, S.bt); if (airborne) break; }
           if (!airborne && f > sc.pre + sc.jf + 20) break;
         }
         med |= S.med; coins = Math.max(coins, S.coins);
