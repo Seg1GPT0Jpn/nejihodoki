@@ -2,7 +2,7 @@
 // 形は build(b) で 登録、ent() が 1つずつ 描く（描いたら true）。どれも オリジナル。
 (function (root) {
   'use strict';
-  const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)); const V = (root.GalaxyEngine || require('./engine.js')).vec; const FA = root.GalaxyFrostArt || require('./frostart.js'), MA = root.GalaxyMagmaArt || require('./magmaart.js'), CA = root.GalaxyCandyArt || require('./candyart.js'), XA = [['GalaxyBubbleArt', 'bubbleart.js'], ['GalaxyGearArt', 'gearart.js'], ['GalaxyDuskArt', 'duskart.js']].map(([n, f]) => { const q = root[n] || (typeof require !== 'undefined' ? require('./' + f) : null); if (!q) throw new Error(f + ' is missing'); return q; }); let C = null, hex = null;
+  const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)); const V = (root.GalaxyEngine || require('./engine.js')).vec; const FA = root.GalaxyFrostArt || require('./frostart.js'), MA = root.GalaxyMagmaArt || require('./magmaart.js'), CA = root.GalaxyCandyArt || require('./candyart.js'), XA = [['GalaxyBubbleArt', 'bubbleart.js'], ['GalaxyGearArt', 'gearart.js'], ['GalaxyDuskArt', 'duskart.js'], ['GalaxyCrownArt', 'crownart.js']].map(([n, f]) => { const q = root[n] || (typeof require !== 'undefined' ? require('./' + f) : null); if (!q) throw new Error(f + ' is missing'); return q; }); let C = null, hex = null;
   function build(k) {
     FA.build(k); MA.build(k); CA.build(k); for (const q of XA) q.build(k);
     const { m, w, around, qd } = k; C = k.C; hex = k.hex; const gr = hex('#5cb04a'), gr2 = hex('#3f8a3c'), br = hex('#a8794a'), br2 = hex('#6f4a2a');

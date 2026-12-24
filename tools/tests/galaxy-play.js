@@ -291,6 +291,7 @@ async function pause(env) {
   const f0 = (await st(p)).frame; await sleep(p, 500); const f1 = (await st(p)).frame; check('the game stands still while paused', f0 === f1, [f0, f1]);
   const items = await p.locator('.kb-modal button, .kb-sheet button, [role=dialog] button').allInnerTexts(); check('the menu has resume, back to the station, settings', items.some(t => /つづける/.test(t)) && items.some(t => /ほしみ台/.test(t)) && items.some(t => /せってい/.test(t)), items);
   await p.locator('[role=dialog] button', { hasText: 'つづける' }).first().click(); await sleep(p, 400); check('resume continues', (await st(p)).frame > f1 && !(await st(p)).paused);
+  await p.keyboard.press('Escape'); await wait(p, () => __kb.state().pauseOpen); await sleep(p, 300); const f2 = (await st(p)).frame; await p.keyboard.press('Escape'); await sleep(p, 500); { const a = await st(p); check('Esc closes the pause menu and it stays closed', !a.pauseOpen && !a.paused && a.frame > f2, [a.pauseOpen, a.paused, a.frame, f2]); } await p.keyboard.press('Escape'); await wait(p, () => __kb.state().pauseOpen); check('the next Esc opens it again', true); await p.keyboard.down('Escape'); await p.keyboard.down('Escape'); await p.keyboard.down('Escape'); await sleep(p, 300); check('holding Esc closes it once', !(await st(p)).pauseOpen); await p.keyboard.up('Escape');
   await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await sleep(p, 300); check('hiding the page pauses', (await st(p)).paused);
   check('no page errors', !s.log.pageErrors.length, s.log.pageErrors); await s.close();
@@ -455,7 +456,7 @@ async function layouts(env) {
 
 // 12b. ボスせん：ほんとうに かかれた カメラ（__galaxy.camOut()）で たしかめる。エンジンだけの テストでは、ページが カメラの かたむきを 落とした 不具合に 気づけなかった。
 // きろくの とおりに 1コマずつ すすめ、「ふりかぶり」の あいだ ボスが がめんに いること・ピップが いちども かくれないことを、よこ長と たて長で 見る。作りなおした ボスは ここに 足す。
-const BOSSES = ['g1m5', 'g2m4', 'g3m3', 'g4m4', 'g5m4', 'g6m4', 'g7m4'];
+const BOSSES = ['g1m5', 'g2m4', 'g3m3', 'g4m4', 'g5m4', 'g6m4', 'g7m4', 'g8m3'];
 async function boss(env) {
   console.log('12b. boss fights with the camera that is really drawn');
   for (const spec of ['land', 'ip12']) { const s = await open(env, { vp: spec, touch: true }), p = s.page; for (const mid of BOSSES) {

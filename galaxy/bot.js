@@ -7,7 +7,7 @@
   const E = root.GalaxyEngine || require('./engine.js');
   const MG = root.GalaxyMagma || (typeof require !== 'undefined' ? require('./magma.js') : null), CD = root.GalaxyCandy || (typeof require !== 'undefined' ? require('./candy.js') : null);
   const V = E.vec, B = E.B, K = E.K;
-  const EXB = [['GalaxyBubble', 'bubble.js'], ['GalaxyGear', 'gear.js'], ['GalaxyDusk', 'dusk.js']].map(([n, f]) => ({ m: root[n] || require('./' + f), run: require('./bots/' + f) })); // 銀河ごとの 手順（ボットは テストだけで つかう）
+  const EXB = [['GalaxyBubble', 'bubble.js'], ['GalaxyGear', 'gear.js'], ['GalaxyDusk', 'dusk.js'], ['GalaxyCrown', 'crown.js']].map(([n, f]) => ({ m: root[n] || require('./' + f), run: require('./bots/' + f) })); // 銀河ごとの 手順（ボットは テストだけで つかう）
   const norm1 = s => (typeof s === 'string' ? { to: s } : s);
 
   function create(L, mid) {
@@ -271,7 +271,7 @@
       if (st.gnd && h.on >= 0 && (L.bodies[h.on].id === st.gnd || (bot.sf > 200 && bot.sf % 60 === 0 && V.dot(V.sub(target(S, st).p, h.x), h.up) > 6))) { while (bot.i > 0 && route[bot.i].gnd) bot.i--; bot.sf = 0; bot.jh = 0; return inp; } // 下の 地めんへ おちたら、のぼり口から
       if (st.boss) {
         if (S.flag.boss || (st.bq != null && S.flag['bq' + st.bq])) { nextStep(); return inp; }
-        if (L.ents[S.boss.i].drain || L.ents[S.boss.i].geart || L.ents[S.boss.i].queen2) { const q = gimmick(S, st, inp, nextStep); if (q) return q; }
+        if (L.ents[S.boss.i].drain || L.ents[S.boss.i].geart || L.ents[S.boss.i].queen2 || L.ents[S.boss.i].trip) { const q = gimmick(S, st, inp, nextStep); if (q) return q; }
         const o = bossAct(S); reflex(S, o); return o;
       }
       if (st.melt) {
