@@ -393,16 +393,8 @@
   // ================== 8. ほしの おうかん（ラスト） ==================
   const g8 = (root.GalaxyPlacesCrown || require('./places/crown.js')).make({ Builder, T, dir, WORLDS });
 
-  function g9() {
-    const b = Builder('g9', T('そらとぶ しまじま', 'Sky Isles'), 'grass', { n1: [0.1, 0.35, 0.7], n2: [0.7, 0.9, 1], band: [0.3, 0.8, 0.5], sun: [0.4, 0.7, -0.5], sunc: [1, 0.97, 0.85], stars: 0.7 });
-    course(b, 'g9m1', [{ k: 'flight' }, { k: 'updraft' }, { k: 'pullgap' }, { k: 'walk', r: 10, laps: 3, w: 4 }, { k: 'swing' }, { k: 'updraft' }, { k: 'kite' }, { k: 'walk', r: 10, laps: 4, w: 4 }, { k: 'walk', r: 10, laps: 3, w: 4 }], { surf: 'grass', hz: 2.4, name: T('うきしまの ふきあげ', 'Updraft Isles'), desc: T('風の柱に のって 空の島へ。ひっぱる星の場も わたる ながい たび', 'Ride the wind columns and pull fields across floating isles.'), par: 170 });
-    course(b, 'g9m2', [{ k: 'pods' }, { k: 'pullgap' }, { k: 'dashgap' }, { k: 'bridge' }, { k: 'pullgap' }, { k: 'crumble', n: 5 }, { k: 'chase' }, { k: 'updraft' }, { k: 'walk', r: 10, laps: 3, w: 4 }, { k: 'walk', r: 10, laps: 3, w: 4 }], { secret: { id: 'g9x1', k: 8, trig: 'bell', sec: { k: 'lift', n: 5 }, name: T('くもの うえの いど', 'The Well above the Clouds'), desc: T('風の 星の 空に、つりがねが ひとつ', 'One bell hangs in the windy sky.'), hint: T('ひろった 実を ベルへ なげて', 'Throw a nut at the bell') }, surf: 'grass', hz: 2.4, name: T('ひっぱる ほしの みち', 'Pull-Star Road'), desc: T('ひっぱる星の場に とびこんで 向こうの足場へ。ながい みち', 'Leap into pull fields and be drawn across the gaps.'), par: 170 });
-    course(b, 'g9m3', [{ k: 'updraft' }, { k: 'walk', r: 10, laps: 4, w: 3 }, { k: 'swing' }, { k: 'flight' }, { k: 'pullgap' }, { k: 'kite' }, { k: 'bridge' }, { k: 'crumble', n: 5 }, { k: 'updraft' }, { k: 'walk', r: 10, laps: 3, w: 3 }, { k: 'pods' }, { k: 'walk', r: 10, laps: 3, w: 3 }, { k: 'skydisc', boss: { hp: 3, spd: 0.5, rs: 13, stun: 6, look: 'gale', chain: 1 } }], { rev: 3, surf: 'grass', hz: 1.8, kind: 'boss', name: T('ボス ストームロック', 'Boss: Storm Roc'), desc: T('はばたきの 大風は、岩の かげで やりすごそう。つかれた スキに 3かい', 'Hide behind a rock when it beats up a gale, then strike 3 times while it is worn out.'), par: 230 });
-    course(b, 'g9m4', [{ k: 'walk', r: 9, laps: 2, w: 2, orb: 1 }, { k: 'updraft' }, { k: 'walk', r: 9, laps: 2, w: 3, orb: 1 }, { k: 'pullgap' }, { k: 'walk', r: 8, laps: 2, w: 3, orb: 1 }], { kind: 'comet', timer: 100, surf: 'grass', hz: 0.9, name: T('そらの すいせい', 'Sky Comet'), desc: T('風にのって すいせいのかけらを あつめよう。はやいほど ランクが アップ', 'Ride the wind and collect comet orbs. Faster means a better rank.'), par: 100 });
-    course(b, 'g9hunt', [{ k: 'walk', r: 9, laps: 3, w: 2, lumi: 0 }, { k: 'updraft' }, { k: 'walk', r: 9, laps: 3, w: 2, lumi: 1 }, { k: 'pullgap' }, { k: 'walk', r: 9, laps: 3, w: 2 }, { k: 'walk', r: 10, laps: 3, w: 3 }, { k: 'walk', r: 9, laps: 3, w: 3 }, { k: 'walk', r: 10, laps: 4, w: 3, lumi: 2, li: 26 }, { k: 'walk', r: 10, laps: 3, w: 3 }], { kind: 'hunt', surf: 'grass', hz: 0.9, name: T('かくれルミを さがせ', 'Hidden Lumi Hunt'), desc: T('空の島の ルミを みつけよう', 'Find the 3 hidden Lumi in this galaxy.'), par: 160 });
-    b.d.deco = [{ dir: [-0.6, 0.15, -0.8], r: 60, col: [0.5, 0.8, 1], ring: 1 }, { dir: [0.7, 0.3, -0.6], r: 26, col: [1, 0.9, 0.6] }, { dir: [0.1, -0.5, 0.8], r: 30, col: [0.6, 0.95, 0.7] }];
-    return b.d;
-  }
+  // g9 そらとぶ しまじま：場所と しかけは places/gust.js
+  const g9 = (root.GalaxyPlacesGust || require('./places/gust.js')).make({ Builder, T, dir, WORLDS });
 
   function g10() {
     const b = Builder('g10', T('すなの さばく', 'Dune Sea'), 'sand', { n1: [0.45, 0.25, 0.1], n2: [1, 0.75, 0.35], band: [0.6, 0.5, 0.4], sun: [0.3, 0.5, -0.8], sunc: [1, 0.85, 0.6], stars: 0.6 });
