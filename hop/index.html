@@ -571,6 +571,12 @@ function render() {
   ART.draw(ctx, S, { w: cw, h: ch, sc, dpr, t: S.f, theme: G.theme, fx, dark: G.theme === 'night', ghost: G.gh && !G.gh.done && !S.res ? G.gh.S : null });
   drawHud();
 }
+// what changed, in a few words, for the first moments on the reverse side
+const RULE = {
+  swap: ['うらの布が 足場になった', 'The back patches hold you now'], bouncy: ['地面が はずむ', 'The ground bounces'], ride: ['いきものを ふむと 大ジャンプ', 'Creatures throw you high'], feather: ['シャボン玉で ふわふわ', 'You float in a bubble'], giant: ['巨大化！ かべも こわせる', 'Giant! Walk through brick walls'], tiny: ['小さくなった', 'You are tiny'],
+  dash: ['足が かってに 走る！ ジャンプで よけよう', 'Your feet run by themselves. Jump!'], beat: ['拍子で 布が 入れかわる', 'Patches swap on the beat'], mirror: ['水に うつって 上下さかさ', 'Upside down, as on the water'], sky: ['空が 海に！ ジャンプを くりかえして 泳ぐ', 'The sky is a sea! Tap jump to swim'], shadow: ['影絵の世界。うらの布が 足場', 'A shadow play. Back patches hold you'],
+  gust: ['大風！ しゃがむと とばされない', 'A gale! Duck to hold your ground'], ball: ['雪玉！ 勢いをつけて こわせ', 'A snowball! Get fast to smash things'], ceil: ['天井へ おちた！', 'You fell up to the ceiling!'], time: ['止まると 時間も 止まる', 'Stand still and time stands still'],
+};
 function drawHud() {
   const S = G.S, p = S.p, c = ctx, u = clamp(cw / 34, 11, 17);
   c.setTransform(dpr, 0, 0, dpr, 0, 0); c.save();
@@ -592,6 +598,7 @@ function drawHud() {
   txt('● ' + S.coins, pad0 + u * 0.2, hy + u * 1.9, 'left');
   for (let i = 0; i < 5; i++) { const x = pad0 + u * 0.9 + i * u * 1.25 + u * 4.4, y = hy + u * 1.9; ART.starPath(c, x, y, u * 0.55, u * 0.26, 5); c.fillStyle = (S.med >> i) & 1 ? '#ffd23f' : 'rgba(255,255,255,.3)'; c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(20,30,45,.8)'; c.stroke(); }
   txt(fmtT(S.f - (G.intro > 0 ? 0 : 0)), cw / 2, pad0 + u * 0.8, 'center');
+  const rule = S.flip && S.bt < 170 && !S.res && RULE[E.fk(S)]; if (rule) { c.save(); c.globalAlpha = Math.min(1, S.bt / 14, (170 - S.bt) / 30); let fz = Math.round(u * 1.45); c.font = '800 ' + fz + 'px sans-serif'; const s = L(rule[0], rule[1]), w = c.measureText(s).width; if (w > cw * 0.92) c.font = '800 ' + Math.floor(fz * cw * 0.92 / w) + 'px sans-serif'; txt(s, cw / 2, ch * (E.fk(S) === 'ceil' ? 0.62 : 0.27), 'center'); c.restore(); }
   if (G.intro > 0) {
     const a = Math.min(1, G.intro / 40, (150 - G.intro) / 20); c.globalAlpha = Math.max(0, a); c.font = '800 ' + Math.round(u * 1.9) + 'px sans-serif';
     txt(G.id + '  ' + lvName(G.id), cw / 2, ch * 0.3, 'center'); c.font = '800 ' + Math.round(u * 1.05) + 'px sans-serif';

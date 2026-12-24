@@ -355,4 +355,6 @@ test('stopped time: pendulums and soap bars only move while you do', () => {
 });
 test('a course with two reverse sides uses the rule of the stretch you are in', () => { const L = plainL({ zones: [[0, 'bouncy'], [30, 'gust']] }), S = E.newState(L); eq(E.fk(S), ''); S.flip = 1; eq(E.fk(S), 'bouncy'); S.p.x = 31 * 16; eq(E.fk(S), 'gust'); });
 
+test('every rule of the reverse side has its few words on the page, in both languages', () => { const h = require('fs').readFileSync(path.join(ROOT, 'hop/index.html'), 'utf8'), b = h.slice(h.indexOf('const RULE = {'), h.indexOf('function drawHud')); for (const k of E.FLIPS) ok(new RegExp('\\b' + k + ": \\['[^']+', '[^']+'\\]").test(b), k); });
+
 run('hop-engine');
