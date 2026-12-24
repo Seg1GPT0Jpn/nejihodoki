@@ -391,34 +391,7 @@
   const g7 = (root.GalaxyPlacesDusk || require('./places/dusk.js')).make({ Builder, T, dir, WORLDS });
 
   // ================== 8. ほしの おうかん（ラスト） ==================
-  function g8() {
-    const b = Builder('g8', T('ほしの おうかん', 'Crown of Stars'), 'star', { n1: [0.2, 0.1, 0.5], n2: [1, 0.85, 0.4], band: [0.3, 0.8, 0.5], sun: [0.5, 0.6, -0.6], sunc: [1, 0.95, 0.8], stars: 1.2, lens: [0.1, 0.35, 0.93, 0.22] });
-    b.sph('fs1', [0, 0, 0], 8, { surf: 'star' }); b.sph('fs2', [30, 0, 0], 6, { surf: 'star' }); b.sph('fs3', [60, 5, 0], 5, { surf: 'metal' }); b.sph('fs4', [90, 0, 0], 6, { surf: 'star', ring: 1 });
-    b.sph('ba', [0, 0, 200], 5, { surf: 'star' }); b.sph('bb', [19.5, 0, 200], 5.5, { surf: 'star' }); b.sph('arena', [0, 0, 300], 12, { surf: 'star' });
-    // m1：ほしのみち（ハチで 大きな すきまを わたる）
-    const m1 = ['g8m1'];
-    b.ent('crate', 'ba', b.at('ba', [1, 0.12, 0], 0.7), { m: m1, id: 'bx', drop: 'kite' }); b.ent('coin', 'ba', b.at('ba', [0, 1, 0], 1.0), { m: m1, id: 'e1' }); b.ent('coin', null, [9.6, 0.4, 200], { m: m1, id: 'e2' });
-    b.ent('shard', 'bb', b.at('bb', [-1, 0.05, 0], 1.0), { m: m1, id: 's1' });
-    // m2：ぜんぶの 銀河の しれん（ガントレット：すいせいを つなげる。ぜんぶの銀河をクリアしたら）
-    const m2 = ['g8m2'], chain = ['fs1', 'fs2', 'fs3', 'fs4']; let ct = 0;
-    chain.forEach((id, k) => { for (let i = 0; i < 3; i++) b.ent('orb', id, b.ll(id, k === 0 ? -20 : 20 - i * 5, 120 + i * 80 + k * 20, 1.0), { m: m2, id: 'o' + (++ct) });
-      if (k < 3) { const nx = chain[k + 1]; b.ent('launch', id, b.at(id, b.to(id, nx), 0.9), { m: m2.concat('g8hunt'), id: 'L' + (k + 1), mode: k === 1 ? 'cannon' : 'star', T: 1.6, arc: 8, to: { b: nx, l: b.at(nx, b.to(nx, id), 2.4) } }); } });
-    b.ent('shard', 'fs4', b.at('fs4', b.to('fs4', 'fs3'), 1.0), { m: m2, id: 's2', req: 'orbs' });
-    // m3：ラスボス ほしのおうさま
-    const m3 = ['g8m3'];
-    b.ent('boss', 'arena', b.at('arena', [0, 1, 0], 0), { m: m3, id: 'boss', hp: 6, rad: 1.9, spd: 0.48, rs: 12, dblAt: 4, triAt: 2, stun: 5.8, look: 'king' });
-    b.ent('shard', 'arena', b.at('arena', [0.2, 1, 0.1], 1.0), { m: m3, id: 's3', req: 'boss' }); b.ent('heart', 'arena', b.at('arena', [-1, 0.2, 0.4], 1.0), { m: m3, id: 'hh1' }); b.ent('heart', 'arena', b.at('arena', [1, -0.2, -0.4], 1.0), { m: m3, id: 'hh2' });
-    b.ent('lumi', 'fs1', b.ll('fs1', 40, 200, 1.2), { id: 'lu1', n2: 0 }); b.ent('lumi', 'fs2', b.at('fs2', [0.3, -1, 0.3], 1.2), { id: 'lu2', n2: 1 }); b.ent('lumi', 'fs3', b.at('fs3', [0.5, 0.6, 1], 1.2), { id: 'lu3', n2: 2 });
-    b.d.deco = [{ dir: [0.5, 0.3, -0.8], r: 54, col: [1, 0.85, 0.4], ring: 1 }, { dir: [-0.8, 0.3, 0.4], r: 22, col: [0.6, 0.7, 1] }, { dir: [0.1, -0.5, -0.85], r: 16, col: [1, 0.6, 0.8] }];
-    const scope = (ids, m) => b.d.bodies.forEach(bd => { if (ids.indexOf(bd.id) >= 0) bd.m = (bd.m || []).concat(m); });
-    scope(['fs1', 'fs2', 'fs3', 'fs4'], ['_x']); scope(['ba', 'bb', 'arena'], ['_x']);
-    course(b, 'g8m1', [{ k: 'kite' }, { k: 'jellytower' }, { k: 'flip' }, { k: 'stones', n: 10 }, { k: 'kite' }, { k: 'hop', n: 7 }, { k: 'pods' }, { k: 'walk', r: 10, laps: 4, w: 5 }, { k: 'updraft' }, { k: 'crumble', n: 5, phase: 1 }, { k: 'rail' }, { k: 'bridge' }], { hz: 2.0, surf: 'star', name: T('ほしの みち', 'Star Road'), desc: T('カイト・重力・石・月…ぜんぶの ちからを つかう ながい ほしの みち', 'A long star road that uses every power.'), par: 190 });
-    // さいごの 道：たすけた 仲間の 銀河が 1つずつ 足場に なって つづき、星の道を のぼって 玉座へ。玉座の ボスは 3つの 顔（ドスン→やみ→よろい）
-    course(b, 'g8m3', [{ k: 'kite' }, { k: 'walk', r: 9, laps: 3, w: 4, surf: 'grass' }, { k: 'stones', n: 10 }, { k: 'melt', w: 2 }, { k: 'dashgap' }, { k: 'gears' }, { k: 'bouncepads' }, { k: 'flip' }, { k: 'bridge' }, { k: 'leaves', n: 9 }, { k: 'spothop', n: 6 }, { k: 'walk', r: 10, laps: 3, w: 5 }, { k: 'updraft' }, { k: 'crumble', n: 6, phase: 1 }, { k: 'pods' }, { k: 'rail' }, { k: 'hop', n: 8 }, { k: 'throne', boss: { hp: 6, spd: 0.43, rs: 11, dblAt: 4, triAt: 2, stun: 6, look: 'king' } }], { rev: 2, redo: 1, botWait: 20, hz: 2.0, surf: 'star', kind: 'final', name: T('ラスボス ほしのおうさま', 'Final Boss: Star King'), desc: T('たすけた みんなの 銀河が つながった 道を のぼって 玉座へ。ドスン・まっくらやみ・ほしの よろい、3つの すがたを ぜんぶの ワザで！', 'Climb a road made of every world you helped, up to the throne. Face the stomp, the dark, and the star armor with everything you know!'), par: 300 });
-    course(b, 'g8m2', [{ k: 'walk', r: 9, laps: 2, w: 3, orb: 1 }, { k: 'pods', modes: ['cannon', 'star'] }, { k: 'walk', r: 9, laps: 2, w: 3, orb: 1 }, { k: 'gears' }, { k: 'walk', r: 9, laps: 2, w: 4, orb: 1 }, { k: 'kite' }, { k: 'walk', r: 9, laps: 2, w: 4, orb: 1 }], { kind: 'comet', timer: 150, need: 44, surf: 'star', hz: 1, name: T('ぜんぶの しれん', 'The Grand Gauntlet'), desc: T('ながい すいせいレース！ ぜんぶの銀河の シャードを あつめた人だけの ちょうせん。はやいほど ランクが アップ', 'A long comet race for those who cleared every other galaxy. Faster means a better rank.'), par: 150 });
-    course(b, 'g8hunt', [{ k: 'walk', r: 9, laps: 3, w: 2, lumi: 0 }, { k: 'kite' }, { k: 'walk', r: 9, laps: 3, w: 2, lumi: 1 }, { k: 'flip' }, { k: 'rail' }, { k: 'crumble', n: 5, phase: 1 }, { k: 'walk', r: 9, laps: 3, w: 2 }, { k: 'walk', r: 10, laps: 4, w: 3, lumi: 2, li: 26 }], { kind: 'hunt', surf: 'star', hz: 1, name: T('かくれルミを さがせ', 'Hidden Lumi Hunt'), desc: T('さいごの星ぐんの ルミを みつけよう', 'Find the last three Lumi.'), par: 170 });
-    return b.d;
-  }
+  const g8 = (root.GalaxyPlacesCrown || require('./places/crown.js')).make({ Builder, T, dir, WORLDS });
 
   function g9() {
     const b = Builder('g9', T('そらとぶ しまじま', 'Sky Isles'), 'grass', { n1: [0.1, 0.35, 0.7], n2: [0.7, 0.9, 1], band: [0.3, 0.8, 0.5], sun: [0.4, 0.7, -0.5], sunc: [1, 0.97, 0.85], stars: 0.7 });
@@ -532,7 +505,7 @@
     g4: [{ id: 'g4v1', as: 'g4m4', rev: 3, leg: 2, rule: { coins: 70 }, name: T('ちょうせん：ほしくず そうじ', 'Challenge: Star-bit Sweep'), desc: T('ゴールは ない。アリの テーブルで、さとうの 橋を かけながら、ほしくずを 70こ あつめたら おしまい', 'There is no goal line. Lead the ants from table to table and gather 70 star bits.'), par: 160 }],
     g5: [{ id: 'g5v1', as: 'g5m1', rev: 3, leg: 2, rule: { shades: 1 }, name: T('ちょうせん：ながれを さかのぼる かげ', 'Challenge: Shadow in the Current'), desc: T('海の コースを、じぶんの かげに おいかけられながら すすもう', 'Cross the ocean course while your own shadow follows your wake.'), par: 190 }],
     g7: [{ id: 'g7v1', as: 'g7m3', rev: 3, rule: { nospin: 1 }, name: T('ちょうせん：しずかな 夜', 'Challenge: Quiet Night'), desc: T('スピンを つかわずに、おばけを よけて ちょうちんと かけらを あつめよう', 'Light the lanterns and gather the orbs without a single spin.'), par: 100 }],
-    g8: [{ id: 'g8v1', as: 'g8m2', rule: { moon: 0.5 }, name: T('ちょうせん：ふわふわ ガントレット', 'Challenge: Weightless Gauntlet'), desc: T('重さが はんぶんの ガントレット。ひととびが とても ながい', 'The gauntlet at half gravity. Every leap goes a long way.'), par: 150 }],
+    g8: [{ id: 'g8v1', as: 'g8m2', rev: 3, rule: { moon: 0.5 }, name: T('ちょうせん：ふわふわ ガントレット', 'Challenge: Weightless Gauntlet'), desc: T('重さが はんぶんの ガントレット。ひととびが とても ながい', 'The gauntlet at half gravity. Every leap goes a long way.'), par: 150 }],
     g10: [{ id: 'g10v1', as: 'g10m1', rule: { coins: 100 }, name: T('ちょうせん：さばくの たからさがし', 'Challenge: Desert Treasure'), desc: T('すきな 所を まわって、ほしくずを 100こ あつめたら おしまい', 'Roam where you like. The run ends when you have 100 star bits.'), par: 150 }] };
   function applyPar(d) { if (d.extra) { d.missions.push(...d.extra); d.extra = null; } (VARIANTS[d.id] || []).forEach(v => { if (d.missions.some(m => m.id === v.id)) return; const a = d.missions.find(m => m.id === v.as); const g = v.leg != null && a.legs ? a.legs[v.leg] : null; d.missions.push(Object.assign({}, a, v, g ? { start: { b: g.st.b, l: g.st.l.slice(), fw: [0, 0, 1] }, route: a.route.slice(g.i) } : {}, { kind: 'variant', timer: undefined, long: 0, mech: ['variant'], goal: 'variant', rev: v.rev, need: undefined })); }); for (const m of d.missions) m.dif = m.dif0 != null ? m.dif0 : TIER[d.id] == null ? 3 : TIER[d.id]; (d.deco || []).forEach((x, i) => { if (i === 0 && !x.big) { x.r *= 2.4; x.big = 1; } }); return d; }
   const G = { GALAXIES, def, compile, ids: ['hub'].concat(GALAXIES.map(g => g.id)), dir, total: () => GALAXIES.reduce((n, g) => n + def(g.id).missions.filter(m => m.kind !== 'hunt').length, 0) };
