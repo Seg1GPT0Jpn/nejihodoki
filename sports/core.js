@@ -41,6 +41,8 @@
       thr: [[60, 100, 130], [60, 100, 135], [70, 115, 150]] },
     { id: 'thumb', bit: 11, ja: 'ゆび相撲', en: 'Thumb Sumo', mode: 'real', col: '#d9486b', map: [0.66, 0.62], two: 'versus',
       thr: [[900, 1800, 2700], [900, 1800, 2700], [900, 1800, 2700]] },
+    { id: 'skate', bit: 12, ja: 'スケートボード', en: 'Skateboard', mode: 'real', col: '#e0662f', map: [0.44, 0.60], two: 'pass',
+      thr: [[130, 200, 270], [130, 210, 290], [110, 180, 240]] },
   ];
   const SPORT_IDS = SPORTS.map(s => s.id), BITS = SPORTS.reduce((a, s) => a | 1 << s.bit, 0);
   const sportOf = id => SPORTS.find(s => s.id === id) || null;
@@ -80,7 +82,7 @@
   function fromOld(key, diff, score) { const o = OLD[key]; if (!o || !(score > 0)) return score; const n = (VARIANTS[key] || sportOf(key)).thr[clamp(diff | 0, 0, 2)], t = o[clamp(diff | 0, 0, 2)]; let k = 0; while (k < 3 && score >= t[k]) k++; return k === 3 ? n[2] : clamp(Math.floor(score), k ? n[k - 1] : 1, n[k] - 1); }
 
   // ---------- 保存 ----------
-  const STAT_KEYS = ['plays', 'daily', 'twop', 'wins2p', 'stars3', 'strikes', 'spares', 'turkey', 'perfect', 'bulls', 'hio', 'birdie', 'swish', 'catches', 'parry', 'ace', 'jumpM', 'canoeW', 'cycW', 'rallyW', 'streak', 'tiltOn', 'tutAll', 'clears', 'flights', 'photos', 'rings', 'landings', 'pops', 'matchW', 'stamps', 'airs', 'duelWins', 'thumbW', 'kinds'];
+  const STAT_KEYS = ['plays', 'daily', 'twop', 'wins2p', 'stars3', 'strikes', 'spares', 'turkey', 'perfect', 'bulls', 'hio', 'birdie', 'swish', 'catches', 'parry', 'ace', 'jumpM', 'canoeW', 'cycW', 'rallyW', 'streak', 'tiltOn', 'tutAll', 'clears', 'flights', 'photos', 'rings', 'landings', 'pops', 'matchW', 'stamps', 'airs', 'duelWins', 'thumbW', 'kinds', 'skateW', 'skateC'];
   function newSave() { return { v: 1, rv: REV, pts: 0, b: {}, x: {}, dl: { k: 0, id: '', sc: 0, st: 0 }, stats: {}, set: { sens: 1, tilt: 0, vib: 1, who: 0, lp: 0, gh: 9, av: null, av2: null, last: {} }, fl: { b: [0, 0, 0], ph: 0, n: 0 }, gf: { b: [0, 0, 0], m: 0 }, vb: {}, bk: { n: 0, w: 0 }, tm: 0, tu: 0, tut: 0 }; }
   function sanitize(o) {
     const s = newSave();
@@ -124,7 +126,7 @@
     derive(s);
     return { isBest, stars: ns, newStars: Math.max(0, ns - ps), prev };
   }
-  const LOWER_BETTER = { canoe: true, cycling: true, golf: true };
+  const LOWER_BETTER = { skate: true, canoe: true, cycling: true, golf: true };
   function bump(s, key, n) { s.stats[key] = Math.min(99999999, (s.stats[key] | 0) + (n == null ? 1 : n)); }
   function setMax(s, key, v) { v = Math.floor(v); if (v > (s.stats[key] | 0)) s.stats[key] = Math.min(99999999, v); }
 

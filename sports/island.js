@@ -37,6 +37,7 @@
     cycling: ['島を ぐるっと 一周する サイクリングロード。夕やけの 時間が いちばん人気。', 'The road that rings the island. Sunset is the favourite time to ride.'],
     jump: ['ボートが ジャンプ台まで ひっぱってくれる 水上ジャンプ場。ジェットレースも ここから スタート。', 'Boats tow you to the ramp here, and the jet race starts from the same pier.'],
     tennis: ['海が 見える テニスコート。ボールが 海に 落ちると、ウミガメが 見に来るそうです。', 'A court with a sea view. They say turtles come to look when a ball lands in the water.'],
+    skate: ['山から 港まで つづく 長い 坂道。朝いちばんに すべると、パンやの いい においの 中を ぬけていけます。', 'The long hill from the mountain down to the harbor. Ride it at dawn and you pass right through the smell of fresh bread.'],
     thumb: ['お祭り広場の すみの、わらで あんだ 小さな 土ひょう。けんかの 仲なおりは、ここで ゆび相撲と きまっています。', 'A tiny straw ring by the festival square. Islanders settle every quarrel here, thumb to thumb.'],
     town: ['ぽかぽかタウン：パンやと 学校と 小さな 広場。島の ニュースは ここで 一番はやく 広まります。', 'Pokapoka Town: a bakery, a school and a little square. Island news travels fastest here.'],
     lighthouse: ['白い とうだい。てっぺんの 光は 100年ずっと 島の 船を まもってきました。', 'The white lighthouse. Its light has guarded the island\'s boats for a hundred years.'],

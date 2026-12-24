@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ぽかぽか島スポーツ</title>
 <meta name="theme-color" content="#0b3a52">
-<meta name="description" content="南の島をめぐって遊ぶ、12種目のミニスポーツ。アーチェリー・ディスクドッグ・ボウリング・チャンバラ・バスケ・ゴルフ・カヌー・卓球・サイクリング・水上ジャンプ・テニス・ゆび相撲。スワイプ・フリック・タップで遊べる。">
+<meta name="description" content="南の島をめぐって遊ぶ、13種目のミニスポーツ。アーチェリー・ディスクドッグ・ボウリング・チャンバラ・バスケ・ゴルフ・カヌー・卓球・サイクリング・水上ジャンプ・テニス・ゆび相撲・スケートボード。スワイプ・フリック・タップで遊べる。">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="icon" href="../favicon-32.png">
@@ -172,8 +172,10 @@ body.thumb #app { display: flex !important; flex-direction: column; max-width: n
 <script src="v3-bow.js"></script>
 <script src="sim-sword.js"></script>
 <script src="sim-thumb.js"></script>
+<script src="sim-skate.js"></script>
 <script src="v3-sword.js"></script>
 <script src="v3-thumb.js"></script>
+<script src="v3-skate.js"></script>
 <script src="venues1.js"></script>
 <script src="venues2.js"></script>
 <script src="venues3.js"></script>
@@ -210,7 +212,7 @@ function readSave() { let o = null; try { o = JSON.parse(store.get(SAVE_KEY) || 
 let save = readSave();
 function writeSave() { C.derive(save); countStars3(); C.setMax(save, 'stamps', I.stampCount(save)); store.set(SAVE_KEY, JSON.stringify(save)); renderHudStars(); }
 function countStars3() { let n = 0; for (const s of SP) for (let d = 0; d < 3; d++) if (C.starsOf(save, s.id, d) >= 3) n++; if (n > (save.stats.stars3 | 0)) save.stats.stars3 = n; }
-const MAXKEYS = { jumpM: 1, streak: 1 };
+const MAXKEYS = { skateC: 1, jumpM: 1, streak: 1 };
 function bumpStat(k, n) { if (S && S.practice) return; if (MAXKEYS[k]) C.setMax(save, k, n == null ? 1 : n); else C.bump(save, k, n == null ? 1 : n); }
 
 // ---------- 文章 ----------
@@ -237,12 +239,14 @@ const TXT = {
     how: [['ジャンプ台の旗に選手がきたら、タップでジャンプ。ぴったりだと遠くまで飛べます。', 'Tap as the skier reaches the flag. Perfect timing flies farther.'], ['空中では、指を上下にずらす（またはボタン・↑↓）で機首を上げ下げします。緑のゾーンに合わせよう。', 'In the air, drag up or down (or use the buttons) to match the green zone.'], ['水面に近づいたら「ちゃくち」をタップ。ピタッと着水するとボーナス。', 'Tap Land close to the water for a clean splash.'], ['点数はきょりとスタイル。', 'Your score is distance plus style.']] },
   tennis: { d: ['スワイプで打ち返す、島のコートのテニス。', 'Swipe to return the ball on the island court.'], demo: { strokes: [[[0.5, 0.9], [0.4, 0.5], [0.3, 0.25]]] },
     how: [['ボールがはねたら、まわりの輪が緑のときにスワイプで打ち返します。', 'After the bounce, swipe when the ring turns green.'], ['スワイプの向きがコース、速さが強さです。', 'Swipe direction aims; speed is power.'], ['サーブは最初にスワイプ。サービスエリアに入らないとフォールト（2回で失点）。', 'Swipe to serve. Two faults lose the point.'], ['0・15・30・40とデュースの、本物の数え方。先にゲームをとったほうの勝ち。', 'Real scoring: 15, 30, 40, deuce and advantage.'], ['みじかいボールを打つと ネットにつめて、ボレー（バウンドする前に打つ）ができます。はやいスワイプはトップスピン、ゆっくりはスライスです。ダブルスも えらべます。', 'Hit a short ball to move up to the net and volley before the bounce. Fast swipes give topspin, slow ones slice. Doubles is available.']] },
+  skate: { d: ['島の 坂道を かけおりる 4人の レース。とんで、わざを きめると もっと はやい！', 'A four-rider race down the island hills. Jump and land tricks to go even faster!'], demo: { strokes: [[[0.75, 0.35], [0.75, 0.75]], [[0.75, 0.7], [0.75, 0.3]], [[0.2, 0.6], [0.35, 0.6]]] },
+    how: [['画面の 左を 左右に なぞって まがります。右を 下へ さっと はらうと、地面を けって はやくなります。', 'Slide on the left side to steer. Flick down on the right side to push off and speed up.'], ['右を 上へ はらうか、たたくと ジャンプ。坂の うえで とぶと「ナイスジャンプ」で もっと 高く。', 'Flick up, or tap, on the right side to jump. Jump while on a ramp to fly higher.'], ['空中で 上下左右に はらうと わざ。着地できると はやくなり、ちがう わざを つなぐほど のびます。わざの とちゅうで 着地すると ころびます。', 'Flick any way in the air for a trick. Land it for a boost, bigger when you mix tricks. Landing mid-trick makes you fall.'], ['空中で おさえつづけると、背中の 凧で ふわりと とおくへ。谷は これで こえます。', 'Hold in the air to open your kite and float farther. That is how you cross the gaps.'], ['手すりに のると すべって 加速。草と 階段は おそくなるので、よけるか とびこえよう。', 'Land on a rail to grind and gain speed. Grass and stairs slow you down, so dodge them or jump over.'], ['キーボード：←→ で まがる、↓ で ける、↑ で とぶ。空中の 矢印は わざ、スペースを おしつづけると 凧。', 'Keyboard: left/right steer, down pushes, up jumps. Arrows in the air do tricks, and holding Space opens the kite.']] },
   thumb: { d: ['ゆび人形の 相撲。ねた 相手の 上から おさえて、3カウントで 1本！', 'Thumb puppets wrestle: press down on a rival that lies flat, for a count of three!'], demo: { taps: [[0.5, 0.45]], strokes: [[[0.35, 0.6], [0.65, 0.6]], [[0.65, 0.6], [0.35, 0.6]]] },
     how: [['たおしたい ところを おさえると、ゆびが そこへ たおれます。はなすと おきます。', 'Press where you want your thumb to go down; let go and it stands up.'], ['相手が ねた ときに、その上を おさえると つかまえられます。そのまま 3カウント おさえて 1本。2本 とったら 勝ち！', 'Press on top of a rival that is lying down to pin it. Hold for three counts to score. Two points win!'], ['ねかせておくと ゆびが 大きくなって、おさえる 力が ふえます。光る ツボの 上なら 2ばいの 速さ。でも ねている 間は つかまります。', 'Lying down makes your thumb grow stronger, twice as fast on the glowing spot. But you can be pinned while you lie there.'], ['つかまったら、左右に「いち、に、いち、に」と 大きく ふって ぬけます。速すぎると ぬけられません。', 'If you are caught, rock left and right in a steady rhythm. Shaking too fast does not help.'], ['立ったまま 7秒 たつと、つかれて ひとりでに ねてしまいます。', 'Stand for seven seconds and your tired thumb flops down on its own.']] },
 };
 const VOPTS = { bowling: [['', '10フレーム', '10 frames'], ['pins100', 'ピン100本', '100 pins'], ['spares', 'スペア', 'Spares']], archery: [['', '12本', '12 arrows'], ['moving', 'うごく的', 'Moving targets'], ['rounds', '照準なし', 'No sights']], kendo: [['', '決闘（3人）', 'Duel (3 rivals)'], ['wave', '百人ぎり', 'Crowd fight'], ['bamboo', '早切り', 'Quick draw']], jump: [['', 'ジャンプ', 'Jump'], ['jet', 'ジェットレース', 'Jet race']], disc: [['', 'ドッグ', 'Dog catch'], ['golf', 'フリスビーゴルフ', 'Disc golf']], hoops: [['', '10本', '10 shots'], ['contest', '3ポイントコンテスト', '3-point contest'], ['pickup', 'CPUとピックアップ', 'Pick-up vs CPU']] };
 const VKEY = { pins100: 'bowling100', spares: 'spares', moving: 'archeryMoving', rounds: 'archeryRounds', wave: 'kendoWave', bamboo: 'kendoBamboo', contest: 'hoopsContest', pickup: 'hoopsPickup', jet: 'jetRace', golf: 'discGolf' };
-const FIRST = { how: [['島のしるしをタップして、種目をえらびます。', 'Tap a marker on the island to pick a sport.'], ['12種目それぞれに「やさしい・ふつう・むずかしい」があり、★は最大3つ。島ぜんぶで★108こ。', 'Each of the 12 sports has Easy, Normal and Hard levels, with up to three stars each.'], ['毎日ちがう種目の「きょうのチャレンジ」。同じ日は世界じゅう同じ条件です。', 'A new Daily Challenge every day: the same conditions for everyone.'], ['ふたりでも遊べます（1台をまわす。カヌーは画面わけ、卓球とテニスはたいせん）。', 'Two players can share one device (pass the device; split screen in Canoe; head to head in Table Tennis and Tennis).'], ['スマホをかたむける操作はオプション。いつでも、さわって遊べます。', 'Tilt controls are optional. You can always play by touch.']] };
+const FIRST = { how: [['島のしるしをタップして、種目をえらびます。', 'Tap a marker on the island to pick a sport.'], ['13種目それぞれに「やさしい・ふつう・むずかしい」があり、★は最大3つ。島ぜんぶで★117こ。', 'Each of the 13 sports has Easy, Normal and Hard levels, with up to three stars each.'], ['毎日ちがう種目の「きょうのチャレンジ」。同じ日は世界じゅう同じ条件です。', 'A new Daily Challenge every day: the same conditions for everyone.'], ['ふたりでも遊べます（1台をまわす。カヌーは画面わけ、卓球とテニスはたいせん）。', 'Two players can share one device (pass the device; split screen in Canoe; head to head in Table Tennis and Tennis).'], ['スマホをかたむける操作はオプション。いつでも、さわって遊べます。', 'Tilt controls are optional. You can always play by touch.']] };
 
 // ---------- 画面とキャンバス ----------
 const cv = $('cv'), g = cv.getContext('2d');
@@ -459,6 +463,7 @@ function fmtDetail(id, r) {
   if (id === 'canoe' || id === 'cycling') return d.place + L('位 · ', ['st', 'nd', 'rd', 'th'][Math.min(3, d.place - 1)] + ' · ') + d.time + L('秒', 's');
   if (id === 'bowling') return d.strikes + L(' ストライク', ' strikes');
   if (id === 'pingpong' || id === 'tennis') return (d.won ? L('かち', 'Won') : L('まけ', 'Lost')) + ' · ' + L('最長ラリー ', 'Longest rally ') + d.longest;
+  if (id === 'skate') return d.place + L('位 · ', ['st', 'nd', 'rd', 'th'][Math.min(3, d.place - 1)] + ' · ') + d.time + L('秒', 's') + ' · ' + L('わざ ', 'Tricks ') + d.n + ' · ' + L('羽 ', 'Feathers ') + d.leaf;
   if (id === 'thumb') return (d.won ? L('3人ぬき！', 'All three beaten!') : L('勝った相手 ', 'Rivals beaten: ') + (d.wins | 0)) + ' · ' + L('おさえこみ ', 'Pins ') + (d.pins | 0) + ' · ' + L('ぬけだし ', 'Escapes ') + (d.breaks | 0);
   if (id === 'kendo' && d.beat != null) return L('たおした ', 'Beaten ') + d.beat + ' / ' + d.total + ' · ' + L('さいだい れんぞく ', 'Best streak ') + d.combo;
   if (id === 'kendo' && d.pts) return d.pts[0] + ' - ' + d.pts[1] + (d.best ? ' · ' + L('いちばん早い ', 'Fastest ') + d.best.toFixed(2) + L('秒', 's') : '');
