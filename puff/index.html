@@ -420,7 +420,7 @@ function restartLevel() { if (!G) return; const def = G.def; endRun('quit'); sta
 const fmtT = f => { const s = f / 60, m = Math.floor(s / 60); return m + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
 
 // ---------- input ----------
-const KEYS1 = { ArrowLeft: B.L, KeyA: B.L, ArrowRight: B.R, KeyD: B.R, ArrowUp: B.U | B.J, KeyW: B.U | B.J, ArrowDown: B.D, KeyS: B.D, KeyZ: B.J, Space: B.J, KeyK: B.J, KeyX: B.ACT, KeyJ: B.ACT, KeyC: B.SW, KeyL: B.SW, ShiftLeft: B.SW, ShiftRight: B.SW };
+const KEYS1 = { ArrowLeft: B.L, KeyA: B.L, ArrowRight: B.R, KeyD: B.R, ArrowUp: B.U | B.J, KeyW: B.U | B.J, KeyE: B.U, ArrowDown: B.D, KeyS: B.D, KeyZ: B.J, Space: B.J, KeyK: B.J, KeyX: B.ACT, KeyJ: B.ACT, KeyC: B.SW, KeyL: B.SW, ShiftLeft: B.SW, ShiftRight: B.SW };
 // two players on one keyboard: left hand = player 1 (A D S, W jump, F inhale, G swallow); right hand = player 2 (arrows, Up jump, comma inhale, period swallow)
 const KEYSP1 = { KeyA: B.L, KeyD: B.R, KeyS: B.D, KeyW: B.J, Space: B.J, KeyF: B.ACT, KeyG: B.SW, KeyE: B.U };
 const KEYSP2 = { ArrowLeft: B.L, ArrowRight: B.R, ArrowDown: B.D, ArrowUp: B.J, Comma: B.ACT, Period: B.SW, KeyM: B.ACT, Slash: B.SW };
@@ -825,7 +825,7 @@ if (DEBUG) {
     hold(m, m2) { dbgHold.m = m | 0; dbgHold.m2 = m2 | 0; }, release() { dbgHold.m = 0; dbgHold.m2 = 0; },
     manual(on) { MANUAL = !!on; acc = 0; kick(); }, stepN(n) { for (let i = 0; i < n && G && mode === 'play' && !paused; i++) stepOnce(); dirty = true; render(); return G ? G.S.f : 0; },
     finish() { for (let i = 0; i < 400 && G && !G.resultShown; i++) stepOnce(); },
-    setPos(x, y, i) { const p = G.S.ps[i || 0]; p.x = x; p.y = y; p.vx = 0; p.vy = 0; G.S.cam.x = E.camTarget(G.S); },
+    setPos(x, y, i) { const p = G.S.ps[i || 0]; p.x = x; p.y = y; p.vx = 0; p.vy = 0; p.sx = x; p.sy = y; G.S.cam.x = E.camTarget(G.S); },
     give(ab) { G.S.ps[0].ab = ab; }, needNow, hintText, showHint, fit, render: () => { dirty = true; render(); },
     thumbScene() { store.set(HOWTO_KEY, '1'); document.body.classList.add('thumb'); hideOverlays(); startLevel('1-1'); G.intro = 0; const S = G.S; fit(); const p = S.ps[0]; p.x = 36 * 16; p.y = 140; p.vy = -1.2; p.vx = 1.2; p.on = false; p.ab = 'fire'; p.puff = 1; p.face = 1; S.cam.x = E.camTarget(S); S.cam.x = Math.max(0, p.x - S.vw * 0.4); for (let i = 0; i < 4; i++) E.step(S, B.R | B.ACT); S.cam.x = Math.max(0, p.x - S.vw * 0.4); render(); },
   };

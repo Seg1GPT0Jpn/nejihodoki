@@ -371,6 +371,10 @@ test('fuse and cannon: only fire lights the fuse, it burns along the line, the c
 test('ladder: up holds on and climbs, you can stand on its top, down climbs back', () => {
   const r = { 10: '  P l' }; for (let y = 5; y < 10; y++) r[y] = '    l'; const S = flat(r, 60), p = P0(S); runN(S, 16, B.R); p.x = 4 * 16 + 3; runN(S, 10, B.U); ok(p.climb, 'holds'); const y0 = p.y; runN(S, 10, B.U); ok(p.y < y0); runN(S, 10, 0); const y1 = p.y; runN(S, 10, 0); eq(p.y, y1, 'does not slip'); runN(S, 160, B.U); runN(S, 20, 0); ok(p.on && !p.climb && p.y + p.h <= 5 * 16 + 1, 'on top'); runN(S, 60, B.D); ok(p.y + p.h > 6 * 16, 'and down');
 });
+test('an up key that is also the jump key (arrow up on a keyboard) works on doors and ladders exactly like up alone', () => {
+  const r = { 10: '  P l' }; for (let y = 4; y < 10; y++) r[y] = '    l'; const go = u => { const S = flat(r, 60); P0(S).x = 4 * 16 + 3; const out = []; for (let i = 0; i < 90; i++) { E.step(S, i > 5 ? u : 0); out.push(P0(S).y.toFixed(3)); } return out.join(); };
+  eq(go(B.U | B.J), go(B.U));
+});
 test('key and lock: a locked block opens only for a key, and one key opens one lock', () => {
   const S = flat({ 10: '  P   p' }, 60); runN(S, 80, B.R); eq(tile(S, 6, 10), T.LOCK); const K = flat({ 10: '  P e  p   p' }, 60); runN(K, 160, B.R); eq(tile(K, 7, 10), T.AIR); eq(tile(K, 11, 10), T.LOCK, 'the second one stays shut'); eq(K.keys | 0, 0);
 });

@@ -21,7 +21,7 @@ const results = [];
 const check = (name, cond, info) => { results.push({ name, ok: !!cond }); console.log(`  ${cond ? 'ok  ' : 'FAIL'} ${name}${cond ? '' : '  ' + String(JSON.stringify(info)).slice(0, 600)}`); };
 const SAVE = 'kusoge.puff.save', HOWTO = 'kusoge.puff.howto', ORI = 'kusoge.puff.ori';
 const Bt = E.B;
-const KEYS = [[Bt.L, 'ArrowLeft'], [Bt.R, 'ArrowRight'], [Bt.U, 'ArrowUp'], [Bt.D, 'ArrowDown'], [Bt.J, 'KeyZ'], [Bt.ACT, 'KeyX'], [Bt.SW, 'KeyC']];
+const KEYS = [[Bt.L, 'ArrowLeft'], [Bt.R, 'ArrowRight'], [Bt.U, 'KeyE'], [Bt.D, 'ArrowDown'], [Bt.J, 'KeyZ'], [Bt.ACT, 'KeyX'], [Bt.SW, 'KeyC']];
 const popc = n => { let c = 0; while (n) { c += n & 1; n >>>= 1; } return c; };
 
 async function open(env, o = {}) {
@@ -195,7 +195,8 @@ async function touch(env) {
     await shot(p, `05-touch-${vp}`);
     await d.set(Bt.R); await step(p, 40); let a = await st(p); check(`${vp}: the stick moves the hero right`, a.x > 50, a);
     await d.set(Bt.J); await step(p, 8); a = await st(p); check(`${vp}: the jump button jumps`, !a.on, a); await d.release(); await step(p, 60);
-    await startManual(p, id);
+    await startManual(p, id); const r2 = await p.evaluate(() => { const b = document.getElementById('stick').getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; });
+    check(`${vp}: the stick stays where the thumb found it (moved by at most 12 px once the hint bar is gone)`, Math.hypot(r2.x - r.stick.x, r2.y - r.stick.y) <= 12, { before: r.stick, after: r2 }); Object.assign(r.stick, r2);
     await runRecording(p, d, PROOFS[id]); a = await st(p);
     check(`${vp}: ${id} cleared with touch only (stick + buttons)`, a.over && a.result && popc(a.result.med) === 3, { over: a.over, res: a.result });
     const lab = await p.evaluate(() => [document.getElementById('bA').textContent, document.getElementById('bS').textContent]); check(`${vp}: button labels follow the state (${lab.join('/')})`, lab[0].length > 0 && lab[1].length > 0, lab);
