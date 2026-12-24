@@ -191,7 +191,7 @@ function fit() {
   const st = $('stage'), r = st.getBoundingClientRect(), cs = getComputedStyle(st);
   const aw = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   const portrait = aw < ah * 0.95;
-  W = portrait ? 540 : 960; H = portrait ? 720 : 540;
+  W = portrait ? 540 : Math.round(540 * Math.max(1.5, Math.min(2.2, aw / Math.max(1, ah)))); H = portrait ? Math.round(540 * Math.max(1.12, Math.min(1.75, ah / Math.max(1, aw)))) : 540; // がめんの 形に あわせる（よこの 白い おびを なくす）
   let w = aw, h = w * H / W; if (h > ah) { h = ah; w = h * W / H; }
   w = Math.max(60, Math.floor(w)); h = Math.max(60, Math.floor(w * H / W));
   cv.style.width = w + 'px'; cv.style.height = h + 'px';
