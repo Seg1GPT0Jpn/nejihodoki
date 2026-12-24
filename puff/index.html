@@ -132,6 +132,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn { display: none !impo
 body.touch.playing #touch { display: flex; }
 #stick { position: relative; flex: none; width: calc(116px * var(--u)); height: calc(116px * var(--u)); border-radius: 50%; border: 2px solid var(--kb-line); background: var(--hp-key); touch-action: none; }
 #knob { position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; margin: -23% 0 0 -23%; border-radius: 50%; background: var(--hp-key-on); border: 2px solid var(--kb-accent); pointer-events: none; transition: transform .04s; }
+#stick::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; } /* a thumb that lands a little outside still finds the stick */
 #stick i { position: absolute; font-style: normal; font-size: 12px; color: var(--kb-dim); pointer-events: none; }
 #stick .u { left: 50%; top: 4px; transform: translateX(-50%); } #stick .d { left: 50%; bottom: 4px; transform: translateX(-50%); } #stick .l { left: 7px; top: 50%; transform: translateY(-50%); } #stick .r { right: 7px; top: 50%; transform: translateY(-50%); }
 #btns { position: relative; flex: none; width: calc(210px * var(--u)); height: calc(112px * var(--u)); touch-action: none; }
