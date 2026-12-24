@@ -429,6 +429,7 @@
 
   // ---- the whole frame
   // o: { w, h (CSS px of the canvas), sc (px per logical unit), t (frame counter), theme, fx, dark, medGot }
+  let off = null, handT = 0;
   function draw(c, S, o) {
     const th1 = THEMES[o.theme] || THEMES.meadow, th = S.flip ? th1.back : th1, L = S.L, sc = o.sc, vw = o.w / sc, vh = o.h / sc;
     c.setTransform(o.dpr || 1, 0, 0, o.dpr || 1, 0, 0);
@@ -444,6 +445,11 @@
     const tx0 = Math.max(0, Math.floor(camx / TS) - 1), tx1 = Math.min(L.W - 1, Math.ceil((camx + vw) / TS) + 1);
     const oo = { t: o.t, medGot: o.medGot };
     if (kind === 'sky' || kind === 'feather') { c.save(); airFx(c, kind, camx, vw, L.H * TS, o.t); c.restore(); }      // behind the tiles, so coins and medals keep their colour
+    // a shadow play: everything is drawn on its own sheet, blackened, and laid on the lit screen
+    const main = c, shade = kind === 'shadow'; if (shade) {
+      const m = c.getTransform(), g = c.createRadialGradient(camx + vw / 2, 80, 30, camx + vw / 2, 100, vw * 0.62); g.addColorStop(0, 'rgba(255,240,196,.96)'); g.addColorStop(0.7, 'rgba(250,205,130,.9)'); g.addColorStop(1, 'rgba(150,84,60,.92)'); c.fillStyle = g; c.fillRect(camx - 10, -400, vw + 20, vh + 800);
+      off = off || document.createElement('canvas'); if (off.width !== c.canvas.width || off.height !== c.canvas.height) { off.width = c.canvas.width; off.height = c.canvas.height; } c = off.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, off.width, off.height); c.setTransform(m);
+    }
     // water goes behind things, in front of the sky
     for (let ty = 0; ty < L.H; ty++) for (let tx = tx0; tx <= tx1; tx++) {
       const t = E.tl(S, tx, ty); if (t === 0) continue;
@@ -459,10 +465,17 @@
     // water overlay (in front)
     c.fillStyle = 'rgba(70,170,240,.38)';
     for (let ty = 0; ty < L.H; ty++) for (let tx = tx0; tx <= tx1; tx++) if (E.tl(S, tx, ty) === T.WATER) { const top = E.tl(S, tx, ty - 1) !== T.WATER; c.fillRect(tx * TS, ty * TS + (top ? 3 : 0), TS, TS - (top ? 3 : 0)); if (top) { c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(tx * TS, ty * TS + 2 + Math.sin(o.t * 0.1 + tx) * 0.8, TS, 1.2); c.fillStyle = 'rgba(70,170,240,.38)'; } }
+    if (shade) {
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#23152f'; c.fillRect(0, 0, off.width, off.height); c.restore(); c = main; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(off, 0, 0); c.restore();
+      for (let ty = 0; ty < L.H; ty++) for (let tx = tx0; tx <= tx1; tx++) { const t = E.tl(S, tx, ty); if (t === T.MEDAL || t === T.CP || t === T.GOAL || t === T.COIN || t === T.FLIP || t === T.FRONTX || t === T.BACKX) { c.save(); drawTile(c, S, th, tx, ty, t, oo); c.restore(); } }
+      const p = S.p, f = p.face >= 0 ? 1 : -1, k = p.pw ? 1.22 : 1; if (!p.dead) { c.save(); c.translate(p.x + p.w / 2, p.y + p.h); c.scale(f * k, k); const h = p.crouch ? 8 : 14; ell(c, 3.2, -h + 4.5, 1.6, 1.9); fs(c, '#fff'); c.fillStyle = '#e8384f'; c.fillRect(-4, -h + 7.5, 9, 2); c.fillRect(-9, -h + 8 + Math.sin(o.t * 0.25), 5, 1.5); c.restore(); }
+      for (const e of S.en) if (e.k !== 'plat' && e.k !== 'item' && e.x > camx - 20 && e.x < camx + vw + 20) { c.fillStyle = '#ff5a4a'; const y = e.y + e.h * 0.4; ell(c, e.x + e.w * 0.32, y, 1.3, 1.3); c.fill(); ell(c, e.x + e.w * 0.68, y, 1.3, 1.3); c.fill(); }
+    }
+    if (kind === 'time') { const x = camx + vw / 2, y = 62, r = 30, st = S.stop; c.save(); if (st) { c.fillStyle = 'rgba(40,60,130,.3)'; c.fillRect(camx - 10, -400, vw + 20, vh + 800); } c.globalAlpha = st ? 0.85 : 0.3; c.strokeStyle = st ? '#ffe9a8' : '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); for (let i = 0; i < 12; i++) { const a = i * TAU / 12; c.beginPath(); c.moveTo(x + Math.cos(a) * r * 0.84, y + Math.sin(a) * r * 0.84); c.lineTo(x + Math.cos(a) * r * 0.94, y + Math.sin(a) * r * 0.94); c.stroke(); } if (!st) handT++; for (const [q, l] of [[0.05, 0.75], [0.0042, 0.5]]) { const a = handT * q - Math.PI / 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r * l, y + Math.sin(a) * r * l); c.stroke(); } c.restore(); }
     if (o.fx) o.fx.draw(c, mk > 0);
     if (kind === 'gust') { c.save(); windFx(c, S, camx, vw, L.H * TS, o.t); c.restore(); }
     if (mk < 0 && !ceil) { c.fillStyle = 'rgba(140,215,255,.1)'; c.fillRect(camx - 20, -80, vw + 40, L.H * TS + 160); c.fillStyle = 'rgba(255,255,255,.2)'; for (let i = 0; i < 9; i++) { const y = ((i * 29 + o.t * 0.12) % 232) - 12, x = camx + ((i * 83 - camx * 0.4 + 4000 * vw) % (vw + 80)) - 60; c.fillRect(x + Math.sin(o.t * 0.04 + i) * 6, y, 26 + (i % 4) * 12, 0.9); } }
-    if (L.meta.dark && !o.noDark) { // darkness: only a small light around the hero; medals, flags and the goal keep a faint glow
+    if (L.meta.dark && !o.noDark && !shade) { // darkness: only a small light around the hero; medals, flags and the goal keep a faint glow
       const hp = S.p, hx = hp.x + hp.w / 2, hy = hp.y + hp.h / 2, r1 = 150 + Math.sin(o.t * 0.05) * 3;
       const g = c.createRadialGradient(hx, hy, 18, hx, hy, r1); g.addColorStop(0, 'rgba(6,6,28,0)'); g.addColorStop(1, 'rgba(6,6,28,.74)');
       c.fillStyle = g; c.fillRect(camx - 20, -60, vw + 40, vh + 140);

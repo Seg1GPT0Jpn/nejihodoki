@@ -32,7 +32,8 @@
   //   swap only the two-sided patches change - bouncy every landing bounces - feather falls slowly - giant / tiny the hero's size - dash the ground runs with you - beat front and back patches take turns
   //   mirror the picture is upside down - ride creatures are cushions you can bounce on for ever - sky you swim through the air - shadow only outlines are left
   //   gust the wind blows ahead, rests, blows back, rests (ducking holds you) - ball you roll inside a snowball that breaks things once it is fast - ceil you fall up and walk on the ceiling
-  const FLIPS = ['swap', 'bouncy', 'feather', 'giant', 'tiny', 'dash', 'beat', 'mirror', 'ride', 'sky', 'shadow', 'gust', 'ball', 'ceil'], BEAT = 84, GUST = 240;
+  //   time everything but you stands still while you stand still
+  const FLIPS = ['swap', 'bouncy', 'feather', 'giant', 'tiny', 'dash', 'beat', 'mirror', 'ride', 'sky', 'shadow', 'gust', 'ball', 'ceil', 'time'], BEAT = 84, GUST = 240;
   const SIZE = { giant: [20, 28, 16], tiny: [6, 8, 5] };
   // patches (one at a time, chosen before a course): 1 high crouch jump, 2 longer twirl, 3 coin magnet, 4 one rescue from a pit, 5 faster run, 6 sticky wall jumps
   const PATCH = { heel: 1, fluff: 2, magnet: 3, charm: 4, swift: 5, sticky: 6 };
@@ -102,7 +103,7 @@
     const S = {
       L, f: 0, rng: (hashStr(L.id) ^ (opts.seed | 0)) >>> 0, mod: {}, en: [], p: null, cam: { x: 0 }, vw: opts.vw || 320,
       coins: 0, med: 0, hurts: 0, deaths: 0, stomps: 0, maxCombo: 0, pounds: 0, cpIdx: -1, bossDead: 0, res: null, safe: null,
-      assist: { hearts: !!as.hearts, auto: !!as.auto, slow: !!as.slow }, reserve: (opts.reserve | 0), flip: 0, flipT: 0, bt: 0, flips: 0, patch: (opts.patch | 0), charm: (opts.patch | 0) === 4 ? 1 : 0, prev: 0, ev: [], snap: null, bump: null, shake: 0, gearsUsed: 0, cond: { ribbon: 0, glide: 0, swim: 0, burrow: 0 },
+      assist: { hearts: !!as.hearts, auto: !!as.auto, slow: !!as.slow }, reserve: (opts.reserve | 0), stop: 0, flip: 0, flipT: 0, bt: 0, flips: 0, patch: (opts.patch | 0), charm: (opts.patch | 0) === 4 ? 1 : 0, prev: 0, ev: [], snap: null, bump: null, shake: 0, gearsUsed: 0, cond: { ribbon: 0, glide: 0, swim: 0, burrow: 0 },
     };
     const st = L.start || { x: 2, y: L.H - 4 };
     S.p = { x: st.x * TS + 3, y: st.y * TS + 2, w: PW, h: PH, vx: 0, vy: 0, face: 1, on: false, coy: 0, buf: 0, jumping: false, crouch: false, pound: 0, inv: 0, gear: opts.gear || 0, swim: false,
@@ -140,7 +141,7 @@
   function cloneP(p) { const o = { ...p }; if (p.rope) o.rope = { ax: p.rope.ax, ay: p.rope.ay, len: p.rope.len }; return o; }
   function snapOf(S) { return { L: S.L, flip: S.flip, bt: S.bt, charm: S.charm, p: cloneP(S.p), en: S.en.map(cloneEn), mod: Object.assign({}, S.mod), coins: S.coins, med: S.med, cpIdx: S.cpIdx, bossDead: S.bossDead, rng: S.rng, safe: S.safe && { x: S.safe.x, y: S.safe.y }, gearsUsed: S.gearsUsed, reserve: S.reserve }; }
   function clone(S) {
-    return { flip: S.flip, flipT: S.flipT, bt: S.bt, flips: S.flips, patch: S.patch, charm: S.charm, L: S.L, f: S.f, rng: S.rng, mod: Object.assign({}, S.mod), en: S.en.map(cloneEn), p: cloneP(S.p), cam: { x: S.cam.x }, vw: S.vw, coins: S.coins, med: S.med, hurts: S.hurts, deaths: S.deaths, stomps: S.stomps,
+    return { stop: S.stop, flip: S.flip, flipT: S.flipT, bt: S.bt, flips: S.flips, patch: S.patch, charm: S.charm, L: S.L, f: S.f, rng: S.rng, mod: Object.assign({}, S.mod), en: S.en.map(cloneEn), p: cloneP(S.p), cam: { x: S.cam.x }, vw: S.vw, coins: S.coins, med: S.med, hurts: S.hurts, deaths: S.deaths, stomps: S.stomps,
       maxCombo: S.maxCombo, pounds: S.pounds, cpIdx: S.cpIdx, bossDead: S.bossDead, res: S.res && Object.assign({}, S.res), safe: S.safe && { x: S.safe.x, y: S.safe.y }, assist: S.assist, reserve: S.reserve, prev: S.prev, ev: [], snap: S.snap,
       bump: S.bump, shake: S.shake, gearsUsed: S.gearsUsed, cond: Object.assign({}, S.cond) };
   }
@@ -217,10 +218,11 @@
     if (S.shake > 0) S.shake--;
     const p = S.p; if (S.flipT > 0) S.flipT--; if (S.flip) { S.bt++; if (fk(S) === 'gust' && (S.bt % GUST === 1 || S.bt % GUST === 125)) ev(S, 'gust', p.x, p.y, gustOf(S)); if (fk(S) === 'beat' && S.bt % BEAT === 0) ev(S, 'beat', p.x, p.y); if (fk(S) === 'beat' && S.bt % BEAT === BEAT - 18) ev(S, 'tick', p.x, p.y); }
     if (p.dead) { deadStep(S); return; }
-    for (const e of S.en) if (e.k === 'plat') platStep(S, e);
+    const stop = fk(S) === 'time' && p.on && p.stand > 2 && Math.abs(p.vx) < 0.12 && !(inp & (B.L | B.R | B.J)); if (stop !== !!S.stop) { S.stop = stop ? 1 : 0; ev(S, stop ? 'stop' : 'go', p.x, p.y); }      // nobody moves until you do
+    for (const e of S.en) if (e.k === 'plat') { if (stop) { e.dx = e.dy = 0; e.px = e.x; e.py = e.y; } else platStep(S, e); }
     playerStep(S, inp, prev);
     if (p.dead) { camStep(S); return; }
-    for (let i = 0; i < S.en.length; i++) { const e = S.en[i]; if (e.k !== 'plat') enemyStep(S, e); }
+    if (!stop) for (let i = 0; i < S.en.length; i++) { const e = S.en[i]; if (e.k !== 'plat') enemyStep(S, e); }
     interact(S);
     if (S.en.some(e => e.dead)) S.en = S.en.filter(e => !e.dead);
     camStep(S);

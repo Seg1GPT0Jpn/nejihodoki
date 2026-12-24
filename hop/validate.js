@@ -38,7 +38,7 @@
     }
     for (const cp of L.cps) if (!solid(cp.x, cp.y + 1) && !(L.meta.flip === 'ceil' && solid(cp.x, cp.y - 1))) errors.push('checkpoint at ' + cp.x + ' has no ground');
     if (L.W > 110 && L.cps.length < 1) warnings.push('long level without a checkpoint');
-    for (const b of L.bur) if (!solid(b.x, b.y + 1)) errors.push('burrow at ' + b.x + ',' + b.y + ' has no ground');
+    for (const b of L.bur) if (!solid(b.x, b.y + 1) && !(L.meta.flip === 'ceil' && solid(b.x, b.y - 1))) errors.push('burrow at ' + b.x + ',' + b.y + ' has no ground');
     // a start closer than 2 tiles to a pit or an enemy is unfair
     for (const e of L.ents) if (Math.abs(e.x - sx) < 3 && e.k !== 'platH' && e.k !== 'platV') warnings.push('entity ' + e.k + ' within 3 tiles of the start');
   }
