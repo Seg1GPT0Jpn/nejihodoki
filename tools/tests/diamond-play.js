@@ -346,7 +346,7 @@ async function english(env) {
   await scan('rules'); await act(p, 'howtoGo'); await scan('title'); await act(p, 'setup'); await scan('setup'); await act(p, 'title'); await act(p, 'records'); await scan('records'); await act(p, 'title'); await act(p, 'settings'); await scan('settings'); await act(p, 'setClose');
   await act(p, 'setup'); await act(p, 'start'); await wait(p, () => __kb.state().playing); await p.waitForTimeout(300); await scan('game');
   const logs = await p.evaluate(() => { __diamond.manual(true); __diamond.fastForward(300); return __diamond.state().last; }); void logs;
-  await p.evaluate(() => { __diamond.simGame(); }); await wait(p, () => __kb.state().screen === 'result'); await scan('result');
+  await p.evaluate(() => { __diamond.manual(true); __diamond.simGame(); }); await wait(p, () => __kb.state().screen === 'result'); await scan('result');
   check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
 }
 

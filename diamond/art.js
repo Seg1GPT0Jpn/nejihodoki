@@ -58,7 +58,7 @@
   function cached(name, key, ctx, W, H, paint) {
     if (typeof document === 'undefined') { paint(ctx); return; }
     const k = ctx.getTransform ? ctx.getTransform().a || 1 : 1, id = key + '|' + W + '|' + H + '|' + k.toFixed(3); let c = CACHE[name];
-    if (!c || c.id !== id) { const cv = (c && c.cv) || document.createElement('canvas'); cv.width = Math.ceil(W * k); cv.height = Math.ceil(H * k); const x = cv.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, H); paint(x); c = CACHE[name] = { id, cv }; }
+    if (!c || c.id !== id) { const cv = (c && c.cv) || document.createElement('canvas'); cv.width = Math.ceil(W * k); cv.height = Math.ceil(H * k); const x = cv.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, W, H); paint(x); x.getImageData(0, 0, 1, 1); c = CACHE[name] = { id, cv }; }
     ctx.drawImage(c.cv, 0, 0, W, H);
   }
   function crowdRow(x, R, y0, W, s, TH, dim) { // 1れつ：あたまと からだ
@@ -187,7 +187,7 @@
   // ---------------------------------------------------------------- ホームベースうしろからの景色
   function drawPlate(ctx, S, v, W, H) {
     const { zx, zy, zs } = zoneXY(W, H), p = E.curPitcher(S), fld = S.teams[1 - S.half], bt = S.teams[S.half], b = E.curBatter(S), home = S.teams[1];
-    cached('park', (home.id || home.abbr || home.idx) + '|' + home.col + (home.idx || 0), ctx, W, H, x => paintPark(x, S, W, H));
+    cached('park', (home.id || home.abbr || home.idx) + '|' + home.col + (home.idx || 0), ctx, W, H, x => paintPark(x, S, W, H)); warmField(ctx, S, W, H);
     const TH = themeOf(S), n = TH.night, t = v.t || 0;
     // スタンドの フラッシュ（ときどき ぴかっ）
     for (let i = 0; i < 5; i++) { const q = (t + i * 37) % 180; if (q < 5) { const r = rnd(i * 91 + 7 + ((t + i * 37) / 180 | 0) * 53); r(); ctx.fillStyle = `rgba(255,255,255,${(n ? 0.9 : 0.5) * (1 - q / 5)})`; ctx.beginPath(); ctx.arc(r() * W, H * (0.16 + r() * 0.14), 2 + q, 0, 7); ctx.fill(); } }
@@ -273,9 +273,16 @@
     for (let i = 0; i < 4; i++) { const q = sp(P, BASEP[i][0], BASEP[i][1]); x.save(); x.translate(q[0], q[1]); x.rotate(Math.PI / 4); x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(-4, -4, 10, 10); x.fillStyle = '#fff'; x.fillRect(-5, -5, 9, 9); x.restore(); }
     const v = x.createRadialGradient(W / 2, H * 0.55, H * 0.3, W / 2, H * 0.55, Math.max(W, H) * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, n ? 'rgba(3,6,22,.55)' : 'rgba(10,20,40,.3)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
   }
+  // 打った しゅんかんに 引っかからない ように、上からの 画面を 先に 描いて おく（ホームの 画面が 出た すこし あと）
+  let warm = '';
+  function warmField(ctx, S, W, H) {
+    if (typeof document === 'undefined' || !ctx.getTransform) return; const home = S.teams[1], k = ctx.getTransform().a || 1, key = [home.id, home.abbr, W, H, k].join('|'); if (warm === key) return; warm = key;
+    setTimeout(() => { if (warm === key) cached('field', fieldKey(home), { getTransform: () => ({ a: k }), drawImage() {} }, W, H, x => paintField(x, S, W, H)); }, 250);
+  }
+  const fieldKey = home => (home.id || home.abbr || home.idx) + '|' + home.col + (home.idx || 0);
   function drawField(ctx, S, v, W, H) {
     const P = proj(W, H), tm = S.teams[1 - S.half], bt = S.teams[S.half], home = S.teams[1], ps = Math.min(W, H) / 540;
-    cached('field', (home.id || home.abbr || home.idx) + '|' + home.col + (home.idx || 0), ctx, W, H, x => paintField(x, S, W, H));
+    cached('field', fieldKey(home), ctx, W, H, x => paintField(x, S, W, H));
     const gait = (v.anim ? v.anim.t : v.t || 0) * 0.55;
     const an = v.anim, last = v.last || S.last, hit = last && last.hit;
     const path = hit && hit.path, nPath = path ? path.length / 3 : 0;
