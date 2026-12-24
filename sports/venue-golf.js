@@ -11,7 +11,7 @@
   const hex = GL.hex;
 
   V.golf = function (env) {
-    const L = env.L, EN = L('', 'x') === 'x'; const opts = env.opts || {}, HOLES = opts.holes === 18 ? 18 : 9, CPU = !!opts.cpu;
+    const L = env.L, EN = L('', 'x') === 'x'; const opts = env.opts || {}, HOLES = opts.holes === 18 || opts.holes === 3 ? opts.holes : 9, CPU = !!opts.cpu;
     let w = 300, h = 400, run = null, st = 'aim', R = null, wd = null, kt = 0, cam = null, ball = { x: 0, y: 0, z: 0 }, aim = { dir: 0, club: -1, curve: 0 }, power = 0, ptr = null, zone = '', y0 = 0, x0 = 0, lastX = 0, pull = 0;
     let shot = null, ft = 0, speed = 1, banners = [], fx = [], trail = [], keys = {}, kcharge = 0, holeT = 0, introT = 0, rest = 0, rec = null, cpuStr = [], cpuCur = 0, myStr = [], replayT = 0, preview = null, previewT = 0, hit1 = false, landedFx = false;
     const SKILL = [3.2, 2.4, 1.8];
@@ -40,7 +40,7 @@
 
     // ---------- はじめ・次のホール ----------
     function start() {
-      run = G.newRun(env.diff, env.seed, { holes: HOLES }); myStr = []; cpuStr = []; cpuCur = 0; banners = []; fx = []; beginHole(true); setBtns();
+      run = G.newRun(env.diff, env.seed, { holes: HOLES, course: opts.course }); myStr = []; cpuStr = []; cpuCur = 0; banners = []; fx = []; beginHole(true); setBtns();
     }
     function beginHole(first) {
       const hl = curHole(); if (env.gl3d) buildWorld(); aim = { dir: dirTo(run.ball, { x: hl.hx, y: hl.hy }), club: -1, curve: 0 }; power = 0; rec = null; preview = null; shot = null; trail = []; st = 'intro'; introT = 0; hit1 = false;
@@ -173,7 +173,7 @@
       const hl = curHole(), b = (st === 'fly' || st === 'replay') && ball ? ball : run.ball, rot = (st === 'aim' ? aim.dir : dirTo(run.ball, { x: hl.hx, y: hl.hy })), d = Math.max(30, Math.hypot(hl.hx - run.ball.x, hl.hy - run.ball.y)), sc = clamp(h * 0.62 / d, 0.7, 14), cx = lerp(run.ball.x, hl.hx, 0.4), cy = lerp(run.ball.y, hl.hy, 0.4);
       const s2 = (x, y) => { const dx = x - cx, dy = y - cy, c = Math.cos(rot), s = Math.sin(rot); return { x: w / 2 + (dx * c - dy * s) * sc, y: h * 0.5 - (dx * s + dy * c) * sc }; };
       g.fillStyle = '#3f9650'; g.fillRect(0, 0, w, h); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#6fd06a'; g.lineWidth = hl.wf * 2 * sc; g.beginPath(); hl.path.forEach((p, i) => { const q = s2(p[0], p[1]); if (i) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); }); g.stroke();
-      const hp = s2(hl.hx, hl.hy); circ(g, hp.x, hp.y, hl.rg * sc, '#8fe388'); for (const z of hl.hz) { const q = s2(z.x, z.y); circ(g, q.x, q.y, z.r * sc, z.t === 'water' ? '#3aa3d9' : '#f1d896'); } for (const t of hl.trees) { const q = s2(t.x, t.y); circ(g, q.x, q.y, Math.max(2, t.r * sc * 0.8), '#2c7a43'); }
+      const hp = s2(hl.hx, hl.hy); circ(g, hp.x, hp.y, hl.rg * sc, '#8fe388'); for (const k of ['sand', 'water', 'isle', 'pad', 'vent']) for (const z of hl.hz) if (z.t === k) { const q = s2(z.x, z.y), e = z.x2 == null ? q : s2(z.x2, z.y2); g.strokeStyle = { sand: '#f1d896', water: '#3aa3d9', isle: '#6fd06a', pad: '#ff5a4a', vent: '#fff1dc' }[k]; g.lineWidth = z.r * 2 * sc; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(e.x + 0.01, e.y); g.stroke(); } for (const t of hl.trees) { const q = s2(t.x, t.y); circ(g, q.x, q.y, Math.max(2, t.r * sc * 0.8), '#2c7a43'); }
       g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(hp.x, hp.y); g.lineTo(hp.x, hp.y - 22); g.stroke(); circ(g, hp.x, hp.y, 3, '#222');
       const bp = s2(b.x, b.y); if (st === 'aim') { const a = aim.dir - rot, pw = power > 0 ? power : (rec != null ? rec : 0.6), len = (G.CLUBS[clubIdx()].putt ? 20 : G.CLUBS[clubIdx()].carry) * pw * sc; g.setLineDash([5, 6]); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(bp.x, bp.y); g.lineTo(bp.x + Math.sin(a) * len, bp.y - Math.cos(a) * len); g.stroke(); g.setLineDash([]); }
       circ(g, bp.x, bp.y - (b.h || 0) * 0.3, 4, '#fff', PAL.ink, 1.5);

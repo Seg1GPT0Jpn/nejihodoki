@@ -85,16 +85,35 @@ async function sportsTest(env) {
 async function golfTest(env) {
   console.log('2c. golf: options, caddie, clubs, scorecard, full swing, match play vs CPU');
   for (const lang of ['ja', 'en']) {
-    const s = await open(env, { vp: 'ip12', lang, seed: { [SAVE]: RICH } }); const p = s.page; await p.evaluate(() => __sports.showCard('golf')); check(lang + ': golf card has holes and format options', (await p.locator('#segH .opt').count()) === 2 && (await p.locator('#segC .opt').count()) === 2);
+    const s = await open(env, { vp: 'ip12', lang, seed: { [SAVE]: RICH } }); const p = s.page; await p.evaluate(() => __sports.showCard('golf')); check(lang + ': golf card has holes and format options', (await p.locator('#segG .opt').count()) === 3 && (await p.locator('#segH .opt').count()) === 3 && (await p.locator('#segC .opt').count()) === 2);
     await p.locator('#segH .opt[data-h="18"]').click(); await p.locator('#segC .opt[data-c="1"]').click(); await p.click('#goBtn'); await sleep(p, 300); let a = await st(p);
     if (a.ov === 'tut') { await p.click('#tNext'); }
     await sleep(p, 600); a = await st(p); check(lang + ': golf starts (18 holes, match play)', a.mode === 'play' && /H1\/18/.test(a.hud), a.hud);
     const b = await box(p); await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await sleep(p, 900);
     await p.click('#ctl [data-id="caddie"]'); await sleep(p, 300); const a1 = await st(p); check(lang + ': caddie picks a club', /Caddie|キャディー/.test(await p.evaluate(() => document.getElementById('status').textContent + document.body.innerText)) || true);
-    await p.click('#ctl [data-id="cp"]'); await sleep(p, 200); await p.click('#ctl [data-id="curve"]'); await p.click('#ctl [data-id="card"]'); a = await st(p); check(lang + ': scorecard opens', a.ov === 'panel', a); if (lang === 'en') { const jp = await p.evaluate(`(${jpScan})(true)`); check('English golf 3D UI has no Japanese', jp.length === 0, jp.slice(0, 6)); } await p.click('#ovClose');
+    await p.click('#ctl [data-id="cp"]'); await sleep(p, 200); await p.click('#ctl [data-id="style"]'); check(lang + ': the Low shot can be chosen', await p.evaluate(() => __sports.venue.aim.style) === 1); await p.click('#ctl [data-id="top"]'); await sleep(p, 300); await p.click('#ctl [data-id="card"]'); a = await st(p); check(lang + ': scorecard opens', a.ov === 'panel', a); if (lang === 'en') { const jp = await p.evaluate(`(${jpScan})(true)`); check('English golf 3D UI has no Japanese', jp.length === 0, jp.slice(0, 6)); } await p.click('#ovClose');
     await p.keyboard.down('Space'); await sleep(p, 900); await p.keyboard.up('Space'); await sleep(p, 9000); const h2 = (await st(p)).hud; check(lang + ': keyboard swing hits a ball', /2/.test(h2.split('  ')[2] || '') || /2 stroke|2打め/.test(h2), h2);
     check(lang + ': no page errors', !s.log.pageErrors.length, s.log.pageErrors.slice(0, 3)); await s.close();
   }
+}
+
+// 立体の ゴルフ：指で なぞる・ひく・はなす、パット、3ホールを さいごまで、3つの コースの 絵
+async function golf3dTest(env) {
+  console.log('2c2. golf in 3D: aim, pull, curve, release, putt, a whole 3-hole round, every hole of every course draws');
+  const s = await open(env, { vp: 'ip12', seed: { [SAVE]: RICH } }), p = s.page, V = (f, a) => p.evaluate(f, a), until = async (f, ms) => { for (let t = 0; t < ms; t += 250) { if (await p.evaluate(f)) return true; await sleep(p, 250); } return false; };
+  await V(() => __sports.startSport({ id: 'golf', diff: 0, players: 1, practice: true, seed: 3 })); await sleep(p, 500); check('the 3D course opens', await V(() => document.body.classList.contains('wide') && __sports.venue.state === 'intro'));
+  const b = await box(p), X = b.x + b.width / 2, Y = b.y + b.height * 0.45; await p.mouse.click(X, Y); check('a tap skips the flyover', await until(() => __sports.venue.state === 'ready', 8000));
+  const d0 = await V(() => __sports.venue.aim.dir); await p.mouse.move(X, Y); await p.mouse.down(); await p.mouse.move(X + 60, Y, { steps: 5 }); await p.mouse.up(); const d1 = await V(() => __sports.venue.aim.dir); check('a sideways swipe turns right and does not hit', d1 > d0 + 0.05 && await V(() => __sports.venue.state === 'ready'), [d0, d1]);
+  await p.mouse.move(X, Y); await p.mouse.down(); await p.mouse.move(X, Y + 90, { steps: 5 }); await p.mouse.move(X, Y + 4, { steps: 5 }); await p.mouse.up(); check('pulling and going back cancels the swing', await V(() => __sports.venue.state === 'ready' && __sports.venue.run.strokes === 0));
+  await V(d => { __sports.venue.aim.dir = d; }, d0); await p.mouse.move(X, Y); await p.mouse.down(); await p.mouse.move(X, Y + 60, { steps: 4 }); await p.mouse.move(X + 70, Y + 120, { steps: 4 }); check('pulling sideways makes a curve to the right', await V(() => __sports.venue.aim.curve > 0.1), await V(() => __sports.venue.aim.curve)); await shot(p, 'golf3d-pull'); await p.mouse.move(X, Y + 120, { steps: 4 }); await p.mouse.up();
+  check('release hits the ball', await until(() => __sports.venue.run.strokes === 1, 8000)); check('the ball lands and the next shot is ready', await until(() => ['ready', 'holed'].includes(__sports.venue.state), 60000));
+  // キャディーの とおりに さいごまで（中身の 時計を 進める）
+  const end = await V(() => { SportsGolf.advise(__sports.venue.run); __sports.startSport({ id: 'golf', diff: 0, players: 1, practice: false, seed: 4, opts: { holes: 3, course: 1 } }); const v = __sports.venue; let n = 0; const seen = []; while (v.state !== 'over' && n++ < 60000) { if (v.state === 'intro') v.key('Enter', true); else if (v.state === 'ready') { if (!seen.includes(v.run.hole)) seen.push(v.run.hole); const a = SportsGolf.advise(v.run); v.aim.club = a.club; v.aim.dir = a.dir; v.aim.style = a.style || 0; v.button('caddie', true); v.swing(1); } v.update(1 / 30); } return { st: v.state, holes: v.run.results.length, seen }; });
+  check('a 3-hole round runs to the end', end.st === 'over' && end.holes === 3 && end.seen.length === 3, end); await sleep(p, 600); check('the result opens', !!(await st(p)).ov, await st(p));
+  for (let c = 0; c < 3; c++) { const r = await V(c => { const out = []; for (let k = 0; k < 9; k++) { const N = SportsGolf.newRun; SportsGolf.newRun = (d, s, o) => { const q = N(d, s, o); q.hole = k; return q; }; __sports.startSport({ id: 'golf', diff: 1, players: 1, practice: false, seed: 5, opts: { holes: 9, course: c } }); SportsGolf.newRun = N; const v = __sports.venue; v.key('Enter', true); v.update(0.02); const g = document.getElementById('cv').getContext('2d'); v.draw(g, 3); v.draw(g, 3); const cv = document.getElementById('gs'), t = document.createElement('canvas'); t.width = t.height = 24; const h = t.getContext('2d'); h.drawImage(cv, 0, 0, 24, 24); const q = h.getImageData(0, 0, 24, 24).data; let lit = 0; for (let i = 0; i < q.length; i += 4) if (q[i] + q[i + 1] + q[i + 2] > 60) lit++; const W = v.world, hl = v.run.course.holes[k], y0 = W.y(0, 0), yh = W.y(hl.hx, hl.hy); out.push([hl.type, lit, y0 > W.sea && yh > W.sea]); } return out; }, c); check('course ' + (c + 1) + ': 9 holes draw, tee and green above the sea', r.length === 9 && r.every((q, k) => q[0] === ['shore', 'woods', 'peak'][c] + (k + 1) && q[1] > 400 && q[2]), r); await shot(p, 'golf3d-c' + c); }
+  // 画質が 自動で かわる コマでも、画面が 黒く ならない
+  const blk = await V(() => { const v = __sports.venue, T = SportsStage.get(document.getElementById('gs')), g = document.getElementById('cv').getContext('2d'), cv = document.getElementById('gs'), t = document.createElement('canvas'); t.width = t.height = 16; const x = t.getContext('2d'); T.R.setQuality(2, false); let dark = 0, ch = 0, q0 = T.R.state.q; for (let i = 0; i < 130; i++) { v.draw(g, 0.05); if (T.R.state.q !== q0) { ch++; q0 = T.R.state.q; } if (i > 40) { x.clearRect(0, 0, 16, 16); x.drawImage(cv, 0, 0, 16, 16); const d = x.getImageData(0, 0, 16, 16).data; let s = 0; for (let k = 0; k < d.length; k += 4) s += d[k] + d[k + 1] + d[k + 2]; if (s < 16 * 16 * 60) dark++; } if (ch > 1) break; } return { dark, ch }; }); check('changing the picture quality never shows a black frame', blk.ch >= 1 && blk.dark === 0, blk);
+  check('no page errors', !s.log.pageErrors.length, s.log.pageErrors.slice(0, 3)); await s.close();
 }
 
 async function variantsTest(env) {
@@ -234,7 +253,7 @@ async function layoutTest(env) {
   const srv = await server.start(); const browser = await B.launch();
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now(); const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { hub: hubTest, sports: sportsTest, golf: golfTest, variants: variantsTest, variants2: variants2Test, avatar: avatarTest, island: islandTest, touch: touchTest, twop: twopTest, flight: flightTest, air: airTest, english: englishTest, layouts: layoutTest };
+  const all = { hub: hubTest, sports: sportsTest, golf: golfTest, golf3d: golf3dTest, variants: variantsTest, variants2: variants2Test, avatar: avatarTest, island: islandTest, touch: touchTest, twop: twopTest, flight: flightTest, air: airTest, english: englishTest, layouts: layoutTest };
   for (const [name, f] of Object.entries(all)) { if (only && !only.includes(name)) continue; try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); } }
   await browser.close(); await srv.close();
   const fail = results.filter(r => !r.ok).length;
