@@ -388,36 +388,7 @@
   const g6 = (root.GalaxyPlacesGear || require('./places/gear.js')).make({ Builder, T, dir, WORLDS });
 
   // ================== 7. おばけ星雲（ちょうちんをともす） ==================
-  function g7() {
-    const b = Builder('g7', T('おばけ星雲', 'Haunted Nebula'), 'dusk', { n1: [0.1, 0.04, 0.22], n2: [0.5, 0.28, 0.85], band: [0.5, 0.5, 0.7], sun: [-0.4, 0.5, -0.6], sunc: [0.7, 0.6, 1], stars: 1.1, dark: 1 });
-    b.sph('hn1', [0, 0, 0], 9, { surf: 'dusk' }); b.sph('hn2', [26, 2, 0], 5, { surf: 'dusk' }); b.sph('hn3', [48, -3, 10], 4, { surf: 'stone' });
-    [120, 180, 240].forEach((a, i) => { const r = a * Math.PI / 180; b.cyl('pd' + (i + 1), [9.7 * cosD(r), 9.7 * sinD(r), 0], 1.3, 0.7, { rot: [0, 0, r - Math.PI / 2], rr: 0.3, surf: 'stone', g: 0 }); });
-    const lan = (m, id, ll) => b.ent('lantern', 'hn1', b.ll('hn1', ll[0], ll[1], 0.8), { m, id });
-    // m1：ちょうちんを ぜんぶ ともそう（おばけが うろうろ）
-    const m1 = ['g7m1']; [[0, 60], [0, 150], [0, 240], [0, 330]].forEach((c, i) => lan(m1, 'ln' + (i + 1), c));
-    b.ent('walker', 'hn1', b.ll('hn1', 0, 105, 0.6), { m: m1, id: 'w1', look: 'ghost', l0: b.ll('hn1', 0, 105, 0.6), ax: [0, 1, 0], w: 0.7, ph: 0 }); b.ent('walker', 'hn1', b.ll('hn1', 0, 285, 0.6), { m: m1, id: 'w2', look: 'ghost', l0: b.ll('hn1', 0, 285, 0.6), ax: [0, 1, 0], w: -0.8, ph: 0 });
-    b.ent('crate', 'hn1', b.ll('hn1', 60, 300, 0.7), { m: m1, id: 'shc', drop: 'shield' });
-    b.ent('shard', 'hn1', b.ll('hn1', 70, 0, 1.0), { m: m1, id: 's1', req: 'lanterns' });
-    // m2：おばけの だいざ（ちょうちんは だいざの 上）
-    const m2 = ['g7m2']; [1, 2, 3].forEach(i => b.ent('lantern', 'pd' + i, [0, 1.6, 0], { m: m2, id: 'pl' + i }));
-    b.ent('shard', 'hn1', b.ll('hn1', 75, 200, 1.0), { m: m2, id: 's2', req: 'lanterns' });
-    // m3：ともしびの すいせい
-    const m3 = ['g7m3']; for (let i = 0; i < 5; i++) lan(m3, 'lc' + (i + 1), [-25, 40 + i * 60]);
-    b.ent('launch', 'hn1', b.at('hn1', b.to('hn1', 'hn2'), 0.9), { m: m3.concat('g7hunt'), id: 'L1', mode: 'star', T: 1.3, arc: 6, to: { b: 'hn2', l: b.at('hn2', b.to('hn2', 'hn1'), 2.4) } });
-    b.ent('walker', 'hn2', b.at('hn2', [0.2, 1, 0.2], 0.6), { m: m3, id: 'w3', look: 'ghost', l0: b.at('hn2', [0.2, 1, 0.2], 0.6), ax: [0, 0, 1], w: 0.9, ph: 1 });
-    b.ent('shard', 'hn2', b.at('hn2', b.to('hn2', 'hn1'), 1.0), { m: m3, id: 's3', req: 'lanterns' });
-    b.ent('launch', 'hn2', b.at('hn2', b.to('hn2', 'hn3'), 0.9), { m: ['g7hunt'], id: 'L2', mode: 'pipe', T: 1.4, arc: 4, to: { b: 'hn3', l: b.at('hn3', b.to('hn3', 'hn2'), 2.6) } });
-    b.ent('lumi', 'hn1', b.ll('hn1', -50, 200, 1.2), { id: 'lu1', n2: 0 }); b.ent('lumi', 'hn2', b.at('hn2', [0.3, -1, 0.3], 1.2), { id: 'lu2', n2: 1 }); b.ent('lumi', 'hn3', b.at('hn3', [0.5, 0.6, 1], 1.2), { id: 'lu3', n2: 2 });
-    b.d.deco = [{ dir: [-0.4, 0.4, -0.8], r: 44, col: [0.6, 0.45, 0.9], ring: 1 }, { dir: [0.8, 0.2, 0.5], r: 14, col: [0.9, 0.8, 1] }, { dir: [0.0, 0.8, -0.5], r: 22, col: [0.4, 0.35, 0.7] }];
-    const scope = (ids, m) => b.d.bodies.forEach(bd => { if (ids.indexOf(bd.id) >= 0) bd.m = (bd.m || []).concat(m); });
-    scope(['hn1', 'hn2', 'hn3'], ['_x']); scope(['pd1', 'pd2', 'pd3'], ['_x']);
-    course(b, 'g7m1', [{ k: 'lamp', n: 4, w: 3 }, { k: 'ped' }, { k: 'lamp', n: 5, w: 4 }, { k: 'chase' }, { k: 'lamp', n: 5, w: 4 }, { k: 'stones', n: 10 }, { k: 'ped' }, { k: 'dashgap' }, { k: 'ped' }, { k: 'updraft' }, { k: 'rail' }, { k: 'crumble', n: 5 }], { secret: { id: 'g7x1', k: 4, trig: 'gold', sec: { k: 'spothop', n: 5 }, name: T('よるの ぶたい', 'The Night Stage'), desc: T('くらやみの中で、金いろの かげが 3つ おどっている', 'Three golden shadows dance in the dark.'), hint: T('金いろの てきを 3びき おいかけて', 'Chase down three golden foes') }, hz: 3.3, surf: 'dusk', name: T('ちょうちんを ともせ', 'Light the Lanterns'), desc: T('くらやみの星々の ちょうちんに あかりを ともして すすむ ながい たび。おばけは スピンで おいはらえる', 'A long trip through the dark, lighting lanterns. Spin the ghosts away!'), par: 180 });
-    course(b, 'g7m2', [{ k: 'ped' }, { k: 'lamp', n: 5, w: 4 }, { k: 'hop', n: 6 }, { k: 'ped' }, { k: 'lamp', n: 6, w: 4 }, { k: 'stones', n: 10 }, { k: 'drillgate' }, { k: 'lamp', n: 5, w: 4 }, { k: 'ped' }, { k: 'bridge' }, { k: 'crumble', n: 5, phase: 1 }, { k: 'rail' }], { hz: 3.3, surf: 'dusk', name: T('だいざの ちょうちん', 'Pedestal Lights'), desc: T('石のだいざに ジャンプで のって ちょうちんを ともす ながい コース', 'Jump onto pedestals and light lanterns on a long course.'), par: 180 });
-    course(b, 'g7m3', [{ k: 'walk', r: 9, laps: 2, w: 2, orb: 1 }, { k: 'lamp', n: 4, w: 3 }, { k: 'walk', r: 9, laps: 2, w: 3, orb: 1 }], { kind: 'comet', timer: 100, surf: 'dusk', hz: 0.8, name: T('ともしびの すいせい', 'Lantern Comet'), desc: T('ちょうちんを ともしながら すいせいのかけらを あつめよう。はやいほど ランクが アップ', 'Light lanterns and collect comet orbs. Faster means a better rank.'), par: 100 });
-    course(b, 'g7hunt', [{ k: 'walk', r: 9, laps: 3, w: 2, lumi: 0 }, { k: 'lamp', n: 4, w: 3 }, { k: 'walk', r: 9, laps: 3, w: 2, lumi: 1 }, { k: 'updraft' }, { k: 'ped' }, { k: 'walk', r: 9, laps: 3, w: 2 }, { k: 'walk', r: 10, laps: 4, w: 3, lumi: 2, li: 26 }], { kind: 'hunt', surf: 'dusk', hz: 0.8, name: T('かくれルミを さがせ', 'Hidden Lumi Hunt'), desc: T('くらやみの星々の ルミを みつけよう', 'Find the Lumi in the dark worlds.'), par: 160 });
-    course(b, 'g7m4', [{ k: 'lamp', n: 4, w: 5 }, { k: 'walk', r: 10, laps: 4, w: 6 }, { k: 'lamp', n: 5, w: 5 }, { k: 'stones', n: 10 }, { k: 'ped' }, { k: 'hop', n: 6 }, { k: 'hop', n: 6 }, { k: 'ped' }, { k: 'stones', n: 10 }, { k: 'ballroom', boss: { hp: 3, spd: 0.5, rs: 11.5, stun: 7.5, look: 'queen' } }], { rev: 2, kind: 'boss', hz: 3.0, name: T('ボス やみの じょおう', 'Boss: Queen of Dusk'), desc: T('やみの 広間。3つの ランタンが ともっている あいだだけ、じょおうに きく。あてるたびに ひは きえるよ', 'A dark ballroom. She can only be hurt while all three lanterns burn, and each hit blows them out.'), par: 240 });
-    return b.d;
-  }
+  const g7 = (root.GalaxyPlacesDusk || require('./places/dusk.js')).make({ Builder, T, dir, WORLDS });
 
   // ================== 8. ほしの おうかん（ラスト） ==================
   function g8() {
@@ -560,7 +531,7 @@
     g3: [{ id: 'g3v1', as: 'g3m2', rev: 3, leg: 1, rule: { moon: 0.5 }, name: T('ちょうせん：月の 重さ', 'Challenge: Moon Weight'), desc: T('重さが はんぶん。ジャンプは たかく ながく、おりるのも ゆっくり。とびすぎに ちゅうい', 'Half gravity. Jumps soar and falls are slow, so mind where you land.'), par: 210 }],
     g4: [{ id: 'g4v1', as: 'g4m4', rev: 3, leg: 2, rule: { coins: 70 }, name: T('ちょうせん：ほしくず そうじ', 'Challenge: Star-bit Sweep'), desc: T('ゴールは ない。アリの テーブルで、さとうの 橋を かけながら、ほしくずを 70こ あつめたら おしまい', 'There is no goal line. Lead the ants from table to table and gather 70 star bits.'), par: 160 }],
     g5: [{ id: 'g5v1', as: 'g5m1', rev: 3, leg: 2, rule: { shades: 1 }, name: T('ちょうせん：ながれを さかのぼる かげ', 'Challenge: Shadow in the Current'), desc: T('海の コースを、じぶんの かげに おいかけられながら すすもう', 'Cross the ocean course while your own shadow follows your wake.'), par: 190 }],
-    g7: [{ id: 'g7v1', as: 'g7m3', rule: { nospin: 1 }, name: T('ちょうせん：しずかな 夜', 'Challenge: Quiet Night'), desc: T('スピンを つかわずに、おばけを よけて ちょうちんと かけらを あつめよう', 'Light the lanterns and gather the orbs without a single spin.'), par: 100 }],
+    g7: [{ id: 'g7v1', as: 'g7m3', rev: 3, rule: { nospin: 1 }, name: T('ちょうせん：しずかな 夜', 'Challenge: Quiet Night'), desc: T('スピンを つかわずに、おばけを よけて ちょうちんと かけらを あつめよう', 'Light the lanterns and gather the orbs without a single spin.'), par: 100 }],
     g8: [{ id: 'g8v1', as: 'g8m2', rule: { moon: 0.5 }, name: T('ちょうせん：ふわふわ ガントレット', 'Challenge: Weightless Gauntlet'), desc: T('重さが はんぶんの ガントレット。ひととびが とても ながい', 'The gauntlet at half gravity. Every leap goes a long way.'), par: 150 }],
     g10: [{ id: 'g10v1', as: 'g10m1', rule: { coins: 100 }, name: T('ちょうせん：さばくの たからさがし', 'Challenge: Desert Treasure'), desc: T('すきな 所を まわって、ほしくずを 100こ あつめたら おしまい', 'Roam where you like. The run ends when you have 100 star bits.'), par: 150 }] };
   function applyPar(d) { if (d.extra) { d.missions.push(...d.extra); d.extra = null; } (VARIANTS[d.id] || []).forEach(v => { if (d.missions.some(m => m.id === v.id)) return; const a = d.missions.find(m => m.id === v.as); const g = v.leg != null && a.legs ? a.legs[v.leg] : null; d.missions.push(Object.assign({}, a, v, g ? { start: { b: g.st.b, l: g.st.l.slice(), fw: [0, 0, 1] }, route: a.route.slice(g.i) } : {}, { kind: 'variant', timer: undefined, long: 0, mech: ['variant'], goal: 'variant', rev: v.rev, need: undefined })); }); for (const m of d.missions) m.dif = m.dif0 != null ? m.dif0 : TIER[d.id] == null ? 3 : TIER[d.id]; (d.deco || []).forEach((x, i) => { if (i === 0 && !x.big) { x.r *= 2.4; x.big = 1; } }); return d; }

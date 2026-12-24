@@ -12,7 +12,7 @@
   const MG = root.GalaxyMagma || (typeof require !== 'undefined' ? require('./magma.js') : null); if (!MG) throw new Error('magma.js is missing');
   const CD = root.GalaxyCandy || (typeof require !== 'undefined' ? require('./candy.js') : null); if (!CD) throw new Error('candy.js is missing');
   // これより あとの 銀河の しかけは、この ならびに 足すだけ（形は bubble.js と おなじ：KIND・MOVE・BK・use・scan・values・xf・hidden・pos・pound・spinStart・step）
-  const EX = [['GalaxyBubble', 'bubble.js'], ['GalaxyGear', 'gear.js']].map(([n, f]) => { const q = root[n] || (typeof require !== 'undefined' ? require('./' + f) : null); if (!q) throw new Error(f + ' is missing'); return q; }), EB = {}, EM = {}; EX.forEach(q => { for (const k in q.BK) EB[k] = q; for (const k in q.MOVE) EM[k] = q; });
+  const EX = [['GalaxyBubble', 'bubble.js'], ['GalaxyGear', 'gear.js'], ['GalaxyDusk', 'dusk.js']].map(([n, f]) => { const q = root[n] || (typeof require !== 'undefined' ? require('./' + f) : null); if (!q) throw new Error(f + ' is missing'); return q; }), EB = {}, EM = {}; EX.forEach(q => { for (const k in q.BK) EB[k] = q; for (const k in q.MOVE) EM[k] = q; });
   let A = null, V = null; const KIND = Object.assign({ peg: 1, sprout: 1, sunf: 1, bud: 1, bfly: 1, bloom: 1, thief: 1, dand: 1, cloud: 1, mound: 1, hbud: 1, all: 1, sleeper: 1, lull: 1 }, FZ.KIND, MG.KIND, CD.KIND, ...EX.map(q => q.KIND)), MOVE = Object.assign({ bfly: 1, thief: 1, cloud: 1 }, FZ.MOVE, MG.MOVE, CD.MOVE, ...EX.map(q => q.MOVE));
   const use = a => { A = a; V = a.vec; FZ.use(a); MG.use(a); CD.use(a); for (const q of EX) q.use(a); };
   // 銀河に しかけが あるか。値の 名前と 時間を あつめる
