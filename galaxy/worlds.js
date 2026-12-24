@@ -305,11 +305,12 @@
     K.down = (c, h) => b.zone({ s: 'box', c: r3(c), h, m: 'dir', dir: [0, -1, 0], ms: [K.mid] }); K.launch = (bid, l, id, req) => { ent('launch', bid, l, { id, req }); return K.pre + id; }; K.isl = (id, p, r, o) => body(id, 'y', p, Object.assign({ r, hh: 1, rr: 0.35, surf }, o || {}));
     K.gw = (v, d, T) => ({ v, d, T: T || 0.9, hide: 1 }); K.hop = (rt, k, j, tol) => rt.push({ to: k, j: j || 4.6, tol: tol || 1.0, land: 1 }); K.set = id => { K.mid = K.pre = id; K.pts = {}; };
     // 場所を 道に つなぐ：1つめは はじまり、2つめからは 通過点。はっしゃ星の 行き先は つぎの 場所の 入り口
-    K.trip = (id, stops, meta) => {
-      K.set(id); const made = stops.map(f => f()), route = [], legs = [];
-      made.forEach((q, i) => { if (i) { b.ent('cp', q.entry.b, q.entry.l.map(v => v * 0.999), { m: [id], id: id + 'cp' + i }); route.push({ wait: 30 }); } legs.push({ i: route.length, st: q.entry }); route.push(...q.rt);
+    K.trip = (id, stops, meta, sec) => {
+      K.set(id); let xr = null; const made = stops.map(f => f()), route = [], legs = [];
+      made.forEach((q, i) => { if (i) { b.ent('cp', q.entry.b, q.entry.l.map(v => v * 0.999), { m: [id], id: id + 'cp' + i }); route.push({ wait: 30 }); } legs.push({ i: route.length, st: q.entry }); route.push(...q.rt); if (sec && sec.after === i) xr = route.slice();
         if (i < made.length - 1) { const e = b.d.ents.find(x => x.id === q.end), nx = made[i + 1].entry; Object.assign(e, { mode: 'star', T: 2.6, arc: 14, lane: 1, to: { b: nx.b, l: nx.l.slice(), lift: 1.5 } }); route.push({ to: q.end, launch: 1 }); } else if (q.last) route.push(q.last); });
-      const hunt = meta.kind === 'hunt', st = made[0].entry; b.mission(Object.assign({ id, rev, redo: 1, soft: 1, start: { b: st.b, l: st.l, fw: made[0].fw || [0, 0, 1] }, shard: hunt ? undefined : id + 's', lumi: hunt ? 3 : undefined, pts: K.pts, route, legs, long: hunt || meta.kind === 'comet' ? 0 : 1, par: 200 }, meta)); };
+      const hunt = meta.kind === 'hunt', st = made[0].entry; b.mission(Object.assign({ id, rev, redo: 1, soft: 1, start: { b: st.b, l: st.l, fw: made[0].fw || [0, 0, 1] }, shard: hunt ? undefined : id + 's', lumi: hunt ? 3 : undefined, pts: K.pts, route, legs, long: hunt || meta.kind === 'comet' ? 0 : 1, par: 200 }, meta));
+      if (sec) { const srt = [], o = sec.o; secret({ b, T: sec.id, k: 2, num: 900 + +g.slice(1), mid: id, M: [id], ent: (k, bi, l, e) => b.ent(k, bi, l, Object.assign({ m: [id] }, e || {})), pts: K.pts, rt: srt, pl: sec.pl, PP: (x, y, z) => [o[0] + x, o[1] + y, o[2] + z] }, sec); (b.d.extra = b.d.extra || []).push({ id: sec.id, as: id, redo: 1, rev, kind: 'secret', name: sec.name, desc: sec.desc, hint: sec.hint, start: { b: st.b, l: st.l, fw: made[0].fw || [0, 0, 1] }, shard: sec.id + 's', pts: K.pts, route: xr.concat([{ wait: 30 }], sec.pre || [], srt), par: 140, long: 0, mech: ['secret'], goal: 'secret' }); } };
     return K;
   }
   const GalaxyWorlds = { sections: X, secret, make, kit, help: { sinD, cosD, TAU, r3, hyp, down, foe, round, ringPosts, bossEnt, hearts, fin } };

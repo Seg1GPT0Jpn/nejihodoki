@@ -385,39 +385,7 @@
   const g5 = (root.GalaxyPlacesBubble || require('./places/bubble.js')).make({ Builder, T, dir, WORLDS });
 
   // ================== 6. ぜんまいの いせき（ボスつき） ==================
-  function g6() {
-    const b = Builder('g6', T('ぜんまいの いせき', 'Clockwork Ruins'), 'ruins', { n1: [0.3, 0.2, 0.08], n2: [0.95, 0.75, 0.35], band: [0.2, 0.6, 0.7], sun: [0.5, 0.5, -0.6], sunc: [1, 0.9, 0.7], stars: 0.8 });
-    b.sph('gr1', [0, 0, 0], 8, { surf: 'ruin' });
-    b.cyl('gd1', [22, 2, 0], 5, 0.8, { surf: 'gear', rr: 0.3, mv: [{ t: 'spin', a: [0, 1, 0], T: 30 }] }); b.cyl('gd2', [33, 2, 0], 5, 0.8, { surf: 'gear', rr: 0.3, mv: [{ t: 'spin', a: [0, 1, 0], T: -30 }] });
-    const N = 10, RR = 13.5; b.sph('core', [0, 0, 70], 6, { surf: 'ruin', g: 0.5, gr: 7 });
-    for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; b.box('st' + i, [RR * cosD(a), RR * sinD(a), 70], [2.4, 0.8, 2.4], { rot: [0, 0, a - Math.PI / 2], rr: 0.5, surf: 'ruin', gr: 8 }); }
-    b.sph('arena', [0, 0, 130], 11, { surf: 'ruin' });
-    // m1：はぐるまの わたり
-    const m1 = ['g6m1'];
-    b.ent('launch', 'gr1', b.at('gr1', b.to('gr1', 'gd1'), 0.9), { m: m1.concat('g6hunt'), id: 'L1', mode: 'star', T: 1.4, arc: 6, to: { b: 'gd1', l: [-3.0, 3.2, 0] } });
-    b.ent('coin', 'gd1', [3.4, 1.6, 0], { m: m1, id: 'g1c' }); b.ent('coin', 'gd2', [-3.4, 1.6, 0], { m: m1, id: 'g2c' }); b.ent('shard', 'gd2', [0, 1.6, 0], { m: m1, id: 's1' });
-    // m2：ぜんまいの すいせい
-    const m2 = ['g6m2'];
-    for (let i = 0; i < 6; i++) b.ent('orb', 'gr1', b.ll('gr1', -22, 70 + i * 55, 1.0), { m: m2, id: 'o' + (i + 1) });
-    b.ent('launch', 'gr1', b.at('gr1', b.to('gr1', 'gd1'), 0.9), { m: m2, id: 'Lc', mode: 'star', T: 1.4, arc: 6, to: { b: 'gd1', l: [-3.0, 3.2, 0] } });
-    b.ent('shard', 'gd1', [0, 1.6, 0], { m: m2, id: 's2', req: 'orbs' });
-    // m3：遺跡の 石だたみ
-    const m3 = ['g6m3']; for (let i = 1; i <= 4; i++) b.ent('coin', 'st' + i, [0, 1.8, 0], { m: m3, id: 'k' + i }); b.ent('crystal', 'st5', [0, 1.8, 0], { m: m3, id: 'k5' }); b.ent('shard', 'st7', [0, 1.8, 0], { m: m3, id: 's3' }); b.ent('coin', 'st6', [0, 1.8, 0], { m: m3, id: 'k6' });
-    // m4：ボス ぜんまいガーディアン
-    const m4 = ['g6m4'];
-    b.ent('boss', 'arena', b.at('arena', [0, 1, 0], 0), { m: m4, id: 'boss', hp: 4, rad: 1.7, spd: 0.55, rs: 14, dbl: 1, stun: 4.6, look: 'guard' });
-    b.ent('shard', 'arena', b.at('arena', [0.2, 1, 0.1], 1.0), { m: m4, id: 's4', req: 'boss' }); b.ent('heart', 'arena', b.at('arena', [-1, 0.2, 0.4], 1.0), { m: m4, id: 'hh1' });
-    b.ent('lumi', 'gr1', b.ll('gr1', -50, 220, 1.2), { id: 'lu1', n2: 0 }); b.ent('lumi', 'gd1', [-1.5, 1.5, 3], { id: 'lu2', n2: 1 }); b.ent('lumi', 'gd2', [2.5, 1.5, -2], { id: 'lu3', n2: 2 });
-    b.d.deco = [{ dir: [0.5, 0.2, -0.8], r: 46, col: [0.9, 0.7, 0.35], ring: 1 }, { dir: [-0.8, 0.4, 0.3], r: 20, col: [0.7, 0.55, 0.3] }, { dir: [0.1, -0.5, -0.85], r: 14, col: [0.95, 0.85, 0.6] }];
-    const scope = (ids, m) => b.d.bodies.forEach(bd => { if (ids.indexOf(bd.id) >= 0) bd.m = (bd.m || []).concat(m); });
-    scope(['gr1', 'gd1', 'gd2'], ['_x']); scope(['core'], ['_x']); for (let i = 0; i < 10; i++) scope(['st' + i], ['_x']); scope(['arena'], ['_x']);
-    course(b, 'g6m1', [{ k: 'gears' }, { k: 'dashgap' }, { k: 'stones', n: 10 }, { k: 'gears' }, { k: 'hop', n: 6 }, { k: 'pods' }, { k: 'tilt' }, { k: 'gears' }, { k: 'walk', r: 10, laps: 3, w: 4 }, { k: 'crumble', n: 5, phase: 1 }, { k: 'bridge' }], { secret: { id: 'g6x1', k: 8, trig: 'button', sec: { k: 'room', mice: 0 }, name: T('とけいの なかの 小部屋', 'The Room inside the Clock'), desc: T('いせきの 星の うらに、だれかの ボタンが おちている', 'Somebody dropped a button behind the ruins.'), hint: T('まるい星の うらがわの ボタン', 'A button on the far side of a round planet') }, hz: 0.6, surf: 'ruin', name: T('はぐるまの わたり', 'Gear Crossing'), desc: T('まわる はぐるまと 遺跡の星を つなぐ ながい たび', 'A long trip over turning gears and ruin planets.'), par: 170 });
-    course(b, 'g6m3', [{ k: 'stones', n: 10 }, { k: 'gears' }, { k: 'drillgate' }, { k: 'hop', n: 6 }, { k: 'stones', n: 10 }, { k: 'gears' }, { k: 'tilt' }, { k: 'crumble', n: 5, phase: 1 }, { k: 'rail' }], { rev: 2, hz: 1.7, surf: 'ruin', name: T('遺跡の 石だたみ', 'Ruin Stepping Stones'), desc: T('こわれた遺跡の 石から石へ。はぐるまも わたる ながい コース', 'Hop broken ruin stones and cross gears on a long course.'), par: 170 });
-    course(b, 'g6m4', [{ k: 'gears' }, { k: 'stones', n: 10 }, { k: 'walk', r: 10, laps: 3, w: 5 }, { k: 'hop', n: 6 }, { k: 'pods' }, { k: 'walk', r: 10, laps: 4, w: 5 }, { k: 'gears' }, { k: 'stones', n: 10 }, { k: 'hop', n: 6 }, { k: 'walk', r: 10, laps: 3, w: 5 }, { k: 'crumble', n: 5, phase: 1 }, { k: 'updraft' }, { k: 'boss', r: 11, boss: { hp: 4, spd: 0.5, rs: 13, dbl: 1, stun: 5.6, look: 'guard', charge: 1 } }], { rev: 2, hz: 1.4, surf: 'ruin', kind: 'boss', name: T('ボス ぜんまいガーディアン', 'Boss: Clockwork Guardian'), desc: T('遺跡を こえて アリーナへ。2つの衝撃波を ジャンプでよけて、スキだらけの ガーディアンを 4かい たたこう', 'Cross the ruins to the arena, jump the double shockwave and hit the dazed guardian 4 times.'), par: 220 });
-    course(b, 'g6m2', [{ k: 'walk', r: 9, laps: 2, w: 2, orb: 1 }, { k: 'gears' }, { k: 'walk', r: 9, laps: 2, w: 3, orb: 1 }], { kind: 'comet', timer: 100, surf: 'ruin', hz: 0.6, name: T('ぜんまいの すいせい', 'Clockwork Comet'), desc: T('遺跡を まわって すいせいのかけらを あつめよう。はやいほど ランクが アップ', 'Collect comet orbs around the ruins. Faster means a better rank.'), par: 100 });
-    course(b, 'g6hunt', [{ k: 'walk', r: 9, laps: 3, w: 2, lumi: 0 }, { k: 'gears' }, { k: 'walk', r: 9, laps: 3, w: 2, lumi: 1 }, { k: 'crumble', n: 5, phase: 1 }, { k: 'bridge' }, { k: 'walk', r: 9, laps: 3, w: 2 }, { k: 'walk', r: 10, laps: 4, w: 3, lumi: 2, li: 26 }], { kind: 'hunt', surf: 'ruin', hz: 0.6, name: T('かくれルミを さがせ', 'Hidden Lumi Hunt'), desc: T('遺跡と はぐるまの ルミを みつけよう', 'Find the Lumi in the ruins and on the gears.'), par: 160 });
-    return b.d;
-  }
+  const g6 = (root.GalaxyPlacesGear || require('./places/gear.js')).make({ Builder, T, dir, WORLDS });
 
   // ================== 7. おばけ星雲（ちょうちんをともす） ==================
   function g7() {

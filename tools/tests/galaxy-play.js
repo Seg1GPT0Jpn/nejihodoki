@@ -435,7 +435,7 @@ async function layouts(env) {
 
 // 12b. ボスせん：ほんとうに かかれた カメラ（__galaxy.camOut()）で たしかめる。エンジンだけの テストでは、ページが カメラの かたむきを 落とした 不具合に 気づけなかった。
 // きろくの とおりに 1コマずつ すすめ、「ふりかぶり」の あいだ ボスが がめんに いること・ピップが いちども かくれないことを、よこ長と たて長で 見る。作りなおした ボスは ここに 足す。
-const BOSSES = ['g1m5', 'g2m4', 'g3m3', 'g4m4', 'g5m4'];
+const BOSSES = ['g1m5', 'g2m4', 'g3m3', 'g4m4', 'g5m4', 'g6m4'];
 async function boss(env) {
   console.log('12b. boss fights with the camera that is really drawn');
   for (const spec of ['land', 'ip12']) { const s = await open(env, { vp: spec, touch: true }), p = s.page; for (const mid of BOSSES) {
@@ -448,6 +448,15 @@ async function boss(env) {
       O.ok = !!(S.res && S.res.ok); return O;
     }, [mid, E.unrle(PROOFS[mid].rec)]);
     check(`${tag} the recorded fight runs to the end on the page`, o.ok && o.n > 600 && o.w > 30 && o.cam > o.n * 0.9, o); check(`${tag} the boss is on the picture while he winds up (${(o.ws / o.w).toFixed(3)} of ${o.w} frames)`, o.ws / o.w >= 0.95, o); check(`${tag} the hero is never hidden or off the picture`, o.hid === 0, o); check(`${tag} no page errors`, !s.log.pageErrors.length, s.log.pageErrors);
+    // ハートを ぜんぶ なくして やりなおした あとも、1コマも ピップが 画面から 外れない（まえの カメラから すべらせない）
+    for (const wait of [400, 900]) { const d = await p.evaluate(([mid, rec, wait]) => {
+      const A = __galaxy, E = GalaxyEngine, V = E.vec, still = [E.pack({ sx: 0, sy: 0, b: 0 })]; A.startMission(mid.match(/g\d+/)[0], mid, { noIntro: true }); A.skip(); A.G.intro = false;
+      const S = A.G.S, e = S.L.ents[S.boss.i], asp = innerWidth / innerHeight, th = Math.tan(asp < 0.8 ? 0.625 : 0.5), W = [th * asp, th], O = { n: 0, bad: [], back: -1 }; let i = 0, g = 0;
+      while (i < rec.length && !S.over && !(S.h.gb === e.bi && !S.h.lau && S.boss.met)) { A.runRec(rec.slice(i, i + 20)); i += 20; } for (const z of rec.slice(i, i + wait)) A.runRec([z]); i += wait; /* 1コマずつ：まとめて とばすと カメラが ついて こない */
+      while (!S.h.dead && g++ < 900) { if (S.h.lau) { A.runRec([rec[i++]]); continue; } S.h.inv = 0; E.hurt(S, E.bossPos(S)); if (!S.h.dead) A.runRec(still); }
+      O.fight = S.boss.st; O.dead = !!S.h.dead; for (let k = 0; k < 150; k++) { const was = S.h.dead; A.runRec(still); if (was && !S.h.dead) O.back = k; O.n++; if (!E.camSees(S, A.camOut(), V.add(S.h.x, V.mul(S.h.up, 0.4)), ...W)) O.bad.push(k - O.back); } return O;
+    }, [mid, E.unrle(PROOFS[mid].rec), wait]);
+    check(`${tag} all hearts lost ${wait} frames into the fight: the hero is on every frame of the new try`, d.dead && d.back > 0 && d.back < 90 && d.n === 150 && !d.bad.length, d); }
   } await s.close(); }
 }
 

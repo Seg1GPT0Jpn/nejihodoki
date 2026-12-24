@@ -836,8 +836,10 @@
     if (Math.abs(lx) > 0.01) { fw = rodr(fw, c.up, -lx * 2.6 * DT * (inp.sens || 1)); c.man = 1.2; }
     if (Math.abs(ly) > 0.01) { c.pitch = clamp(c.pitch + ly * 1.5 * DT * (inp.sens || 1), -0.12, 1.25); c.man = 1.2; }
     c.man = Math.max(0, c.man - DT); if (S.boss && S.L.ents[S.boss.i].cam) fw = bossCam(S, inp, fw, ly);
-    if (c.man <= 0) c.pitch += (0.42 - c.pitch) * Math.min(1, 0.6 * DT);
-    if (c.man <= 0 && inp.auto !== 0 && !(c.bz > 0.2) && h.on >= 0 && !h.lau && mag > 0.35 && Math.abs(inp.sx || 0) < 0.55) { // 進む向きにゆっくりむく
+    const sv = h.gb >= 0 && !h.lau && S.L.bodies[h.gb].side; // 横から 見る 場所（たてに ならぶ 歯車）
+    if (c.man <= 0) c.pitch += ((sv ? 0.26 : 0.42) - c.pitch) * Math.min(1, 0.6 * DT);
+    if (sv) { const q = projT(mul(sv, -1), c.up); if (c.man <= 0 && inp.auto !== 0 && len(q) > 0.3) { const g = projT(add(fw, mul(sub(norm(q), fw), Math.min(1, 3 * DT))), c.up); if (len(g) > 0.1) fw = g; } }
+    else if (c.man <= 0 && inp.auto !== 0 && !(c.bz > 0.2) && h.on >= 0 && !h.lau && mag > 0.35 && Math.abs(inp.sx || 0) < 0.55) { // 進む向きにゆっくりむく
       const hv = projT(h.v, c.up); if (len(hv) && len(h.v) > 2) { const a = acosD(clamp(dot(fw, hv), -1, 1)); if (a > 0.02) { const sgn = dot(cross(fw, hv), c.up) >= 0 ? 1 : -1; fw = rodr(fw, c.up, sgn * Math.min(a, a * 1.3 * DT + 0.2 * DT)); } }
     }
     c.fw = fw;
@@ -879,7 +881,7 @@
     const dir = add(mul(fw, -cosD(p)), mul(up, sinD(p))); const tgt = add(h.x, mul(up, 0.7));
     let dd = dist || 7.5;
     // 手前からカメラの位置まで、少しずつ進んで、体にぶつかる手前でとめる（めりこまない・遮られない）
-    for (let t = 0.8; t <= dd; t += 0.35) { const pos = add(tgt, mul(dir, t)); let hit = false; for (let i = 0; i < S.L.bodies.length; i++) { if (S.L.bodies[i].nv || !bAct(S, i)) continue; const f = S.xf[i], b = S.L.bodies[i]; if (len(sub(pos, f.p)) > b.br + 3) continue; if (sdfW(S, i, pos)[0] < (nr && t < 5 ? 0.35 : 0.6)) { hit = true; break; } } if (hit) { dd = Math.max(1.8, t - 0.5); break; } }
+    for (let t = 0.8; t <= dd; t += 0.35) { const pos = add(tgt, mul(dir, t)); let hit = false; for (let i = 0; i < S.L.bodies.length; i++) { if (S.L.bodies[i].nv || S.L.bodies[i].cv /* カメラだけ とおりぬける */ || !bAct(S, i)) continue; const f = S.xf[i], b = S.L.bodies[i]; if (len(sub(pos, f.p)) > b.br + 3) continue; if (sdfW(S, i, pos)[0] < (nr && t < 5 ? 0.35 : 0.6)) { hit = true; break; } } if (hit) { dd = Math.max(1.8, t - 0.5); break; } }
     return { pos: add(tgt, mul(dir, dd)), tgt, fw: norm(sub(tgt, add(tgt, mul(dir, dd)))), up, dist: dd };
   }
   // スティックの「あそび」と曲がり：dz 以下は 0、そこから 1 までをなめらかに（小さく倒すとゆっくり歩く）
