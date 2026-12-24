@@ -298,10 +298,44 @@
     c.save(); c.translate(p.x + p.w / 2, p.y + p.h); c.scale((slide ? -1 : 1) * (p.face >= 0 ? 1 : -1) * (tw ? Math.cos(p.spin * 0.55) || 0.1 : 1), 1); const kz = p.w > 12 ? 2 : p.w < 8 ? 0.55 : 1; if (kz !== 1) c.scale(kz, kz); else if (p.pw) c.scale(1.22, 1.22);
     if (p.spr > 0) c.scale(0.9, 1.15);
     if (pose === 'jump') c.scale(0.92, 1.1); else if (pose === 'fall') c.scale(0.95, 1.06);
+    const fk = S && S.flip ? E.fk(S) : '';
+    if (p.swim && !p.on) { c.translate(0, -7); c.rotate(Math.max(-0.5, Math.min(0.7, 0.35 + p.vy * 0.22))); c.translate(0, 7); pose = 'swim'; }
     body(c, p, f, pose, S); c.restore();
+    if (fk === 'ball') snowball(c, p, f, E.fast(S));
+    if (fk === 'feather') bubble(c, p.x + p.w / 2, p.y + p.h / 2, 13 + (p.pw ? 3 : 0), f, p.on ? 0.08 : 0);   // inside a soap bubble
     if (p.rope) { c.strokeStyle = '#ff6fa0'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(p.x + p.w / 2, p.y + 3); c.lineTo(p.rope.ax, p.rope.ay); c.stroke(); c.strokeStyle = th0.ink || '#4a3326'; c.lineWidth = 0.4; c.stroke(); }
   }
   const th0 = { ink: '#4a3326' };
+  function bubble(c, x, y, r, f, sq) {
+    c.save(); c.translate(x, y); const w = 1 + Math.sin(f * 0.13) * 0.03 + (sq || 0), h = 1 - Math.sin(f * 0.13) * 0.03 - (sq || 0); c.scale(w, h);
+    ell(c, 0, 0, r, r); c.fillStyle = 'rgba(210,245,255,.2)'; c.fill(); c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = Math.max(0.5, r * 0.075); c.stroke();
+    c.lineWidth = Math.max(0.4, r * 0.11); c.strokeStyle = 'rgba(255,150,205,.75)'; c.beginPath(); c.arc(0, 0, r * 0.84, 0.3, 1.5); c.stroke(); c.strokeStyle = 'rgba(120,215,255,.85)'; c.beginPath(); c.arc(0, 0, r * 0.84, 1.6, 2.5); c.stroke();
+    ell(c, -r * 0.42, -r * 0.46, r * 0.2, r * 0.13); c.fillStyle = '#fff'; c.fill(); c.restore();
+  }
+  // the air of a reverse side: water you can swim through ('sky'), soap bubbles ('feather'). One picture per frame count, nothing to store
+  function airFx(c, kind, x0, vw, h, t) {
+    const n = Math.ceil(vw / 34) + 2, i0 = Math.floor(x0 / 34) - 1;
+    if (kind === 'sky') {
+      const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(120,225,255,.3)'); g.addColorStop(1, 'rgba(25,60,150,.34)'); c.fillStyle = g; c.fillRect(x0 - 8, -80, vw + 16, h + 160);
+      c.fillStyle = 'rgba(255,255,255,.07)'; for (let k = Math.floor(x0 / 90) - 1; k * 90 < x0 + vw + 60; k++) { const a = Math.sin(t * 0.008 + k * 1.7) * 14; c.beginPath(); c.moveTo(k * 90 + a, -80); c.lineTo(k * 90 + 26 + a, -80); c.lineTo(k * 90 - 24 + a * 2, h + 20); c.lineTo(k * 90 - 74 + a * 2, h + 20); c.closePath(); c.fill(); }
+    }
+    for (let i = i0; i < i0 + n; i++) { const q = ((i * 73) % 97 + 97) % 97, sp = 0.18 + (q % 7) * 0.05, y = h - ((t * sp + q * 11) % (h + 30)) + 8, x = i * 34 + (q % 23) + Math.sin(t * 0.03 + q) * 5, rad = kind === 'sky' ? 1.3 + (q % 5) * 0.5 : 2.5 + (q % 6);
+      if (kind === 'sky') { ell(c, x, y, rad, rad); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 0.6; c.stroke(); } else { c.save(); c.globalAlpha = 0.55; bubble(c, x, y, rad, t + q * 9, 0); c.restore(); } }
+  }
+  // the wind of a 'gust' course: long threads the way it blows, still flakes when it rests
+  function windFx(c, S, x0, vw, h, t) {
+    const g = E.gustOf(S), n = Math.ceil(vw / 26); c.lineCap = 'round';
+    for (let i = 0; i < n; i++) { const q = (i * 73) % 97, y = (q * 37 + i * 11) % (h - 30) + 6, sp = g ? g * (4 + q % 4) : 0.4, x = x0 + (((i * 61 + q * 5 + t * sp - x0 * 0.5) % (vw + 80)) + (vw + 80)) % (vw + 80) - 40;
+      if (g) { c.strokeStyle = 'rgba(255,255,255,' + (0.35 + (q % 4) * 0.12) + ')'; c.lineWidth = 0.7 + (q % 3) * 0.35; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x - g * 15, y + 3 * Math.sin(t * 0.1 + q), x - g * (26 + q % 14), y); c.stroke(); } else { c.fillStyle = 'rgba(255,255,255,.8)'; ell(c, x, y + ((t * 0.5 + q) % 20), 1, 1); c.fill(); } }
+  }
+  function snowball(c, p, f, hot) {
+    const r = 10 + Math.min(1, Math.abs(p.vx) / 3) * 4 + (p.pw ? 3 : 0), x = p.x + p.w / 2, y = p.y + p.h - r + 1, a = p.x / r;
+    c.save(); c.translate(x, y); if (hot) { c.strokeStyle = 'rgba(255,209,102,.9)'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, r + 2.4, 0, TAU); c.stroke(); }
+    c.rotate(a); ell(c, 0, 0, r, r); c.fillStyle = 'rgba(247,252,255,.5)'; c.fill(); c.strokeStyle = '#8fb6d8'; c.lineWidth = 1.1; c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 2.2; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, 0, r * 0.82, i * 2.1, i * 2.1 + 1.1); c.stroke(); } c.setLineDash([2, 2]); c.strokeStyle = 'rgba(120,160,200,.8)'; c.lineWidth = 0.8; c.beginPath(); c.arc(0, 0, r * 0.62, 0, TAU); c.stroke(); c.restore();
+  }
+  // how far the picture is turned over: 1 upright, -1 upside down (a 'mirror' course seen on the water)
+  function mirrorK(S, still) { if (S.L.meta.flip === 'ceil') return S.flip ? -1 : 1; /* the map itself is the other way up, so the world stays where it was and only the hero turns */ if (S.L.meta.flip !== 'mirror') return 1; const end = S.flip ? -1 : 1; if (still || S.flipT <= 0) return end; const k = 1 - S.flipT / 40; return -end * Math.cos(Math.PI * k) || 0.01; }
   function body(c, p, f, pose, S) {
     // origin: bottom center of the hitbox, facing +x
     const crouch = pose === 'crouch', h = crouch ? 8 : 14, bob = pose === 'idle' ? Math.sin(f * 0.07) * 0.4 : 0, ink = '#4a3326';
@@ -311,11 +345,11 @@
     // cape (behind)
     if (p.gear === 2) { c.beginPath(); const fl = pose === 'glide' ? 5 : Math.sin(f * 0.2) * 1.5 + (run ? 3 : 0); c.moveTo(-1, oy - h + 5); c.lineTo(-9 - fl, oy - h + 7 + fl * 0.5); c.lineTo(-7 - fl * 0.6, oy - 2); c.lineTo(-1, oy - 3); c.closePath(); fs(c, '#9b6bd9', ink, 0.9); if (pose === 'glide') { c.beginPath(); c.moveTo(-1, oy - h + 5); c.lineTo(-12, oy - h + 2); c.lineTo(-12, oy - h + 12); c.lineTo(10, oy - h + 12); c.lineTo(10, oy - h + 2); c.closePath(); fs(c, 'rgba(155,107,217,.9)', ink, 0.9); } }
     // ears
-    const earA = pose === 'run' ? -0.5 + Math.sin(ph) * 0.2 : pose === 'jump' ? 0.2 : pose === 'fall' || pose === 'glide' ? -0.9 : Math.sin(f * 0.05) * 0.06 - 0.1;
+    const earA = pose === 'run' ? -0.5 + Math.sin(ph) * 0.2 : pose === 'jump' ? 0.2 : pose === 'fall' || pose === 'glide' || pose === 'swim' ? -0.9 : Math.sin(f * 0.05) * 0.06 - 0.1;
     for (const s of [0, 1]) { c.save(); c.translate(-1 + s * 4, oy - h - 0.5 + bob); c.rotate(earA * (s ? 0.8 : 1) - (s ? 0.05 : 0.2)); ell(c, 0, -5, 2.2, 6); fs(c, '#fff4e6', ink, 0.9); ell(c, 0, -5, 1, 4); fs(c, '#ffb3c6'); c.restore(); }
     // legs
     c.fillStyle = '#fff4e6'; c.strokeStyle = ink; c.lineWidth = 0.9;
-    const l1 = run ? Math.sin(ph) * 3 : pose === 'jump' ? 2 : pose === 'fall' ? -1 : 0, l2 = run ? -Math.sin(ph) * 3 : pose === 'jump' ? -2 : 0;
+    const sw = pose === 'swim'; const l1 = run || sw ? Math.sin(ph) * 3 : pose === 'jump' ? 2 : pose === 'fall' ? -1 : 0, l2 = run || sw ? -Math.sin(ph) * 3 : pose === 'jump' ? -2 : 0;
     if (!crouch) { rr(c, -4 + l1, oy - 3.5, 4, 3.5, 1.5); fs(c, '#ffd6a8', ink, 0.8); rr(c, 1 + l2, oy - 3.5, 4, 3.5, 1.5); fs(c, '#ffd6a8', ink, 0.8); }
     if (p.gear === 1) { // spring boots
       c.strokeStyle = '#ff8a3d'; c.lineWidth = 1.5; for (const lx of [-4 + l1, 1 + l2]) { c.beginPath(); for (let i = 0; i < 3; i++) { c.moveTo(lx, oy - 3 + i); c.lineTo(lx + 4, oy - 2.4 + i); } c.stroke(); }
@@ -342,10 +376,12 @@
     update() { const a = this.a; for (let i = a.length - 1; i >= 0; i--) { const p = a[i]; p.t++; p.x += p.vx; p.y += p.vy; p.vy += p.g || 0; p.vx *= p.dr || 1; if (p.t >= p.life) { a[i] = a[a.length - 1]; a.pop(); } } const q = this.pop; for (let i = q.length - 1; i >= 0; i--) { q[i].t++; if (q[i].t > 40) q.splice(i, 1); } }
     burst(x, y, n, col, o) { o = o || {}; for (let i = 0; i < n; i++) { const a = (o.arc || TAU) * (i / n) + (o.a0 || 0) + (i * 7 % 3) * 0.2, s = (o.s || 1.4) * (0.5 + ((i * 37) % 10) / 10); this.add({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s + (o.up || 0), g: o.g === undefined ? 0.06 : o.g, life: o.life || 28, t: 0, col, r: o.r || 1.6, kind: o.kind || 'dot', dr: 0.98 }); } }
     text(x, y, s, col) { this.pop.push({ x, y, s, col: col || '#fff', t: 0 }); }
-    draw(c) {
+    draw(c, up) {
       for (const p of this.a) { const k = 1 - p.t / p.life; c.globalAlpha = Math.max(0, Math.min(1, k * 1.4)); c.fillStyle = p.col; if (p.kind === 'star') { starPath(c, p.x, p.y, p.r * 1.8, p.r * 0.8, 4); c.fill(); } else if (p.kind === 'ring') { c.strokeStyle = p.col; c.lineWidth = 1; c.beginPath(); c.arc(p.x, p.y, Math.max(0, p.t) * 0.9, 0, TAU); c.stroke(); } else { c.beginPath(); c.arc(p.x, p.y, p.r * (0.5 + k * 0.5), 0, TAU); c.fill(); } }
-      c.globalAlpha = 1;
-      for (const q of this.pop) { c.globalAlpha = Math.max(0, 1 - q.t / 40); c.fillStyle = q.col; c.font = 'bold 8px sans-serif'; c.textAlign = 'center'; c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 2; c.strokeText(q.s, q.x, q.y - q.t * 0.35); c.fillText(q.s, q.x, q.y - q.t * 0.35); }
+      c.globalAlpha = 1; if (up === false) { this.words(c, true); return; } this.words(c, false);
+    }
+    words(c, over) {
+      for (const q of this.pop) { c.save(); if (over) { c.translate(0, q.y * 2); c.scale(1, -1); } c.globalAlpha = Math.max(0, 1 - q.t / 40); c.fillStyle = q.col; c.font = 'bold 8px sans-serif'; c.textAlign = 'center'; c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 2; c.strokeText(q.s, q.x, q.y - q.t * 0.35); c.fillText(q.s, q.x, q.y - q.t * 0.35); c.restore(); }
       c.globalAlpha = 1;
     }
   }
@@ -393,24 +429,34 @@
 
   // ---- the whole frame
   // o: { w, h (CSS px of the canvas), sc (px per logical unit), t (frame counter), theme, fx, dark, medGot }
+  let off = null, handT = 0;
   function draw(c, S, o) {
     const th1 = THEMES[o.theme] || THEMES.meadow, th = S.flip ? th1.back : th1, L = S.L, sc = o.sc, vw = o.w / sc, vh = o.h / sc;
     c.setTransform(o.dpr || 1, 0, 0, o.dpr || 1, 0, 0);
     c.save(); c.scale(sc, sc);
+    const mk = mirrorK(S, o.still), kind = S.flip ? E.fk(S) : '', ceil = kind === 'ceil';
+    if (mk !== 1 && !ceil) { c.fillStyle = th.back ? '#2b3b66' : '#25305a'; c.fillRect(0, 0, vw, vh); c.translate(0, vh / 2); c.scale(1, mk); c.translate(0, -vh / 2); }   // the whole picture turns, the buttons and the counters do not
     // vertical layout: the level is 13 rows; the floor sits on the bottom edge when the canvas is taller
     const camx = Math.round(S.cam.x * sc) / sc, oy = Math.max(0, vh - L.H * TS);
     SC.draw(c, vw, vh, camx, o.t, sc * (o.dpr || 1), { theme: th1.id, back: S.flip, turn: S.flipT > 0 ? 1 - S.flipT / 40 : 1, x: S.p.x + S.p.w / 2 - camx, y: oy + S.p.y + S.p.h });
+    if (ceil) { c.translate(0, oy * 2 + L.H * TS); c.scale(1, -1); }
     const shx = S.shake > 0 ? Math.sin(o.t * 2.1) * Math.min(S.shake, 6) * 0.35 : 0, shy = S.shake > 0 ? Math.cos(o.t * 1.7) * Math.min(S.shake, 6) * 0.3 : 0;
     c.translate(-camx + shx, oy + shy);
     const tx0 = Math.max(0, Math.floor(camx / TS) - 1), tx1 = Math.min(L.W - 1, Math.ceil((camx + vw) / TS) + 1);
     const oo = { t: o.t, medGot: o.medGot };
+    if (kind === 'sky' || kind === 'feather') { c.save(); airFx(c, kind, camx, vw, L.H * TS, o.t); c.restore(); }      // behind the tiles, so coins and medals keep their colour
+    // a shadow play: everything is drawn on its own sheet, blackened, and laid on the lit screen
+    const main = c, shade = kind === 'shadow'; if (shade) {
+      const m = c.getTransform(), g = c.createRadialGradient(camx + vw / 2, 80, 30, camx + vw / 2, 100, vw * 0.62); g.addColorStop(0, 'rgba(255,240,196,.96)'); g.addColorStop(0.7, 'rgba(250,205,130,.9)'); g.addColorStop(1, 'rgba(150,84,60,.92)'); c.fillStyle = g; c.fillRect(camx - 10, -400, vw + 20, vh + 800);
+      off = off || document.createElement('canvas'); if (off.width !== c.canvas.width || off.height !== c.canvas.height) { off.width = c.canvas.width; off.height = c.canvas.height; } c = off.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, off.width, off.height); c.setTransform(m);
+    }
     // water goes behind things, in front of the sky
     for (let ty = 0; ty < L.H; ty++) for (let tx = tx0; tx <= tx1; tx++) {
       const t = E.tl(S, tx, ty); if (t === 0) continue;
       if (t === T.WATER) continue;
       c.save(); drawTile(c, S, th, tx, ty, t, oo); c.restore();
     }
-    c.fillStyle = th.gFill; c.fillRect(camx - 8, L.H * TS, vw + 16, 400);
+    c.fillStyle = th.gFill; if (ceil) c.fillRect(camx - 8, -400, vw + 16, 400); else c.fillRect(camx - 8, L.H * TS, vw + 16, 400);
     // platforms and creatures
     for (const e of S.en) { if (e.x + e.w < camx - 40 || e.x > camx + vw + 40) continue; if (e.k === 'plat') drawPlat(c, e, th, o.t); }
     for (const e of S.en) { if (e.k === 'plat') continue; const ax = e.k === 'pend' ? e.ax : e.x; if (ax + e.w < camx - 90 || ax > camx + vw + 90) continue; c.save(); drawEnemy(c, e, th, o.t, S); c.restore(); }
@@ -419,8 +465,17 @@
     // water overlay (in front)
     c.fillStyle = 'rgba(70,170,240,.38)';
     for (let ty = 0; ty < L.H; ty++) for (let tx = tx0; tx <= tx1; tx++) if (E.tl(S, tx, ty) === T.WATER) { const top = E.tl(S, tx, ty - 1) !== T.WATER; c.fillRect(tx * TS, ty * TS + (top ? 3 : 0), TS, TS - (top ? 3 : 0)); if (top) { c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(tx * TS, ty * TS + 2 + Math.sin(o.t * 0.1 + tx) * 0.8, TS, 1.2); c.fillStyle = 'rgba(70,170,240,.38)'; } }
-    if (o.fx) o.fx.draw(c);
-    if (L.meta.dark && !o.noDark) { // darkness: only a small light around the hero; medals, flags and the goal keep a faint glow
+    if (shade) {
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#23152f'; c.fillRect(0, 0, off.width, off.height); c.restore(); c = main; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(off, 0, 0); c.restore();
+      for (let ty = 0; ty < L.H; ty++) for (let tx = tx0; tx <= tx1; tx++) { const t = E.tl(S, tx, ty); if (t === T.MEDAL || t === T.CP || t === T.GOAL || t === T.COIN || t === T.FLIP || t === T.FRONTX || t === T.BACKX) { c.save(); drawTile(c, S, th, tx, ty, t, oo); c.restore(); } }
+      const p = S.p, f = p.face >= 0 ? 1 : -1, k = p.pw ? 1.22 : 1; if (!p.dead) { c.save(); c.translate(p.x + p.w / 2, p.y + p.h); c.scale(f * k, k); const h = p.crouch ? 8 : 14; ell(c, 3.2, -h + 4.5, 1.6, 1.9); fs(c, '#fff'); c.fillStyle = '#e8384f'; c.fillRect(-4, -h + 7.5, 9, 2); c.fillRect(-9, -h + 8 + Math.sin(o.t * 0.25), 5, 1.5); c.restore(); }
+      for (const e of S.en) if (e.k !== 'plat' && e.k !== 'item' && e.x > camx - 20 && e.x < camx + vw + 20) { c.fillStyle = '#ff5a4a'; const y = e.y + e.h * 0.4; ell(c, e.x + e.w * 0.32, y, 1.3, 1.3); c.fill(); ell(c, e.x + e.w * 0.68, y, 1.3, 1.3); c.fill(); }
+    }
+    if (kind === 'time') { const x = camx + vw / 2, y = 62, r = 30, st = S.stop; c.save(); if (st) { c.fillStyle = 'rgba(40,60,130,.3)'; c.fillRect(camx - 10, -400, vw + 20, vh + 800); } c.globalAlpha = st ? 0.85 : 0.3; c.strokeStyle = st ? '#ffe9a8' : '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); for (let i = 0; i < 12; i++) { const a = i * TAU / 12; c.beginPath(); c.moveTo(x + Math.cos(a) * r * 0.84, y + Math.sin(a) * r * 0.84); c.lineTo(x + Math.cos(a) * r * 0.94, y + Math.sin(a) * r * 0.94); c.stroke(); } if (!st) handT++; for (const [q, l] of [[0.05, 0.75], [0.0042, 0.5]]) { const a = handT * q - Math.PI / 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r * l, y + Math.sin(a) * r * l); c.stroke(); } c.restore(); }
+    if (o.fx) o.fx.draw(c, mk > 0);
+    if (kind === 'gust') { c.save(); windFx(c, S, camx, vw, L.H * TS, o.t); c.restore(); }
+    if (mk < 0 && !ceil) { c.fillStyle = 'rgba(140,215,255,.1)'; c.fillRect(camx - 20, -80, vw + 40, L.H * TS + 160); c.fillStyle = 'rgba(255,255,255,.2)'; for (let i = 0; i < 9; i++) { const y = ((i * 29 + o.t * 0.12) % 232) - 12, x = camx + ((i * 83 - camx * 0.4 + 4000 * vw) % (vw + 80)) - 60; c.fillRect(x + Math.sin(o.t * 0.04 + i) * 6, y, 26 + (i % 4) * 12, 0.9); } }
+    if (L.meta.dark && !o.noDark && !shade) { // darkness: only a small light around the hero; medals, flags and the goal keep a faint glow
       const hp = S.p, hx = hp.x + hp.w / 2, hy = hp.y + hp.h / 2, r1 = 150 + Math.sin(o.t * 0.05) * 3;
       const g = c.createRadialGradient(hx, hy, 18, hx, hy, r1); g.addColorStop(0, 'rgba(6,6,28,0)'); g.addColorStop(1, 'rgba(6,6,28,.74)');
       c.fillStyle = g; c.fillRect(camx - 20, -60, vw + 40, vh + 140);

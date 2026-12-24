@@ -31,11 +31,15 @@
   // the reverse side of the cloth: a big button (Z) turns the world over, and every course has its own rule there (level.flip)
   //   swap only the two-sided patches change - bouncy every landing bounces - feather falls slowly - giant / tiny the hero's size - dash the ground runs with you - beat front and back patches take turns
   //   mirror the picture is upside down - ride creatures are cushions you can bounce on for ever - sky you swim through the air - shadow only outlines are left
-  const FLIPS = ['swap', 'bouncy', 'feather', 'giant', 'tiny', 'dash', 'beat', 'mirror', 'ride', 'sky', 'shadow'], BEAT = 84;
+  //   gust the wind blows ahead, rests, blows back, rests (ducking holds you) - ball you roll inside a snowball that breaks things once it is fast - ceil you fall up and walk on the ceiling
+  //   time everything but you stands still while you stand still
+  const FLIPS = ['swap', 'bouncy', 'feather', 'giant', 'tiny', 'dash', 'beat', 'mirror', 'ride', 'sky', 'shadow', 'gust', 'ball', 'ceil', 'time'], BEAT = 84, GUST = 240;
   const SIZE = { giant: [20, 28, 16], tiny: [6, 8, 5] };
   // patches (one at a time, chosen before a course): 1 high crouch jump, 2 longer twirl, 3 coin magnet, 4 one rescue from a pit, 5 faster run, 6 sticky wall jumps
   const PATCH = { heel: 1, fluff: 2, magnet: 3, charm: 4, swift: 5, sticky: 6 };
-  const fk = S => S.flip ? S.L.meta.flip || 'feather' : '';
+  // a course has one rule for its reverse side (flip), or one for each stretch (zones: [first column, rule]); 'ceil' and 'ride' are never mixed with others
+  const ruleAt = (m, tx) => { if (!m.zones) return m.flip || 'feather'; let r = m.zones[0][1]; for (const z of m.zones) if (tx >= z[0]) r = z[1]; return r; };
+  const fk = S => !S.flip ? '' : S.L.meta.zones ? ruleAt(S.L.meta, S.p.x / TS) : S.L.meta.flip || 'feather';
   const ACT_R = 300;               // enemies only move when the player is within this many px (fixed, so the sim never depends on the screen size)
 
   // ---- deterministic sine (table + linear interpolation; no Math.sin in the sim)
@@ -80,6 +84,20 @@
     return L;
   }
 
+  // the level as seen by someone who walks on the ceiling: the same map upside down ('ceil' only). Medals and flags keep their numbers.
+  function face(L, fl) {
+    if (L.meta.flip !== 'ceil') return L; const b = L.base || L; if (!fl) return b; if (b.mir) return b.mir;
+    const H = b.H, W = b.W, v = o => o && Object.assign({}, o, { y: H - 1 - o.y }), m = Object.assign({}, b, { base: b, t: new Uint8Array(W * H), ents: b.ents.map(v), start: v(b.start), goal: v(b.goal), cps: b.cps.map(v), medals: b.medals.map(v), bur: b.bur.map(q => ({ x: q.x, y: H - 1 - q.y, tx: q.tx, ty: H - 1 - q.ty })), burAt: {} });
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const t = b.t[(H - 1 - y) * W + x]; m.t[y * W + x] = t === T.SPIKE ? T.CSPIKE : t === T.CSPIKE ? T.SPIKE : t; }
+    for (const q of m.bur) m.burAt[q.y * W + q.x] = q; return b.mir = m;
+  }
+  function turnMap(S) { // everything in the state changes to the other way up
+    const h = S.L.H * TS, W = S.L.W, up = o => { o.y = h - o.y - (o.h || 0); if (o.vy) o.vy = -o.vy; }, mod = {}; S.L = face(S.L, S.flip);
+    for (const k in S.mod) { const x = k % W, y = (k - x) / W; mod[(S.L.H - 1 - y) * W + x] = S.mod[k]; } S.mod = mod;
+    up(S.p); S.p.on = false; S.p.ride = -1; S.p.jumping = false; S.p.rope = null; if (S.safe) S.safe = { x: S.safe.x, y: h - S.safe.y - PH };
+    for (const e of S.en) { up(e); if (e.oy !== undefined) e.oy = h - e.oy - (e.h || 0); if (e.ay !== undefined) e.ay = h - e.ay; }
+  }
+
   // ---- state
   function newState(L, opts) {
     opts = opts || {};
@@ -87,7 +105,7 @@
     const S = {
       L, f: 0, rng: (hashStr(L.id) ^ (opts.seed | 0)) >>> 0, mod: {}, en: [], p: null, cam: { x: 0 }, vw: opts.vw || 320,
       coins: 0, med: 0, hurts: 0, deaths: 0, stomps: 0, maxCombo: 0, pounds: 0, cpIdx: -1, bossDead: 0, res: null, safe: null,
-      assist: { hearts: !!as.hearts, auto: !!as.auto, slow: !!as.slow }, reserve: (opts.reserve | 0), flip: 0, flipT: 0, bt: 0, flips: 0, patch: (opts.patch | 0), charm: (opts.patch | 0) === 4 ? 1 : 0, prev: 0, ev: [], snap: null, bump: null, shake: 0, gearsUsed: 0, cond: { ribbon: 0, glide: 0, swim: 0, burrow: 0 },
+      assist: { hearts: !!as.hearts, auto: !!as.auto, slow: !!as.slow }, reserve: (opts.reserve | 0), stop: 0, flip: 0, flipT: 0, bt: 0, flips: 0, patch: (opts.patch | 0), charm: (opts.patch | 0) === 4 ? 1 : 0, prev: 0, ev: [], snap: null, bump: null, shake: 0, gearsUsed: 0, cond: { ribbon: 0, glide: 0, swim: 0, burrow: 0 },
     };
     const st = L.start || { x: 2, y: L.H - 4 };
     S.p = { x: st.x * TS + 3, y: st.y * TS + 2, w: PW, h: PH, vx: 0, vy: 0, face: 1, on: false, coy: 0, buf: 0, jumping: false, crouch: false, pound: 0, inv: 0, gear: opts.gear || 0, swim: false,
@@ -106,7 +124,7 @@
       if (k === 'platH') S.en.push({ k: 'plat', sub: 'h', x: x - 4, y: y + 8, w: 40, h: 8, ox: x - 4, oy: y + 8, t: 0, dx: 0, dy: 0, px: 0, py: 0, vx: 0, vy: 0 });
       else if (k === 'platV') S.en.push({ k: 'plat', sub: 'v', x: x - 4, y: y + 8, w: 40, h: 8, ox: x - 4, oy: y + 8, t: 0, dx: 0, dy: 0, px: 0, py: 0, vx: 0, vy: 0 });
       else if (k === 'crumble') S.en.push({ k: 'plat', sub: 'c', x: x - 4, y: y + 8, w: 40, h: 8, ox: x - 4, oy: y + 8, t: 0, s: 0, dx: 0, dy: 0, px: 0, py: 0, vx: 0, vy: 0 });
-      else if (GEAR[k]) S.en.push({ k: 'item', sub: GEAR[k], x: x + 2, y: y + 4, w: 12, h: 12, vx: 0, vy: 0, t: 99, dead: 0 });
+      else if (GEAR[k]) S.en.push(gearItem(d, di));
       else if (k === 'boss') { const bk = S.L.meta.boss || 'bear', df = DEF[bk], m = S.L.meta; S.en.push({ k: 'boss', bk, x: x + 8 - df.w / 2, y: y + 16 - df.h, w: df.w, h: df.h, vx: 0, vy: 0, dir: -1, s: 0, t: 0, hp: BOSS_HP[bk], inv: 0, ox: x, oy: y, awake: 0, dead: 0, ph: 0, bx0: (m.arenaX0 || 0) * TS, bx1: (m.arenaX1 || L.W) * TS, sh: bk === 'golem' ? 1 : 0, cnt: 0, fy: (m.floorRow || 10) * TS, hide: bk === 'mouse' ? 1 : 0, hole: 1 }); if (bk === 'duck') { const b = S.en[S.en.length - 1]; b.y = (m.surfaceRow || 8) * TS - b.h + 10; b.x = x - 8; } if (bk === 'owl') { const b = S.en[S.en.length - 1]; b.y = 3 * TS; } if (bk === 'mouse') { const b = S.en[S.en.length - 1]; b.y = b.fy + 6; } }
       else if (k === 'pend') S.en.push({ k, x: x + 3, y: y + 3, w: 10, h: 10, ax: x + 8, ay: y, len: 88, t: (x * 7) % 64, dead: 0, ph: (x % 5) * 0.8 });
       else if (k === 'cannon') S.en.push({ k, x, y, w: 16, h: 16, t: 60 + (x * 3) % 50, dir: -1, dead: 0, ox: x, oy: y });
@@ -123,15 +141,15 @@
   // ---- cloning (the core is plain data; the static level is shared)
   function cloneEn(e) { return { ...e }; }   // spread keeps one hidden class per kind: the analysis and the solver clone millions of times
   function cloneP(p) { const o = { ...p }; if (p.rope) o.rope = { ax: p.rope.ax, ay: p.rope.ay, len: p.rope.len }; return o; }
-  function snapOf(S) { return { flip: S.flip, bt: S.bt, charm: S.charm, p: cloneP(S.p), en: S.en.map(cloneEn), mod: Object.assign({}, S.mod), coins: S.coins, med: S.med, cpIdx: S.cpIdx, bossDead: S.bossDead, rng: S.rng, safe: S.safe && { x: S.safe.x, y: S.safe.y }, gearsUsed: S.gearsUsed, reserve: S.reserve }; }
+  function snapOf(S) { return { L: S.L, flip: S.flip, bt: S.bt, charm: S.charm, p: cloneP(S.p), en: S.en.map(cloneEn), mod: Object.assign({}, S.mod), coins: S.coins, med: S.med, cpIdx: S.cpIdx, bossDead: S.bossDead, rng: S.rng, safe: S.safe && { x: S.safe.x, y: S.safe.y }, gearsUsed: S.gearsUsed, reserve: S.reserve }; }
   function clone(S) {
-    return { flip: S.flip, flipT: S.flipT, bt: S.bt, flips: S.flips, patch: S.patch, charm: S.charm, L: S.L, f: S.f, rng: S.rng, mod: Object.assign({}, S.mod), en: S.en.map(cloneEn), p: cloneP(S.p), cam: { x: S.cam.x }, vw: S.vw, coins: S.coins, med: S.med, hurts: S.hurts, deaths: S.deaths, stomps: S.stomps,
+    return { stop: S.stop, flip: S.flip, flipT: S.flipT, bt: S.bt, flips: S.flips, patch: S.patch, charm: S.charm, L: S.L, f: S.f, rng: S.rng, mod: Object.assign({}, S.mod), en: S.en.map(cloneEn), p: cloneP(S.p), cam: { x: S.cam.x }, vw: S.vw, coins: S.coins, med: S.med, hurts: S.hurts, deaths: S.deaths, stomps: S.stomps,
       maxCombo: S.maxCombo, pounds: S.pounds, cpIdx: S.cpIdx, bossDead: S.bossDead, res: S.res && Object.assign({}, S.res), safe: S.safe && { x: S.safe.x, y: S.safe.y }, assist: S.assist, reserve: S.reserve, prev: S.prev, ev: [], snap: S.snap,
       bump: S.bump, shake: S.shake, gearsUsed: S.gearsUsed, cond: Object.assign({}, S.cond) };
   }
   function restore(S) {
     const sn0 = S.snap, c = { p: cloneP(sn0.p), en: sn0.en.map(cloneEn), mod: Object.assign({}, sn0.mod) };
-    S.p = c.p; S.en = c.en; S.mod = c.mod; S.coins = sn0.coins; S.med = sn0.med; S.cpIdx = sn0.cpIdx; S.bossDead = sn0.bossDead; S.rng = sn0.rng; S.safe = sn0.safe && { x: sn0.safe.x, y: sn0.safe.y };
+    S.L = sn0.L; S.p = c.p; S.en = c.en; S.mod = c.mod; S.coins = sn0.coins; S.med = sn0.med; S.cpIdx = sn0.cpIdx; S.bossDead = sn0.bossDead; S.rng = sn0.rng; S.safe = sn0.safe && { x: sn0.safe.x, y: sn0.safe.y };
     S.flip = sn0.flip | 0; S.bt = sn0.bt | 0; S.charm = S.patch === 4 ? 1 : 0; S.gearsUsed = sn0.gearsUsed; S.reserve = sn0.reserve | 0; S.p.inv = 90; S.p.dead = 0; S.p.vx = 0; S.p.vy = 0; S.p.rope = null; S.cam.x = camTarget(S); S.bump = null;
   }
 
@@ -145,6 +163,8 @@
     return t === T.FRONT ? (side(S) ? T.FRONTX : t) : t === T.BACK ? (side(S) ? t : T.BACKX) : t;
   }
   // which face of the cloth is up for the two-sided patches (on the beat they take turns)
+  // the wind of a 'gust' course: 1 ahead, -1 back, 0 calm
+  const gustOf = S => { if (fk(S) !== 'gust') return 0; const b = S.bt % GUST; return b < 95 ? 1 : b < 125 ? 0 : b < 205 ? -1 : 0; };
   const side = S => fk(S) === 'beat' ? ((S.bt / BEAT) | 0) % 2 ^ 1 : S.flip;
   function setTl(S, tx, ty, v) { S.mod[ty * S.L.W + tx] = v; }
   const solid = (S, tx, ty) => SOLID[tl(S, tx, ty)] === 1;
@@ -198,12 +218,13 @@
     const prev = S.prev; S.prev = inp;
     S.f++;
     if (S.shake > 0) S.shake--;
-    const p = S.p; if (S.flipT > 0) S.flipT--; if (S.flip) { S.bt++; if (fk(S) === 'beat' && S.bt % BEAT === 0) ev(S, 'beat', p.x, p.y); if (fk(S) === 'beat' && S.bt % BEAT === BEAT - 18) ev(S, 'tick', p.x, p.y); }
+    const p = S.p; if (S.flipT > 0) S.flipT--; if (S.flip) { S.bt++; if (fk(S) === 'gust' && (S.bt % GUST === 1 || S.bt % GUST === 125)) ev(S, 'gust', p.x, p.y, gustOf(S)); if (fk(S) === 'beat' && S.bt % BEAT === 0) ev(S, 'beat', p.x, p.y); if (fk(S) === 'beat' && S.bt % BEAT === BEAT - 18) ev(S, 'tick', p.x, p.y); }
     if (p.dead) { deadStep(S); return; }
-    for (const e of S.en) if (e.k === 'plat') platStep(S, e);
+    const stop = fk(S) === 'time' && p.on && p.stand > 2 && Math.abs(p.vx) < 0.12 && !(inp & (B.L | B.R | B.J)); if (stop !== !!S.stop) { S.stop = stop ? 1 : 0; ev(S, stop ? 'stop' : 'go', p.x, p.y); }      // nobody moves until you do
+    for (const e of S.en) if (e.k === 'plat') { if (stop) { e.dx = e.dy = 0; e.px = e.x; e.py = e.y; } else platStep(S, e); }
     playerStep(S, inp, prev);
     if (p.dead) { camStep(S); return; }
-    for (let i = 0; i < S.en.length; i++) { const e = S.en[i]; if (e.k !== 'plat') enemyStep(S, e); }
+    if (!stop) for (let i = 0; i < S.en.length; i++) { const e = S.en[i]; if (e.k !== 'plat') enemyStep(S, e); }
     interact(S);
     if (S.en.some(e => e.dead)) S.en = S.en.filter(e => !e.dead);
     camStep(S);
@@ -267,10 +288,11 @@
     }
     if (p.crouch && p.h > CHn) { p.y += p.h - CHn; p.h = CHn; }
     let max = p.swim ? 1.05 : (run ? 2.25 : 1.35), acc, fr;
-    if (S.patch === 5 && run && !p.swim) max = 2.6; if (kind === 'giant') max *= 0.9; else if (kind === 'sky') max = 1.7; else if (kind === 'dash') max = r ? 3 : l ? 1.6 : 2.3;
+    if (S.patch === 5 && run && !p.swim) max = 2.6; if (kind === 'giant') max *= 0.9; else if (kind === 'sky') max = 1.7; else if (kind === 'dash') max = r ? 3 : l ? 1.6 : 2.3; else if (kind === 'ball') max = 3.3;
     if (p.crouch) max = kind === 'dash' ? 2.3 : 0.5;
     if (p.on) { acc = onIce ? 0.035 : (run ? 0.14 : 0.11); fr = onIce ? 0.012 : 0.13; if (dir && Math.sign(p.vx) === -dir) acc += onIce ? 0.03 : 0.16; }
     else { acc = p.swim ? 0.06 : 0.085; fr = p.swim ? 0.03 : 0.012; if (dir && Math.sign(p.vx) === -dir) acc += 0.05; }
+    if (kind === 'ball') { acc = p.on ? 0.05 : 0.03; fr = 0.006; if (dir && Math.sign(p.vx) === -dir) acc = 0.075; }
     const glide = p.gear === 2 && !p.on && !p.swim && !p.rope && p.vy > 0.3 && jh;
     if (glide) max = Math.max(max, 2.6);
     if (p.rope) { acc = 0.05; max = 3.2; }
@@ -281,7 +303,7 @@
     let push = 0;
     if (p.on && gt === T.CONVR) push = 0.65; else if (p.on && gt === T.CONVL) push = -0.65;
     if (tl(S, cx, cyb) === T.WIND || tl(S, cx, Math.floor((p.y + p.h) / TS)) === T.WIND) { p.vy -= 0.62; if (p.vy < -2.3) p.vy = -2.3; p.on = false; p.windT = 6; }
-    if (S.L.meta.wind) push += S.L.meta.wind;
+    if (S.L.meta.wind) push += S.L.meta.wind; const gu = p.crouch ? 0 : gustOf(S); if (gu) push += gu * (p.on ? 0.45 : 0.95);
     // ---- jump / swim
     // down + jump on a one-way floor drops through it (no jump)
     if (p.swim) p.wet = 24; else if (p.wet > 0) p.wet--;
@@ -291,7 +313,7 @@
     if (p.on) p.coy = 6; else if (p.coy > 0) p.coy--;
     if (p.swim) {
       if (jp) { const surface = kind !== 'sky' && tl(S, cx, cyb - 1) !== T.WATER; p.vy = surface ? -5.4 : -2.5; ev(S, 'swim', p.x, p.y); S.cond.swim++; p.buf = 0; }   // at the surface a stroke hops you out of the water
-      p.vy = Math.min(p.vy + 0.13, 1.5);
+      p.vy = Math.min(p.vy + 0.13, 1.5); if (kind === 'sky' && p.y < 14) { p.y = 14; p.vy = Math.max(p.vy, 0); }   // the sea in the air ends at the top of the picture
       if (p.vy < -6) p.vy = -6;
     } else if (!p.rope) {
       if (p.buf > 0 && p.coy > 0) {
@@ -330,9 +352,9 @@
       p.ride = -1;
     } else {
       // ---- move
-      const vx = p.vx + push * (p.on ? 1 : (S.L.meta.wind ? 1 : 0));
+      const vx = p.vx + push * (p.on ? 1 : (S.L.meta.wind || gu ? 1 : 0));
       const hitX = moveX(S, p, p.swim ? vx : vx);
-      if (hitX) { if (kind === 'giant' && smashSide(S, vx > 0 ? 1 : -1)) S.shake = 5; else p.vx = 0; }
+      if (hitX) { if ((kind === 'giant' || fast(S)) && smashSide(S, vx > 0 ? 1 : -1)) S.shake = 5; else p.vx = 0; }
       const wd = dir && !p.on && !p.swim && !p.pound && p.vy > -1 && tl(S, dir > 0 ? Math.floor((p.x + p.w + 1) / TS) : Math.floor((p.x - 1) / TS), Math.floor((p.y + p.h * 0.6) / TS));
       if (wd && SOLID[wd] && wd !== T.ICE && !hasGround(S, { x: p.x, y: p.y + 6, w: p.w, h: p.h })) { if (p.vy > 1.25) { p.vy = 1.25; if (S.f % 6 === 0) ev(S, 'slidewall', dir > 0 ? p.x + p.w : p.x, p.y + p.h); } p.wall = dir; p.wallT = 7; }
       const pb = p.y + p.h;
@@ -375,6 +397,7 @@
   function turnOver(S) {
     const p = S.p; if (S.flipT > 0) return; S.flip ^= 1; S.flipT = 40; S.bt = 0; S.flips++;
     if (S.flip && fk(S) === 'ride') { const o = { L: S.L, en: [] }; spawn(o); for (const e of o.en) if (DEF[e.k] && e.k !== 'boss' && !S.en.some(q => q.id === e.id)) S.en.push(e); }      // the cushions are all back, or a wall behind one could shut the way
+    if (S.L.meta.flip === 'ceil') turnMap(S);
     S.shake = 6; p.inv = Math.max(p.inv, 30);
     ev(S, 'flip', p.x + p.w / 2, p.y + p.h, S.flip);
   }
@@ -409,6 +432,7 @@
   function stunAbove(S, tx, ty) { // bumping a block from below flips the walkers standing on it
     for (const e of S.en) if (!e.dead && DEF[e.k] && DEF[e.k].st && e.k !== 'boss' && e.k !== 'item' && Math.abs(e.x + e.w / 2 - (tx * TS + 8)) < 12 && Math.abs(e.y + e.h - ty * TS) < 3) { kill(S, e, 0); }
   }
+  const fast = S => fk(S) === 'ball' && Math.abs(S.p.vx) > 2;      // a snowball with a run-up
   function smashSide(S, dir) { // a giant breaks brick walls by running into them
     const p = S.p, tx = Math.floor((dir > 0 ? p.x + p.w + 1 : p.x - 1) / TS); let n = 0; for (let ty = Math.floor(p.y / TS); ty <= Math.floor((p.y + p.h - 1) / TS); ty++) if (tl(S, tx, ty) === T.BRICK) { setTl(S, tx, ty, T.AIR); ev(S, 'break', tx * TS + 8, ty * TS + 8); n++; } return n;
   }
@@ -498,12 +522,18 @@
     p.inv = 90; S.cam.x = camTarget(S);
   }
   // falling into a pit costs every power-up (big, suit and the reserve box), also the copy kept at the checkpoint
-  function loseAllPower(S) { const p = S.p; p.pw = 0; p.gear = 0; S.reserve = 0; if (S.snap) { S.snap.p.pw = 0; S.snap.p.gear = 0; S.snap.reserve = 0; } }
+  function loseAllPower(S) { const p = S.p; p.pw = 0; p.gear = 0; S.reserve = 0; regrow(S.L, S); if (S.snap) { S.snap.p.pw = 0; S.snap.p.gear = 0; S.snap.reserve = 0; regrow(S.L, S.snap); } }
+  // a suit that lies in the course comes back to its place when you lose yours, so a gap that needs it is never a dead end
+  function gearItem(d, id) { return { k: 'item', sub: GEAR[d.k], x: d.x * TS + 2, y: d.y * TS + 4, w: 12, h: 12, vx: 0, vy: 0, t: 99, dead: 0, id }; }
+  function regrow(L, o) { // o: the running state or the checkpoint copy
+    for (let i = 0; i < L.ents.length; i++) if (GEAR[L.ents[i].k] && !o.en.some(e => e.id === i && !e.dead)) o.en.push(gearItem(L.ents[i], i));
+    if (GEAR[L.meta.gear]) for (const k in o.mod) if (L.t[k] === T.GBLK) delete o.mod[k];      // and the box that held it is full again
+  }
   function fell(S) { const p = S.p; if (S.charm > 0) { S.charm = 0; p.y = S.L.H * TS - 4; p.vy = -11.5; p.jumping = false; p.pound = 0; p.spins = 0; p.inv = 60; ev(S, 'charm', p.x, p.y); return; } ev(S, 'fall', p.x, S.L.H * TS); loseAllPower(S); spikeHit(S); }
   // returns true when the hit killed the player: gear -> big -> small -> lose
   function hurtCore(S) {
     const p = S.p; S.hurts++;
-    if (p.gear > 0) { p.gear = 0; p.rope = null; ev(S, 'gearoff', p.x, p.y); return false; }
+    if (p.gear > 0) { p.gear = 0; p.rope = null; if (!S.reserve) regrow(S.L, S); ev(S, 'gearoff', p.x, p.y); return false; }
     if (p.pw) { p.pw = 0; ev(S, 'shrink', p.x, p.y); return false; }
     if (S.assist.hearts) return false;
     die(S); return true;
@@ -764,7 +794,7 @@
         else hurt(S, e.x + e.w / 2);
         continue;
       }
-      if (fk(S) === 'giant' && e.k !== 'umb') { kill(S, e, 1); p.combo++; continue; }      // a giant walks right through them
+      if (fk(S) === 'giant' && e.k !== 'umb' || fast(S)) { kill(S, e, 1); p.combo++; continue; }      // a giant walks right through them
       if (above && falling && fk(S) === 'ride' && e.k !== 'pin') { p.vy = -8.4; p.on = false; p.jumping = true; p.pound = 0; p.ride = -1; p.spins = 0; p.wallS = 0; p.y = Math.min(p.y, e.y - p.h); e.sq = S.f; ev(S, 'boing', e.x + e.w / 2, e.y); continue; }
       if (above && falling) {
         if (e.k === 'pin') { if (p.pound && p.pw) { kill(S, e, 1); p.vy = -4; continue; } hurt(S, e.x + e.w / 2); continue; }
@@ -816,7 +846,7 @@
     return (h >>> 0).toString(16);
   }
 
-  const HE = { FLIPS, BEAT, PATCH, fk, side, givePower, useReserve, TS, B, T, CH, DEF, GEAR, PW, PH, BOSS_HP, parse, newState, step, clone, hash, sig, rle, unrle, runReplay, tl, solid, overlap, camTarget, hasGround, bossAI: {}, SOLID };
+  const HE = { ruleAt, FLIPS, BEAT, GUST, gustOf, fast, face, PATCH, fk, side, givePower, useReserve, TS, B, T, CH, DEF, GEAR, PW, PH, BOSS_HP, parse, newState, step, clone, hash, sig, rle, unrle, runReplay, tl, solid, overlap, camTarget, hasGround, bossAI: {}, SOLID };
   if (typeof module === 'object' && module && module.exports) module.exports = HE;
   root.HopEngine = HE;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

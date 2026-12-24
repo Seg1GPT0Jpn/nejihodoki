@@ -128,8 +128,8 @@
   // the whole backdrop. w, h in world units; res = canvas pixels per world unit, k = how much the kept pictures are enlarged (1 = copied as they are)
   function side(c, theme, back, w, h, camx, t, res, k) {
     const p = pal(theme, back), m = c.getTransform(), put = (pic, x, y) => { if (k === 1) c.drawImage(pic, Math.round(x * res), Math.round(y * res)); else c.drawImage(pic, x * res * k, y * res * k, pic.width * k, pic.height * k); };
-    c.save(); c.setTransform(1, 0, 0, 1, m.e, m.f); put(skyPic(theme, back, w, h, res), 0, 0);
-    if (theme === 'night') { c.setTransform(m); c.strokeStyle = p.acc[1]; c.lineWidth = 0.9; for (let i = 0; i < 26; i++) { const x = (hash(i, 1) * (w + 60) - camx * 0.04 * (1 + hash(i, 2)) + 9999 * (w + 60)) % (w + 60) - 20, y = hash(i, 4) * Math.min(h * 0.6, 120), s = 1.4 + hash(i, 9) * 1.8; c.globalAlpha = 0.45 + 0.45 * Math.abs(sin(t * 0.03 + i)); c.beginPath(); c.moveTo(x - s, y); c.lineTo(x + s, y); c.moveTo(x, y - s); c.lineTo(x, y + s); c.stroke(); } c.setTransform(1, 0, 0, 1, m.e, m.f); }
+    c.save(); c.setTransform(1, 0, 0, m.d / m.a, m.e, m.f); put(skyPic(theme, back, w, h, res), 0, 0);
+    if (theme === 'night') { c.setTransform(m); c.strokeStyle = p.acc[1]; c.lineWidth = 0.9; for (let i = 0; i < 26; i++) { const x = (hash(i, 1) * (w + 60) - camx * 0.04 * (1 + hash(i, 2)) + 9999 * (w + 60)) % (w + 60) - 20, y = hash(i, 4) * Math.min(h * 0.6, 120), s = 1.4 + hash(i, 9) * 1.8; c.globalAlpha = 0.45 + 0.45 * Math.abs(sin(t * 0.03 + i)); c.beginPath(); c.moveTo(x - s, y); c.lineTo(x + s, y); c.moveTo(x, y - s); c.lineTo(x, y + s); c.stroke(); } c.setTransform(1, 0, 0, m.d / m.a, m.e, m.f); }
     c.globalAlpha = theme === 'night' ? 0.7 : 0.95;
     for (let i = 0; i < 5; i++) { const span = w + 160, x = ((hash(i, 11) * span * 1.7 - camx * 0.07 - t * (0.03 + hash(i, 12) * 0.03)) % span + span) % span - 80, y = 24 + hash(i, 13) * 46 + sin(t * 0.012 + i * 2) * 2, pic = cloudPic(theme, back, i, res); put(pic, x - pic.width / res / 2, y - 100); }
     c.globalAlpha = 1;

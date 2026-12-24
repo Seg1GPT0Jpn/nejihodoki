@@ -41,8 +41,11 @@ test('daily levels: a real solver finishes a few of them (HOP_SLOW=1 for 6 dates
 });
 
 test('editor codes: round trip, bad codes are refused', () => {
-  const d = LV.get('2-2'); const code = ED.encode(d); ok(code.startsWith('HP1:') && code.length < 1200, code.length + ' chars');
-  const b = ED.decode(code); deep(b.rows, d.rows); eq(b.theme, d.theme); eq(b.gear, 'cape');
+  const d = LV.assemble({ id: 'ed', theme: 'atelier', gear: 'cape', parts: ['start2', 'capeBlock', 'updraft', 'birds', 'cp', 'liftA', 'windGap', 'iceSpikes', 'pool1', 'conv1', 'plain', 'goal'] }); const code = ED.encode(d); ok(code.startsWith('HP1:') && code.length < 1200, code.length + ' chars');
+  const b = ED.decode(code); deep(b.rows, d.rows); eq(b.theme, d.theme); eq(b.gear, 'cape'); eq(b.flip, null);
+  // a course with a reverse side: buttons, patches and the rule come back; old codes stay readable, unknown rules are refused
+  const cape = { theme: 'factory', gear: 'cape', flip: 'beat', rows: ED.blank(60).map((r, y) => y === 9 ? r.slice(0, 8) + 'Z' + r.slice(9) : y === 6 ? r.slice(0, 12) + '{{{{}}}' + r.slice(19) : r) }, c3 = ED.encode(cape), b3 = ED.decode(c3);
+  ok(c3.startsWith('HP2:'), c3); deep(b3.rows, cape.rows); eq([b3.theme, b3.gear, b3.flip].join(), 'factory,cape,beat'); eq(E.parse(b3).meta.flip, 'beat'); eq(ED.decode(c3.replace('HP2:1:2:4', 'HP2:1:2:99')), null); eq(ED.FLIPS.map(f => f[0]).join(), ',bouncy,ride,dash,beat,giant,sky,feather,mirror,gust,ball,ceil,shadow,time');
   for (const bad of ['', 'HP1:', 'HP1:9:0:abc', 'HP2:0:0:' + '_20|'.repeat(13), 'HP1:0:0:' + '_20|'.repeat(12), 'HP1:0:0:' + '_20|'.repeat(12) + '_19', 'HP1:0:0:' + 'Z20|'.repeat(13), 'HP1:0:0:' + '_999|'.repeat(13), null, 5]) eq(ED.decode(bad), null, String(bad).slice(0, 20));
   const blank = { theme: 'snow', gear: 'ribbon', rows: ED.blank(40) }; const c2 = ED.encode(blank); deep(ED.decode(c2).rows, blank.rows);
   // a blank level has a start and a goal and is passable
