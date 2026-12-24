@@ -36,7 +36,7 @@
       if ((e.k === 'drip') && !solid(e.x, e.y - 1)) warnings.push('drip at ' + e.x + ',' + e.y + ' has no ceiling');
       if (e.k === 'cannon' && e.y < 1) errors.push('cannon at the very top');
     }
-    for (const cp of L.cps) if (!solid(cp.x, cp.y + 1)) errors.push('checkpoint at ' + cp.x + ' has no ground');
+    for (const cp of L.cps) if (!solid(cp.x, cp.y + 1) && !(L.meta.flip === 'ceil' && solid(cp.x, cp.y - 1))) errors.push('checkpoint at ' + cp.x + ' has no ground');
     if (L.W > 110 && L.cps.length < 1) warnings.push('long level without a checkpoint');
     for (const b of L.bur) if (!solid(b.x, b.y + 1)) errors.push('burrow at ' + b.x + ',' + b.y + ' has no ground');
     // a start closer than 2 tiles to a pit or an enemy is unfair
@@ -54,6 +54,7 @@
     for (const dir of [1, -1]) for (const run of [0, 1]) for (const pre of [0, 14]) out.push({ dir, run, pre, jf: 30, kick: 1 });               // kicking off walls
     for (const dir of [1, -1]) for (const run of [0, 1]) for (const jf of [24, 60]) out.push({ dir, run, pre: 14, jf, twirl: 1 });
     for (const dir of [1, -1]) for (const run of [0, 1]) for (const stop of [undefined, 30, 60, 100, 150]) out.push({ dir, run, pre: 0, jf: 260, stop, flipOnly: 1 });   // bouncing on
+    for (const dir of [1, -1]) for (const pre of [70, 100]) for (const jf of [24, 60]) out.push({ dir, run: 1, pre, jf, flipOnly: 1, ball: 1 });   // a snowball needs a long run-up
     return out;
   })();
   function inputOf(sc, f, air, p) {
@@ -88,10 +89,10 @@
     let med = 0, goal = false, coins = 0;
     const key = (tx, ty, fl) => (fl * L.H + ty) * L.W + tx, bouncy = L.meta.flip === 'bouncy', ride = L.meta.flip === 'ride', cush = new Map(), late = [];   // late: the same spots at other moments of the beat, tried only when the first moment is not enough
     const solidBelow = (S, tx, ty) => { const t = E.tl(S, tx, ty + 1); return E.SOLID[t] === 1 || t === T.ONEWAY; };
-    const exact = opts.exact && L.meta.flip === 'beat', LOOP = E.BEAT * 2;   // exact: a spot remembers the moment of the beat you got there (slower, for the dead-end search)
+    const LOOP = L.meta.flip === 'beat' ? E.BEAT * 2 : L.meta.flip === 'gust' ? E.GUST : 0, exact = opts.exact && LOOP;   // exact: a spot remembers the moment of the beat you got there (slower, for the dead-end search)
     function addNode(tx, ty, fl, bt) {
       if (exact && fl) { const b = (bt | 0) % LOOP, k = key(tx, ty, fl) + (1 + Math.floor(b / 28)) * L.W * L.H * 2; if (!nodes.has(k)) { nodes.set(k, [tx, ty, fl]); q.push([tx, ty, fl, undefined, b]); } return; }
-      const k = key(tx, ty, fl); if (!nodes.has(k)) { nodes.set(k, [tx, ty, fl]); q.push([tx, ty, fl]); if (fl && L.meta.flip === 'beat') for (const ph of [E.BEAT, E.BEAT - 10, E.BEAT * 2 - 10]) late.push([tx, ty, fl, undefined, ph]); } }
+      const k = key(tx, ty, fl); if (!nodes.has(k)) { nodes.set(k, [tx, ty, fl]); q.push([tx, ty, fl]); if (fl && LOOP) for (const ph of L.meta.flip === 'beat' ? [E.BEAT, E.BEAT - 10, E.BEAT * 2 - 10] : [60, 110, 150, 215]) late.push([tx, ty, fl, undefined, ph]); } }
     const rings = [];
     for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) if (L.t[y * L.W + x] === T.RING) rings.push([x, y]);
     // creatures only matter on the back of a 'ride' course, and only the ones around the spot (far ones just cost time)
@@ -108,14 +109,14 @@
     while ((q.length || late.length) && !(goal && (opts.until || opts.enough && med === all))) {   // enough: the question is answered, the rest of the map cannot change it
       const nd0 = !q.length ? late.shift() : opts.until ? q.pop() : q.shift(), [tx, ty, fl] = nd0, held = nd0[3], ph = nd0[4] || 0;
       // burrow: stepping onto a burrow mouth leads to its partner
-      const bu = L.burAt[ty * L.W + tx]; if (bu) addNode(bu.tx, bu.ty, fl, ph);
+      const bu = E.face(L, fl).burAt[ty * L.W + tx]; if (bu) addNode(bu.tx, bu.ty, fl, ph);
       // ribbon: any rings in reach make the nearby spots reachable (optimistic model; the solver proves the real swings)
       if (gear === 3) for (const rg of rings) if (Math.hypot(rg[0] - tx, rg[1] - ty) < 6.2 && rg[1] < ty) markRing(rg, fl);
       for (const sc of SCRIPTS) {
-        if (sc.flipOnly && !fl || held && (sc.pre || sc.kick)) continue;
+        if (sc.flipOnly && !fl || sc.ball && L.meta.flip !== 'ball' || held && (sc.pre || sc.kick)) continue;
         if (sc.glide === undefined) sc.glide = gear === 2;
         const S = held ? E.clone(held) : fl ? E.clone(near(tx)) : E.clone(bare);
-        const p = S.p; if (!held) { p.x = tx * TS + 3; p.y = (ty + 1) * TS - p.h; p.vx = 0; p.vy = 0; p.on = true; p.inv = 99999; S.assist.hearts = true; S.flip = fl; S.bt = ph; p.fl = 1; if (fl && bouncy) { p.on = false; p.vy = 1; } } sc.d = undefined; let tw = 0;
+        const p = S.p; if (!held) { p.x = tx * TS + 3; p.y = (ty + 1) * TS - p.h; p.vx = 0; p.vy = 0; p.on = true; p.inv = 99999; S.assist.hearts = true; S.flip = fl; if (S.L.meta.flip === 'ceil' && fl) { S.L = E.face(S.L, 1); S.mod = {}; } S.bt = ph; p.fl = 1; if (fl && bouncy) { p.on = false; p.vy = 1; } } sc.d = undefined; let tw = 0;
         let airborne = !!held, f = 0;
         for (; f < (sc.pulse ? 420 : 260); f++) {
           let m = inputOf(sc, f, airborne, p); if (sc.twirl && airborne && p.vy > 0.5) m = (m & ~B.J) | (tw++ % 60 === 0 ? B.J : 0);

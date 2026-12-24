@@ -301,6 +301,7 @@
     const fk = S && S.flip ? E.fk(S) : '';
     if (p.swim && !p.on) { c.translate(0, -7); c.rotate(Math.max(-0.5, Math.min(0.7, 0.35 + p.vy * 0.22))); c.translate(0, 7); pose = 'swim'; }
     body(c, p, f, pose, S); c.restore();
+    if (fk === 'ball') snowball(c, p, f, E.fast(S));
     if (fk === 'feather') bubble(c, p.x + p.w / 2, p.y + p.h / 2, 13 + (p.pw ? 3 : 0), f, p.on ? 0.08 : 0);   // inside a soap bubble
     if (p.rope) { c.strokeStyle = '#ff6fa0'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(p.x + p.w / 2, p.y + 3); c.lineTo(p.rope.ax, p.rope.ay); c.stroke(); c.strokeStyle = th0.ink || '#4a3326'; c.lineWidth = 0.4; c.stroke(); }
   }
@@ -321,8 +322,20 @@
     for (let i = i0; i < i0 + n; i++) { const q = ((i * 73) % 97 + 97) % 97, sp = 0.18 + (q % 7) * 0.05, y = h - ((t * sp + q * 11) % (h + 30)) + 8, x = i * 34 + (q % 23) + Math.sin(t * 0.03 + q) * 5, rad = kind === 'sky' ? 1.3 + (q % 5) * 0.5 : 2.5 + (q % 6);
       if (kind === 'sky') { ell(c, x, y, rad, rad); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 0.6; c.stroke(); } else { c.save(); c.globalAlpha = 0.55; bubble(c, x, y, rad, t + q * 9, 0); c.restore(); } }
   }
+  // the wind of a 'gust' course: long threads the way it blows, still flakes when it rests
+  function windFx(c, S, x0, vw, h, t) {
+    const g = E.gustOf(S), n = Math.ceil(vw / 26); c.lineCap = 'round';
+    for (let i = 0; i < n; i++) { const q = (i * 73) % 97, y = (q * 37 + i * 11) % (h - 30) + 6, sp = g ? g * (4 + q % 4) : 0.4, x = x0 + (((i * 61 + q * 5 + t * sp - x0 * 0.5) % (vw + 80)) + (vw + 80)) % (vw + 80) - 40;
+      if (g) { c.strokeStyle = 'rgba(255,255,255,' + (0.35 + (q % 4) * 0.12) + ')'; c.lineWidth = 0.7 + (q % 3) * 0.35; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x - g * 15, y + 3 * Math.sin(t * 0.1 + q), x - g * (26 + q % 14), y); c.stroke(); } else { c.fillStyle = 'rgba(255,255,255,.8)'; ell(c, x, y + ((t * 0.5 + q) % 20), 1, 1); c.fill(); } }
+  }
+  function snowball(c, p, f, hot) {
+    const r = 10 + Math.min(1, Math.abs(p.vx) / 3) * 4 + (p.pw ? 3 : 0), x = p.x + p.w / 2, y = p.y + p.h - r + 1, a = p.x / r;
+    c.save(); c.translate(x, y); if (hot) { c.strokeStyle = 'rgba(255,209,102,.9)'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, r + 2.4, 0, TAU); c.stroke(); }
+    c.rotate(a); ell(c, 0, 0, r, r); c.fillStyle = 'rgba(247,252,255,.5)'; c.fill(); c.strokeStyle = '#8fb6d8'; c.lineWidth = 1.1; c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 2.2; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, 0, r * 0.82, i * 2.1, i * 2.1 + 1.1); c.stroke(); } c.setLineDash([2, 2]); c.strokeStyle = 'rgba(120,160,200,.8)'; c.lineWidth = 0.8; c.beginPath(); c.arc(0, 0, r * 0.62, 0, TAU); c.stroke(); c.restore();
+  }
   // how far the picture is turned over: 1 upright, -1 upside down (a 'mirror' course seen on the water)
-  function mirrorK(S, still) { if (S.L.meta.flip !== 'mirror') return 1; const end = S.flip ? -1 : 1; if (still || S.flipT <= 0) return end; const k = 1 - S.flipT / 40; return -end * Math.cos(Math.PI * k) || 0.01; }
+  function mirrorK(S, still) { if (S.L.meta.flip === 'ceil') return S.flip ? -1 : 1; /* the map itself is the other way up, so the world stays where it was and only the hero turns */ if (S.L.meta.flip !== 'mirror') return 1; const end = S.flip ? -1 : 1; if (still || S.flipT <= 0) return end; const k = 1 - S.flipT / 40; return -end * Math.cos(Math.PI * k) || 0.01; }
   function body(c, p, f, pose, S) {
     // origin: bottom center of the hitbox, facing +x
     const crouch = pose === 'crouch', h = crouch ? 8 : 14, bob = pose === 'idle' ? Math.sin(f * 0.07) * 0.4 : 0, ink = '#4a3326';
@@ -420,11 +433,12 @@
     const th1 = THEMES[o.theme] || THEMES.meadow, th = S.flip ? th1.back : th1, L = S.L, sc = o.sc, vw = o.w / sc, vh = o.h / sc;
     c.setTransform(o.dpr || 1, 0, 0, o.dpr || 1, 0, 0);
     c.save(); c.scale(sc, sc);
-    const mk = mirrorK(S, o.still), kind = S.flip ? E.fk(S) : '';
-    if (mk !== 1) { c.fillStyle = th.back ? '#2b3b66' : '#25305a'; c.fillRect(0, 0, vw, vh); c.translate(0, vh / 2); c.scale(1, mk); c.translate(0, -vh / 2); }   // the whole picture turns, the buttons and the counters do not
+    const mk = mirrorK(S, o.still), kind = S.flip ? E.fk(S) : '', ceil = kind === 'ceil';
+    if (mk !== 1 && !ceil) { c.fillStyle = th.back ? '#2b3b66' : '#25305a'; c.fillRect(0, 0, vw, vh); c.translate(0, vh / 2); c.scale(1, mk); c.translate(0, -vh / 2); }   // the whole picture turns, the buttons and the counters do not
     // vertical layout: the level is 13 rows; the floor sits on the bottom edge when the canvas is taller
     const camx = Math.round(S.cam.x * sc) / sc, oy = Math.max(0, vh - L.H * TS);
     SC.draw(c, vw, vh, camx, o.t, sc * (o.dpr || 1), { theme: th1.id, back: S.flip, turn: S.flipT > 0 ? 1 - S.flipT / 40 : 1, x: S.p.x + S.p.w / 2 - camx, y: oy + S.p.y + S.p.h });
+    if (ceil) { c.translate(0, oy * 2 + L.H * TS); c.scale(1, -1); }
     const shx = S.shake > 0 ? Math.sin(o.t * 2.1) * Math.min(S.shake, 6) * 0.35 : 0, shy = S.shake > 0 ? Math.cos(o.t * 1.7) * Math.min(S.shake, 6) * 0.3 : 0;
     c.translate(-camx + shx, oy + shy);
     const tx0 = Math.max(0, Math.floor(camx / TS) - 1), tx1 = Math.min(L.W - 1, Math.ceil((camx + vw) / TS) + 1);
@@ -436,7 +450,7 @@
       if (t === T.WATER) continue;
       c.save(); drawTile(c, S, th, tx, ty, t, oo); c.restore();
     }
-    c.fillStyle = th.gFill; c.fillRect(camx - 8, L.H * TS, vw + 16, 400);
+    c.fillStyle = th.gFill; if (ceil) c.fillRect(camx - 8, -400, vw + 16, 400); else c.fillRect(camx - 8, L.H * TS, vw + 16, 400);
     // platforms and creatures
     for (const e of S.en) { if (e.x + e.w < camx - 40 || e.x > camx + vw + 40) continue; if (e.k === 'plat') drawPlat(c, e, th, o.t); }
     for (const e of S.en) { if (e.k === 'plat') continue; const ax = e.k === 'pend' ? e.ax : e.x; if (ax + e.w < camx - 90 || ax > camx + vw + 90) continue; c.save(); drawEnemy(c, e, th, o.t, S); c.restore(); }
@@ -446,7 +460,8 @@
     c.fillStyle = 'rgba(70,170,240,.38)';
     for (let ty = 0; ty < L.H; ty++) for (let tx = tx0; tx <= tx1; tx++) if (E.tl(S, tx, ty) === T.WATER) { const top = E.tl(S, tx, ty - 1) !== T.WATER; c.fillRect(tx * TS, ty * TS + (top ? 3 : 0), TS, TS - (top ? 3 : 0)); if (top) { c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(tx * TS, ty * TS + 2 + Math.sin(o.t * 0.1 + tx) * 0.8, TS, 1.2); c.fillStyle = 'rgba(70,170,240,.38)'; } }
     if (o.fx) o.fx.draw(c, mk > 0);
-    if (mk < 0) { c.fillStyle = 'rgba(140,215,255,.1)'; c.fillRect(camx - 20, -80, vw + 40, L.H * TS + 160); c.fillStyle = 'rgba(255,255,255,.2)'; for (let i = 0; i < 9; i++) { const y = ((i * 29 + o.t * 0.12) % 232) - 12, x = camx + ((i * 83 - camx * 0.4 + 4000 * vw) % (vw + 80)) - 60; c.fillRect(x + Math.sin(o.t * 0.04 + i) * 6, y, 26 + (i % 4) * 12, 0.9); } }
+    if (kind === 'gust') { c.save(); windFx(c, S, camx, vw, L.H * TS, o.t); c.restore(); }
+    if (mk < 0 && !ceil) { c.fillStyle = 'rgba(140,215,255,.1)'; c.fillRect(camx - 20, -80, vw + 40, L.H * TS + 160); c.fillStyle = 'rgba(255,255,255,.2)'; for (let i = 0; i < 9; i++) { const y = ((i * 29 + o.t * 0.12) % 232) - 12, x = camx + ((i * 83 - camx * 0.4 + 4000 * vw) % (vw + 80)) - 60; c.fillRect(x + Math.sin(o.t * 0.04 + i) * 6, y, 26 + (i % 4) * 12, 0.9); } }
     if (L.meta.dark && !o.noDark) { // darkness: only a small light around the hero; medals, flags and the goal keep a faint glow
       const hp = S.p, hx = hp.x + hp.w / 2, hy = hp.y + hp.h / 2, r1 = 150 + Math.sin(o.t * 0.05) * 3;
       const g = c.createRadialGradient(hx, hy, 18, hx, hy, r1); g.addColorStop(0, 'rgba(6,6,28,0)'); g.addColorStop(1, 'rgba(6,6,28,.74)');

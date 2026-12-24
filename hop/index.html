@@ -377,7 +377,7 @@ const SND = {
   kick: () => { tone(320, 0.1, { type: 'square', vol: 0.045, slide: 620 }); if (A) A.noise(0.04, { vol: 0.07, freq: 1500 }); },
   twirl: () => tone(620, 0.16, { type: 'sine', vol: 0.07, slide: 940 }),
   boing: () => tone(240, 0.16, { type: 'triangle', vol: 0.07, slide: 640 }),
-  beat: () => tone(660, 0.09, { type: 'triangle', vol: 0.08 }), tick: () => tone(440, 0.05, { type: 'square', vol: 0.03 }),
+  gust: () => { if (A) A.noise(0.7, { vol: 0.05, freq: 700 }); }, beat: () => tone(660, 0.09, { type: 'triangle', vol: 0.08 }), tick: () => tone(440, 0.05, { type: 'square', vol: 0.03 }),
   charm: () => { [660, 990, 1320].forEach((f, i) => tone(f, 0.12, { type: 'sine', vol: 0.09, delay: i * 0.05 })); },
   yank: () => tone(800, 0.08, { type: 'triangle', vol: 0.06, slide: 300 }),
 };

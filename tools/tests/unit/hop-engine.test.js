@@ -330,4 +330,23 @@ test('the sea in the sky: you swim without water, and never over the top of the 
   const S = E.newState(E.parse({ id: 'sea', rows, flip: 'sky' })); S.flip = 1; let top = 999; for (let i = 0; i < 400; i++) { E.step(S, i % 8 < 3 ? B.J : 0); S.ev.length = 0; top = Math.min(top, S.p.y); } ok(top <= 16 && top >= 12, 'top ' + top); ok(S.p.swim && !S.p.dead);
 });
 
+const plainL = (o, f) => { const rows = []; for (let y = 0; y < 13; y++) rows.push((y >= 10 || (o.roof && y < 3) ? '#' : ' ').repeat(60)); rows[9] = '     P' + ' '.repeat(52) + 'G '; if (f) f(rows); return E.parse(Object.assign({ id: 'flat', rows }, o)); };
+const cut = (r, x, s) => r.slice(0, x) + s + r.slice(x + s.length);
+test('gale: it carries you ahead, rests, carries you back, rests; ducking holds you, and a checkpoint copy knows the moment', () => {
+  const go = inp => { const S = E.newState(plainL({ flip: 'gust' })); S.flip = 1; S.p.x = 300; const x = []; for (let i = 0; i < E.GUST; i++) { E.step(S, inp); S.ev.length = 0; x.push(S.p.x); } return x; };
+  const a = go(0), b = go(B.D); ok(a[90] > 330, 'ahead ' + a[90]); ok(Math.abs(a[122] - a[100]) < 2, 'calm'); ok(a[200] < a[124] - 25, 'back ' + a[200]); ok(Math.abs(b[200] - 300) < 3, 'ducking ' + b[200]);
+  const S = E.newState(plainL({ flip: 'gust' })); eq(E.gustOf(S), 0, 'no wind on the front');
+});
+test('snowball: slow it only bumps, with a run-up it breaks bricks and creatures', () => {
+  const L = plainL({ flip: 'ball' }, r => { for (const y of [8, 9]) r[y] = cut(r[y], 40, 'BB'); }); let S = E.newState(L); S.flip = 1; S.p.x = 39 * 16 - 14; for (let i = 0; i < 20; i++) E.step(S, B.R); eq(E.tl(S, 40, 9), E.T.BRICK, 'a slow touch does nothing'); ok(S.p.x < 40 * 16);
+  S = E.newState(L); S.flip = 1; S.en.push({ k: 'bug', x: 32 * 16, y: 148, w: 12, h: 12, vx: 0, vy: 0, dir: -1, t: 0, s: 0, on: true, dead: 0, ox: 0, oy: 0, ph: 0 }); for (let i = 0; i < 330 && S.p.x < 45 * 16; i++) { E.step(S, B.R); S.ev.length = 0; } ok(S.p.x >= 44 * 16, 'through the wall ' + S.p.x / 16); eq(S.hurts, 0); eq(S.en.length, 0, 'the creature is gone');
+});
+test('ceiling: you fall up and walk there; the map, coins, flags and lost lives stay right on both sides', () => {
+  const L = plainL({ flip: 'ceil', roof: 1 }, r => { r[10] = cut(r[10], 8, 'Z'); r[8] = cut(r[8], 6, 'c'); r[3] = cut(r[3], 14, 'c'); r[3] = cut(r[3], 18, 'K'); r[2] = cut(r[2], 30, 'Z'); r[0] = cut(r[0], 24, '  '); r[1] = cut(r[1], 24, '  '); r[2] = cut(r[2], 24, '  '); r[9] = cut(r[9], 40, '^'); });
+  const S = E.newState(L); const run = (n, f) => { for (let i = 0; i < n && !(f && f()); i++) { E.step(S, B.R); S.ev.length = 0; } };
+  run(400, () => S.flip); eq(S.flip, 1); eq(S.L, E.face(L, 1)); eq(E.tl(S, 40, 3), E.T.CSPIKE, 'thorns point the other way'); const c0 = S.coins; run(120, () => S.p.x > 16 * 16); ok(S.p.on && S.p.y + S.p.h === 160, 'walks on the ceiling'); eq(S.coins, c0 + 1, 'the coin under the ceiling'); run(200, () => S.cpIdx === 0); eq(S.cpIdx, 0, 'the flag on the ceiling');
+  run(200, () => S.p.dead); ok(S.p.dead, 'a hole in the ceiling is a pit'); run(90, () => !S.p.dead); eq(S.flip, 1); eq(S.L, E.face(L, 1)); ok(Math.abs(S.p.x - 18 * 16) < 24, 'back at the flag'); 
+  S.p.x = 28 * 16; S.p.y = 140; S.p.vx = 0; run(200, () => !S.flip); eq(S.L, L, 'the second button turns the map back'); eq(E.tl(S, 14, 3), E.T.AIR, 'a taken coin stays taken'); eq(E.tl(S, 40, 9), E.T.SPIKE); run(60); ok(!S.p.dead && S.p.y > 100, 'down on the floor');
+});
+
 run('hop-engine');
