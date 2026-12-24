@@ -4,7 +4,7 @@
 //   OW.cur is a save slot (LV.index(id)); OW.open(id) / OW.resize(w,h) / OW.draw(ctx,dpr) / OW.update() / OW.tap(x,y) / OW.dir(dx,dy) / OW.world(d) / OW.activate() / OW.back()
 (function (root) {
   'use strict';
-  const TAU = Math.PI * 2;
+  const TAU = Math.PI * 2, SC = root.PuffScene || require('./scene.js');
   const WW = 340, VH = 232, PILL_H = 22;
   // the place of a stage on the map: the road 1-5 wanders through the world, the dojo (6) and the secret stage (7) sit above it near the boss
   const posOf = (w, k) => k < 5 ? { x: w * WW + 52 + k * 58 + (k === 4 ? 8 : 0), y: 118 + Math.sin(k * 1.25 + w * 0.9) * 38 + (k === 4 ? -6 : 0) } : { x: w * WW + 238 + (k - 5) * 58, y: 40 + (k - 5) * 8 };
@@ -40,13 +40,6 @@
       if (best === OW.cur) OW.activate(); else { OW.cur = best; hop(); }
     };
     OW.update = () => { OW.t++; if (OW.hop > 0) OW.hop--; OW.camx += (target() - OW.camx) * 0.14; };
-    const lum = hex => { const v = parseInt(hex.slice(1), 16); return (v >> 16) + ((v >> 8) & 255) + (v & 255); };
-    function scenery(c, T, name, x0, w, t) {
-      if (name === 'castle' || name === 'garden' || name === 'mansion') { c.fillStyle = '#fff'; for (let i = 0; i < 24; i++) { c.globalAlpha = 0.4 + 0.5 * Math.abs(Math.sin(t * 0.04 + i)); c.fillRect(x0 + (i * 53) % WW, (i * 29) % 90, 1.4, 1.4); } c.globalAlpha = 1; }
-      if (name === 'volcano' || name === 'factory') { c.fillStyle = name === 'volcano' ? 'rgba(255,150,60,.25)' : 'rgba(255,200,90,.2)'; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(x0 + 40 + i * 80, 160 + Math.sin(t * 0.03 + i) * 4, 22, 0, TAU); c.fill(); } }
-      if (name === 'sea') { c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1; for (let i = 0; i < 12; i++) { c.beginPath(); c.arc(x0 + (i * 37) % WW, 200 - ((t * 0.3 + i * 29) % 190), 1.5 + (i % 3), 0, TAU); c.stroke(); } }
-      if (name === 'candy') { const cols = ['#ff8fc0', '#8fd8ff', '#ffe27a', '#b9a0ff']; for (let i = 0; i < 7; i++) { c.fillStyle = cols[i % 4]; c.beginPath(); c.arc(x0 + 20 + i * 48, 164 + (i % 3) * 5, 6, 0, TAU); c.fill(); } }
-    }
     OW.draw = (c, dpr) => {
       const nwd = nw(), th = i => ART.THEMES[LV.WORLDS[i].theme], t = OW.t, sc = OW.sc, vw = OW.w / sc, oy = Math.max(0, (OW.h - VH * sc) / 2);
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -54,28 +47,25 @@
       const g = c.createLinearGradient(0, 0, 0, OW.h); g.addColorStop(0, th(wv).sky[0]); g.addColorStop(1, th(wv).sky[1]); c.fillStyle = g; c.fillRect(0, 0, OW.w, OW.h);
       c.save(); c.translate(0, oy); c.scale(sc, sc); c.translate(-OW.camx, 0);
       for (let w = 0; w < nwd; w++) {
-        const x0 = w * WW - 6, T = th(w); if (x0 > OW.camx + vw || x0 + WW < OW.camx) continue;
-        const gr = c.createLinearGradient(0, 0, 0, VH); gr.addColorStop(0, T.sky[0]); gr.addColorStop(1, T.sky[1]); c.fillStyle = gr; c.fillRect(x0, 0, WW, VH);
-        c.fillStyle = T.far; c.beginPath(); c.moveTo(x0, VH); for (let x = 0; x <= WW; x += 10) c.lineTo(x0 + x, 150 - (Math.sin((x0 + x) * 0.03 + w) * 0.5 + 0.5) * 34); c.lineTo(x0 + WW, VH); c.closePath(); c.fill();
-        c.fillStyle = T.far2; c.beginPath(); c.moveTo(x0, VH); for (let x = 0; x <= WW; x += 10) c.lineTo(x0 + x, 176 - (Math.sin((x0 + x) * 0.05 + w * 2) * 0.5 + 0.5) * 22); c.lineTo(x0 + WW, VH); c.closePath(); c.fill();
-        c.fillStyle = T.top; c.fillRect(x0, 200, WW, VH - 200); c.fillStyle = T.top2; c.fillRect(x0, 200, WW, 3);
-        scenery(c, T, LV.WORLDS[w].theme, x0, WW, t);
-        c.fillStyle = T.cloud; c.globalAlpha = 0.85; for (let i = 0; i < 3; i++) { const cx = x0 + 40 + i * 110 + Math.sin(t * 0.01 + i) * 6, cy = 28 + i * 14; c.beginPath(); c.arc(cx, cy, 9, 0, TAU); c.arc(cx + 10, cy + 2, 7, 0, TAU); c.arc(cx - 9, cy + 3, 6, 0, TAU); c.fill(); } c.globalAlpha = 1;
-        c.font = '800 13px sans-serif'; c.textAlign = 'left'; c.fillStyle = lum(T.sky[0]) < 330 ? 'rgba(255,255,255,.9)' : 'rgba(30,30,50,.72)'; c.fillText(String(w + 1) + '  ' + L(LV.WORLDS[w].name.ja, LV.WORLDS[w].name.en), x0 + 14, 18);
+        const x0 = w * WW - 6 - (w ? 46 : 0), wd = WW + (w ? 46 : 0), T = th(w); if (x0 > OW.camx + vw || x0 + wd < OW.camx) continue;
+        c.drawImage(SC.mapPanel(T, LV.WORLDS[w].theme, wd, VH, sc * dpr, w ? 1 : 0, 0), x0, 0, wd, VH);
+        // a signpost with the world's name
+        const nm = L(LV.WORLDS[w].name.ja, LV.WORLDS[w].name.en), sx = w * WW + 150, sy = VH - 17; c.font = '800 11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const nw_ = c.measureText(nm).width + 34;
+        c.fillStyle = '#7a5230'; c.fillRect(sx - 3, sy, 6, 20); c.fillStyle = '#f7e6c4'; c.strokeStyle = '#8a5f38'; c.lineWidth = 1.6; c.beginPath(); c.roundRect(sx - nw_ / 2, sy - 10, nw_, 18, 5); c.fill(); c.stroke(); c.fillStyle = '#c9822b'; c.beginPath(); c.arc(sx - nw_ / 2 + 12, sy - 1, 7, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.fillText(String(w + 1), sx - nw_ / 2 + 12, sy); c.fillStyle = '#5a3a20'; c.fillText(nm, sx + 9, sy);
       }
       // the road: the main stops of every world in a line; a dashed spur from the boss up to the dojo and the secret stage
       const road = []; for (let w = 0; w < nwd; w++) for (let k = 0; k < 5; k++) { const i = LV.index((w + 1) + '-' + (k + 1)); if (LV.get(LV.idOf(i))) road.push(OW.nodes[i]); }
-      c.lineCap = 'round'; c.lineWidth = 5; c.strokeStyle = 'rgba(255,255,255,.7)'; c.beginPath(); road.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p.x, p.y)); c.stroke();
-      c.lineWidth = 2; c.setLineDash([2, 6]); c.strokeStyle = 'rgba(90,60,80,.55)'; c.stroke(); c.setLineDash([]);
+      const trail = dy => { c.beginPath(); road.forEach((p, i) => { if (!i) { c.moveTo(p.x, p.y + dy); return; } const q = road[i - 1], mx = (p.x + q.x) / 2; c.bezierCurveTo(mx, q.y + dy, mx, p.y + dy, p.x, p.y + dy); }); };
+      c.lineCap = 'round'; c.lineJoin = 'round'; c.setLineDash([]); trail(2.5); c.lineWidth = 11; c.strokeStyle = 'rgba(30,20,50,.28)'; c.stroke(); trail(0); c.lineWidth = 10; c.strokeStyle = '#c79a62'; c.stroke(); c.lineWidth = 7; c.strokeStyle = '#f3dcae'; c.stroke(); c.lineWidth = 1.6; c.setLineDash([1, 7]); c.strokeStyle = 'rgba(150,105,60,.8)'; c.stroke(); c.setLineDash([]);
       for (let w = 0; w < nwd; w++) { const a = OW.nodes[LV.index((w + 1) + '-5')]; c.lineWidth = 3; c.setLineDash([3, 5]); c.strokeStyle = 'rgba(255,255,255,.65)'; c.beginPath(); c.moveTo(a.x, a.y); for (const k of [6, 7]) { const q = LV.get((w + 1) + '-' + k) && OW.nodes[LV.index((w + 1) + '-' + k)]; if (q) c.lineTo(q.x, q.y); } c.stroke(); c.setLineDash([]); }
       for (let i = 0; i < NS; i++) {
         if (!LV.get(LV.idOf(i))) continue;
         const p = OW.nodes[i], b = o.save.lv[i] | 0, un = o.unlocked(i), boss = p.k === 4, extra = p.k >= 5, r = boss ? 13 : extra ? 10 : 9, sel = i === OW.cur;
         c.save(); c.translate(p.x, p.y);
         if (sel) { c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(0, 0, r + 6 + Math.sin(t * 0.15) * 1.5, 0, TAU); c.fill(); }
-        c.fillStyle = !un ? '#9a9aa8' : (b & 1) ? '#7be0a0' : boss ? '#ff9a7a' : p.k === 5 ? '#8fd4ff' : p.k === 6 ? '#d6a8ff' : '#ffd23f'; c.strokeStyle = ART.OUT; c.lineWidth = 1.6; c.beginPath();
+        const col = !un ? '#9a9aa8' : (b & 1) ? '#7be0a0' : boss ? '#ff9a7a' : p.k === 5 ? '#8fd4ff' : p.k === 6 ? '#d6a8ff' : '#ffd23f'; c.strokeStyle = ART.OUT; c.lineWidth = 1.6; c.beginPath();
         if (extra) { for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + Math.PI / 8, rr = r + (p.k === 6 && k % 2 ? 2.5 : 0); c[k ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); } else c.arc(0, 0, r, 0, TAU);
-        c.fill(); c.stroke();
+        c.save(); c.translate(0, 3); c.fillStyle = 'rgba(25,15,45,.4)'; c.fill(); c.restore(); c.fillStyle = col; c.fill(); c.stroke(); c.save(); c.clip(); c.fillStyle = 'rgba(255,255,255,.38)'; c.beginPath(); c.ellipse(-r * 0.15, -r * 0.55, r * 0.8, r * 0.42, 0, 0, TAU); c.fill(); c.fillStyle = 'rgba(60,20,40,.16)'; c.beginPath(); c.ellipse(0, r * 1.05, r * 1.1, r * 0.6, 0, 0, TAU); c.fill(); c.restore();
         if (boss) { c.fillStyle = '#ffd23f'; c.beginPath(); c.moveTo(-8, -r - 1); c.lineTo(-6, -r - 8); c.lineTo(-2, -r - 3); c.lineTo(0, -r - 10); c.lineTo(2, -r - 3); c.lineTo(6, -r - 8); c.lineTo(8, -r - 1); c.closePath(); c.fill(); c.stroke(); }
         c.fillStyle = '#4a3040'; c.font = '800 10px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(un ? (p.k === 5 ? L('道', 'D') : p.k === 6 ? '★' : String(p.k + 1)) : '', 0, 1);
         if (!un) { c.strokeStyle = '#4a4a58'; c.lineWidth = 1.6; c.strokeRect(-4, -2, 8, 6); c.beginPath(); c.arc(0, -2, 3, Math.PI, 0); c.stroke(); }

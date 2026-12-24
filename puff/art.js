@@ -170,7 +170,7 @@
     else if (p.guard > 0) { c.translate(0, 3); c.scale(1.18, 0.66); }
     else if (p.dive > 0) c.rotate(t * 0.35 * f);
     else if (mv === 'aFire' || mv === 'aBlade' || mv === 'uLeaf') c.rotate(k * 0.42 * f);
-    drawHeroBody(c, p, t, o, false); c.restore();
+    if (o.lit) lit(c, 0, 0, 24, o.lit, g => drawHeroBody(g, p, t, o, false)); else drawHeroBody(c, p, t, o, false); c.restore();
     if (p.guard > 0) { c.globalAlpha = 0.35 + 0.15 * Math.sin(t * 0.2); c.strokeStyle = '#8fd8ff'; c.lineWidth = 1.6; circ(c, 0, 1, 13); c.stroke(); c.globalAlpha = 0.14; c.fillStyle = '#bfeaff'; c.fill(); c.globalAlpha = 1; }
     if (p.chg > 12) { const q = Math.min(1, p.chg / 42), col = p.ab === 'spark' ? '#ffe03a' : '#bcd8ff'; c.strokeStyle = col; c.lineWidth = 1.4; c.globalAlpha = 0.4 + 0.5 * q; circ(c, 0, 0, 22 - 10 * q + (q === 1 ? Math.sin(t * 0.6) * 1.6 : 0)); c.stroke(); c.fillStyle = col; for (let i = 0; i < 5; i++) { const a = i * 1.257 + t * 0.12, r = 20 - ((t * 0.7 + i * 5) % 12); circ(c, Math.cos(a) * r, Math.sin(a) * r, 1.2); c.fill(); } c.globalAlpha = 1; }
     if (mv) moveArt(c, mv, k, p, t, f);
@@ -404,6 +404,21 @@
   }
 
   // ---------------- the stage ----------------
+  // every character is painted on a small side canvas first, then lit from the upper left and shaded underneath, then stamped into the world
+  let side = null, sideK = 0;
+  function lit(c, x, y, half, k, paint) {
+    if (typeof document === 'undefined') { paint(c); return; }
+    k = Math.min(4, Math.max(1, k)); const n = Math.ceil(half * 2 * k); if (!side) side = document.createElement('canvas'); if (side.width < n) { side.width = side.height = n; } const g = side.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, n + 1, n + 1); g.setTransform(k, 0, 0, k, (half - x) * k, (half - y) * k); g.save(); paint(g); g.restore();
+    g.setTransform(k, 0, 0, k, half * k, half * k); g.globalAlpha = 1; g.globalCompositeOperation = 'source-atop'; const r = half * 0.42;
+    let q = g.createRadialGradient(-r * 0.35, -r * 0.55, 0, -r * 0.35, -r * 0.55, r * 1.1); q.addColorStop(0, 'rgba(255,255,255,.42)'); q.addColorStop(0.55, 'rgba(255,255,255,.08)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(-half, -half, half * 2, half * 2);
+    q = g.createLinearGradient(-r * 0.2, -r * 0.1, r * 0.25, r); q.addColorStop(0, 'rgba(50,14,80,0)'); q.addColorStop(1, 'rgba(60,20,90,.20)'); g.fillStyle = q; g.fillRect(-half, -half, half * 2, half * 2);
+    c.drawImage(side, 0, 0, n, n, x - half, y - half, n / k, n / k);
+  }
+  // a soft shadow on the floor below a character (fades with height)
+  function shadow(c, S, x, y, w) {
+    const tx = Math.floor(x / TS); let ty = Math.floor((y - 1) / TS); for (let i = 0; i < 5 && ty < S.L.H; i++, ty++) { const q = E.tl(S, tx, ty); if (E.SOLID[q] || q === T.ONEWAY) { const d = ty * TS - y; if (d < -6) return; c.fillStyle = 'rgba(20,10,45,' + (0.26 * (1 - Math.min(1, Math.max(0, d) / 70))).toFixed(3) + ')'; c.beginPath(); c.ellipse(x, ty * TS + 1.2, w * (0.62 - Math.max(0, d) * 0.003), 2, 0, 0, TAU); c.fill(); return; } }
+  }
   function draw(c, S, o) {
     const th = THEMES[o.theme] || THEMES.meadow, sc = o.sc, dpr = o.dpr || 1, t = o.t || S.f;
     const L = S.L, W = L.W * TS, WH = L.H * TS;
@@ -421,9 +436,9 @@
     // the ground below the world (pits show the dark)
     c.fillStyle = th.dark; c.globalAlpha = 0.0; c.fillRect(camx, WH, vw, 400); c.globalAlpha = 1;
     for (const it of S.it) drawItem(c, it, th, t);
-    for (const e of S.en) { if (e.dead) continue; if (e.x + 40 < camx || e.x - 40 > camx + vw) continue; if (e.k === 'boss') drawBoss(c, e, th, t, S); else drawEnemy(c, e, th, t, S); }
+    for (const e of S.en) { if (e.dead) continue; if (e.x + 40 < camx || e.x - 40 > camx + vw) continue; const ex = e.x + e.w / 2, ey = e.y + e.h / 2, K = sc * dpr; shadow(c, S, ex, e.y + e.h, e.w); if (e.k === 'boss') lit(c, ex, ey, 40, K, g => drawBoss(g, e, th, t, S)); else lit(c, ex, ey, 18, K, g => drawEnemy(g, e, th, t, S)); }
     for (const q of S.pr) drawProj(c, q, th, t, S);
-    for (let i = S.ps.length - 1; i >= 0; i--) drawHero(c, S, S.ps[i], t, { id: i });
+    for (let i = S.ps.length - 1; i >= 0; i--) { const p = S.ps[i]; if (!p.dead) shadow(c, S, p.x + p.w / 2, p.y + p.h, p.w); drawHero(c, S, p, t, { id: i, lit: sc * dpr }); }
     if (o.fx) o.fx.draw(c);
     if (S.ch) chaseWall(c, S.ch.x, camx, WH, t, th);
     c.restore();

@@ -111,6 +111,18 @@
     else if (lip === 'rock') { c.fillStyle = 'rgba(255,170,80,.8)'; c.fillRect(3 + v * 2, 4.6, 2.4, 0.9); }
     c.restore();
   }
-  root.PuffScene = { skyLayer, backdrop, ground, mix, lt, dk, ball, lin, L };
+  // one world of the hub map: its whole landscape on a strip w wide, both ends fading out so that neighbours melt into each other
+  function mapPanel(th, name, w, h, k, fadeL, fadeR) {
+    k = Math.min(2.5, Math.max(1, Math.round(k * 2) / 2)); const id = 'map|' + name + '|' + k + '|' + fadeL + fadeR; let v = cache.get(id); if (v) { cache.delete(id); cache.set(id, v); return v; }
+    const old = [...cache.keys()].filter(o => o.startsWith('map|')); if (old.length > 3) cache.delete(old[0]);
+    v = canvas(Math.round(w * k), Math.round(h * k)); const c = v.getContext('2d'), u = h / H; c.scale(v.width / w, v.height / h);
+    const nm = L[name] ? name : 'meadow'; skyLayer(c, th, nm, w, h, 40, 0);
+    if (nm === 'meadow' || nm === 'ice' || nm === 'candy') for (let i = 0; i < 4; i++) cloud(c, 40 + i * 110, 44 + (i * 31) % 40, 0.7 + (i % 3) * 0.2, '#ffffff', nm === 'candy' ? '#ffe0f0' : '#d9ecfb');
+    for (let i = 0; i < 3; i++) { c.save(); c.scale(u, u); c.translate(-70 * i, i === 2 ? -2 : -18); L[nm][i](c, th); c.fillStyle = th.top; c.restore(); }
+    const g0 = h - 34; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 6) c.lineTo(x, g0 - Math.sin(x * 0.045) * 3); c.lineTo(w, h); c.closePath(); c.fillStyle = lin(c, 0, g0 - 4, 0, h, lt(th.top, 0.18), th.top, dk(th.top2, 0.25)); c.fill();
+    c.globalCompositeOperation = 'destination-in'; const e = 46 / w, g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, fadeL ? 'rgba(0,0,0,0)' : '#000'); g.addColorStop(e, '#000'); g.addColorStop(1 - e, '#000'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    cache.set(id, v); return v;
+  }
+  root.PuffScene = { mapPanel, skyLayer, backdrop, ground, mix, lt, dk, ball, lin, L };
   if (typeof module === 'object' && module && module.exports) module.exports = root.PuffScene;
 })(typeof window !== 'undefined' ? window : globalThis);

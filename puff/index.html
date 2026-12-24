@@ -539,7 +539,7 @@ function stepOnce() {
 const T_WATER = E.T.WATER;
 function render() {
   if (!G && mode === 'ow' && OW) { OW.draw(ctx, dpr); return; }
-  if (!G) { const th = ART.THEMES.meadow; ART.sky(ctx, th, cw, ch); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return; }
+  if (!G) { const th = ART.THEMES.meadow, k = ch / 208, SC = window.PuffScene; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); SC.skyLayer(ctx, th, 'meadow', cw, ch, 0, 0); ctx.scale(k, k); SC.backdrop(ctx, th, 'meadow', 60, 0, cw / k, 208, k * dpr); for (let x = 0; x < cw / k; x += 16) for (let y = 0; y < 2; y++) SC.ground(ctx, th, 'meadow', x, 180 + y * 16, y ? 0 : 1, y * 2, (x / 16 * 7 + y * 3) % 4, k * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return; }
   const S = G.S;
   ART.draw(ctx, S, { w: cw, h: ch, sc, dpr, t: S.f, theme: G.def.theme, fx });
   drawHud();
