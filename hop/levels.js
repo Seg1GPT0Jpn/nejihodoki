@@ -102,7 +102,7 @@
   ch('pins', '######################', { 8: '   c c   c c', 9: '     s    b    s' });
   ch('updraft', '####...........####', { 2: '        www', 3: '        www', 4: '        www', 5: '        www', 6: '        www', 7: '        www', 8: '        www', 9: '        www', 10: '', 11: '', 12: '' });
   ch('capeBlock', '############', { 6: '  ?!?', 9: '    b' });
-  ch('ribbonGap', '####..........####', { 4: '      o     o' });
+  ch('ribbonGap', '####..........####', { 4: '      o     o', 9: ' R' });
   ch('umbrellas', '######################', { 8: '    c c', 9: '      u       u' });
   ch('drips', '######################', { 2: '    ############', 3: '    y  y  y', 8: '    c  c  c' });
   ch('birds', '######################', { 6: '      e     e' });
@@ -113,6 +113,25 @@
   raw('arenaBear', arena('                    X               '), { arena: 1 });
   raw('arenaGeneral', arena('                    X               '), { arena: 1 });
 
+
+  // ---- world 2, the courses built around the reverse side
+  // 2-1: the ground runs with you. show: coins to run through / try: jump the gaps / twist: duck and jump / combine: stairs over a long pit
+  ch('dash1', '##########################', { 6: '            c c', 7: '           c   c', 8: '    c c c         c c c' });
+  ch('dash2', '######...######...######....######', { 6: '       c        c         c', 7: '      c c      c c       c c' });
+  ch('dash3', '################################', { 3: '                        m', 7: '          ###       ####', 8: '                 c c', 9: '                    ####' });
+  ch('dash4', '#####....................#####', { 4: '                 c', 5: '            c   ----', 6: '           ----', 7: '       c', 8: '      ----', 9: '' });
+  // 2-2: patches that take turns on the beat. show: a floor in two halves / try: steps / twist: over a long pit / combine: a tower to a medal
+  ch('beat1', '####................####', { 8: '      c    c     c', 10: '    }}}}{{{{}}}}{{{{' });
+  ch('beat2', '######################', { 1: '                 m', 3: '                }}}', 5: '           {{{', 7: '      }}}', 8: '   c' });
+  ch('beat3', '#####..................#####', { 6: '        c     c     c', 8: '       {{{   }}}   {{{', 9: '' });
+  ch('beat4', '####......####......####', { 3: '     l         ', 10: '    }}}}}}    {{{{{{' });
+  // 2-3: a giant. show: walk through creatures / try: break the wall / twist: only the ground holds a giant / combine: the big wall with a medal behind
+  ch('gia1', '########################', { 8: '       c c  c c  c c', 9: '      b   b   b   n' });
+  ch('gia2', '######################', { 5: '         BB', 6: '         BB', 7: '     c c BB  c c', 8: '         BB', 9: '         BB' });
+  ch('gia3', '#####...######...######', { 6: '      c        c', 7: '     c c      c c' });
+  ch('gia4', '##########################', { 1: '      ##############', 2: '      #       B', 3: '      #   m   B', 4: '      #########B', 5: '            BBBB', 6: '            BBBB', 7: '            BBBB', 8: '            BBBB', 9: '            BBBB' });
+  // 2-4: before the general: kicks between moving belts
+  ch('beltKick', '#####>>>###############', { 1: '           m', 3: '       #   #', 4: '       # c #', 5: '       #   #', 6: '         c #', 7: '           #', 8: '           #', 9: '           #' });
 
   // =============================== world 3: bathtub bay (water, ice, soap boats) ===============================
   ch('pool1', '####~~~~~~####', { 7: '     p', 8: '       c c' });
@@ -147,10 +166,10 @@
   lvl('1-2', 1, { ja: 'ばねの谷', en: 'Spring Valley' }, 'meadow', ['start', 'springA', 'frogs', 'springTop', 'boots', 'springRow', 'burrowA', 'cp', 'flipOn', 'ride1', 'ride2', 'ride3', 'cp', 'ride4', 'ride5', 'flipOff', 'tallwall', 'canyon', 'plain', 'springGap', 'goal', 'secretA'], { par: 75, rev: 2, flip: 'ride', gimmick: { ja: 'うらがえすと、いきものがトランポリン', en: 'Turn it over: creatures are trampolines' }, gear: 'boots', put: [[16, 10, 4, 'c']] });
   lvl('1-3', 1, { ja: 'つぎはぎ橋', en: 'Patchwork Bridge' }, 'meadow', ['start', 'bats', 'bridgeH', 'swap0', 'flipOn', 'swap1', 'flipOff', 'swap2', 'cp', 'flipOff', 'swap3', 'kick1', 'swapWall', 'cp', 'swap4', 'crumbles', 'balloons', 'plain', 'goal'], { par: 75, rev: 2, flip: 'swap', gimmick: { ja: 'おもての布と、うらの布', en: 'Front patches and back patches' }, gear: null, put: [[1, 5, 6, '!'], [2, 7, 6, 'm'], [15, 7, 5, 'm']] });
   lvl('1-4', 1, { ja: 'ツギハギぐまのしろ', en: 'Patchbear Castle' }, 'meadow', ['start', 'bugs', 'kick2', 'gap4', 'kick3', 'cp', 'flipOn', 'bnc2', 'flipOff', 'cp', 'arenaBear', 'goal'], { par: 60, rev: 2, flip: 'bouncy', gimmick: { ja: 'かべけりの城と、ボス：ツギハギぐま', en: 'Wall kicks and the boss: Patchbear' }, boss: 'bear', put: [[1, 12, 6, '!'], [1, 9, 7, 'm'], [2, 12, 1, 'm'], [7, 11, 2, 'm']] });
-  lvl('2-1', 2, { ja: 'ベルトコンベア工場', en: 'Conveyor Works' }, 'factory', ['start2', 'conv1', 'conv2', 'convGap', 'cp2', 'windups', 'spikes', 'conv1', 'plain', 'goal'], { par: 30, gimmick: { ja: 'ベルトコンベア', en: 'Conveyor belts' }, put: [[2, 7, 6, '!'], [1, 9, 6, 'm'], [2, 8, 4, 'm'], [5, 7, 6, 'm'], [6, 6, 7, 'm']] });
-  lvl('2-2', 2, { ja: 'ふりこの回廊', en: 'Pendulum Hall' }, 'factory', ['start2', 'pend1', 'cannons', 'capeBlock', 'updraft', 'cp2', 'pendRow', 'spikeRow', 'plain', 'goal'], { par: 55, gimmick: { ja: 'ふりこ・大砲・マント', en: 'Pendulums, cannons and the cape' }, gear: 'cape', put: [[1, 9, 7, 'm'], [2, 11, 4, 'm'], [4, 9, 2, 'm'], [6, 16, 8, 'm'], [7, 8, 6, 'm']] });
-  lvl('2-3', 2, { ja: 'リボンの吊り橋', en: 'Ribbon Rigging' }, 'factory', ['startR', 'umbrellas', 'ribbonGap', 'cp2', 'rollers', 'pins', 'drips', 'plain', 'goal'], { par: 30, gimmick: { ja: 'リボン・かさもち', en: 'The ribbon and umbrella-bugs' }, gear: 'ribbon', put: [[1, 7, 6, '!'], [1, 10, 6, 'm'], [2, 8, 6, 'm'], [4, 8, 7, 'm'], [5, 10, 7, 'm'], [6, 8, 6, 'm']] });
-  lvl('2-4', 2, { ja: 'ぜんまいたいしょうの間', en: 'Windup General' }, 'factory', ['start2', 'conv1', 'cp2', 'arenaGeneral', 'goal'], { par: 50, gimmick: { ja: 'ボス：ぜんまいたいしょう', en: 'Boss: Windup General' }, boss: 'general', put: [[1, 12, 6, '!'], [0, 9, 7, 'm'], [1, 10, 6, 'm'], [2, 5, 7, 'm'], [3, 8, 6, 'm'], [4, 5, 6, 'm']] });
+  lvl('2-1', 2, { ja: 'ベルトコンベア工場', en: 'Conveyor Works' }, 'factory', ['start2', 'conv1', 'conv2', 'convGap', 'windups', 'spikes', 'cp2', 'flipOn', 'dash1', 'dash2', 'dash3', 'cp2', 'dash1', 'dash4', 'flipOff', 'conv1', 'spikeRow', 'plain', 'goal'], { par: 70, rev: 2, flip: 'dash', gimmick: { ja: 'うらがえすと、足がひとりでに走りだす', en: 'Turn it over: your feet run by themselves' }, put: [[2, 7, 6, '!'], [1, 9, 6, 'm'], [2, 8, 4, 'm'], [12, 13, 5, 'm']] });
+  lvl('2-2', 2, { ja: 'ふりこの回廊', en: 'Pendulum Hall' }, 'factory', ['start2', 'pend1', 'cannons', 'pendRow', 'cp2', 'flipOn', 'beat1', 'beat2', 'beat3', 'cp2', 'beat4', 'flipOff', 'capeBlock', 'updraft', 'spikeRow', 'plain', 'goal'], { par: 75, rev: 2, flip: 'beat', gimmick: { ja: 'うらがえすと、布が拍子で入れかわる', en: 'Turn it over: patches swap on the beat' }, gear: 'cape', put: [[1, 9, 7, 'm'], [2, 11, 4, 'm'], [8, 14, 6, 'm'], [13, 9, 2, 'm']] });
+  lvl('2-3', 2, { ja: 'リボンの吊り橋', en: 'Ribbon Rigging' }, 'factory', ['startR', 'umbrellas', 'ribbonGap', 'rollers', 'pins', 'cp2', 'flipOn', 'gia1', 'gia2', 'gia3', 'cp2', 'gia4', 'flipOff', 'drips', 'windups', 'plain', 'goal'], { par: 70, rev: 2, flip: 'giant', gimmick: { ja: 'うらがえすと、ぴょんたが巨大に', en: 'Turn it over: Pyonta becomes a giant' }, gear: 'ribbon', put: [[1, 7, 6, '!'], [1, 10, 6, 'm'], [2, 8, 6, 'm'], [4, 11, 7, 'm'], [9, 11, 5, 'm']] });
+  lvl('2-4', 2, { ja: 'ぜんまいたいしょうの間', en: 'Windup General' }, 'factory', ['start2', 'conv1', 'beltKick', 'cp2', 'flipOn', 'dash1', 'dash2', 'flipOff', 'cp2', 'arenaGeneral', 'goal'], { par: 65, rev: 2, flip: 'dash', gimmick: { ja: 'ベルトの城と、ボス：ぜんまいたいしょう', en: 'A castle of belts and the Windup General' }, boss: 'general', put: [[1, 12, 6, '!'], [0, 9, 7, 'm'], [1, 10, 6, 'm'], [6, 16, 6, 'm'], [9, 5, 6, 'm']] });
 
   lvl('3-1', 3, { ja: 'あわあわの浅瀬', en: 'Bubble Shallows' }, 'bath', ['start2', 'bugs', 'pool1', 'plain', 'cp', 'pool2', 'frogs', 'pool1', 'balloons', 'plain', 'goal'], { par: 35, gimmick: { ja: 'およげる水・あわ', en: 'Swimming and bubbles' }, put: [[1, 12, 6, '!'], [1, 10, 7, 'm'], [2, 6, 11, 'm'], [7, 6, 11, 'm'], [8, 7, 5, 'm']] });
   lvl('3-2', 3, { ja: 'つるつるタイル', en: 'Slippery Tiles' }, 'bath', ['start2', 'iceRun', 'iceGap', 'iceSpring', 'cp', 'iceSpikes', 'windups', 'iceRun', 'plain', 'goal'], { par: 30, gimmick: { ja: 'すべる氷のタイル', en: 'Slippery ice tiles' }, put: [[2, 8, 6, 'm'], [3, 5, 3, 'm'], [5, 7, 6, 'm'], [6, 8, 7, 'm'], [7, 10, 7, 'm']] });

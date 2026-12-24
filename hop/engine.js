@@ -106,7 +106,7 @@
       if (k === 'platH') S.en.push({ k: 'plat', sub: 'h', x: x - 4, y: y + 8, w: 40, h: 8, ox: x - 4, oy: y + 8, t: 0, dx: 0, dy: 0, px: 0, py: 0, vx: 0, vy: 0 });
       else if (k === 'platV') S.en.push({ k: 'plat', sub: 'v', x: x - 4, y: y + 8, w: 40, h: 8, ox: x - 4, oy: y + 8, t: 0, dx: 0, dy: 0, px: 0, py: 0, vx: 0, vy: 0 });
       else if (k === 'crumble') S.en.push({ k: 'plat', sub: 'c', x: x - 4, y: y + 8, w: 40, h: 8, ox: x - 4, oy: y + 8, t: 0, s: 0, dx: 0, dy: 0, px: 0, py: 0, vx: 0, vy: 0 });
-      else if (GEAR[k]) S.en.push({ k: 'item', sub: GEAR[k], x: x + 2, y: y + 4, w: 12, h: 12, vx: 0, vy: 0, t: 99, dead: 0 });
+      else if (GEAR[k]) S.en.push(gearItem(d, di));
       else if (k === 'boss') { const bk = S.L.meta.boss || 'bear', df = DEF[bk], m = S.L.meta; S.en.push({ k: 'boss', bk, x: x + 8 - df.w / 2, y: y + 16 - df.h, w: df.w, h: df.h, vx: 0, vy: 0, dir: -1, s: 0, t: 0, hp: BOSS_HP[bk], inv: 0, ox: x, oy: y, awake: 0, dead: 0, ph: 0, bx0: (m.arenaX0 || 0) * TS, bx1: (m.arenaX1 || L.W) * TS, sh: bk === 'golem' ? 1 : 0, cnt: 0, fy: (m.floorRow || 10) * TS, hide: bk === 'mouse' ? 1 : 0, hole: 1 }); if (bk === 'duck') { const b = S.en[S.en.length - 1]; b.y = (m.surfaceRow || 8) * TS - b.h + 10; b.x = x - 8; } if (bk === 'owl') { const b = S.en[S.en.length - 1]; b.y = 3 * TS; } if (bk === 'mouse') { const b = S.en[S.en.length - 1]; b.y = b.fy + 6; } }
       else if (k === 'pend') S.en.push({ k, x: x + 3, y: y + 3, w: 10, h: 10, ax: x + 8, ay: y, len: 88, t: (x * 7) % 64, dead: 0, ph: (x % 5) * 0.8 });
       else if (k === 'cannon') S.en.push({ k, x, y, w: 16, h: 16, t: 60 + (x * 3) % 50, dir: -1, dead: 0, ox: x, oy: y });
@@ -121,8 +121,8 @@
   function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
   // ---- cloning (the core is plain data; the static level is shared)
-  function cloneEn(e) { const o = {}; for (const k in e) o[k] = e[k]; if (e.rope) o.rope = e.rope; return o; }
-  function cloneP(p) { const o = {}; for (const k in p) o[k] = p[k]; if (p.rope) o.rope = { ax: p.rope.ax, ay: p.rope.ay, len: p.rope.len }; return o; }
+  function cloneEn(e) { return { ...e }; }   // spread keeps one hidden class per kind: the analysis and the solver clone millions of times
+  function cloneP(p) { const o = { ...p }; if (p.rope) o.rope = { ax: p.rope.ax, ay: p.rope.ay, len: p.rope.len }; return o; }
   function snapOf(S) { return { flip: S.flip, bt: S.bt, charm: S.charm, p: cloneP(S.p), en: S.en.map(cloneEn), mod: Object.assign({}, S.mod), coins: S.coins, med: S.med, cpIdx: S.cpIdx, bossDead: S.bossDead, rng: S.rng, safe: S.safe && { x: S.safe.x, y: S.safe.y }, gearsUsed: S.gearsUsed, reserve: S.reserve }; }
   function clone(S) {
     return { flip: S.flip, flipT: S.flipT, bt: S.bt, flips: S.flips, patch: S.patch, charm: S.charm, L: S.L, f: S.f, rng: S.rng, mod: Object.assign({}, S.mod), en: S.en.map(cloneEn), p: cloneP(S.p), cam: { x: S.cam.x }, vw: S.vw, coins: S.coins, med: S.med, hurts: S.hurts, deaths: S.deaths, stomps: S.stomps,
@@ -498,12 +498,15 @@
     p.inv = 90; S.cam.x = camTarget(S);
   }
   // falling into a pit costs every power-up (big, suit and the reserve box), also the copy kept at the checkpoint
-  function loseAllPower(S) { const p = S.p; p.pw = 0; p.gear = 0; S.reserve = 0; if (S.snap) { S.snap.p.pw = 0; S.snap.p.gear = 0; S.snap.reserve = 0; } }
+  function loseAllPower(S) { const p = S.p; p.pw = 0; p.gear = 0; S.reserve = 0; regrow(S.L, S.en); if (S.snap) { S.snap.p.pw = 0; S.snap.p.gear = 0; S.snap.reserve = 0; regrow(S.L, S.snap.en); } }
+  // a suit that lies in the course comes back to its place when you lose yours, so a gap that needs it is never a dead end
+  function gearItem(d, id) { return { k: 'item', sub: GEAR[d.k], x: d.x * TS + 2, y: d.y * TS + 4, w: 12, h: 12, vx: 0, vy: 0, t: 99, dead: 0, id }; }
+  function regrow(L, en) { for (let i = 0; i < L.ents.length; i++) if (GEAR[L.ents[i].k] && !en.some(e => e.id === i && !e.dead)) en.push(gearItem(L.ents[i], i)); }
   function fell(S) { const p = S.p; if (S.charm > 0) { S.charm = 0; p.y = S.L.H * TS - 4; p.vy = -11.5; p.jumping = false; p.pound = 0; p.spins = 0; p.inv = 60; ev(S, 'charm', p.x, p.y); return; } ev(S, 'fall', p.x, S.L.H * TS); loseAllPower(S); spikeHit(S); }
   // returns true when the hit killed the player: gear -> big -> small -> lose
   function hurtCore(S) {
     const p = S.p; S.hurts++;
-    if (p.gear > 0) { p.gear = 0; p.rope = null; ev(S, 'gearoff', p.x, p.y); return false; }
+    if (p.gear > 0) { p.gear = 0; p.rope = null; if (!S.reserve) regrow(S.L, S.en); ev(S, 'gearoff', p.x, p.y); return false; }
     if (p.pw) { p.pw = 0; ev(S, 'shrink', p.x, p.y); return false; }
     if (S.assist.hearts) return false;
     die(S); return true;

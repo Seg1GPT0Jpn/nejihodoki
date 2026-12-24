@@ -50,10 +50,9 @@
       [BG(GR, GRID(8, 0, 4, 12, '#1c5a3f') + [[8, 0], [44, 0], [8, 36], [44, 36]].map(p => R(p[0], p[1], 12, 12, 1, '#ffc933')).join('')), '四すみを取ると強い', 'すみの石は、ひっくり返されません', 'Corners are strong', 'A disc in the corner can never be flipped'],
     ],
     hop: [
-      [BG(SKY, R(0, 40, 64, 8, 0, '#5cb85c') + BUN(18, 33) + LN('M24 24q10-20 20 2', '#fff', 2.5, 'stroke-dasharray="3 5"') + R(46, 27, 14, 13, 2, '#c98338')), '右へ走って、「ジャンプ」', 'ボタンを長くおすほど高くとびます', 'Run right and jump', 'Hold it longer to jump higher'],
+      [BG(SKY, R(0, 40, 64, 8, 0, '#5cb85c') + BUN(12, 33) + LN('M18 24q9-18 18 0', '#fff', 2.5, 'stroke-dasharray="3 5"') + C(27, 9, 4, '#ffc933', 'stroke="#c98a00"') + FL(50, 40)), 'ジャンプで進み、旗まで行けばクリア', 'ボタンは長くおすほど高くとびます。メダルも集めよう', 'Jump your way to the flag', 'Hold longer to jump higher. Collect medals too'],
       [BG(SKY, R(0, 40, 64, 8, 0, '#5cb85c') + P('M22 40q0-10 10-10t10 10z', '#8a5ad0') + EYES(32, 36) + BUN(32, 20) + AR(50, 8, 50, 24, '#fff')), '敵は、上からふんでやっつける', '横からぶつかると、こちらがダメージ', 'Stomp enemies from above', 'Touching them from the side hurts you'],
       [BG(SKY, R(32, 0, 32, 48, 0, '#6f6da6') + R(0, 40, 32, 8, 0, '#5cb85c') + R(32, 40, 32, 8, 0, '#b48bd0') + R(22, 37, 20, 5, 2, '#ff8fa8') + BUN(14, 33) + BUN(50, 22) + LN('M50 38v-5', '#fff', 2.5, 'stroke-dasharray="2 3"')), '大きなボタンをふむと、世界がうらがえる', 'うらでは、コースごとにちがうふしぎが起きます', 'Big buttons turn the world over', 'Each course has its own surprise on the back'],
-      [BG(SKY, R(0, 40, 64, 8, 0, '#5cb85c') + FL(48, 40) + C(12, 28, 4, '#ffc933', 'stroke="#c98a00"') + C(23, 22, 4, '#ffc933', 'stroke="#c98a00"') + C(34, 28, 4, '#ffc933', 'stroke="#c98a00"')), 'ゴールの旗まで行けばクリア', 'コインと、かくれたメダルも集めよう', 'Reach the flag to clear', 'Collect coins and hidden medals too'],
     ],
     puff: [
       [BG(SKY, R(0, 40, 64, 8, 0, '#7ccf6a') + PUFF(16, 22, 10) + LN('M30 17h12M30 23h16M30 29h12', '#fff', 2.5) + C(54, 23, 6, '#e8593b') + EYES(54, 22)), '敵をすいこんで、のみこむとコピー', 'その敵のわざが使えるようになります', 'Inhale an enemy and swallow to copy it', 'You can then use its power'],

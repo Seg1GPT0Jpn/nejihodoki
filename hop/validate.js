@@ -86,9 +86,9 @@
     opts = opts || {};
     const base = prepare(L, gear), nodes = new Map(), q = [];
     let med = 0, goal = false, coins = 0;
-    const key = (tx, ty, fl) => (fl * L.H + ty) * L.W + tx, bouncy = L.meta.flip === 'bouncy', ride = L.meta.flip === 'ride', cush = new Map();
+    const key = (tx, ty, fl) => (fl * L.H + ty) * L.W + tx, bouncy = L.meta.flip === 'bouncy', ride = L.meta.flip === 'ride', cush = new Map(), late = [];   // late: the same spots at other moments of the beat, tried only when the first moment is not enough
     const solidBelow = (S, tx, ty) => { const t = E.tl(S, tx, ty + 1); return E.SOLID[t] === 1 || t === T.ONEWAY; };
-    function addNode(tx, ty, fl) { const k = key(tx, ty, fl); if (!nodes.has(k)) { nodes.set(k, [tx, ty, fl]); q.push([tx, ty, fl]); } }
+    function addNode(tx, ty, fl) { const k = key(tx, ty, fl); if (!nodes.has(k)) { nodes.set(k, [tx, ty, fl]); q.push([tx, ty, fl]); if (fl && L.meta.flip === 'beat') for (const ph of [E.BEAT, E.BEAT - 10, E.BEAT * 2 - 10]) late.push([tx, ty, fl, undefined, ph]); } }
     const rings = [];
     for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) if (L.t[y * L.W + x] === T.RING) rings.push([x, y]);
     // creatures only matter on the back of a 'ride' course, and only the ones around the spot (far ones just cost time)
@@ -101,8 +101,9 @@
       for (const nd of allStand(L, base)) if (Math.hypot(nd[0] - rg[0], nd[1] - rg[1]) < 8 && nd[1] >= rg[1]) addNode(nd[0], nd[1], fl);
     }
     if (opts.from) addNode(opts.from[0], opts.from[1], opts.from[2]); else addNode(L.start.x, L.start.y, 0);
-    while (q.length && !(opts.until && goal)) {
-      const nd0 = opts.until ? q.pop() : q.shift(), [tx, ty, fl] = nd0, held = nd0[3];
+    const all = (1 << L.medals.length) - 1;
+    while ((q.length || late.length) && !(goal && (opts.until || opts.enough && med === all))) {   // enough: the question is answered, the rest of the map cannot change it
+      const nd0 = !q.length ? late.shift() : opts.until ? q.pop() : q.shift(), [tx, ty, fl] = nd0, held = nd0[3], ph = nd0[4] || 0;
       // burrow: stepping onto a burrow mouth leads to its partner
       const bu = L.burAt[ty * L.W + tx]; if (bu) addNode(bu.tx, bu.ty, fl);
       // ribbon: any rings in reach make the nearby spots reachable (optimistic model; the solver proves the real swings)
@@ -111,7 +112,7 @@
         if (sc.flipOnly && !fl || held && (sc.pre || sc.kick)) continue;
         if (sc.glide === undefined) sc.glide = gear === 2;
         const S = held ? E.clone(held) : fl ? E.clone(near(tx)) : E.clone(bare);
-        const p = S.p; if (!held) { p.x = tx * TS + 3; p.y = (ty + 1) * TS - p.h; p.vx = 0; p.vy = 0; p.on = true; p.inv = 99999; S.assist.hearts = true; S.flip = fl; p.fl = 1; if (fl && bouncy) { p.on = false; p.vy = 1; } } sc.d = undefined; let tw = 0;
+        const p = S.p; if (!held) { p.x = tx * TS + 3; p.y = (ty + 1) * TS - p.h; p.vx = 0; p.vy = 0; p.on = true; p.inv = 99999; S.assist.hearts = true; S.flip = fl; S.bt = ph; p.fl = 1; if (fl && bouncy) { p.on = false; p.vy = 1; } } sc.d = undefined; let tw = 0;
         let airborne = !!held, f = 0;
         for (; f < (sc.pulse ? 420 : 260); f++) {
           let m = inputOf(sc, f, airborne, p); if (sc.twirl && airborne && p.vy > 0.5) m = (m & ~B.J) | (tw++ % 60 === 0 ? B.J : 0);
@@ -150,9 +151,9 @@
     const L = E.parse(def);
     entityChecks(L, errors, warnings);
     if (errors.length || o.fast) return { errors, warnings, info };
-    const gears = [0]; const g = def.gear && E.GEAR[def.gear]; if (g) gears.push(g); else if (def.gear === undefined || def.gear === null) { /* no gear in this level */ }
+    const gears = [0]; const g = def.gear && E.GEAR[def.gear]; if (g) gears.unshift(g); else if (def.gear === undefined || def.gear === null) { /* no gear in this level */ }
     let med = 0, goal = false, count = 0;
-    for (const gr of gears) { const r = reach(L, gr); med |= r.med; goal = goal || r.goal; count = Math.max(count, r.count); if (gr === 0) info.baseGoal = r.goal; }
+    for (const gr of gears) { if (!o.full && goal && med === (1 << L.medals.length) - 1) break; /* already proven with the course's own gear */ const r = reach(L, gr, { enough: !o.full }); med |= r.med; goal = goal || r.goal; count = Math.max(count, r.count); if (gr === 0) info.baseGoal = r.goal; }
     info.medMask = med; info.goal = goal; info.reach = count; info.medals = L.medals.length;
     if (!goal) errors.push('the goal is not reachable by any jump arc (physics analysis)');
     for (let i = 0; i < L.medals.length; i++) if (!((med >> i) & 1)) errors.push('medal ' + i + ' at ' + L.medals[i].x + ',' + L.medals[i].y + ' cannot be touched by any jump arc');
