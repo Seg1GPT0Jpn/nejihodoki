@@ -4,40 +4,45 @@
   'use strict';
   const node = typeof module !== 'undefined' && module.exports, S = node ? require('../galaxy/show.js') : root.GalaxyShow, C = node ? require('../common/tunes.js') : root.KoboTunes;
   const LIVE = 15; // 公開ずみの 銀河の 数（公開する ときに ふやす）
-  const PLACE = { over: 'タイトル', main: 'オープニング', box: '絵本と、かなしい場面', deck1: 'ほしみ台', deck2: 'ほしみ台（銀河をすくうと楽器がふえる）', deck3: 'ほしみ台（銀河をすくうと楽器がふえる）', boss1: 'ボス', boss2: 'ボスが怒ったとき' };
-  const GAMES = {
-    hop: ['hop'], cozy: ['fishing', 'hitsumabushi', 'raft', 'town', 'trade', 'train'], puzzle: ['blocks', 'crates', 'drop', 'fit', 'hitblow', 'maze', 'n59049', 'neji', 'parking', 'physics', 'water'],
-    think: ['chess', 'gomoku', 'reversi', 'shogi', 'sudoku'], jazz: ['akin', 'cards', 'colorcards', 'mahjong', 'wordwolf'], drive: ['invade', 'shmup'], sport: ['diamond', 'headkick', 'highbar', 'sports'],
-    dream: ['puff'], busy: ['brawl', 'gates', 'hole', 'td'], mystery: ['escape'],
-  };
-  const BORROW = { planet: ['planet'], golf: ['minigolf'] }; // 星わたりの 曲を 借りている ゲーム
+  const PLACE = { over: 'タイトル', main: 'オープニング', box: '絵本と、かなしい場面', deck1: 'ほしみ台', deck2: 'ほしみ台（銀河をすくうと楽器がふえる）', deck3: 'ほしみ台（銀河をすくうと楽器がふえる）', map: '星の地図', fest: '物語：星まつりの夜', fall: '物語：星がきえるとき', raid: '物語：大きなかげ', wish: '物語：灯台の火', home: '物語：エンディング', voyage: '物語：いってきます',
+    boss1: 'ボス', boss2: 'ボスが怒ったとき', boss3: '深い所のボス', boss3b: '深い所のボスが怒ったとき', boss4: '大きなボス', boss4b: '大きなボスが怒ったとき', final: '最後の決戦', hunt: 'かくれルミさがし', race: 'かわった姿の銀河', trial: 'すい星の試練', cave: 'ひみつの星' };
+  const HEAD = 'over main deck1 deck2 deck3 map box fest fall raid wish home voyage'.split(' '), TAIL = 'boss1 boss2 boss3 boss3b boss4 boss4b final hunt race trial cave'.split(' ');
+  const PIC = { deck1: 'deck', deck2: 'deck', deck3: 'deck', map: 'deck', box: 'deck', fest: 'deck', fall: 'shadow', raid: 'shadow', wish: 'deck', home: 'egg', voyage: 'deck', boss3: 'trench', boss3b: 'trench', boss4: 'boss2', boss4b: 'boss2', final: 'crown', hunt: 'egg', race: 'wind', trial: 'crystal', cave: 'ghost' };
+  // どの ゲームの 曲か（1ゲーム 1曲）
+  const GAMES = { hop: ['hop'], cozy: ['town'], puzzle: ['blocks'], think: ['sudoku'], jazz: ['cards'], drive: ['shmup'], sport: ['sports'], dream: ['puff'], busy: ['gates'], mystery: ['escape'], train: ['train'], invade: ['invade'], brawl: ['brawl'], drop: ['drop'], shogi: ['shogi'], diamond: ['diamond'], fishing: ['fishing'], unagi: ['hitsumabushi'],
+    neji: ['neji'], raft: ['raft'], triple: ['n59049'], water: ['water'], garage: ['parking'], gulp: ['hole'], seed: ['planet'], clue: ['hitblow'], watch: ['td'], yarn: ['physics'], green: ['minigolf'], port: ['trade'], threads: ['colorcards'], flip: ['reversi'], stone: ['gomoku'], heave: ['crates'], corner: ['maze'], mangan: ['mahjong'], guess: ['akin'], regal: ['chess'], whodunit: ['wordwolf'], goal: ['headkick'], swing: ['highbar'] };
+  const BORROW = {}; // 星わたりの 曲を 借りている ゲーム
   const PIECE = { over: 'over', main: 'main6', box: 'box', boss1: 'boss1', deck3: 'walz3' }; // 指揮者ゲームの 曲（ほかは kobo-<名前>。まだ 無い 曲は NOPIECE）
-  const NOPIECE = ['deck1', 'deck2', 'boss2', 'hop'];
+  const NOPIECE = 'deck1 deck2 boss2 hop map fest fall raid wish home voyage boss3 boss3b boss4 boss4b final hunt race trial cave train invade brawl drop shogi diamond fishing unagi neji raft triple water garage gulp seed clue watch yarn green port threads flip stone heave corner mangan guess regal whodunit goal swing'.split(' ');
   // 気分・場面の プレイリスト（曲は id で。G = galaxy/、C = common/）
   const G = a => a.split(' ').map(k => 'galaxy/' + k), K = a => a.split(' ').map(k => 'common/' + k);
   const THEMES = [
-    { id: 'relax', ja: 'ほっと ひといき', en: 'Take a breather', sub: { ja: 'のんびり、やさしい曲', en: 'Slow and gentle' }, t: K('cozy').concat(G('box deck1 onsen canal egg'), K('dream'), G('dawn')) },
-    { id: 'focus', ja: 'しゅうちゅうしたいときに', en: 'Time to focus', sub: { ja: '勉強や作業のおともに', en: 'For study and work' }, t: K('think puzzle').concat(G('crystal wind ice'), K('jazz mystery'), G('deck2')) },
-    { id: 'trip', ja: 'ぼうけんに出かけよう', en: 'Off on an adventure', sub: { ja: '胸がはずむ曲', en: 'Tunes that lift you up' }, t: G('main over egg wind dune moon toy').concat(K('hop')) },
-    { id: 'happy', ja: 'げんきが出る曲', en: 'Cheer up', sub: { ja: '足どりが軽くなる', en: 'A spring in your step' }, t: K('hop busy sport').concat(G('orchard candy fair chalk karuta')) },
-    { id: 'battle', ja: 'たたかいの曲', en: 'Battle music', sub: { ja: '手に汗にぎる場面で', en: 'For the tense moments' }, t: G('boss1 boss2 crown rock lava').concat(K('drive sport')) },
-    { id: 'odd', ja: 'ちょっとふしぎ', en: 'A little mysterious', sub: { ja: '夜にひっそり聴きたい', en: 'Best heard at night' }, t: G('ghost shadow doll trench crystal').concat(K('mystery')) },
-    { id: 'water', ja: 'うみと水', en: 'Sea and water', sub: { ja: 'なみの音が聞こえそう', en: 'You can almost hear the waves' }, t: G('sea canal onsen trench ice') },
-    { id: 'waltz', ja: '3びょうしで', en: 'In three', sub: { ja: 'くるくる回るワルツ', en: 'Waltzes to spin to' }, t: G('deck1 deck2 deck3 ghost') },
+    { id: 'relax', ja: 'ほっと ひといき', en: 'Take a breather', sub: { ja: 'のんびり、やさしい曲', en: 'Slow and gentle' }, t: K('cozy fishing').concat(G('box deck1 wish onsen canal egg'), K('dream water seed'), G('dawn map')) },
+    { id: 'focus', ja: 'しゅうちゅうしたいときに', en: 'Time to focus', sub: { ja: '勉強や作業のおともに', en: 'For study and work' }, t: K('think puzzle stone shogi').concat(G('crystal wind ice map'), K('triple jazz neji clue mystery'), G('deck2')) },
+    { id: 'trip', ja: 'ぼうけんに出かけよう', en: 'Off on an adventure', sub: { ja: '胸がはずむ曲', en: 'Tunes that lift you up' }, t: G('voyage main over egg wind dune moon toy').concat(K('hop port train raft swing')) },
+    { id: 'happy', ja: 'げんきが出る曲', en: 'Cheer up', sub: { ja: '足どりが軽くなる', en: 'A spring in your step' }, t: K('hop goal diamond gulp yarn heave threads busy sport unagi').concat(G('orchard candy fair chalk karuta hunt')) },
+    { id: 'battle', ja: 'たたかいの曲', en: 'Battle music', sub: { ja: '手に汗にぎる場面で', en: 'For the tense moments' }, t: G('final boss1 boss2 boss3 boss3b boss4 boss4b raid crown rock lava trial').concat(K('brawl invade drive watch')) },
+    { id: 'speed', ja: 'かけぬける曲', en: 'Full speed', sub: { ja: '速い曲をあつめました', en: 'The fast ones' }, t: G('race hunt trial final chalk').concat(K('goal brawl yarn drop swing drive')) },
+    { id: 'story', ja: '星わたりの物語', en: 'The story of Pip', sub: { ja: '場面の順に聴く', en: 'In story order' }, t: G('fest fall box deck1 wish raid final home voyage main') },
+    { id: 'odd', ja: 'ちょっとふしぎ', en: 'A little mysterious', sub: { ja: '夜にひっそり聴きたい', en: 'Best heard at night' }, t: G('ghost shadow doll trench cave crystal fall').concat(K('mystery whodunit guess corner clue')) },
+    { id: 'water', ja: 'うみと水', en: 'Sea and water', sub: { ja: 'なみの音が聞こえそう', en: 'You can almost hear the waves' }, t: G('sea canal onsen trench ice boss3').concat(K('raft water fishing')) },
+    { id: 'wa', ja: '和のひびき', en: 'Sounds of Japan', sub: { ja: '琴と笛と太鼓', en: 'Koto, flute and drums' }, t: K('shogi unagi stone mangan').concat(G('karuta doll onsen')) },
+    { id: 'cards', ja: 'テーブルをかこんで', en: 'Around the table', sub: { ja: 'カードと盤のゲームの曲', en: 'From the card and board games' }, t: K('jazz threads flip regal shogi stone mangan clue whodunit guess garage green') },
+    { id: 'waltz', ja: '3びょうしで', en: 'In three', sub: { ja: 'くるくる回るワルツ', en: 'Waltzes to spin to' }, t: G('deck1 deck2 deck3 ghost').concat(K('triple')) },
   ];
   // いまの 時間の BGM（日本でも 海外でも、その人の 時計で）
   const HOURS = [
-    { from: 5, id: 'morning', ja: '朝のBGM', en: 'Morning music', t: G('dawn egg').concat(K('cozy'), G('wind orchard')) }, { from: 10, id: 'day', ja: '昼のBGM', en: 'Daytime music', t: K('puzzle').concat(G('sea main'), K('hop busy')) },
-    { from: 16, id: 'evening', ja: '夕方のBGM', en: 'Evening music', t: G('dune canal onsen').concat(K('sport cozy')) }, { from: 19, id: 'night', ja: '夜のBGM', en: 'Night music', t: K('jazz').concat(G('deck2 moon crystal'), K('dream')) }, { from: 23, id: 'late', ja: '真夜中のBGM', en: 'Late-night music', t: G('box deck1 ghost').concat(K('mystery think')) },
+    { from: 5, id: 'morning', ja: '朝のBGM', en: 'Morning music', t: K('swing cozy').concat(G('dawn egg wind orchard'), K('neji')) }, { from: 10, id: 'day', ja: '昼のBGM', en: 'Daytime music', t: K('puzzle train').concat(G('sea main'), K('hop heave gulp green')) },
+    { from: 16, id: 'evening', ja: '夕方のBGM', en: 'Evening music', t: K('unagi fishing').concat(G('dune canal onsen'), K('sport flip')) }, { from: 19, id: 'night', ja: '夜のBGM', en: 'Night music', t: K('jazz mangan invade').concat(G('deck2 moon crystal map'), K('dream')) }, { from: 23, id: 'late', ja: '真夜中のBGM', en: 'Late-night music', t: G('box deck1 ghost wish').concat(K('mystery stone water seed')) },
   ];
   const hourOf = h => HOURS.slice().reverse().find(x => h >= x.from) || HOURS[HOURS.length - 1];
   function list() {
     const out = [], num = {}; for (const g in S.GAL_TUNE) num[S.GAL_TUNE[g]] = +g.slice(1);
     const lent = {}; for (const k in BORROW) lent[C.TUNES[k].f] = BORROW[k];
-    const keys = ['over', 'main', 'deck1', 'deck2', 'deck3', 'box'].concat(Object.keys(num).sort((a, b) => num[a] - num[b]), ['boss1', 'boss2']);
+    const keys = HEAD.concat(Object.keys(num).sort((a, b) => num[a] - num[b]), TAIL);
     const piece = k => NOPIECE.includes(k) ? '' : 'kobo-' + (PIECE[k] || k);
     keys.forEach(k => { const t = S.TUNES[k], n = num[k] || 0, live = n <= LIVE; out.push({ id: 'galaxy/' + k, src: 'galaxy', url: 'galaxy/' + S.url(k), ja: t.ja, en: t.en, n, live, loop: t.loop, piece: piece(k), where: PLACE[k] || (live ? '{n}番目の銀河' : 'これから登場する銀河'),
-      games: ['galaxy'].concat(lent[t.f] || []), pic: k === 'over' || k === 'main' || !live ? '' : k.indexOf('deck') === 0 || k === 'box' ? 'img/music/deck.webp' : 'img/music/' + k + '.webp' }); });
+      games: ['galaxy'].concat(lent[t.f] || []), pic: k === 'over' || k === 'main' || !live ? '' : 'img/music/' + (PIC[k] || k) + '.webp' }); });
     Object.keys(C.TUNES).forEach(k => { const t = C.TUNES[k]; if (!GAMES[k]) return; out.push({ id: 'common/' + k, src: 'common', url: 'common/bgm/' + t.f + '?b=' + t.b, ja: t.ja, en: t.en, live: true, loop: t.loop, piece: piece(k), games: GAMES[k], pic: '', quiet: k === 'hop' ? 0.78 : 1 }); });
     return out;
   }
