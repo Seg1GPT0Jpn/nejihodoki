@@ -102,7 +102,7 @@
     this.endTick = bt[bt.length - 1] + this.lastBeatTicks;
     this.bpmRuns = j.bpm; this.dyn = j.dyn;
     this.isBand = j.sec.length >= 4 && !j.sec.some(s => /^(vln|vla|vc|cb)/.test(s.id)); // no strings: the wind band seating
-    this.sections = j.sec.map((s, i) => ({ index: i, id: s.id, inst: s.inst, def: this.isBand && BAND_SEATS[s.id] ? Object.assign({}, SECTIONS[s.id], BAND_SEATS[s.id]) : SECTIONS[s.id] }));
+    this.sections = j.sec.map((s, i) => ({ index: i, id: s.id, inst: s.inst, def: this.isBand && BAND_SEATS[s.id] ? Object.assign({}, SECTIONS[s.id], BAND_SEATS[s.id], { band: true }) : SECTIONS[s.id] }));
     this.secIndex = {}; this.sections.forEach(s => { this.secIndex[s.id] = s.index; });
     this.cues = (j.cues || []).map(c => ({ b: c[0], secs: c[1].slice(), tutti: c[1].length >= 5 }));
     // events: note-on / note-off in beats, offs before ons at the same beat

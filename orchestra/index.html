@@ -421,6 +421,11 @@ body.thumb header, body.thumb #chips, body.thumb #hint, body.thumb .kb-layer, bo
 <script src="contest.js"></script>
 <script src="joycon.js"></script>
 <script src="sampler.js"></script>
+<script src="expr.js"></script>
+<script src="players.js"></script>
+<script src="rig.js"></script>
+<script src="play2d.js"></script>
+<script src="seating.js"></script>
 <script src="art.js"></script>
 <script src="../common/turnroom.js"></script>
 <script src="../common/game.js"></script>
@@ -922,7 +927,7 @@ function frame() {
   const total = score.guideSeconds(), cur = snap.progress * total;
   const mm = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   const stt = {
-    now, dark: dark(), act, glow, keys: secKeys, level: s.level, curMark: E.Dynamics.mark(s.level), target: snap.target, mark: snap.mark, pattern: snap.pattern, beatInBar: snap.beatInBar, tol: G.diff.tol,
+    now, ready: snap.state !== 'idle', dark: dark(), act, glow, keys: secKeys, level: s.level, curMark: E.Dynamics.mark(s.level), target: snap.target, mark: snap.mark, pattern: snap.pattern, beatInBar: snap.beatInBar, tol: G.diff.tol,
     trail, dyn: score.dyn, hist, cues: s.scorer.cues.map(c => ({ b: c.b, secs: c.secs, q: c.q })), pos: snap.pos, secHue: Object.fromEntries(score.sections.map(x => [x.id, x.def.hue])),
     barText: T('小節 {n}', { n: snap.bar }) + ' · ' + snap.mark, timeText: mm(cur) + ' / ' + mm(total), silhouette: true,
     ghost: ghostState(snap, now), guide: prefs.guide && !G.contest, guideTip: snap.state === 'idle' || snap.beat < 12 ? T('ここで一番下に振り下ろす') : '', bflash: bflash && nowT() - bflash.t < 0.9 ? Object.assign({}, bflash, { k: 1 - (nowT() - bflash.t) / 0.9 }) : null,
