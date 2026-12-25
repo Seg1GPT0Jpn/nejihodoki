@@ -18,8 +18,9 @@
     if (o.part !== 'fore') up(); if (o.part !== 'up') fore();
   }
   // ---------- からだ ----------
-  function body3(c, V, stand, y0, wide) {
+  function body3(c, V, stand, y0, wide, part) { // part：'l' いすと 足、'u' 胴（上だけ ゆれる）
     setYaw(y0); c.lineJoin = 'round'; c.lineCap = 'round'; const fem = V.fem, kw = wide || 0.5, near = sn > 0 ? -1 : 1; // 近い ほうの 足（右を 向くと 奏者の 右＝X−）
+    if (part !== 'u') {
     if (!stand) { const st = '#2b2226', q = [[-0.62, -0.62], [0.62, -0.62], [0.62, 0.62], [-0.62, 0.62]]; q.forEach(p => line(c, [pr([p[0], 2.3, p[1]]), pr([p[0] * 1.06, 3.92, p[1] * 1.06])], 0.07, st)); poly(c, [[-0.55, 0.95], [0.55, 0.95], [0.6, 1.75], [-0.6, 1.75]].map(p => pr([p[0], p[1], -0.62])), '#33262a', 0.12); [-0.6, 0.6].forEach(x => line(c, [pr([x, 1.0, -0.66]), pr([x, 2.3, -0.6])], 0.07, st)); poly(c, hull(q.map(p => pr([p[0], 2.22, p[1]]))), '#45332f', 0.16); }
     const legs = [-near, near];
     if (fem) { const b = stand ? 4.5 : 3.82, z = stand ? 0.1 : 1.5, pts = stand ? [[-0.55, 1.7, 0], [0.55, 1.7, 0], [-0.78, b, 0.45], [0.78, b, 0.45], [-0.78, b, -0.4], [0.78, b, -0.4]] : [[-0.56, 1.75, -0.32], [0.56, 1.75, -0.32], [-0.6, 2.2, -0.3], [0.6, 2.2, -0.3], [-kw - 0.16, 1.98, z], [kw + 0.16, 1.98, z], [-kw - 0.3, b, z + 0.12], [kw + 0.3, b, z + 0.12], [-kw - 0.1, b, 0.55], [kw + 0.1, b, 0.55]]; const Q = pts.map(pr), xs = Q.map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs);
@@ -27,6 +28,7 @@
       c.globalAlpha = 0.5; (stand ? [-0.4, 0, 0.4] : [-0.75, -0.2, 0.35, 0.85]).forEach(k => curve(c, [pr([k * kw * 0.9, stand ? 2.3 : 2.05, stand ? 0.3 : z * 0.96]), pr([k * kw * 1.1, 2.9, z + 0.14]), pr([k * kw * 1.35, b - 0.02, z + 0.2])], 0.04, COAT.l)); if (!stand) curve(c, [pr([near * 0.45, 1.98, 0.2]), pr([near * kw, 1.92, z * 0.9])], 0.05, COAT.l); c.globalAlpha = 1;
     } else legs.forEach(s => { const dk = s === near ? '#211d29' : COAT.d; if (stand) { const h = pr([s * 0.32, 2.0, 0]), f = pr([s * 0.4, 4.3, 0]), t = pr([s * 0.46, 4.5, 0.3]); limb(c, h[0], h[1], f[0], f[1], 0.38, 0.23, dk); limb(c, f[0], f[1] + 0.12, t[0], t[1], 0.15, 0.13, '#0a090d'); return; }
       const h = pr([s * 0.34, 2.02, 0]), k = pr([s * kw, 2.1, 1.5]), f = pr([s * kw * 1.05, 3.68, 1.42]), t = pr([s * kw * 1.12, 3.86, 1.85]); limb(c, k[0], k[1] + 0.05, f[0], f[1], 0.31, 0.2, s === near ? '#1a1721' : '#0d0b12'); limb(c, h[0], h[1], k[0], k[1], 0.42, 0.34, dk); c.globalAlpha = 0.8; line(c, [[lerp(h[0], k[0], 0.35), lerp(h[1], k[1], 0.35) - 0.24], [k[0], k[1] - 0.2]], 0.09, COAT.l); c.globalAlpha = 1; limb(c, f[0], f[1] + 0.14, t[0], t[1], 0.15, 0.13, '#0a090d'); });
+    } if (part === 'l') return;
     // 胴：高さごとの だ円
     const R = fem ? [[-0.1, 0.24, 0.17, 0], [0.03, 0.58, 0.24, 0], [0.28, 0.8, 0.33, 0], [0.85, 0.72, 0.46, 0.06], [1.5, 0.54, 0.34, 0], [2.15, 0.64, 0.46, -0.02]] : [[-0.1, 0.25, 0.19, 0], [0.03, 0.68, 0.27, 0], [0.28, 0.94, 0.37, 0], [0.85, 0.86, 0.47, 0.04], [1.5, 0.7, 0.42, 0.02], [2.15, 0.74, 0.5, -0.02]];
     const E = R.map(r => { const x = r[3] * sn, w = Math.hypot(r[1] * cs, r[2] * sn); return [r[0], x - w, x + w]; }), out = E.map(e => [e[1], e[0]]).concat([[0, 2.3]], E.slice().reverse().map(e => [e[2], e[0]]));

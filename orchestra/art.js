@@ -76,7 +76,7 @@
         const L0 = Math.min(...slots.map(q => q.x)) - wide, R0 = Math.max(...slots.map(q => q.x)) + wide, top = Math.min(...slots.map(q => q.y - q.u * 1.4)), bot = Math.max(...slots.map(q => q.foot));
         A.seats[s.id] = { id: s.id, x: mid.x + (inst === 'harp' ? u : 0), y: mid.y + mid.u * 0.6, hue: d.hue, n, inst, def: d, u, pr: u * 1.35, r: u * 2, halfW: (R0 - L0) / 2, halfH: (bot - top) / 2, cx: front.x, foot: front.foot, top, bot, slots, wide, labelW: 0, labelKey: '' };
       });
-      const all = []; A.seatList().forEach(s => s.slots.forEach(q => { all.push({ z: q.z, s, q }); if (q.stand) all.push({ z: q.standZ, st: q.stand }); })); A.order = all.sort((a, b) => b.z - a.z);
+      const all = []; A.seatList().forEach(s => s.slots.forEach(q => { all.push({ z: q.z, s, q }); if (q.stand) all.push({ z: q.standZ, st: q.stand, s, q0: q }); })); A.order = all.sort((a, b) => b.z - a.z);
       A.podium = { x: A.W * 0.5, y: A.stageH * 0.94 };
     };
     A.hit = function (x, y) { // the nearest player, measured to the middle of the body
@@ -143,7 +143,7 @@
     function secState(s) {
       let S = A.state[s.id]; if (S) return S;
       S = A.state[s.id] = { prev: 0, on: -9, nOn: 0, raise: 0, iv: 0.5, lastOn: -9, look: 0.5, breath: 0, pl: [], ph: hash(s.hue * 1.3) * TAU, strike: -9, side: 0, hitAmt: 0 };
-      for (let i = 0; i < s.n; i++) S.pl.push({ dir: i % 2 ? -1 : 1, bow: 0, flipAt: 0, hitT: -9, slide: 0.5, slideT: 0.5 });
+      for (let i = 0; i < s.n; i++) S.pl.push({ dir: 1, bow: 0, sway: 0, vs: 0, look: 0.4, flipAt: 0, hitT: -9, slide: 0.5, slideT: 0.5 });
       return S;
     }
     function update(st, dt) {
@@ -160,16 +160,18 @@
         const S = secState(s), act = st.act[s.id] || 0, gl = st.glow[s.id];
         if (act > S.prev + 0.12) { // a note-on
           if (S.lastOn > 0) S.iv += (clamp(now - S.lastOn, 0.09, 2.4) - S.iv) * 0.4; S.lastOn = now; S.on = now; S.nOn++; S.hitAmt = 1;
-          S.pl.forEach((p, i) => { const sl = s.slots.find(q => q.i === i), r = sl ? sl.r : 0.5; p.flipAt = now + r * 0.3 * rag + 0.0001; p.hitT = now + r * 0.2 * rag; p.slideT = (p.slideT + 0.35 + 0.4 * hash(S.nOn * 3.7 + i)) % 1; });
-          S.side ^= 1;
+          S.pl.forEach((p, i) => { const sl = s.slots.find(q => q.i === i), r = sl ? sl.r : 0.5; p.flipAt = now + r * (0.03 + 0.3 * rag) + 0.0001; p.hitT = now + r * 0.2 * rag; p.vs += (0.35 + 0.5 * r) * act * (S.iv > 0.3 ? 1 : 0.4) * (S.nOn % 2 ? 1 : -1); p.slideT = (p.slideT + 0.35 + 0.4 * hash(S.nOn * 3.7 + i)) % 1; });
+          S.side ^= 1; S.strT = (hash(S.nOn * 1.9 + s.hue) - 0.5) * 1.7; S.posT = hash(S.nOn * 2.7 + s.hue * 0.7);
         }
-        S.prev = act; S.hitAmt = Math.max(0, S.hitAmt - dt * 4);
+        S.str = (S.str || 0) + ((S.strT || 0) - (S.str || 0)) * (1 - Math.exp(-dt * 11)); S.pos = (S.pos == null ? 0.2 : S.pos) + ((S.posT || 0.2) - (S.pos == null ? 0.2 : S.pos)) * (1 - Math.exp(-dt * 13)); S.prev = act; S.hitAmt = Math.max(0, S.hitAmt - dt * 4);
         S.pl.forEach(p => {
           if (p.flipAt && now >= p.flipAt) { p.dir = -p.dir; p.flipAt = 0; }
           const reach = clamp(0.25 + 0.9 * st.level, 0.3, 1) * clamp(S.iv * 2.2, 0.3, 1); // long strokes for long loud notes, short ones for quick notes
           if (now - S.on < Math.max(1, S.iv * 1.6)) p.bow = clamp(p.bow + p.dir * dt * 2.1 * reach / Math.max(0.1, S.iv), -Math.max(reach, Math.abs(p.bow) - dt), Math.max(reach, Math.abs(p.bow) - dt)); p.slide += (p.slideT - p.slide) * (1 - Math.exp(-dt * 9));
         });
         const cue = gl && gl.kind === 'cue';
+        // 入りの まえに 息を すって 体を おこす、入ったら 前へ
+        const inh = cue && gl.rel != null && gl.rel < 1.1 ? Math.sin(clamp(1.1 - gl.rel, 0, 1) * Math.PI * 0.55) : 0; S.lift = (S.lift || 0) + (inh - (S.lift || 0)) * (1 - Math.exp(-dt * 8));
         const rt2 = now - S.on < 2.6 || (cue && gl.rel < 3) || (st.ready && !playing) ? 1 : 0; // instruments go down in a long rest and come up for the entrance
         S.raise += (rt2 - S.raise) * (1 - Math.exp(-dt * (rt2 ? 7 : 3)));
         const lt = cue ? 1 : !playing ? 0.85 : act > 0.1 ? 0.5 + 0.28 * Math.sin(now * 0.9 + S.ph) - 0.3 * rag : 0.35;
@@ -178,16 +180,19 @@
       });
     }
 
-    // ---- one player (local coordinates: unit = pr, origin = the base of the neck, x right, y down) ------------------------------------------------------
-    function ln(c, x1, y1, x2, y2, w, col) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
-    function disc(c, x, y, r, col) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
     function drawFigure(c, sec, S, sl, st, time) {
       if (!SP) SP = new P2.Sprites(A.u0 * Math.min(A.dpr, 2));
       const inst = sec.inst, q = S.pl[sl.i % S.pl.length], red = A.cfg.reduced, M = A.mood, act = st.act[sec.id] || 0, lv = clamp(st.level, 0, 1), playing = st.pos > 0.05 ? 1 : 0.25, u = sl.u, k = S.raise * S.raise * (3 - 2 * S.raise);
-      const V = sl.V, beat = st.pos * Math.PI, sway = red ? 0 : (Math.sin(beat + sl.ph * (0.18 + M.rag)) * 0.026 * (0.3 + 1.2 * lv) * k + Math.sin(time * 0.6 + sl.ph) * 0.008) * playing * (STRINGS[inst] ? 1 : 0.6), base = P2.STANDING[inst] ? 4.5 : 2.4;
-      const wantLook = S.look + (sl.r - 0.5) * 0.35, blink = !red && ((time * 0.27 + sl.ph) % 1) > 0.975;
-      c.save(); c.translate(sl.x, sl.y); c.scale(u, u); c.translate(0, base); c.rotate(sway); c.translate(0, -base);
-      P2.draw(c, SP, V, inst, { k, yaw: sl.yaw, bow: red ? 0 : clamp(q.bow + (sl.r - 0.5) * 0.1, -1, 1), str: (hash(S.nOn * 1.9 + sec.hue) - 0.5) * 1.6, act, look: wantLook > 0.55 ? 1 : 0, mood: M.rag > 0.45 ? -1 : M.good > 0.4 ? 1 : 0, breath: S.breath, eye: !blink, slide: q.slide, on: red ? 9 : Math.max(0, time - S.on), side: S.side, t: red ? 0 : time, nod: red ? 0 : -0.03 * act * lv + 0.012 * Math.sin(time * 1.1 + sl.ph) });
+      const V = sl.V, bt = st.pos * Math.PI, sus = time - S.on, lead = sl.i < 2 ? 1.5 : 1, dtp = A.dt || 0; // 首席は 大きく うごく
+      // 体：拍に のる ゆっくりした ゆれ ＋ 音の あたまの ひとおし（ばね）＋ 息
+      q.vs += (-q.sway * 26 - q.vs * 5.2) * dtp; q.sway += q.vs * dtp * 0.5; const wave = Math.sin(bt * 0.5 + sl.ph * (0.12 + M.rag)) * 0.034 * (0.3 + 1.3 * lv) * lead * k * playing, sway = red ? 0 : clamp(wave + q.sway * 0.16 * lead + Math.sin(time * 0.55 + sl.ph) * 0.007, -0.13, 0.13) * (STRINGS[inst] ? 1 : 0.6);
+      const lift = red ? 0 : -0.1 * S.lift - 0.018 * Math.sin(time * 1.5 + sl.ph) + 0.05 * Math.exp(-sus * 7) * act;
+      // 目：譜面 ⇄ 指揮者。ひとりずつ ちがう 時に 顔を あげる
+      const glance = Math.sin(time * (0.5 + 0.3 * sl.r) + sl.ph * 3) > (S.look > 0.8 ? -2 : 0.35 + 0.5 * M.rag), blink = !red && ((time * 0.27 + sl.ph) % 1) > 0.975; q.look += ((glance ? 1 : 0) - q.look) * (1 - Math.exp(-dtp * 12));
+      // 譜めくり：プルトの 内がわの 人が、ときどき 左手で
+      let page = 0; if (STRINGS[inst] && sl.i % 2 === 0 && st.pos > 4 && !red) { const T = 48, w = (st.pos + hash(sec.hue + (sl.i >> 1)) * T) % T; if (w < 2.4) { page = Math.sin(Math.PI * w / 2.4); q.pageK = clamp((w - 0.7) / 1.1, 0, 1); } } q.page = page;
+      const kk = k * (1 - 0.75 * page); c.save(); c.translate(sl.x, sl.y); c.scale(u, u);
+      P2.draw(c, SP, V, inst, { k: kk, yaw: sl.yaw, sway, lift, page, vib: red || inst === 'cb' ? 0 : act > 0.12 && sus > 0.16 ? Math.sin(time * 34 + sl.ph) * clamp((sus - 0.16) * 4, 0, 1) : 0, pos: S.pos, bow: red ? 0 : clamp(q.bow + (sl.r - 0.5) * 0.08, -1, 1), str: S.str || 0, act, look: q.look > 0.5 ? 1 : 0, mood: M.rag > 0.45 ? -1 : M.good > 0.4 ? 1 : 0, breath: Math.max(S.breath, S.lift * 0.6), eye: !blink, slide: q.slide, on: red ? 9 : Math.max(0, time - S.on), side: S.side, t: red ? 0 : time, nod: red ? 0 : -0.05 * Math.exp(-sus * 6) * act * lv + 0.012 * Math.sin(time * 1.1 + sl.ph) });
       c.restore();
     }
 
@@ -278,12 +283,7 @@
     }
 
     // ---- the conductor's own hands and baton (foreground, in front of everything) --------------------------------------------------------------------------
-    function hand(c, x, y, r, st, ang) {
-      c.save(); c.translate(x, y); c.rotate(ang || 0); c.fillStyle = '#f1ece2'; c.fillRect(-r * 0.75, r * 0.2, r * 1.5, r * 0.55); // cuff
-      c.fillStyle = '#e7bf9a'; c.beginPath(); c.ellipse(0, 0, r, r * 0.85, 0, 0, TAU); c.fill(); c.strokeStyle = 'rgba(90,50,30,.45)'; c.lineWidth = 1; c.stroke();
-      c.beginPath(); c.moveTo(-r * 0.6, -r * 0.1); c.lineTo(r * 0.6, -r * 0.1); c.moveTo(-r * 0.55, r * 0.2); c.lineTo(r * 0.55, r * 0.2); c.stroke(); c.restore();
-    }
-    function sleeve(c, x, y, ex, ey, w, st) { c.strokeStyle = st.dark ? 'rgba(14,8,10,.94)' : 'rgba(40,24,22,.92)'; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.lineTo(ex, ey); c.stroke(); }
+    const HN = root.OrchHands.create();
     function drawBaton(st) {
       const tr = st.trail, c = ctx, now = st.now, active = !!(tr && tr.length >= 2 && now - tr[tr.length - 1].t < 1.2);
       c.save(); c.beginPath(); c.rect(0, 0, A.W, A.stageH); c.clip(); c.lineCap = 'round'; c.lineJoin = 'round';
@@ -293,20 +293,10 @@
           c.strokeStyle = 'rgba(' + st.pal.trail + ',' + (al * 0.8) + ')'; c.lineWidth = 1 + 4 * al; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
         }
       }
-      const px = A.podium.x, py = A.podium.y, scl = A.scale, hr = Math.max(8, scl * 0.026);
-      if (active) {
-        const t = tr[tr.length - 1], bodyX = lerp(px, t.x, 0.35), bodyY = A.stageH * 1.08; let dx = bodyX - t.x, dy = bodyY - t.y; const Ld = Math.hypot(dx, dy) || 1; dx /= Ld; dy /= Ld;
-        const len = Math.max(54, scl * 0.17), gx = t.x + dx * len, gy = t.y + dy * len;
-        // right arm from the body, the baton, the hand
-        sleeve(c, gx + dx * hr * 0.5, gy + dy * hr * 0.5, lerp(px, t.x, 0.2) + (t.x > px ? 24 : -24), A.stageH + 20, hr * 1.05, st);
-        c.strokeStyle = st.dark ? '#fff7e6' : '#fffaf0'; c.lineWidth = 4; c.beginPath(); c.moveTo(gx, gy); c.lineTo(t.x, t.y); c.stroke(); c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1; c.stroke();
-        disc(c, t.x, t.y, 2.6, st.pal.gold); hand(c, gx, gy, hr, st, Math.atan2(dy, dx) + Math.PI / 2);
-        // left hand mirrors the swing, rising with the dynamics
-        const lx = A.W - t.x * 0.6 - A.W * 0.2 + A.W * 0.1, ly = A.stageH * (0.9 - 0.14 * clamp(st.level, 0, 1)); sleeve(c, lx, ly, lx - (lx - px) * 0.3, A.stageH + 20, hr * 1.0, st); hand(c, lx, ly, hr * 0.92, st, 0);
-      } else { // at rest on the stand
-        sleeve(c, px + 34, py - 6, px + 44, A.stageH + 24, hr * 1.05, st); sleeve(c, px - 34, py - 6, px - 44, A.stageH + 24, hr * 1.05, st);
-        c.strokeStyle = st.dark ? '#fff7e6' : '#fffaf0'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(px + 30, py - 12); c.lineTo(px - 6, py - 50); c.stroke(); hand(c, px + 32, py - 8, hr, st, 0); hand(c, px - 32, py - 8, hr * 0.92, st, 0);
-      }
+      let tip = null; if (active) { const t = tr[tr.length - 1]; let k = tr.length - 1; while (k > 0 && t.t - tr[k].t < 0.05) k--; const dt = Math.max(0.016, t.t - tr[k].t), quiet = now - t.t > 0.12 ? 0 : 1; tip = { x: t.x, y: t.y, vx: (t.x - tr[k].x) / dt * quiet, vy: (t.y - tr[k].y) / dt * quiet }; }
+      let cue = null, ck = 9; for (const id in st.glow) { const g = st.glow[id], q = A.seats[id]; if (g.kind === 'cue' && q && (g.rel == null ? 0 : g.rel) < ck) { ck = g.rel == null ? 0 : g.rel; cue = { x: q.x, y: q.y }; } } if (ck > 2.4) cue = null;
+      HN.draw(c, { W: A.W, H: A.stageH, px: A.podium.x, py: A.podium.y, scale: A.scale, dark: st.dark, tip, level: clamp(st.level || 0, 0, 1), cue, left: st.left || null, now, dt: A.dt || 0, reduced: A.cfg.reduced });
+      if (tip) { c.fillStyle = st.pal.gold; c.beginPath(); c.arc(tip.x, tip.y, 2.6, 0, TAU); c.fill(); }
       c.restore();
     }
 
@@ -351,7 +341,7 @@
       c.setTransform(A.dpr, 0, 0, A.dpr, 0, 0);
       if (!A.hall || A.hall.dark !== st.dark) buildHall(st.dark);
       if (!A.fore || A.fore.dark !== st.dark) buildFore(st.dark);
-      let dt = A.prevNow == null ? 0 : st.now - A.prevNow; if (!(dt >= 0) || dt > 0.25) dt = dt > 0.25 ? 0.05 : 0; A.prevNow = st.now;
+      let dt = A.prevNow == null ? 0 : st.now - A.prevNow; if (!(dt >= 0) || dt > 0.25) dt = dt > 0.25 ? 0.05 : 0; A.prevNow = st.now; A.dt = dt;
       // where the players look: the baton tip while conducting, else the podium
       const tr = st.trail; if (tr && tr.length && st.now - tr[tr.length - 1].t < 1.2) { A.gaze.x = tr[tr.length - 1].x; A.gaze.y = tr[tr.length - 1].y; A.gaze.on = true; } else { A.gaze.x = A.W / 2; A.gaze.y = A.stageH * 0.9; A.gaze.on = false; }
       update(st, dt);
@@ -360,7 +350,7 @@
       const M = A.mood; if (M.good > 0.02 || M.rag > 0.02) { c.fillStyle = M.rag > M.good ? 'rgba(220,70,50,' + (M.rag * 0.08) + ')' : 'rgba(255,214,130,' + (M.good * 0.07) + ')'; c.fillRect(0, 0, W, A.stageH); }
       // sections, back rows first
       A.seatList().forEach(s => { secState(s); drawFloor(s, st, time, P); });
-      A.order.forEach(o => { if (o.q) drawFigure(c, o.s, A.state[o.s.id], o.q, st, time); else { const u = A.cam.head * o.st[2]; if (!SP) return; c.save(); c.translate(o.st[0], o.st[1] - u * 3.9); c.scale(u, u); P2.stand(c, SP); c.restore(); } });
+      A.order.forEach(o => { if (o.q) drawFigure(c, o.s, A.state[o.s.id], o.q, st, time); else { const u = A.cam.head * o.st[2]; if (!SP) return; c.save(); c.translate(o.st[0], o.st[1] - u * 3.9); c.scale(u, u); P2.stand(c, SP); const pl = A.state[o.s.id].pl, m = pl[o.q0.i - 1]; if (m && m.page > 0.05 && STRINGS[o.s.inst]) P2.page(c, m.pageK); c.restore(); } });
       A.seatList().forEach(s => drawMark(s, st, time, P));
       drawLabels(st, P);
       c.drawImage(A.fore.cv, 0, 0, W, A.stageH);
