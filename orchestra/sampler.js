@@ -133,10 +133,12 @@
     const T = t == null ? this.ctx.currentTime : Math.max(t, this.ctx.currentTime), g = dynGain(level);
     for (const id in this.buses) {
       const b = this.buses[id];
-      b.in.gain.setTargetAtTime(g * b.mix, T, 0.07);
+      b.in.gain.setTargetAtTime(g * b.mix * (b.bal || 1), T, 0.07);
       b.lp.frequency.setTargetAtTime(cutoffHz(level, b.back), T, 0.07);
     }
   };
+  // the left hand (expr.js Balance): one section forward or back. Heard with the next setLevel, which is sent straight away
+  Hall.prototype.setBalance = function (id, g) { if (this.buses[id]) this.buses[id].bal = g; };
   Hall.prototype.fadeOut = function (sec) { const t = this.ctx.currentTime; this.master.gain.cancelScheduledValues(t); this.master.gain.setTargetAtTime(0.0001, t, sec / 4); };
   Hall.prototype.dispose = function () { try { this.sum.disconnect(); this.lim.disconnect(); } catch (e) {} };
 
@@ -208,6 +210,7 @@
     this.level = level;
     if (Math.abs(level - (this._sentLevel == null ? -9 : this._sentLevel)) > 0.004 || (t || 0) - this.lastLevelAt > 0.25) { this._sentLevel = level; this.lastLevelAt = t || 0; this.hall.setLevel(level, this.ctx.currentTime); }
   };
+  Player.prototype.setBalance = function (id, g) { const b = this.hall.buses[id]; if (b && Math.abs((b.bal || 1) - g) > 0.01 * g) { this.hall.setBalance(id, g); this._sentLevel = null; } };
   Player.prototype.noteOn = function (t, si, pitch, short, gain, id, vel) {
     const sec = this.secs[si]; if (!sec) return null;
     let art = this.artFor(sec.inst, !!short), a = this.bank.art(sec.inst, art);

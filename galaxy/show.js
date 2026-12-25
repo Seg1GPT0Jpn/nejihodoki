@@ -19,9 +19,30 @@
     toy: { f: 'toy-march.mp3', b: 1, loop: [7.422727, 138.331818], g: 0.55 },
     rock: { f: 'fortress.mp3', b: 1, loop: [10.150000, 130.150000], g: 0.55 },
     wind: { f: 'wind-garden.mp3', b: 1, loop: [16.15, 163.35], g: 0.55 },
+    // pack（tools/bgm/songs.py の 曲）
+    ice: { f: 'ice.mp3', b: 1, loop: [8.721429, 94.435714], g: 0.5, ja: 'こおりの すず', en: 'Ice Bells' },
+    lava: { f: 'lava.mp3', b: 1, loop: [7.106522, 76.671739], g: 0.5, ja: 'ぐつぐつ ドラム', en: 'Boiling Drums' },
+    candy: { f: 'candy.mp3', b: 1, loop: [7.422727, 80.150000], g: 0.5, ja: 'あまい あしおと', en: 'Sugar Steps' },
+    sea: { f: 'sea.mp3', b: 1, loop: [9.038889, 97.927778], g: 0.5, ja: 'ひなたの みなと', en: 'Sunny Harbor' },
+    ghost: { f: 'ghost.mp3', b: 1, loop: [5.604545, 81.968182], g: 0.5, ja: 'おばけの ワルツ', en: 'Ghostly Waltz' },
+    crown: { f: 'crown.mp3', b: 1, loop: [8.721429, 94.435714], g: 0.5, ja: 'おうかんの とりで', en: 'The Crown Keep' },
+    dune: { f: 'dune.mp3', b: 1, loop: [8.425862, 91.184483], g: 0.5, ja: 'すなの キャラバン', en: 'Sand Caravan' },
+    crystal: { f: 'crystal.mp3', b: 1, loop: [11.578571, 125.864286], g: 0.5, ja: 'すいしょうの こだま', en: 'Crystal Echoes' },
+    trench: { f: 'trench.mp3', b: 1, loop: [14.695455, 131.059091], g: 0.5, ja: 'みぞの そこ', en: 'Down in the Trench' },
+    orchard: { f: 'orchard.mp3', b: 1, loop: [7.106522, 83.628261], g: 0.5, ja: 'くだもの ブギ', en: 'Orchard Boogie' },
+    shadow: { f: 'shadow.mp3', b: 1, loop: [9.038889, 97.927778], g: 0.5, ja: 'かげえの ぬきあし', en: 'Shadow Tiptoe' },
+    onsen: { f: 'onsen.mp3', b: 1, loop: [11.059091, 120.150000], g: 0.5, ja: 'ゆけむり さんぽ', en: 'Steam Stroll' },
+    doll: { f: 'doll.mp3', b: 1, loop: [6.150000, 78.150000], g: 0.5, ja: 'さかさまの オルゴール', en: 'Upside-Down Music Box' },
+    karuta: { f: 'karuta.mp3', b: 1, loop: [7.769048, 83.959524], g: 0.5, ja: 'かるた おどり', en: 'Karuta Dance' },
+    moon: { f: 'moon.mp3', b: 1, loop: [5.864286, 74.435714], g: 0.5, ja: 'みかづきの ロープ', en: 'Crescent Line' },
+    canal: { f: 'canal.mp3', b: 1, loop: [9.038889, 97.927778], g: 0.5, ja: 'みちひきの ふなうた', en: 'Tide Song' },
+    fair: { f: 'fair.mp3', b: 1, loop: [6.465789, 69.623684], g: 0.5, ja: 'ゆうえんちの ファンファーレ', en: 'Fairground Parade' },
+    chalk: { f: 'chalk.mp3', b: 1, loop: [5.864286, 74.435714], g: 0.5, ja: 'ひとふで アスレチック', en: 'One-Stroke Dash' },
+    dawn: { f: 'dawn.mp3', b: 1, loop: [11.059091, 120.150000], g: 0.5, ja: 'あさやけの みち', en: 'Road to Daybreak' },
+    // /pack
   };
   const url = k => 'bgm/' + TUNES[k].f + '?b=' + TUNES[k].b;
-  const GAL_TUNE = { g1: 'egg', g6: 'rock', g9: 'wind', g13: 'toy' }; // まだ 曲の ない 銀河は 静か（できた 順に ここへ 足す）
+  const GAL_TUNE = { g1: 'egg', g2: 'ice', g3: 'lava', g4: 'candy', g5: 'sea', g6: 'rock', g7: 'ghost', g8: 'crown', g9: 'wind', g10: 'dune', g11: 'crystal', g12: 'trench', g13: 'toy', g14: 'orchard', g15: 'shadow', g16: 'onsen', g17: 'doll', g18: 'karuta', g19: 'moon', g20: 'canal', g21: 'fair', g22: 'chalk', g23: 'dawn' };
   // ほしみ台の ワルツは、すくった 銀河（さいごの しごとを おえた 銀河）が ふえるほど 楽器が ふえる
   const DECK = [5, 12], deckOf = n => n >= DECK[1] ? 'deck3' : n >= DECK[0] ? 'deck2' : 'deck1';
   // オルゴールの 曲「ねむりぼしの うた」：絵本と、かなしい 場面
