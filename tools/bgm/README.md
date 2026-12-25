@@ -14,11 +14,12 @@
 | `chip.py`（電子音だけ。音の 素材は いらない） | `common/bgm/hop-march.mp3` ピップの ぴょんぴょん こうしん | ぴょんぴょん冒険（`common/tunes.js`） | 6.100 → 114.100 |
 | `toy.py` | `toy-march.mp3` おもちゃの ぴょんぴょん こうしん（`chip.py` と 同じ 旋律） | g13 | 7.423 → 138.332 |
 | `wind.py` | `wind-garden.mp3` かぜの にわ | g9 | 16.150 → 163.350 |
+| `pack.py <曲の名>`＋`songs.py` | `galaxy/bgm/<名>.mp3`（ice lava candy sea ghost crown dune crystal trench orchard shadow onsen doll karuta moon canal fair chalk dawn）と `common/bgm/<名>.mp3`（cozy puzzle think jazz drive sport dream busy mystery） | のこりの 銀河（`songs.py` の `g=`）と ほかの ゲーム（各 `index.html` の `data-tune`） | `show.js`・`common/tunes.js` に 書いてある |
 
-`orch.py` = 席の ならび・ひびき・ミックス、`bank.py` = 楽器の 音の 一覧、`theme.py` = 共通の 道具（ほかの 譜面が 読む）。
+`songs.py` = 旋律・和音・編成だけの 短い 譜面（書き方は ファイルの はじめ）、`pack.py` = それを 鳴らす 共通の 道具（合成音 gls sof kot sit stl pul sqw も ここ）。`orch.py` = 席の ならび・ひびき・ミックス、`bank.py` = 楽器の 音の 一覧、`theme.py` = 共通の 道具（ほかの 譜面が 読む）。
 
 - 楽器の音：VSCO 2 Community Edition（https://github.com/sgossner/VSCO-2-CE）と Versilian Community Sample Library（https://github.com/sgossner/VCSL）。どちらも Versilian Studios、CC0 1.0。音の 元データは この リポジトリに 入れていない。
 - 作り直す：2つを `lib/VSCO-2-CE` と `lib/VCSL` に 置き、`BGM_LIB=<lib の 場所> python3 egg.py`（numpy が いる）→ wav → `ffmpeg -i egg.wav -c:a libmp3lame -b:a 128k meadow.mp3`。
 - 曲を 差しかえたら `galaxy/show.js` の `TUNES` の `b` を 1つ 増やす（`sw.js` が 写しを ずっと 使うため）。`python3 egg.py clash` は 音の ぶつかりだけを 調べる。
-- ほかの ゲームで 使う曲は `common/bgm/` に 置き、`common/tunes.js` の `TUNES` に 足す。ページでは `KoboTunes.follow(...)` の 1行。
+- ほかの ゲームで 使う曲は `common/bgm/` に 置き、`common/tunes.js` の `TUNES` に 足す。ページでは `<script src="../common/tunes.js" data-tune="puzzle"></script>` の 1行（場面で 変えるときは `KoboTunes.follow(...)`）。
 - 星わたりに 曲を 足す：`show.js` の `TUNES` と `GAL_TUNE`。

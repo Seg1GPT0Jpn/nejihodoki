@@ -80,7 +80,7 @@
       [8.4, 15.4, L('ゲームデザイン・プログラム', 'Game Design & Programming'), [us]],
       [16.4, 23.4, L('星・しかけ・キャラクター', 'Planets, Gadgets & Characters'), [us]],
       [24.4, 31.4, L('おはなし・絵・光', 'Story, Art & Light'), [us]],
-      [32.4, 39.4, L('音楽', 'Music'), [L('さっきょく・へんきょく　', 'Composed & arranged by ') + us, L('「メインテーマ」「序曲」', '"Main Theme", "Overture"'), L('「はじまりの そうげん」「かぜの にわ」', '"First Meadow", "Garden of Wind"'), L('「いわの とりで」「ほしみ台の ワルツ」', '"Fortress of Stone", "Station Waltz"'), L('「ねむりぼしの うた」「あばれる ちからもち」', '"Song of the Sleeping Star", "Rampage"'), L('「おもちゃの ぴょんぴょん こうしん」', '"Toy Hop March"')]],
+      [32.4, 39.4, L('音楽', 'Music'), [L('さっきょく・へんきょく　', 'Composed & arranged by ') + us, L('「メインテーマ」「序曲」', '"Main Theme", "Overture"'), L('「はじまりの そうげん」「かぜの にわ」', '"First Meadow", "Garden of Wind"'), L('「いわの とりで」「ほしみ台の ワルツ」', '"Fortress of Stone", "Station Waltz"'), L('「ねむりぼしの うた」「あばれる ちからもち」', '"Song of the Sleeping Star", "Rampage"'), L('「おもちゃの ぴょんぴょん こうしん」 ほか、銀河の 曲', '"Toy Hop March" and the galaxy tunes')]],
       [40.4, 47.4, L('オーケストラの 音', 'Orchestra Samples'), ['VSCO 2 Community Edition', 'Versilian Community Sample Library', 'Versilian Studios (CC0)']],
       [48.4, 55.4, L('ほしみ台の なかま', 'Friends of the Station'), met(['pip', 'ponpo', 'tomori', 'yomu', 'katatsu', 'hika'])],
       [56.4, 63.4, L('銀河の みんな', 'People of the Galaxies'), met(['potta', 'kamakku', 'yakan', 'kurim', 'pukuri', 'chiku', 'mofu', 'pola'])],

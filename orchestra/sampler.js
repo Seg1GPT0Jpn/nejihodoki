@@ -143,7 +143,7 @@
   // ---- voices ---------------------------------------------------------------------------------------------------------------------------------
   const CURVE = 24, CURVE_IN = new Float32Array(CURVE), CURVE_OUT = new Float32Array(CURVE);
   for (let i = 0; i < CURVE; i++) { const x = i / (CURVE - 1); CURVE_IN[i] = Math.sin(x * Math.PI / 2); CURVE_OUT[i] = Math.cos(x * Math.PI / 2); }
-  const REL = { vln: 0.22, vla: 0.22, vc: 0.24, cb: 0.26, fl: 0.12, ob: 0.1, cl: 0.12, fg: 0.12, hn: 0.14, tp: 0.09, tb: 0.12, tu: 0.14, timp: 1.5, bd: 1.5, cym: 2.5, harp: 1.0 };
+  const REL = { vln: 0.22, vla: 0.22, vc: 0.24, cb: 0.26, fl: 0.12, ob: 0.1, cl: 0.12, fg: 0.12, hn: 0.14, tp: 0.09, tb: 0.12, tu: 0.14, timp: 1.5, bd: 1.5, cym: 2.5, harp: 1.0, sn: 0.8, gl: 2.2, vib: 0.6, mar: 1.2 };
   const ATK = { vln: 0.075, vla: 0.08, vc: 0.085, cb: 0.09, fl: 0.05, ob: 0.035, cl: 0.04, fg: 0.045, hn: 0.05, tp: 0.025, tb: 0.04, tu: 0.05 };
   const JIT = { vln: 0.012, vla: 0.012, vc: 0.01, cb: 0.01, fl: 0.007, ob: 0.007, cl: 0.007, fg: 0.007, hn: 0.008, tp: 0.006, tb: 0.007, tu: 0.007, timp: 0, bd: 0, cym: 0 };
 

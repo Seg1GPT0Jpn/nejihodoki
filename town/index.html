@@ -90,6 +90,7 @@ KoboI18n.add({ en: {
 <script src="../common/games.js"></script>
 <script src="../common/platform.js"></script>
 <script src="../common/audio.js"></script>
+<script src="../common/tunes.js" data-tune="cozy"></script>
 <script src="../common/ui.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -426,7 +427,7 @@ function emit(type, p) { const g = KG(); if (g) g.emit(type, p); }
 function sfx(name, a) { if (AU) AU.sfx(name, a); }
 function tone(f, d, o) { if (AU) AU.tone(f, d, o); }
 function vibrate(p) { if (AU && AU.vibrate) AU.vibrate(p); }
-// sounds built only from common/audio.js (no BGM)
+// sounds built only from common/audio.js (the music is common/tunes.js)
 const snd = {
   place() { if (AU) AU.noise(0.05, { vol: 0.08, freq: 700 }); tone(200, 0.09, { type: 'triangle', vol: 0.15, slide: 130 }); tone(780, 0.06, { type: 'sine', vol: 0.05, delay: 0.04 }); vibrate(10); },
   up() { tone(523, 0.08, { type: 'triangle', vol: 0.09 }); tone(659, 0.08, { type: 'triangle', vol: 0.09, delay: 0.07 }); tone(880, 0.14, { type: 'triangle', vol: 0.1, delay: 0.14 }); },

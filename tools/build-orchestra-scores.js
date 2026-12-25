@@ -23,9 +23,9 @@ const PPQ = 96;
 const BPM_MIN = 36, BPM_MAX = 132; // the range one conducted beat may have at the guide tempo
 
 // playable pitch ranges (used with `pitchClamp`: stray notes outside them, e.g. keyswitch-like notes in performance MIDI, are dropped)
-const PITCH_RANGE = { fl: [59, 108], ob: [56, 95], cl: [48, 100], fg: [33, 80], hn: [33, 84], tp: [50, 90], tb: [34, 78], tu: [25, 62], timp: [36, 60], vln1: [55, 103], vln2: [55, 103], vla: [46, 88], vc: [34, 76], cb: [26, 60], harp: [21, 103] };
+const PITCH_RANGE = { fl: [59, 108], ob: [56, 95], cl: [48, 100], fg: [33, 80], hn: [33, 84], tp: [50, 90], tb: [34, 78], tu: [25, 62], timp: [36, 60], vln1: [55, 103], vln2: [55, 103], vla: [46, 88], vc: [34, 76], cb: [26, 60], harp: [21, 103], gl: [72, 108], vib: [46, 96], mar: [38, 96] };
 // section id -> sample-bank instrument
-const SEC_INST = { fl: 'fl', ob: 'ob', cl: 'cl', fg: 'fg', hn: 'hn', tp: 'tp', tb: 'tb', tu: 'tu', timp: 'timp', perc: 'bd', cym: 'cym', harp: 'harp', vln1: 'vln', vln2: 'vln', vla: 'vla', vc: 'vc', cb: 'cb' };
+const SEC_INST = { fl: 'fl', ob: 'ob', cl: 'cl', fg: 'fg', hn: 'hn', tp: 'tp', tb: 'tb', tu: 'tu', timp: 'timp', perc: 'bd', cym: 'cym', sn: 'sn', gl: 'gl', vib: 'vib', mar: 'mar', harp: 'harp', vln1: 'vln', vln2: 'vln', vla: 'vla', vc: 'vc', cb: 'cb' };
 
 const NAMES = { flauti: 'fl', oboi: 'ob', clarinetti: 'cl', fagotti: 'fg', corni: 'hn', trombe: 'tp', trombone: 'tb', trombonebasso: 'tb', timpani: 'timp', violin1: 'vln1', violin2: 'vln2', flute: 'fl', oboe: 'ob', clarinet: 'cl', bassoon: 'fg', trombone: 'tb', corni_first: 'hn', corni_second: 'hn', corni: 'hn', trombe: 'tp', tenor_trombone: 'tb', bass_trombone: 'tb', violin_one: 'vln1', violin_two: 'vln2', violincello: 'vc', contrabass: 'cb', viole: 'vla', violoncellostaff: 'vc', contrabassostaff: 'cb', frenchhorna: 'hn', frenchhornb: 'hn', trumpet: 'tp', cello: 'vc', bass: 'cb', violino1: 'vln1', violinoi: 'vln1', violino2: 'vln2', violinoii: 'vln2', viola: 'vla', violoncello: 'vc', contrabasso: 'cb' };
 // Each piece: midi files (concatenated in order), tracks: { fileIndex: { trackIndex: section } }, tempo overrides, excerpt (in quarter notes of the merged timeline).
@@ -117,6 +117,9 @@ const PIECES = [
     licence: 'arrangement by the owner of a public-domain work', credit: 'Arranged by the project owner (MuseScore export) from Holst (1874-1934)',
     midi: ['Own/venus-arrangement.mid'], tracks: [{ 0: 'hn', 1: 'tp', 2: 'tu', 3: 'tb', 4: 'tb', 5: 'tb' }],
     blurb: { ja: '作者本人による、金管のための金星アレンジ。テンポの揺れに注意。', en: 'A brass arrangement of Venus by the project owner. Watch the tempo changes.' } },
+  // ---- the site's own game music (tools/bgm: exported note by note with tomidi.py, texts in Own/kobo.json) ----
+  ...JSON.parse(fs.readFileSync(path.join(SRC, 'Own/kobo.json'), 'utf8')).map(q => ({ ...q, kobo: true, byName: true, tracks: [{}], author: 'project owner', year: 2026, composer: { ja: 'ひまつぶし工房', en: 'Himatsubushi Kobo' },
+    licence: "owner's own work", credit: "Original music of this site, exported from the game's own scores (tools/bgm)" })),
   // ---- more Public Domain Mutopia orchestral pieces (licence checked on each piece page, 2026-11-25) ----
   { id: 'coriolan', mutopia: 57, level: 3, bpmMax: 156, parts: 2, mvt: { ja: '序曲', en: 'Overture' }, byName: true, tracks: [{}], midi: ['Coriolan-mids/coriolan.mid'],
     title: { ja: '《コリオラン》序曲 作品62', en: 'Coriolan Overture, Op. 62' }, composer: { ja: 'ベートーヴェン', en: 'Beethoven' }, year: 1807,
@@ -229,7 +232,7 @@ function build(P) {
   files.forEach((mf, fi) => {
     const map = P.tracks[fi] || P.tracks[0], k = PPQ / mf.division;
     mf.tracks.forEach((tr, ti) => {
-      const spec = P.byName ? NAMES[tr.name.toLowerCase().replace(/:.*$/, '').replace(/\s+/g, '')] : map[ti]; if (!spec) return;
+      const spec = P.byName ? (P.kobo ? tr.name : NAMES[tr.name.toLowerCase().replace(/:.*$/, '').replace(/\s+/g, '')]) : map[ti]; if (!spec) return;
       // spec: a section id, or [[minPitch, section], ...] (a merged strings track split by register), or { drum: { gmNote: section } } (a GM drum track)
       const pick = n => typeof spec === 'string' ? spec : spec.sec ? spec.sec : Array.isArray(spec) ? (spec.find(r => n.note >= r[0]) || [0, null])[1] : spec.drum[n.note];
       M.notes(tr).forEach(n => { const sec = pick(n); if (!sec) return; if (P.pitchClamp && PITCH_RANGE[sec] && (n.note < PITCH_RANGE[sec][0] || n.note > PITCH_RANGE[sec][1])) return; notes.push({ sec, tick: Math.round(n.tick * k) + off, dur: Math.max(1, Math.round(n.dur * k)), pitch: spec && spec.drum ? 60 : n.note + (spec && spec.transpose || 0), vel: n.vel }); });
@@ -288,7 +291,7 @@ function build(P) {
   kept.forEach(b => { const bt = Math.round(b.unit * PPQ), last = grid[grid.length - 1]; if (last && last[2] === b.beats && last[3] === bt) last[1]++; else grid.push([b.tick - t0, 1, b.beats, bt]); });
 
   // ---- notes of the excerpt --------------------------------------------------------------------------------------------------------------
-  const secOrder = ['fl', 'ob', 'cl', 'fg', 'hn', 'tp', 'tb', 'tu', 'timp', 'perc', 'cym', 'harp', 'vln1', 'vln2', 'vla', 'vc', 'cb'];
+  const secOrder = ['fl', 'ob', 'cl', 'fg', 'hn', 'tp', 'tb', 'tu', 'timp', 'perc', 'cym', 'sn', 'gl', 'vib', 'mar', 'harp', 'vln1', 'vln2', 'vla', 'vc', 'cb'];
   const bySec = {};
   notes.forEach(n => {
     if (n.tick >= tEnd || n.tick + n.dur <= t0 || n.tick < t0 && n.tick + n.dur <= t0) return;
@@ -304,12 +307,12 @@ function build(P) {
     ns.sort((a, b) => a.tick - b.tick || a.pitch - b.pitch);
     let prev = 0; const flat = []; const arts = new Set();
     ns.forEach(n => {
-      const short = n.dur * secPerTick(n.tick) < 0.30 && id !== 'timp' && id !== 'perc' ? 1 : 0;
+      const short = n.dur * secPerTick(n.tick) < 0.30 && !/^(timp|perc|sn|gl|vib|mar)$/.test(id) ? 1 : 0;
       arts.add(short ? 's' : 'l');
       flat.push(n.tick - prev, n.pitch, short ? -n.dur : n.dur, n.vel); prev = n.tick;
     });
     sections.push({ id, inst: SEC_INST[id], n: flat, count: ns.length, arts: [...arts].sort().join('') });
-    needs[SEC_INST[id]] = [...new Set([...(needs[SEC_INST[id]] || []), ...arts])];
+    needs[SEC_INST[id]] = [...new Set([...(P.kobo ? ['l'] : []), ...(needs[SEC_INST[id]] || []), ...arts])];
   });
 
   // ---- dynamics guide (one digit 0..8 per conductor beat) ----------------------------------------------------------------------------------
@@ -332,7 +335,7 @@ function build(P) {
   }
   // smooth over +-1 beat, map to 0.10..0.95, quantise to 9 grades
   const sm = level.map((_, b) => { let s = 0, w = 0; for (let k = -1; k <= 1; k++) { const j = clamp(b + k, 0, nBeats - 1); const ww = k === 0 ? 2 : 1; s += level[j] * ww; w += ww; } return s / w; });
-  const lo = Math.min(...sm.filter((x, i) => raw[i] > 0)), hi = Math.max(...sm);
+  const lo = Math.min(...sm.filter((x, i) => raw[i] > 0)), hi = P.kobo ? [...sm].sort((a, b) => a - b)[Math.floor(sm.length * 0.92)] : Math.max(...sm); // our own pieces end with one loud chord: it must not push all the rest down
   const dyn = sm.map(x => Math.round(clamp(0.10 + 0.85 * (x - lo) / Math.max(1e-6, hi - lo), 0, 1) * 8)).join('');
 
   // ---- tempo guide (conducted beats per minute, run-length: [beat, bpm]) -------------------------------------------------------------------
@@ -405,7 +408,7 @@ PIECES.forEach(P => {
   const pattern = +Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
   index.push({ id: P.id, pattern, title: P.title, composer: P.composer, mvt: P.mvt, year: P.year, level: P.level, blurb: P.blurb, minutes: summary.minutes, nBeats: out.nBeats, needs: out.needs,
     src: out.src, sections: out.sec.map(s => s.id) });
-  const ix = index[index.length - 1]; ix.ck = P.composer.en; ix.era = ERA[P.composer.en] || 'classical';
+  const ix = index[index.length - 1]; ix.ck = P.composer.en; ix.era = ERA[P.composer.en] || (P.kobo ? 'game' : 'classical');
   if (P.work) ix.work = P.work; if (P.simplified) ix.simplified = true; if (P.sketch) ix.sketch = true;
   if (P.licence) { ix.src.licenceUrl = P.licenceUrl; ix.src.credit = P.credit; out.src.licenceUrl = P.licenceUrl; out.src.credit = P.credit; } // share-alike: the derived score carries the licence and the credit
   if (P.parts > 1) ix.parts = splitParts(out, P.parts);

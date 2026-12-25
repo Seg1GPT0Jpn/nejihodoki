@@ -38,11 +38,15 @@
     harp: { inst: 'harp', ja: 'ハープ', en: 'Harp', ab: { ja: 'Hp', en: 'Hp' }, x: 0.08, y: 0.52, pan: -0.8, back: 0.35, n: 1, hue: 280, mix: 1.0 },
     cym: { inst: 'cym', ja: 'シンバル', en: 'Cymbals', ab: { ja: 'Cym', en: 'Cym' }, x: 0.9, y: 0.3, pan: 0.6, back: 0.95, n: 1, hue: 60, mix: 0.9 },
     timp: { inst: 'timp', ja: 'ティンパニ', en: 'Timpani', ab: { ja: 'Timp', en: 'Timp' }, x: 0.80, y: 0.24, pan: 0.44, back: 0.95, n: 1, hue: 0, mix: 1.0 },
+    sn: { inst: 'sn', ja: '小太鼓', en: 'Snare drum', ab: { ja: 'SD', en: 'SD' }, x: 0.20, y: 0.28, pan: -0.45, back: 0.9, n: 1, hue: 340, mix: 0.7 },
+    gl: { inst: 'gl', ja: '鉄琴', en: 'Glockenspiel', ab: { ja: '鉄琴', en: 'Gl' }, x: 0.05, y: 0.34, pan: -0.7, back: 0.8, n: 1, hue: 200, mix: 0.75 },
+    vib: { inst: 'vib', ja: 'ビブラフォン', en: 'Vibraphone', ab: { ja: 'Vib', en: 'Vib' }, x: 0.13, y: 0.43, pan: -0.6, back: 0.7, n: 1, hue: 250, mix: 0.95 },
+    mar: { inst: 'mar', ja: 'マリンバ', en: 'Marimba', ab: { ja: 'Mar', en: 'Mar' }, x: 0.22, y: 0.46, pan: -0.5, back: 0.6, n: 1, hue: 20, mix: 1.0 },
     perc: { inst: 'bd', ja: '大太鼓', en: 'Bass drum', ab: { ja: 'BD', en: 'BD' }, x: 0.12, y: 0.36, pan: -0.55, back: 0.9, n: 1, hue: 0, mix: 0.9 },
   };
-  const SECTION_ORDER = ['vln1', 'vln2', 'vla', 'vc', 'cb', 'fl', 'ob', 'cl', 'fg', 'hn', 'tp', 'tb', 'tu', 'timp', 'perc', 'cym', 'harp'];
+  const SECTION_ORDER = ['vln1', 'vln2', 'vla', 'vc', 'cb', 'fl', 'ob', 'cl', 'fg', 'hn', 'tp', 'tb', 'tu', 'timp', 'perc', 'cym', 'harp', 'sn', 'gl', 'vib', 'mar'];
   const DYN_MARKS = ['pp', 'pp', 'p', 'mp', 'mf', 'f', 'f', 'ff', 'ff']; // digit 0..8 of the score's dynamics guide
-  const KEYS = '1234567890qwertyu'.split('');
+  const KEYS = '1234567890qwertyuiasdf'.split('');
 
 
   // ------------------------------------------------------------------------------------------------------------------------------------------
@@ -526,8 +530,9 @@
   };
 
   // helper used by the page and by tests: which sample articulation does a note use?
+  const HITS = { timp: 1, bd: 1, cym: 1, sn: 1, gl: 1, vib: 1, mar: 1 };
   function artFor(inst, short) {
-    if (inst === 'timp' || inst === 'bd' || inst === 'cym') return 'hit';
+    if (HITS[inst]) return 'hit';
     if (inst === 'harp') return 'pluck';
     if (!short) return 'sus';
     return (inst === 'vln' || inst === 'vla' || inst === 'vc' || inst === 'cb') ? 'spic' : 'stac';

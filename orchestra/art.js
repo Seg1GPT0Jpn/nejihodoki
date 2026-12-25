@@ -74,7 +74,7 @@
       secs.forEach(s => {
         const d = s.def; if (!d) return;
         const n = d.n, y = d.y, sc = sOf(y), e = tierOf(y), pr = A.pr0 * sc;
-        const cols = n <= 3 ? n : n === 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / cols), sp = pr * (d.inst === 'harp' ? 2.6 : /^(timp|bd|cym)$/.test(d.inst) ? 3.4 : d.inst === 'cb' ? 2.5 : d.inst === 'vc' ? 2.4 : d.inst === 'tu' ? 2.8 : 2.05), rowStep = pr * 1.55;
+        const cols = n <= 3 ? n : n === 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / cols), sp = pr * (d.inst === 'harp' ? 2.6 : /^(timp|bd|cym|sn|gl|vib|mar)$/.test(d.inst) ? 3.4 : d.inst === 'cb' ? 2.5 : d.inst === 'vc' ? 2.4 : d.inst === 'tu' ? 2.8 : 2.05), rowStep = pr * 1.55;
         const cx = gX(d.x, y), foot = gY(y) - e * A.rh, ax = foot - pr * 1.95; // neck of the front row
         const slots = [];
         for (let i = 0; i < n; i++) {
@@ -296,6 +296,16 @@
         dr(-1.2, 1.35, 1.0); dr(0.95, 1.2, 0.85); dr(2.0, 1.1, 0.7);
         const mal = (x0, y0, strike) => { const h = red ? 0.35 : strike ? 0.35 * (1 - Math.exp(-u * 7)) : 0.35, my = y0 + 0.6 - h * 1.1; ln(c, x0, y0 + 0.35, x0 + 0.12, my, 0.07, P.sheet); disc(c, x0 + 0.12, my, 0.14, P.sheet); arm(x0 < 0 ? L[0] : R[0], 0.3, x0, y0 + 0.35); };
         mal(-0.8, 0.4, left); mal(0.7, 0.4, !left);
+      } else if (inst === 'sn') {
+        c.fillStyle = P.brassD; c.fillRect(-0.95, 1.25, 1.9, 0.85); c.fillStyle = '#efe6d2'; c.beginPath(); c.ellipse(0, 1.25, 0.95, 0.36, 0, 0, TAU); c.fill(); c.strokeStyle = P.brass; c.lineWidth = 0.12; c.stroke();
+        const u = clamp(time - S.on, 0, 1), h = red ? 0.4 : 0.55 * (1 - Math.exp(-u * 14)), lf = S.side === 1; [[-0.8, lf], [0.8, !lf]].forEach(([x, st]) => { const y = 1.15 - (st ? h : 0.5); ln(c, x, 0.75, x * 0.25, y, 0.07, P.sheet); arm(x < 0 ? L[0] : R[0], 0.3, x, 0.75); });
+      } else if (inst === 'gl' || inst === 'vib' || inst === 'mar') { // bars on a stand, two mallets
+        const wd = inst === 'gl' ? 1.25 : inst === 'vib' ? 1.8 : 2.15, bar = inst === 'mar' ? P.wood : inst === 'vib' ? P.brass : P.silver, edge = inst === 'mar' ? P.woodD : P.brassD, n = inst === 'gl' ? 9 : 12;
+        c.fillStyle = edge; c.fillRect(-wd, 1.55, wd * 2, 0.16); ln(c, -wd * 0.8, 1.6, -wd * 0.8, 2.7, 0.12, edge); ln(c, wd * 0.8, 1.6, wd * 0.8, 2.7, 0.12, edge);
+        if (inst !== 'gl') for (let b = 0; b < n; b += 2) { const x = lerp(-wd, wd, (b + 0.5) / n); ln(c, x, 1.7, x, lerp(2.6, 1.95, b / n), 0.13, P.brassD); }
+        for (let b = 0; b < n; b++) { const x = lerp(-wd, wd, (b + 0.12) / n), hh = lerp(0.5, 0.3, b / n); c.fillStyle = bar; c.fillRect(x, 1.35 - hh / 2, wd * 2 / n * 0.76, hh); }
+        const u = clamp(time - S.on, 0, 1), h = red ? 0.4 : 0.6 * (1 - Math.exp(-u * 11)), lf = S.side === 1, sw = red ? 0 : Math.sin(time * 1.7) * 0.25 * act;
+        [[-0.55 + sw, lf], [0.6 + sw, !lf]].forEach(([x, st]) => { const y = 1.2 - (st ? h : 0.5); ln(c, x * 1.25, 0.7, x, y, 0.06, P.sheet); disc(c, x, y, 0.15, inst === 'gl' ? P.silver : '#d2574a'); arm(x < 0 ? L[0] : R[0], 0.3, x * 1.25, 0.7); });
       } else if (inst === 'bd') {
         const pulse = 1 + (red ? 0 : S.hitAmt * 0.04);
         c.fillStyle = '#7b2d26'; c.beginPath(); c.arc(0, 2.5, 1.95 * pulse, 0, TAU); c.fill(); c.fillStyle = '#efe6d2'; c.beginPath(); c.arc(0, 2.5, 1.65 * pulse, 0, TAU); c.fill();

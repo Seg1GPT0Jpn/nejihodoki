@@ -21,6 +21,7 @@
 <script src="../common/games.js"></script>
 <script src="../common/platform.js"></script>
 <script src="../common/audio.js"></script>
+<script src="../common/tunes.js" data-tune="dream"></script>
 <script src="../common/ui.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -312,7 +313,7 @@ let DBG_UNLOCK = false;
 const unlocked = i => { if (i < 0 || i >= NLV) return false; const r = LV.req(LV.idOf(i)); return !r || !!(save.lv[LV.index(r)] & 1) || DBG_UNLOCK; };   // a stage opens when the one before it (the boss for a world's first stage) is cleared
 const lvName = id => { const d = LV.get(id); return d ? L(d.name.ja, d.name.en) : id; };
 
-// ---------- sound (short effects only, no music) ----------
+// ---------- sound (short effects; the music is common/tunes.js) ----------
 const tone = (f, d, o) => { if (A) A.tone(f, d, o); };
 const noise = (d, o) => { if (A && A.noise) A.noise(d, o); };
 const SND = {

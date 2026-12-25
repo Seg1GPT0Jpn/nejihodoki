@@ -72,6 +72,7 @@ KoboI18n.add({ en: {
 <script src="../common/games.js"></script>
 <script src="../common/platform.js"></script>
 <script src="../common/audio.js"></script>
+<script src="../common/tunes.js" data-tune="puzzle"></script>
 <script src="../common/ui.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -337,7 +338,7 @@ function emit(type, p) { const g = KG(); if (g) g.emit(type, p); }
 function sfx(name, a) { if (AU) AU.sfx(name, a); }
 function tone(f, d, o) { if (AU) AU.tone(f, d, o); }
 function vibrate(p) { if (AU && AU.vibrate) AU.vibrate(p); }
-// the wood sounds, built only from common/audio.js (no BGM)
+// the wood sounds, built only from common/audio.js (the music is common/tunes.js)
 const snd = {
   pick() { tone(440, 0.04, { type: 'triangle', vol: 0.06, slide: 560 }); },
   turn() { tone(560, 0.045, { type: 'triangle', vol: 0.07 }); tone(420, 0.05, { type: 'sine', vol: 0.05, delay: 0.03 }); },

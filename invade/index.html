@@ -21,6 +21,7 @@
 <script src="../common/games.js"></script>
 <script src="../common/platform.js"></script>
 <script src="../common/audio.js"></script>
+<script src="../common/tunes.js" data-tune="drive"></script>
 <script src="../common/ui.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -240,7 +241,7 @@ function fit() {
 }
 ART.init(K); sizeCanvas();
 
-// ---------------------------------------------------------------- sound (KoboAudio only; the march beat is a sound effect, there is no music)
+// ---------------------------------------------------------------- sound (KoboAudio only; the march beat is a sound effect, the music is common/tunes.js)
 let sndN = 0, shotN = 0;
 const BEAT = [98, 87.3, 77.8, 73.4];
 const SND = {

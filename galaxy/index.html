@@ -573,7 +573,7 @@ const canPlay = (gid, m) => { if (DBG_UNLOCK) return true; if (!galUnlocked(gid)
 const gname = id => { const d = id === 'hub' ? GNAME.hub : LV.def(id).name; return L(d.ja, d.en); };
 const mname = m => L(m.name.ja, m.name.en);
 
-// ---------- sound (short effects only, no music) ----------
+// ---------- sound (short effects; the music is show.js + bgm/) ----------
 const tone = (f, d, o) => { if (A) A.tone(f, d, o); };
 const noise = (d, o) => { if (A && A.noise) A.noise(d, o); };
 const SND = {
