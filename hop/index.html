@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>ぴょんぴょん冒険</title>
 <meta name="theme-color" content="#1c2b3a">
-<meta name="description" content="ぬいぐるみのうさぎ「ぴょんた」と走ってジャンプ！ 敵をふんで、コインとメダルを集めて、ゴールの旗へ。パッチワークの世界を冒険する横スクロールアクション。">
+<meta name="description" content="「ピップ」と走ってジャンプ！ 敵をふんで、コインとメダルを集めて、ゴールの旗へ。パッチワークの世界を冒険する横スクロールアクション。">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="icon" href="../favicon-32.png">
@@ -19,6 +19,7 @@
 <script src="../common/games.js"></script>
 <script src="../common/platform.js"></script>
 <script src="../common/audio.js"></script>
+<script src="../common/tunes.js"></script>
 <script src="../common/ui.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -190,7 +191,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn { display: none !impo
 <div class="overlay" id="ovTitle" hidden role="dialog" aria-modal="true" aria-labelledby="tTitle">
   <div class="panel">
     <h2 class="logo" id="tTitle" data-i18n>ぴょんぴょん冒険</h2>
-    <p id="tSub" data-i18n>走って、ジャンプ！ ぴょんたと一緒にパッチワークの世界を旅しよう。</p>
+    <p id="tSub" data-i18n>走って、ジャンプ！ ピップと一緒にパッチワークの世界を旅しよう。</p>
     <div class="scroll" id="tList"></div>
     <div class="row2"><button class="btn sub" id="tHow" type="button" data-i18n>あそびかた</button><button class="btn sub" id="tSet" type="button" data-i18n>せってい</button></div>
     <a class="btn link" href="../" data-i18n>ゲーム一覧へ</a>
@@ -267,7 +268,7 @@ const T = KoboI18n.t;
 KoboI18n.add({ en: {
   'ぴょんぴょん冒険': 'Hop Hop Adventure', 'ゲーム一覧へ戻る': 'Back to games', 'ゲーム一覧へ': 'All games', 'メニュー': 'Menu', 'サウンド': 'Sound', 'サウンド オン': 'Sound on', 'サウンド オフ': 'Sound off', '言語 / Language': 'Language',
   'ぴょんぴょん冒険の画面': 'Game screen', '一時停止': 'Pause', 'タッチ操作': 'Touch controls', '十字ボタン': 'D-pad', 'ジャンプ': 'Jump', 'ダッシュ': 'Run', 'リボン': 'Ribbon',
-  '走って、ジャンプ！ ぴょんたと一緒にパッチワークの世界を旅しよう。': 'Run and jump! Travel the patchwork world with Pyonta the toy rabbit.',
+  '走って、ジャンプ！ ピップと一緒にパッチワークの世界を旅しよう。': 'Run and jump! Travel the patchwork world with Pip.',
   'あそびかた': 'How to play', 'せってい': 'Settings', 'ステージをえらぶ': 'Choose a level', 'とじる': 'Close', 'はじめる': 'Start', 'もう一度': 'Again', 'ステージ一覧へ': 'Level map',
   'つづきから': 'Continue', 'ぼうけん': 'Adventure', 'つづけて遊ぶ': 'Keep playing', 'つづける': 'Resume', 'ホームへ戻る': 'Back home',
 }});
@@ -339,7 +340,8 @@ const lvName = id => { const d = LV.LEVELS.find(l => l.id === id); return d ? L(
 const par = id => (LV.LEVELS.find(l => l.id === id) || {}).par || 0;
 const fmtT = f => { const s = f / 60, m = Math.floor(s / 60); return (m ? m + ':' : '') + (m ? String(Math.floor(s % 60)).padStart(2, '0') : Math.floor(s)) + '.' + String(Math.floor((s % 1) * 100)).padStart(2, '0'); };
 
-// ---------- sound (short effects only, no music) ----------
+// ---------- sound (short effects; the music is common/tunes.js: the march, softer on the menus and while paused, silent in the editor) ----------
+if (window.KoboTunes) KoboTunes.follow(() => mode === 'edit' || document.body.classList.contains('thumb') ? null : { k: 'hop', g: mode === 'play' && !paused ? 1 : 0.55 });
 const tone = (f, d, o) => { if (A) A.tone(f, d, o); };
 const SND = {
   jump: () => tone(380, 0.12, { type: 'square', vol: 0.035, slide: 760 }),
@@ -697,7 +699,7 @@ function showResult() {
 function showHowto(first) {
   hideOverlays();
   const li = a => a.map(x => '<li>' + esc(x) + '</li>').join('');
-  $('howBody').innerHTML = '<p style="color:var(--kb-ink);font-weight:800;font-size:13px">' + esc(L('ぴょんたを走らせて、ゴールの旗までたどりつこう。敵はふんでやっつける。', 'Run Pyonta to the goal flag. Stomp enemies to beat them.')) + '</p>' +
+  $('howBody').innerHTML = '<p style="color:var(--kb-ink);font-weight:800;font-size:13px">' + esc(L('ピップを走らせて、ゴールの旗までたどりつこう。敵はふんでやっつける。', 'Run Pip to the goal flag. Stomp enemies to beat them.')) + '</p>' +
     '<h3>' + esc(L('そうさ', 'Controls')) + '</h3><ul>' + li(EN ? ['Arrows / WASD: move. Down: crouch (in the air: ground pound)', 'Z / Space: jump (hold for a higher jump). Press again in the air: a twirl that hangs for a moment. Against a wall: slide, then jump to kick off it', 'X / Shift: run. C: ribbon (when you have it)', 'Esc / P: pause. Touch: D-pad and buttons. Gamepad works too.'] : ['矢印キー・WASD：うごく。↓：しゃがむ（空中では「ドスン」）', 'Z・スペース：ジャンプ（長くおすと高くとべる）。空中でもう一度：「くるりん」で少しうく。かべにくっついてジャンプ：「かべけり」', 'X・Shift：ダッシュ。C：リボン（持っているとき）', 'Esc・P：ひとやすみ。タッチ：十字ボタンとボタン。ゲームパッドもOK']) + '</ul>' +
     '<h3>' + esc(L('うらがえし', 'The reverse side')) + '</h3><ul>' + li(EN ? ['Step on a big button in the ground and the whole world turns over. On the reverse side every course has its own rule: a bouncy ground, creatures you can bounce on, patches that swap...', 'A solid patch holds you; a dotted outline does not. Another button turns the world back.'] : ['地面の大きなボタンをふむと、世界がまるごとうらがえる。うらではコースごとにちがう決まりがある（はずむ地面、いきものがトランポリン、入れかわる布など）。', 'ぬってある布には乗れる。点線だけの布は、すりぬける。もう一度ボタンをふむと、おもてにもどる。']) + '</ul>' +
     '<h3>' + esc(L('あつめよう', 'Collect')) + '</h3><ul>' + li(EN ? ['Coins and 5 hidden medals in every level. Hit ? blocks for coins and gift blocks for power-ups, from below by jumping or from above with a ground pound.', 'A fluffy puff makes you BIG (you can break bricks and crush spiny enemies with a pound). Gear makes you big with a suit: Spring boots (jump higher), Cape (hold jump in the air to glide), Ribbon (grab gold rings and swing, pull off shields). A spare item waits in the reserve box: tap it or press E.', 'A hit steps you down one level: suit, big, small. Hit while small, or touch spikes or a pit, and you restart from the last checkpoint flag - as many times as you like, there is no game over.'] : ['コインと、各ステージにかくれた5このメダル。「？」ブロックはコイン、プレゼントのブロックはパワーアップ。下からジャンプでも、上から「ドスン」でも開くよ。', 'ふくらみわたで「おおきい」状態に：ブロックをこわせて、ドスンでとげの敵もつぶせる。どうぐでおおきい＋スーツに：ばね靴（高くとべる）、マント（空中でジャンプおしっぱなしでふわり）、リボン（金のわっかにつかまってゆれる・かさをはがす）。予備のどうぐは左上の箱へ（タップかEキーで使う）。', 'やられると一段ずつ下がる（スーツ→おおきい→ちいさい）。ちいさいときにやられる・とげ・穴に落ちると、最後のチェックポイントから。ゲームオーバーはなく、何度でもやりなおせる。']) + '</ul>' +
@@ -710,7 +712,7 @@ function showHowto(first) {
 $('tHow').onclick = () => showHowto(false);
 function showPatches() {
   hideOverlays();
-  const row = k => { const p = PATCHES[k], open = !k || patchOpen(save, k), on = save.pt === k; return '<button class="qm' + (on ? '' : ' plain') + '" type="button" data-p="' + k + '" aria-pressed="' + on + '"' + (open ? '' : ' disabled') + '><span><b>' + esc(k ? p.name : L('つけない', 'None')) + (on ? ' ✓' : '') + '</b><small>' + esc(!k ? L('いつものぴょんた', 'Pyonta as usual') : open ? p.text : L('メダル' + p.need + 'こで開く（いま' + save.md + 'こ）', 'Opens at ' + p.need + ' medals (you have ' + save.md + ')')) + '</small></span><span class="go">' + (k ? patchSvg(k) : '–') + '</span></button>'; };
+  const row = k => { const p = PATCHES[k], open = !k || patchOpen(save, k), on = save.pt === k; return '<button class="qm' + (on ? '' : ' plain') + '" type="button" data-p="' + k + '" aria-pressed="' + on + '"' + (open ? '' : ' disabled') + '><span><b>' + esc(k ? p.name : L('つけない', 'None')) + (on ? ' ✓' : '') + '</b><small>' + esc(!k ? L('いつものピップ', 'Pip as usual') : open ? p.text : L('メダル' + p.need + 'こで開く（いま' + save.md + 'こ）', 'Opens at ' + p.need + ' medals (you have ' + save.md + ')')) + '</small></span><span class="go">' + (k ? patchSvg(k) : '–') + '</span></button>'; };
   $('patchTitle').textContent = L('ワッペン', 'Patches'); $('patchSub').textContent = L('つけられるのは1つ。つけて走ったタイムは、ベストタイムには入りません。', 'Wear one at a time. Runs with a patch do not count as best times.');
   $('patchBody').innerHTML = [0, 1, 2, 3, 4, 5, 6].map(row).join('');
   $('patchBody').querySelectorAll('button:not(:disabled)').forEach(b => { b.onclick = () => { save.pt = Number(b.dataset.p); writeSave(); SND.gear(); showPatches(); const f = $('patchBody').querySelector('[data-p="' + save.pt + '"]'); if (f) f.focus({ preventScroll: true }); }; });

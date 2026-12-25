@@ -4,7 +4,10 @@
 //
 //   node tools/build-orchestra-samples.js --src <path to a checkout of https://github.com/sgossner/VSCO-2-CE> [--out orchestra/samples] [--format mp3|m4a] [--only vln,flute] [--dry]
 //
-// Source: VSCO 2 Community Edition (Versilian Studios / Sam Gossner), licence CC0 1.0 (public domain dedication). Nothing from any other library is used.
+// Source: VSCO 2 Community Edition (Versilian Studios / Sam Gossner), licence CC0 1.0 (public domain dedication), and for the glockenspiel, vibraphone and
+//   marimba the Versilian Community Sample Library (same people, also CC0 1.0): https://github.com/sgossner/VCSL
+//   Add instruments to an existing bank without touching the others (their files, and the build id in their URLs, stay the same):
+//   node tools/build-orchestra-samples.js --src <VSCO-2-CE> --vcsl <VCSL> --add gl,vib,mar,sn
 // The checkout only needs these folders (a sparse checkout is enough, see orchestra/samples/LICENSES.txt for the exact commands):
 //   Strings/*, Woodwinds/{Flute,Oboe,Clarinet,Bassoon}, Brass/{F Horn,Trumpet,Tenor Trombone,Tuba}, Percussion/Timpani, Percussion/BDrumNewhit*, VSCO 1 Percussion/varMetal/Cymbals/susp
 //
@@ -34,6 +37,7 @@ const OUT = path.resolve(opt('out', path.join(__dirname, '..', 'orchestra', 'sam
 const FORMAT = opt('format', 'mp3');
 const ONLY = opt('only', '') ? String(opt('only', '')).split(',') : null;
 const DRY = !!opt('dry', false);
+const VCSL = opt('vcsl', process.env.VCSL_DIR || ''), ADD = opt('add', '') ? String(opt('add', '')).split(',') : null;
 if (!SRC || !fs.existsSync(SRC)) { console.error('usage: node tools/build-orchestra-samples.js --src <VSCO-2-CE checkout> [--out dir] [--format mp3|m4a] [--only id,id] [--dry]'); process.exit(2); }
 if (FORMAT !== 'mp3' && FORMAT !== 'm4a') { console.error('--format must be mp3 or m4a'); process.exit(2); }
 
@@ -62,6 +66,11 @@ const INSTR = [
   { id: 'harp', name: 'Harp', gain: 0.9, kind: 'harp', oct: -12, trust: true, /* the harp files use the scientific octave naming (C4 = 60), unlike the rest of VSCO */ root: 'Strings/Harp', arts: { pluck: [null, 'harp'] } },
   { id: 'bd', name: 'Bass drum', gain: 1.0, kind: 'fixed', arts: { hit: [null, 'drum'] }, files: { hit: [['Percussion/BDrumNewhit_v2_rr1_Sum.wav', 'Percussion/BDrumNewhit_v5_rr1_Sum.wav']] } },
   { id: 'cym', name: 'Cymbal', gain: 0.8, kind: 'fixed', arts: { hit: [null, 'cym'] }, files: { hit: [['VSCO 1 Percussion/varMetal/Cymbals/susp/susp_hit_softmall_mp.wav', 'VSCO 1 Percussion/varMetal/Cymbals/susp/susp_hit_metal_2_f.wav']] } },
+  // tuned percussion (VCSL) and the snare drum
+  { id: 'gl', name: 'Glockenspiel', gain: 0.8, kind: 'mallet', trust: true, root: 'Idiophones/Struck Idiophones/Glockenspiel', re: /_(soft|medium|loud)_([A-G]#?)(-?\d)_/i, order: [2, 3, 1], arts: { hit: [null, 'bell'] } },
+  { id: 'vib', name: 'Vibraphone', gain: 0.9, kind: 'mallet', trust: true, root: 'Idiophones/Struck Idiophones/Vibraphone/Soft Mallets', re: /_([A-G]#?)(-?\d)_v(\d)_/i, order: [1, 2, 3], arts: { hit: [null, 'bell'] } },
+  { id: 'mar', name: 'Marimba', gain: 1.0, kind: 'mallet', trust: true, root: 'Idiophones/Struck Idiophones/Marimba', re: /_([A-G]#?)(-?\d)_(soft|med|loud)_/i, order: [1, 2, 3], arts: { hit: [null, 'wood'] } },
+  { id: 'sn', name: 'Snare drum', gain: 0.8, kind: 'fixed', arts: { hit: [null, 'snare'] }, files: { hit: [['Percussion/Snare2-HitSN_v3_rr1_Sum.wav', 'Percussion/Snare2-HitSN_v7_rr1_Sum.wav']] } },
 ];
 // Articulation kinds: seconds kept, loop region (null = none), fade-out seconds, loudness target (dBFS RMS of the loud layer's body).
 const KIND = {
@@ -69,6 +78,9 @@ const KIND = {
   short: { len: 1.0, loop: null, fade: 0.12, body: [0.0, 0.5], target: -21 },
   drum:  { len: 3.2, loop: null, fade: 0.5, body: [0.0, 0.6], target: -19 },
   harp:  { len: 3.0, loop: null, fade: 0.6, body: [0.0, 0.8], target: -23 },
+  bell:  { len: 2.6, loop: null, fade: 0.6, body: [0.0, 0.6], target: -23 },
+  wood:  { len: 1.4, loop: null, fade: 0.3, body: [0.0, 0.3], target: -21 },
+  snare: { len: 0.8, loop: null, fade: 0.2, body: [0.0, 0.2], target: -20 },
   cym:   { len: 4.0, loop: null, fade: 1.0, body: [0.0, 1.0], target: -23 },
 };
 const ARTLEN = { pizz: 1.6, spic: 0.7, stac: 0.8 }; // overrides for 'short'
@@ -153,6 +165,14 @@ function pitchedGroups(dir, oct) {
     return { note, files: ls.length > 1 ? [g.get(ls[0]), g.get(ls[ls.length - 1])] : [g.get(ls[0])] };
   });
 }
+// mallets: file names carry the note and a softness word or number; the octave they mean differs per library, so it is measured (the shift most files agree on)
+function malletGroups(ins) {
+  const dir = path.join(VCSL, ins.root), g = new Map(), rank = { soft: 1, med: 2, medium: 2, loud: 3 };
+  for (const f of listWav(dir)) { const m = ins.re.exec(f); if (!m) continue; const n = midiOf(m[ins.order[0]], m[ins.order[1]]), l = rank[m[ins.order[2]].toLowerCase()] || Number(m[ins.order[2]]); if (!g.has(n)) g.set(n, new Map()); if (!g.get(n).has(l)) g.get(n).set(l, path.join(dir, f)); }
+  const all = [...g.entries()].filter(e => e[1].size > 1).sort((a, b) => a[0] - b[0]).map(([note, m]) => { const k = [...m.keys()].sort((a, b) => a - b); return { note, files: [m.get(k[0]), m.get(k[k.length - 1])] }; });
+  const vote = {}; all.forEach(q => { const x = trimLead(decodeMono(q.files[1])); [-24, -12, 0, 12, 24].forEach(o => { const v = measureMidi(x, q.note + o); if (Math.abs(v - q.note - o) < 0.6) { const a = Math.round(0.1 * SR), w = Math.round(0.25 * SR), f = 440 * Math.pow(2, (v - 69) / 12); let c = 0, si = 0; for (let i = 0; i < w && a + i < x.length; i++) { c += x[a + i] * Math.cos(2 * Math.PI * f * i / SR); si += x[a + i] * Math.sin(2 * Math.PI * f * i / SR); } vote[o] = (vote[o] || 0) + Math.hypot(c, si) / (rms(x, 0.1, 0.35) * w); } }); });
+  const best = Number(Object.keys(vote).sort((a, b) => vote[b] - vote[a])[0]); console.log('  ' + ins.id + ' octave shift ' + best + ' ' + JSON.stringify(vote)); all.forEach(q => { q.note += best; }); return all;
+}
 function timpGroups(dir) {
   const out = [];
   for (let d = 1; d <= 5; d++) {
@@ -173,6 +193,7 @@ function processInstrument(ins) {
     let groups;
     if (ins.kind === 'timp') groups = timpGroups(path.join(SRC, ins.root));
     else if (ins.kind === 'harp') groups = pitchedGroups(path.join(SRC, ins.root), ins.oct);
+    else if (ins.kind === 'mallet') groups = malletGroups(ins);
     else if (ins.kind === 'fixed') groups = ins.files[art].map(p => ({ note: null, files: p.map(f => path.join(SRC, f)) }));
     else groups = pitchedGroups(path.join(SRC, ins.root, sub));
     if (!groups.length) throw new Error(`no source files for ${ins.id}/${art}`);
@@ -213,15 +234,16 @@ function processInstrument(ins) {
   return entry;
 }
 
-if (!DRY) { fs.mkdirSync(OUT, { recursive: true }); for (const f of fs.readdirSync(OUT)) if (/\.(mp3|m4a)$/.test(f) && !ONLY) fs.unlinkSync(path.join(OUT, f)); }
+if (!DRY) { fs.mkdirSync(OUT, { recursive: true }); for (const f of fs.readdirSync(OUT)) if (/\.(mp3|m4a)$/.test(f) && !ONLY && !ADD) fs.unlinkSync(path.join(OUT, f)); }
 const t0 = Date.now();
 for (const ins of INSTR) {
-  if (ONLY && !ONLY.includes(ins.id)) continue;
+  if (ONLY && !ONLY.includes(ins.id) || ADD && !ADD.includes(ins.id)) continue;
   console.log(ins.id);
   bank.instruments[ins.id] = processInstrument(ins);
 }
 if (warnings.length) console.log('warnings:\n  ' + warnings.join('\n  '));
-if (!DRY && !ONLY) {
+if (!DRY && ADD) { const old = JSON.parse(fs.readFileSync(path.join(OUT, 'bank.json'), 'utf8')); ADD.forEach(id => { old.instruments[id] = bank.instruments[id]; }); old.source = bank.source; fs.writeFileSync(path.join(OUT, 'bank.json'), JSON.stringify(old) + '\n'); }
+else if (!DRY && !ONLY) {
   // a build id over every encoded file: the page puts it in the file URLs (?b=...), so a service worker may cache the samples forever and a rebuild still reaches everyone
   const h = crypto.createHash('sha1'); fs.readdirSync(OUT).filter(f => /\.(mp3|m4a)$/.test(f)).sort().forEach(f => { h.update(f); h.update(fs.readFileSync(path.join(OUT, f))); });
   bank.build = h.digest('hex').slice(0, 10);

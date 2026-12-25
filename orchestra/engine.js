@@ -38,11 +38,15 @@
     harp: { inst: 'harp', ja: 'ハープ', en: 'Harp', ab: { ja: 'Hp', en: 'Hp' }, x: 0.08, y: 0.52, pan: -0.8, back: 0.35, n: 1, hue: 280, mix: 1.0 },
     cym: { inst: 'cym', ja: 'シンバル', en: 'Cymbals', ab: { ja: 'Cym', en: 'Cym' }, x: 0.9, y: 0.3, pan: 0.6, back: 0.95, n: 1, hue: 60, mix: 0.9 },
     timp: { inst: 'timp', ja: 'ティンパニ', en: 'Timpani', ab: { ja: 'Timp', en: 'Timp' }, x: 0.80, y: 0.24, pan: 0.44, back: 0.95, n: 1, hue: 0, mix: 1.0 },
+    sn: { inst: 'sn', ja: '小太鼓', en: 'Snare drum', ab: { ja: 'SD', en: 'SD' }, x: 0.20, y: 0.28, pan: -0.45, back: 0.9, n: 1, hue: 340, mix: 0.7 },
+    gl: { inst: 'gl', ja: '鉄琴', en: 'Glockenspiel', ab: { ja: '鉄琴', en: 'Gl' }, x: 0.05, y: 0.34, pan: -0.7, back: 0.8, n: 1, hue: 200, mix: 0.75 },
+    vib: { inst: 'vib', ja: 'ビブラフォン', en: 'Vibraphone', ab: { ja: 'Vib', en: 'Vib' }, x: 0.13, y: 0.43, pan: -0.6, back: 0.7, n: 1, hue: 250, mix: 0.95 },
+    mar: { inst: 'mar', ja: 'マリンバ', en: 'Marimba', ab: { ja: 'Mar', en: 'Mar' }, x: 0.22, y: 0.46, pan: -0.5, back: 0.6, n: 1, hue: 20, mix: 1.0 },
     perc: { inst: 'bd', ja: '大太鼓', en: 'Bass drum', ab: { ja: 'BD', en: 'BD' }, x: 0.12, y: 0.36, pan: -0.55, back: 0.9, n: 1, hue: 0, mix: 0.9 },
   };
-  const SECTION_ORDER = ['vln1', 'vln2', 'vla', 'vc', 'cb', 'fl', 'ob', 'cl', 'fg', 'hn', 'tp', 'tb', 'tu', 'timp', 'perc', 'cym', 'harp'];
+  const SECTION_ORDER = ['vln1', 'vln2', 'vla', 'vc', 'cb', 'fl', 'ob', 'cl', 'fg', 'hn', 'tp', 'tb', 'tu', 'timp', 'perc', 'cym', 'harp', 'sn', 'gl', 'vib', 'mar'];
   const DYN_MARKS = ['pp', 'pp', 'p', 'mp', 'mf', 'f', 'f', 'ff', 'ff']; // digit 0..8 of the score's dynamics guide
-  const KEYS = '1234567890qwertyu'.split('');
+  const KEYS = '1234567890qwertyuiasdf'.split('');
 
 
   // ------------------------------------------------------------------------------------------------------------------------------------------
@@ -98,7 +102,7 @@
     this.endTick = bt[bt.length - 1] + this.lastBeatTicks;
     this.bpmRuns = j.bpm; this.dyn = j.dyn;
     this.isBand = j.sec.length >= 4 && !j.sec.some(s => /^(vln|vla|vc|cb)/.test(s.id)); // no strings: the wind band seating
-    this.sections = j.sec.map((s, i) => ({ index: i, id: s.id, inst: s.inst, def: this.isBand && BAND_SEATS[s.id] ? Object.assign({}, SECTIONS[s.id], BAND_SEATS[s.id]) : SECTIONS[s.id] }));
+    this.sections = j.sec.map((s, i) => ({ index: i, id: s.id, inst: s.inst, def: this.isBand && BAND_SEATS[s.id] ? Object.assign({}, SECTIONS[s.id], BAND_SEATS[s.id], { band: true }) : SECTIONS[s.id] }));
     this.secIndex = {}; this.sections.forEach(s => { this.secIndex[s.id] = s.index; });
     this.cues = (j.cues || []).map(c => ({ b: c[0], secs: c[1].slice(), tutti: c[1].length >= 5 }));
     // events: note-on / note-off in beats, offs before ons at the same beat
@@ -393,6 +397,7 @@
     this.t1 = 0; this.estI = 0; this.lastIct = null; this.lastK = -1; this.kAcc = -1; this.cursor = 0; this.level = o.level != null ? o.level : 0.45; this.sound = this.level;
     this.lastTick = null; this.beatDone = -1; this.endAt = null; this.log = []; this.heldNow = false; this.paused = false;
     this.minBpm = o.minBpm || 24; this.maxBpm = o.maxBpm || 190; this.cueFlash = [];
+    this.expr = o.expr || null; this.hold = null; this.aTempo = null; // expression (expr.js): { X the module, bal, take, mem, mk }. Without it everything below behaves as before
     this.openNotes = new Map(); this.firstBpm = null; this.ivs = []; this.estR = 1; this.tempoRange = (this.score.json && this.score.json.tempoRange) || [0.6, 1.4];
   }
   Session.prototype.guideBpm = function (b) { return this.score.bpmAt(b); };
@@ -426,7 +431,7 @@
       this.estR = bpm / g0; this.estI = 60 / bpm; this.state = 'playing'; this.ivs = [this.estR];
       this.clock.start(t + this.lag, 0, bpm, this.diff.slack + 1);
       this.kAcc = 0; this.lastIct = t; this.lastTick = t; this.firstBpm = bpm; this.scorer.ictus(0, bpm, false);
-      this.log.push({ t, k: 0, bpm, kind: 'start' });
+      this.log.push({ t, k: 0, bpm, kind: 'start' }); if (this.expr) { this.expr.take.ictus(0, this.estR, this.level); this.holdFrom(0, t); }
       return { kind: 'start', bpm };
     }
     // playing. The beat the ictus belongs to is counted from the player's own rhythm (not from where the clock happens to be), so a clock that is a little ahead
@@ -434,19 +439,38 @@
     const gap = t - this.lastIct;
     const held = this.clock.waiting(t + this.lag);
     if (gap < this.refractory()) return { kind: 'stray' }; // a second trigger of the same stroke, or jitter
-    const n = held ? 1 : Math.max(1, Math.round(gap / this.periodAt(this.kAcc))), k = this.kAcc + n;
+    const X = this.expr, H = this.hold; if (H && H.f.final && held && this.clock.ceil > this.score.nBeats - 0.5) { this.release(t, true); return { kind: 'cutoff' }; } // the conductor ends the last chord
+    const rit = X ? X.X.inRit(X.mk, this.kAcc + 1) : null;
+    const n = H && held ? Math.max(1, H.kEnd - this.kAcc) : held ? 1 : Math.max(1, Math.round(gap / this.periodAt(this.kAcc) - (rit ? 0.35 : 0))), k = Math.min(this.kAcc + n, H && held ? H.kEnd : Infinity);
     const rawI = gap / n; let I = rawI; const exp = this.periodAt(this.kAcc), outlier = held || I < 0.5 * exp || I > 2 * exp; // after a wait, or a wild jump: not a tempo measurement
-    if (!outlier) this.estR = this.nextRatio(I, k);
+    if (rit && this.aTempo == null) this.aTempo = this.estR;
+    if (rit && !outlier) this.estR = clamp(lerp(this.estR, 60 / I / this.score.bpmAt(Math.max(0, k - 1)), 0.75), Math.max(this.estR * 0.7, this.tempoRange[0] * 0.55), this.tempoRange[1]); // slowing down on purpose: follow at once
+    else if (!outlier) this.estR = this.nextRatio(I, k);
+    if (X && !rit && this.aTempo != null && !X.X.inRit(X.mk, k)) { this.estR = this.aTempo; this.ivs = [this.estR]; this.aTempo = null; } // a tempo
+    if (H && k >= H.kEnd) this.release(t, false);
     this.estI = this.periodAt(k);
     const posHere = this.clock.posAt(t + this.lag), e = posHere - k; // e > 0: the clock is ahead of the player (the player is late)
-    const bpm = this.estR * this.score.bpmAt(Math.max(0, k)), lim = this.bpmLimits(k), rate = clamp(bpm * clamp(1 - 0.5 * e, 0.7, 1.15), lim[0], lim[1]); // the catch-up never leaves the piece's tempo range
+    const mem = X && X.mem ? X.mem.at(k) : null, R = mem ? lerp(this.estR, mem.r, mem.w * 0.6) : this.estR; // a rehearsed phrase: the players know what is coming
+    const bpm = R * this.score.bpmAt(Math.max(0, k)), lim = this.bpmLimits(k), rate = clamp(bpm * clamp(1 - 0.5 * e, 0.7, 1.15), rit ? lim[0] * 0.55 : lim[0], lim[1]); // the catch-up never leaves the piece's tempo range
     this.kAcc = k; this.lastIct = t;
     // the last beat of the piece is the last one the orchestra waits for: after it the final bar plays out by itself
     const slack = k >= this.score.nBeats - 1 ? Infinity : k + 1 + this.diff.slack; // never plays on by itself: it holds at the next beat until the next stroke
     this.clock.retune(t, rate, slack);
-    this.scorer.ictus(k, 60 / rawI, held);
+    if (X) { if (H && held) this.scorer.ictusCount += n - 1; /* the beats under a held chord need no stroke */ X.take.ictus(k, this.estR, this.level); this.holdFrom(k, t); }
+    this.scorer.ictus(k, 60 / rawI, held || !!rit);
     this.log.push({ t, k, bpm, e, kind: held ? 'resume' : 'beat' });
     return { kind: held ? 'resume' : 'beat', k, bpm, e };
+  };
+  // a chord that may be held (fermata): the music goes to its end and waits there, still sounding, until the next stroke. x = how long it was held, 1 = as written
+  Session.prototype.holdFrom = function (k, t) {
+    const X = this.expr; let H = this.hold;
+    if (!H) { const f = X.X.fermataAt(X.mk, k); if (f) H = this.hold = { f, t0: t, nominal: Math.max(0.3, (f.end - f.k) * this.periodAt(k)), kEnd: f.final ? Infinity : Math.max(f.k + 1, Math.ceil(f.end - 0.13)) }; }
+    if (H) this.clock.ceil = Math.max(this.clock.ceil === Infinity ? 0 : this.clock.ceil, H.f.end - 0.02); if (H && H.f.final) this.clock.ceil = Math.min(this.clock.ceil, H.f.end - 0.02);
+  };
+  Session.prototype.holdX = function (t) { return this.hold ? (t - this.hold.t0) / this.hold.nominal : 0; };
+  Session.prototype.release = function (t, cut) { // cut: the player ended the last chord; without a stroke it ends by itself and counts as "just as written"
+    const H = this.hold; if (!H) return; this.hold = null; const x = H.f.final && !cut ? 1 : this.holdX.call({ hold: H }, t); this.lastHold = { x, f: H.f, t }; this.expr.take.held(H.f.k, x);
+    if (H.f.final) { this.clock.horizon = Math.min(this.clock.horizon, t); this.clock.retune(t, Math.max(40, this.clock.bpm()), Infinity); }
   };
   Session.prototype.setLevel = function (v, t) { this.level = clamp(v, 0.04, 1); };
   Session.prototype.cue = function (secId, t) {
@@ -465,20 +489,22 @@
     }
     return 1;
   };
-  Session.prototype.soundLevel = function () { const t = this.score.dynAt(this.clock.posAt(this.lastTick == null ? 0 : this.lastTick)); return clamp(lerp(this.level, t, this.diff.assist), 0.04, 1); };
+  Session.prototype.soundLevel = function () { const t = this.score.dynAt(this.clock.posAt(this.lastTick == null ? 0 : this.lastTick)); const X = this.expr, m = X && X.mem ? X.mem.at(this.clock.posAt(this.lastTick == null ? 0 : this.lastTick)) : null, v = m ? lerp(this.level, m.l, m.w * 0.5) : this.level; return clamp(lerp(v, t, this.diff.assist), 0.04, 1); };
   Session.prototype.tick = function (now) {
     if (this.paused) return;
     const S = this.score, ck = this.clock;
     if (this.state === 'playing') {
       const dt = this.lastTick == null ? 0 : now - this.lastTick; this.lastTick = now;
       // no ictus for a long time: the audible level relaxes (an orchestra left alone drifts quieter) and, in the strict modes, the orchestra waits at the beat (ceil)
-      if (this.lastIct != null && now - this.lastIct > 2.2 * this.estI + 0.4) this.level = Math.max(0.12, this.level - 0.25 * dt);
+      if (!this.hold && this.lastIct != null && now - this.lastIct > 2.2 * this.estI + 0.4) this.level = Math.max(0.12, this.level - 0.25 * dt);
       const held = ck.waiting(now);
-      this.heldNow = held; this.scorer.time(Math.max(0, dt), held);
+      const H = this.hold; this.heldNow = held && !H; this.scorer.time(Math.max(0, dt), held && !H);
+      if (H && held && (H.f.final ? now - H.t0 > Math.max(H.nominal * 2.4, H.nominal + 2.5) : now - H.t0 > H.nominal + 12)) { if (H.f.final) this.release(now, false); else this.hold = null; }
       // beats passed (dynamics sampling)
       const pos = ck.posAt(now);
       if (this.diff.autoCue) this.scorer.cues.forEach(c => { if (c.q == null && c.b - pos < 1.4) { c.q = 1; this.cueFlash.push({ b: c.b, secs: c.secs, q: 1, auto: true }); } });
-      while (this.beatDone + 1 <= Math.floor(pos) && this.beatDone + 1 < S.nBeats) { this.beatDone++; this.scorer.beat(this.beatDone, this.diff.assist ? this.soundLevel() : this.level); }
+      while (this.beatDone + 1 <= Math.floor(pos) && this.beatDone + 1 < S.nBeats) { this.beatDone++; this.scorer.beat(this.beatDone, this.diff.assist ? this.soundLevel() : this.level); if (this.expr) this.expr.take.beat(this.beatDone, this.expr.bal); }
+      if (this.expr) { const X = this.expr, m = X.mem ? X.mem.at(pos) : null, base = {}; if (m) for (const id in m.b) base[id] = m.b[id] * m.w; X.bal.tick(Math.max(0, dt), now, base); if (this.sink.setBalance) S.sections.forEach(s => this.sink.setBalance(s.id, X.bal.gain(s.id))); }
       const hor = now + this.lookahead; const B = ck.posAt(hor);
       if (this.sink.setLevel) this.sink.setLevel(this.soundLevel(), now);
       const ev = S.events;
@@ -500,7 +526,7 @@
   // Pause: stop the clock where it is; resume re-enters at the current position (notes that were sounding are struck again, softly)
   Session.prototype.pause = function (now) { if (this.paused) return; this.paused = true; this.pausedPos = this.clock.running ? this.clock.posAt(now) : 0; this.heldNow = false; if (this.sink.releaseAll) this.sink.releaseAll(now, 0.25); this.openNotes.clear(); };
   Session.prototype.resume = function (now) {
-    if (!this.paused) return; this.paused = false;
+    if (!this.paused) return; this.paused = false; this.hold = null;
     if (this.clock.running) {
       const bpm = this.clock.bpm(); this.clock.horizon = -Infinity;
       this.clock.start(now + 0.25, this.pausedPos, bpm, this.pausedPos + 1 + this.diff.slack);
@@ -526,8 +552,9 @@
   };
 
   // helper used by the page and by tests: which sample articulation does a note use?
+  const HITS = { timp: 1, bd: 1, cym: 1, sn: 1, gl: 1, vib: 1, mar: 1 };
   function artFor(inst, short) {
-    if (inst === 'timp' || inst === 'bd' || inst === 'cym') return 'hit';
+    if (HITS[inst]) return 'hit';
     if (inst === 'harp') return 'pluck';
     if (!short) return 'sus';
     return (inst === 'vln' || inst === 'vla' || inst === 'vc' || inst === 'cb') ? 'spic' : 'stac';

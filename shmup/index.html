@@ -19,6 +19,7 @@
 <script src="../common/games.js"></script>
 <script src="../common/platform.js"></script>
 <script src="../common/audio.js"></script>
+<script src="../common/tunes.js" data-tune="drive"></script>
 <script src="../common/ui.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -195,7 +196,7 @@ function fit() {
 }
 ART.init(K); sizeCanvas();
 
-// ---------------------------------------------------------------- sound (KoboAudio only; no BGM)
+// ---------------------------------------------------------------- sound (KoboAudio; the music is common/tunes.js)
 let sndN = 0;
 const SND = {
   shot() { A.tone(900, 0.025, { type: 'square', vol: 0.008, slide: 600 }); }, ehit() { A.tone(320, 0.02, { type: 'square', vol: 0.012 }); },

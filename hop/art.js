@@ -344,28 +344,31 @@
     const oy = pose === 'dead' ? 0 : 0;
     // cape (behind)
     if (p.gear === 2) { c.beginPath(); const fl = pose === 'glide' ? 5 : Math.sin(f * 0.2) * 1.5 + (run ? 3 : 0); c.moveTo(-1, oy - h + 5); c.lineTo(-9 - fl, oy - h + 7 + fl * 0.5); c.lineTo(-7 - fl * 0.6, oy - 2); c.lineTo(-1, oy - 3); c.closePath(); fs(c, '#9b6bd9', ink, 0.9); if (pose === 'glide') { c.beginPath(); c.moveTo(-1, oy - h + 5); c.lineTo(-12, oy - h + 2); c.lineTo(-12, oy - h + 12); c.lineTo(10, oy - h + 12); c.lineTo(10, oy - h + 2); c.closePath(); fs(c, 'rgba(155,107,217,.9)', ink, 0.9); } }
-    // ears
-    const earA = pose === 'run' ? -0.5 + Math.sin(ph) * 0.2 : pose === 'jump' ? 0.2 : pose === 'fall' || pose === 'glide' || pose === 'swim' ? -0.9 : Math.sin(f * 0.05) * 0.06 - 0.1;
-    for (const s of [0, 1]) { c.save(); c.translate(-1 + s * 4, oy - h - 0.5 + bob); c.rotate(earA * (s ? 0.8 : 1) - (s ? 0.05 : 0.2)); ell(c, 0, -5, 2.2, 6); fs(c, '#fff4e6', ink, 0.9); ell(c, 0, -5, 1, 4); fs(c, '#ffb3c6'); c.restore(); }
+    // antennae: Pip's two black stalks with yellow balls, they lag behind the way he moves
+    const lean = run ? -0.45 + Math.sin(ph) * 0.14 : pose === 'jump' ? 0.12 : pose === 'fall' || pose === 'glide' || pose === 'swim' ? -0.6 : Math.sin(f * 0.05) * 0.06, hy = oy - h + 4.6 + bob;
+    for (const s of [-1, 1]) { const bx = 0.6 + s * 2.4, by = hy - 5, tx = bx + s * 1.6 + lean * 5, ty = by - 5.2 + Math.abs(lean) * 1.6 + (pose === 'fall' ? -0.8 : 0); c.strokeStyle = '#2a2230'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(bx, by + 1); c.quadraticCurveTo(bx + s * 0.4, by - 3, tx, ty); c.stroke(); ell(c, tx, ty, 1.9, 1.9); fs(c, '#ffcf33', ink, 0.7); c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(tx - 0.9, ty - 1, 0.8, 0.7); }
     // legs
     c.fillStyle = '#fff4e6'; c.strokeStyle = ink; c.lineWidth = 0.9;
     const sw = pose === 'swim'; const l1 = run || sw ? Math.sin(ph) * 3 : pose === 'jump' ? 2 : pose === 'fall' ? -1 : 0, l2 = run || sw ? -Math.sin(ph) * 3 : pose === 'jump' ? -2 : 0;
-    if (!crouch) { rr(c, -4 + l1, oy - 3.5, 4, 3.5, 1.5); fs(c, '#ffd6a8', ink, 0.8); rr(c, 1 + l2, oy - 3.5, 4, 3.5, 1.5); fs(c, '#ffd6a8', ink, 0.8); }
+    if (!crouch) { rr(c, -4 + l1, oy - 3.2, 4.4, 3.2, 1.6); fs(c, '#ff9a3d', ink, 0.8); rr(c, 1 + l2, oy - 3.2, 4.4, 3.2, 1.6); fs(c, '#ff9a3d', ink, 0.8); }
     if (p.gear === 1) { // spring boots
       c.strokeStyle = '#ff8a3d'; c.lineWidth = 1.5; for (const lx of [-4 + l1, 1 + l2]) { c.beginPath(); for (let i = 0; i < 3; i++) { c.moveTo(lx, oy - 3 + i); c.lineTo(lx + 4, oy - 2.4 + i); } c.stroke(); }
     }
-    // body
-    const sq = pose === 'pound' ? 0.85 : 1;
-    ell(c, 0.5, oy - h / 2 - 0.5 + bob, 5.8 * sq, h / 2 + 0.2); fs(c, '#fff4e6', ink, 1);
-    ell(c, 0.5, oy - h / 2 + 2 + bob, 3.2, h / 3.4); fs(c, '#ffe7d0');
-    // face
-    const ey = oy - h + 4.5 + bob, blink = pose === 'idle' && f % 130 < 5;
-    if (pose === 'hurt' || pose === 'dead') { c.strokeStyle = ink; c.lineWidth = 1; for (const ex of [1, 5]) { c.beginPath(); c.moveTo(ex - 1, ey - 1); c.lineTo(ex + 1, ey + 1); c.moveTo(ex + 1, ey - 1); c.lineTo(ex - 1, ey + 1); c.stroke(); } }
-    else if (blink) { c.strokeStyle = ink; c.lineWidth = 0.9; c.beginPath(); c.moveTo(2, ey); c.lineTo(5, ey); c.stroke(); }
-    else { ell(c, 3.2, ey, 1.4, 1.7); fs(c, '#2a2018'); c.fillStyle = '#fff'; c.fillRect(3.4, ey - 1, 0.7, 0.7); }
-    ell(c, 5, ey + 2, 1.7, 1.2); fs(c, '#ffb3c6'); c.fillStyle = '#e2708a'; c.fillRect(5.6, ey + 0.8, 0.9, 0.8);
+    // body and the big round head
+    const sq = pose === 'pound' ? 0.9 : 1, up = pose === 'jump' || pose === 'rope' || pose === 'pound', arm = (x, y, a) => { c.save(); c.translate(x, y); c.rotate(a); ell(c, 0, 1.5, 1.25, 2.1); fs(c, '#fffaf2', ink, 0.8); c.restore(); };
+    if (!crouch) { arm(-3.4, oy - 5 + bob, up ? 2 : run ? 0.5 + Math.sin(ph) * 0.9 : 0.55); ell(c, 0.4, oy - 4.4 + bob, 4.2 * sq, 3.6); fs(c, '#fffaf2', ink, 0.9); }
+    ell(c, 0.6, hy - (crouch ? 1.1 : 0), 6.3 * sq, crouch ? 4.4 : 5.6); fs(c, '#fffaf2', ink, 1); ell(c, -1.6, hy - 2.6, 2, 1.2); fs(c, '#ffffff');
+    // face: two shiny black eyes, a smile, pink cheeks (turned the way he goes)
+    const ey = hy + (crouch ? -1.6 : 0.2), blink = pose === 'idle' && f % 130 < 5, E2 = [1.3, 5];
+    if (pose === 'hurt' || pose === 'dead') { c.strokeStyle = ink; c.lineWidth = 1; for (const ex of E2) { c.beginPath(); c.moveTo(ex - 1, ey - 1); c.lineTo(ex + 1, ey + 1); c.moveTo(ex + 1, ey - 1); c.lineTo(ex - 1, ey + 1); c.stroke(); } }
+    else if (blink) { c.strokeStyle = ink; c.lineWidth = 0.9; for (const ex of E2) { c.beginPath(); c.moveTo(ex - 1, ey); c.lineTo(ex + 1, ey); c.stroke(); } }
+    else for (const ex of E2) { ell(c, ex, ey, 1.05, 1.6); fs(c, '#1d1822'); c.fillStyle = '#fff'; c.fillRect(ex - 0.55, ey - 1.05, 0.75, 0.75); }
+    ell(c, -0.9, ey + 2, 1.2, 0.8); fs(c, '#ffb0c4'); ell(c, 6, ey + 2, 0.8, 0.7); fs(c, '#ffb0c4');
+    c.strokeStyle = '#1d1822'; c.lineWidth = 0.7; c.beginPath(); if (up) { ell(c, 3.2, ey + 2.2, 0.9, 0.9); fs(c, '#b8433f'); } else { c.arc(3.2, ey + 1.5, 1.1, 0.3, Math.PI - 0.3); c.stroke(); }
     // scarf / ribbon
-    c.fillStyle = p.gear === 3 ? '#ff6fa0' : '#e85d75'; c.fillRect(-4, oy - h + 7.5 + bob, 9, 2); if (p.gear === 3) { c.strokeStyle = '#ff6fa0'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-4, oy - h + 8.5 + bob); c.quadraticCurveTo(-9, oy - h + 8 + Math.sin(f * 0.3) * 2, -12, oy - h + 10 + Math.sin(f * 0.3 + 1) * 2); c.stroke(); } else { c.strokeStyle = '#e85d75'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(-4, oy - h + 8.5 + bob); c.lineTo(-7 - (run ? 2 : 0), oy - h + 9.5 + Math.sin(f * 0.25) * 1); c.stroke(); }
+    const sy = crouch ? -2.5 : -h + 8.6;
+    c.fillStyle = p.gear === 3 ? '#ff6fa0' : '#e5383f'; { const col = c.fillStyle; rr(c, -4.2, oy + sy + bob, 9.4, 2.5, 1.2); fs(c, col, ink, 0.5); } if (p.gear === 3) { c.strokeStyle = '#ff6fa0'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-4, oy + sy + 1.2 + bob); c.quadraticCurveTo(-9, oy + sy + 0.6 + Math.sin(f * 0.3) * 2, -12, oy + sy + (crouch ? 1.4 : 2.4) + Math.sin(f * 0.3 + 1) * 2); c.stroke(); } else { c.strokeStyle = '#e5383f'; c.lineWidth = 2.1; c.lineCap = 'round'; c.beginPath(); c.moveTo(-4, oy + sy + 1.2 + bob); c.lineTo(-7 - (run ? 2 : 0), oy + sy + (crouch ? 1.4 : 2) + Math.sin(f * 0.25) * 1); c.stroke(); }
+    if (!crouch) arm(up ? 5.6 : 3.6, oy - 4.6 + bob, up ? -1.9 : run ? -0.5 - Math.sin(ph) * 0.9 : -0.55);
     if (pose === 'pound') { c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1; c.beginPath(); for (let i = -1; i <= 1; i++) { c.moveTo(i * 4, oy - h - 6); c.lineTo(i * 4, oy - h - 14); } c.stroke(); }
   }
 

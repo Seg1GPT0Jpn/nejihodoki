@@ -128,3 +128,45 @@ All code, the procedural hall reverb and the stage art are original to this proj
 | own-chikyuu | 地球星歌 (euphonium quartet) | the owner's own composition; MIDI exported from MuseScore by the owner |
 | own-original | 秋風に揺れる葉 (brass quintet) | the owner's own composition |
 | own-venus | Holst, The Planets: Venus (brass arrangement) | the owner's arrangement of a public-domain work |
+
+## Original music of this site (ひまつぶし工房)
+Composed for the games here and exported note by note from the game scores (`tools/bgm`, `tomidi.py`). Glockenspiel, vibraphone and marimba: Versilian Community Sample Library (CC0 1.0).
+| id | Work | Where it plays |
+|---|---|---|
+| kobo-over | じょきょく「ほしの あいだへ」 / Overture | ぐるぐる星わたり：タイトル |
+| kobo-main6 | メインテーマ / Main Theme | ぐるぐる星わたり：スタッフロール |
+| kobo-egg | はじまりの そうげん / First Meadow | ぐるぐる星わたり：みどりの ポコ星ぐん |
+| kobo-ice | こおりの すず / Ice Bells | ぐるぐる星わたり：2番目の 銀河 |
+| kobo-lava | ぐつぐつ ドラム / Boiling Drums | ぐるぐる星わたり：3番目の 銀河 |
+| kobo-candy | あまい あしおと / Sugar Steps | ぐるぐる星わたり：4番目の 銀河 |
+| kobo-sea | ひなたの みなと / Sunny Harbor | ぐるぐる星わたり：5番目の 銀河 |
+| kobo-rock | いわの とりで / Fortress of Stone | ぐるぐる星わたり：ぜんまいの いせき |
+| kobo-ghost | おばけの ワルツ / Ghostly Waltz | ぐるぐる星わたり：7番目の 銀河 |
+| kobo-crown | おうかんの とりで / The Crown Keep | ぐるぐる星わたり：8番目の 銀河 |
+| kobo-wind | かぜの にわ / Garden of Wind | ぐるぐる星わたり：そらとぶ しまじま |
+| kobo-dune | すなの キャラバン / Sand Caravan | ぐるぐる星わたり：10番目の 銀河 |
+| kobo-crystal | すいしょうの こだま / Crystal Echoes | ぐるぐる星わたり：11番目の 銀河 |
+| kobo-trench | みぞの そこ / Down in the Trench | ぐるぐる星わたり：12番目の 銀河 |
+| kobo-toy | おもちゃの ぴょんぴょん こうしん / Toy Hop March | ぐるぐる星わたり：ひまつぶしの ぎんが |
+| kobo-orchard | くだもの ブギ / Orchard Boogie | ぐるぐる星わたり：14番目の 銀河 |
+| kobo-shadow | かげえの ぬきあし / Shadow Tiptoe | ぐるぐる星わたり：15番目の 銀河 |
+| kobo-onsen | ゆけむり さんぽ / Steam Stroll | ぐるぐる星わたり：16番目の 銀河 |
+| kobo-doll | さかさまの オルゴール / Upside-Down Music Box | ぐるぐる星わたり：17番目の 銀河 |
+| kobo-karuta | かるた おどり / Karuta Dance | ぐるぐる星わたり：18番目の 銀河 |
+| kobo-moon | みかづきの ロープ / Crescent Line | ぐるぐる星わたり：19番目の 銀河 |
+| kobo-canal | みちひきの ふなうた / Tide Song | ぐるぐる星わたり：20番目の 銀河 |
+| kobo-fair | ゆうえんちの ファンファーレ / Fairground Parade | ぐるぐる星わたり：21番目の 銀河 |
+| kobo-chalk | ひとふで アスレチック / One-Stroke Dash | ぐるぐる星わたり：22番目の 銀河 |
+| kobo-dawn | あさやけの みち / Road to Daybreak | ぐるぐる星わたり：23番目の 銀河 |
+| kobo-walz3 | ほしみ台の ワルツ / Station Waltz | ぐるぐる星わたり：ほしみ台 |
+| kobo-box | ねむりぼしの うた / Song of the Sleeping Star | ぐるぐる星わたり：絵本 |
+| kobo-boss1 | あばれる ちからもち / Rampage | ぐるぐる星わたり：ボス |
+| kobo-cozy | のんびり ひより / Easy Afternoon | ひまつぶし工房：のんびりする ゲーム |
+| kobo-puzzle | つみきの じかん / Block Time | ひまつぶし工房：パズルの ゲーム |
+| kobo-think | しずかな いって / A Quiet Move | ひまつぶし工房：考える ゲーム |
+| kobo-jazz | カードの よる / Card Night | ひまつぶし工房：カードの ゲーム |
+| kobo-drive | よぞらの はつげき / Night Sortie | ひまつぶし工房：シューティング |
+| kobo-sport | きょうは しあい / Game Day | ひまつぶし工房：スポーツの ゲーム |
+| kobo-dream | ふわふわ そら / Puffy Sky | ひまつぶし工房：ふわふわぱふ |
+| kobo-busy | どたばた こうば / Bustling Workshop | ひまつぶし工房：どたばたする ゲーム |
+| kobo-mystery | からくりの へや / The Clockwork Room | ひまつぶし工房：からくり工房からの脱出 |

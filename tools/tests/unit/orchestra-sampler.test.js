@@ -70,6 +70,8 @@ test('every note of every score can be sounded within +-8 semitones of a recordi
       ok(need[s.inst].includes('l') || s.inst === 'timp' || s.inst === 'bd', id + ' needs long'); if (hasShort) ok(need[s.inst].includes('s'), id + ' needs short for ' + s.inst); }
     ok(folded / n < (/^(mahler5|finlandia)/.test(id) ? 0.1 : 0.02), id + ' folded ' + folded + '/' + n); // Mahler 5 is the widest-ranged music (piccolo to contrabassoon, timpani, harp): more octave folding is expected ok(sum / n < 2.6, id + ' mean bend ' + (sum / n).toFixed(2)); lines.push(id + ' mean ' + (sum / n).toFixed(2) + ' st, >4 st ' + (100 * big / n).toFixed(1) + '%, folded ' + folded);
   }
+  ok(scoreIds.filter(id => /^kobo-/.test(id)).length === JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/orchestra-midi/Own/kobo.json'), 'utf8')).length, 'every piece of our own is there');
+  for (const k of ['gl', 'vib', 'mar', 'sn']) ok(bank.instruments[k] && bank.instruments[k].arts.hit.layers === 2 && E.SECTIONS[k].inst === k, k + ' has a seat and two recorded layers');
   console.log('    ' + lines.join('\n    '));
 });
 

@@ -21,6 +21,7 @@
 <script src="../common/games.js"></script>
 <script src="../common/platform.js"></script>
 <script src="../common/audio.js"></script>
+<script src="../common/tunes.js" data-tune="sport"></script>
 <script src="../common/ui.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -206,7 +207,7 @@ function fit() {
   cx.setTransform(K, 0, 0, K, 0, 0);
 }
 
-// ---------------------------------------------------------------- sound（WebAudio の効果音だけ。音楽はありません）
+// ---------------------------------------------------------------- sound（効果音は WebAudio。曲は common/tunes.js）
 const SND = {
   whoosh() { if (A) A.noise(0.16, { vol: 0.035, freq: 1400 }); }, swish() { if (A) A.noise(0.12, { vol: 0.06, freq: 2200 }); },
   pop() { if (A) { A.noise(0.05, { vol: 0.09, freq: 900 }); A.tone(180, 0.07, { type: 'sine', vol: 0.1, slide: 90 }); } },
@@ -620,7 +621,7 @@ function showHowto(first) {
   <li><b>${L('タッチ', 'Touch')}</b>: ${L('ドラッグ＝カーソル／ねらい、タップかボタン＝スイング・ピッチ', 'drag = cursor/target, tap or button = swing/pitch')}</li>
   <li><b>${L('キーボード', 'Keyboard')}</b>: ${L('矢印/WASD＝カーソル、Space＝打つ/なげる、Shift＝強振の切りかえ、B＝バント、S＝盗塁/守備位置、1〜5＝球種、P＝ポーズ', 'Arrows/WASD move, Space = swing/pitch, Shift = power on/off, B = bunt, S = steal/shift, 1-5 = pitch type, P = pause')}</li>
   <li><b>${L('ゲームパッド', 'Gamepad')}</b>: ${L('スティック＝カーソル、A＝打つ/なげる、B・R＝強振の切りかえ、X＝バント、Y＝盗塁、Start＝ポーズ', 'Stick moves, A = swing/pitch, B or R = power on/off, X = bunt, Y = steal, Start = pause')}</li></ul>
-  <p>${L('チームも選手もすべてオリジナルの「ひまリーグ」です。実在の球団や選手とは関係ありません。音楽なし、広告なし。', 'The Hima League, its clubs and players are all original and unrelated to any real teams. No music, no ads.')}</p>
+  <p>${L('チームも選手もすべてオリジナルの「ひまリーグ」です。実在の球団や選手とは関係ありません。広告なし。', 'The Hima League, its clubs and players are all original and unrelated to any real teams. No ads.')}</p>
   <div class="langrow"><label for="langSel">${L('言語 / Language', 'Language')}</label><span id="langPick"></span></div></div>${bt('tutorial', L('れんしゅうしてみる（やさしいCPU）', 'Try a guided practice game'), 'sub')}${bt('howtoGo', first ? L('はじめる', 'Start') : L('とじる', 'Close'), '', 'data-focus')}`);
   const sel = KoboI18n.picker($('langPick')); if (sel) sel.id = 'langSel';
   if (window.KoboHow) KoboHow('diamond', document.querySelector('.howto'));

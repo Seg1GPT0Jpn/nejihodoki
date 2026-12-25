@@ -10,15 +10,50 @@
     over: { f: 'overture.mp3', b: 1, loop: [20.439855, 100.439855], g: 0.85 },
     main: { f: 'main-theme.mp3', b: 1, loop: null, g: 1 },
     egg: { f: 'meadow.mp3', b: 1, loop: [9.623684, 135.939474], g: 0.55 },
+    box: { f: 'music-box.mp3', b: 1, loop: [6.816667, 113.483333], g: 0.6 },
+    deck1: { f: 'station-1.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55 },
+    deck2: { f: 'station-2.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55 },
+    deck3: { f: 'station-3.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55 },
+    boss1: { f: 'boss-1.mp3', b: 1, loop: [9.263924, 70.023418], g: 0.6 },
+    boss2: { f: 'boss-2.mp3', b: 1, loop: [8.331818, 62.877273], g: 0.6 },
+    toy: { f: 'toy-march.mp3', b: 1, loop: [7.422727, 138.331818], g: 0.55 },
+    rock: { f: 'fortress.mp3', b: 1, loop: [10.150000, 130.150000], g: 0.55 },
     wind: { f: 'wind-garden.mp3', b: 1, loop: [16.15, 163.35], g: 0.55 },
+    // pack（tools/bgm/songs.py の 曲）
+    ice: { f: 'ice.mp3', b: 1, loop: [8.721429, 94.435714], g: 0.5, ja: 'こおりの すず', en: 'Ice Bells' },
+    lava: { f: 'lava.mp3', b: 1, loop: [7.106522, 76.671739], g: 0.5, ja: 'ぐつぐつ ドラム', en: 'Boiling Drums' },
+    candy: { f: 'candy.mp3', b: 1, loop: [7.422727, 80.150000], g: 0.5, ja: 'あまい あしおと', en: 'Sugar Steps' },
+    sea: { f: 'sea.mp3', b: 1, loop: [9.038889, 97.927778], g: 0.5, ja: 'ひなたの みなと', en: 'Sunny Harbor' },
+    ghost: { f: 'ghost.mp3', b: 1, loop: [5.604545, 81.968182], g: 0.5, ja: 'おばけの ワルツ', en: 'Ghostly Waltz' },
+    crown: { f: 'crown.mp3', b: 1, loop: [8.721429, 94.435714], g: 0.5, ja: 'おうかんの とりで', en: 'The Crown Keep' },
+    dune: { f: 'dune.mp3', b: 1, loop: [8.425862, 91.184483], g: 0.5, ja: 'すなの キャラバン', en: 'Sand Caravan' },
+    crystal: { f: 'crystal.mp3', b: 1, loop: [11.578571, 125.864286], g: 0.5, ja: 'すいしょうの こだま', en: 'Crystal Echoes' },
+    trench: { f: 'trench.mp3', b: 1, loop: [14.695455, 131.059091], g: 0.5, ja: 'みぞの そこ', en: 'Down in the Trench' },
+    orchard: { f: 'orchard.mp3', b: 1, loop: [7.106522, 83.628261], g: 0.5, ja: 'くだもの ブギ', en: 'Orchard Boogie' },
+    shadow: { f: 'shadow.mp3', b: 1, loop: [9.038889, 97.927778], g: 0.5, ja: 'かげえの ぬきあし', en: 'Shadow Tiptoe' },
+    onsen: { f: 'onsen.mp3', b: 1, loop: [11.059091, 120.150000], g: 0.5, ja: 'ゆけむり さんぽ', en: 'Steam Stroll' },
+    doll: { f: 'doll.mp3', b: 1, loop: [6.150000, 78.150000], g: 0.5, ja: 'さかさまの オルゴール', en: 'Upside-Down Music Box' },
+    karuta: { f: 'karuta.mp3', b: 1, loop: [7.769048, 83.959524], g: 0.5, ja: 'かるた おどり', en: 'Karuta Dance' },
+    moon: { f: 'moon.mp3', b: 1, loop: [5.864286, 74.435714], g: 0.5, ja: 'みかづきの ロープ', en: 'Crescent Line' },
+    canal: { f: 'canal.mp3', b: 1, loop: [9.038889, 97.927778], g: 0.5, ja: 'みちひきの ふなうた', en: 'Tide Song' },
+    fair: { f: 'fair.mp3', b: 1, loop: [6.465789, 69.623684], g: 0.5, ja: 'ゆうえんちの ファンファーレ', en: 'Fairground Parade' },
+    chalk: { f: 'chalk.mp3', b: 1, loop: [5.864286, 74.435714], g: 0.5, ja: 'ひとふで アスレチック', en: 'One-Stroke Dash' },
+    dawn: { f: 'dawn.mp3', b: 1, loop: [11.059091, 120.150000], g: 0.5, ja: 'あさやけの みち', en: 'Road to Daybreak' },
+    // /pack
   };
   const url = k => 'bgm/' + TUNES[k].f + '?b=' + TUNES[k].b;
-  const GAL_TUNE = { g1: 'egg', g9: 'wind' }; // まだ 曲の ない 銀河は 静か（できた 順に ここへ 足す）
-  // いま 流す曲。q = { scene 場面の music, opened タイトルを さわったか, mode, gid }
+  const GAL_TUNE = { g1: 'egg', g2: 'ice', g3: 'lava', g4: 'candy', g5: 'sea', g6: 'rock', g7: 'ghost', g8: 'crown', g9: 'wind', g10: 'dune', g11: 'crystal', g12: 'trench', g13: 'toy', g14: 'orchard', g15: 'shadow', g16: 'onsen', g17: 'doll', g18: 'karuta', g19: 'moon', g20: 'canal', g21: 'fair', g22: 'chalk', g23: 'dawn' };
+  // ほしみ台の ワルツは、すくった 銀河（さいごの しごとを おえた 銀河）が ふえるほど 楽器が ふえる
+  const DECK = [5, 12], deckOf = n => n >= DECK[1] ? 'deck3' : n >= DECK[0] ? 'deck2' : 'deck1';
+  // オルゴールの 曲「ねむりぼしの うた」：絵本と、かなしい 場面
+  const SAD = ['flicker', 'truth', 'climax', 'nightmare', 'room6', 'dawn'];
+  // いま 流す曲。q = { scene 場面の music, sid 場面の id, book 絵本か, saved すくった 銀河の 数, opened タイトルを さわったか, mode, gid, boss 0 なし 1 たたかい 2 おこった }
   function tuneFor(q) {
     if (q.scene) return { k: q.scene, g: 1, fade: 0 };
+    if (q.book || SAD.indexOf(q.sid) >= 0) return { k: 'box', g: 1 };
     if (q.mode === 'title' || q.mode === 'files') return q.opened ? { k: 'over', g: 1 } : null;
-    if (q.gid === 'hub') return { k: 'over', g: 0.6 };
+    if (q.gid === 'hub') return { k: deckOf(q.saved | 0), g: 0.8 };
+    if (q.boss) return { k: q.boss > 1 ? 'boss2' : 'boss1', g: 1 }; // 2 = おこった（のこりの たいりょくが 半分）：半音 上がって 速くなる
     return GAL_TUNE[q.gid] ? { k: GAL_TUNE[q.gid], g: 1 } : null;
   }
 
@@ -66,7 +101,7 @@
       [8.4, 15.4, L('ゲームデザイン・プログラム', 'Game Design & Programming'), [us]],
       [16.4, 23.4, L('星・しかけ・キャラクター', 'Planets, Gadgets & Characters'), [us]],
       [24.4, 31.4, L('おはなし・絵・光', 'Story, Art & Light'), [us]],
-      [32.4, 39.4, L('音楽', 'Music'), [L('さっきょく・へんきょく　', 'Composed & arranged by ') + us, L('「メインテーマ」「序曲」', '"Main Theme", "Overture"'), L('「はじまりの そうげん」「かぜの にわ」', '"First Meadow", "Garden of Wind"')]],
+      [32.4, 39.4, L('音楽', 'Music'), [L('さっきょく・へんきょく　', 'Composed & arranged by ') + us, L('「メインテーマ」「序曲」', '"Main Theme", "Overture"'), L('「はじまりの そうげん」「かぜの にわ」', '"First Meadow", "Garden of Wind"'), L('「いわの とりで」「ほしみ台の ワルツ」', '"Fortress of Stone", "Station Waltz"'), L('「ねむりぼしの うた」「あばれる ちからもち」', '"Song of the Sleeping Star", "Rampage"'), L('「おもちゃの ぴょんぴょん こうしん」 ほか、銀河の 曲', '"Toy Hop March" and the galaxy tunes')]],
       [40.4, 47.4, L('オーケストラの 音', 'Orchestra Samples'), ['VSCO 2 Community Edition', 'Versilian Community Sample Library', 'Versilian Studios (CC0)']],
       [48.4, 55.4, L('ほしみ台の なかま', 'Friends of the Station'), met(['pip', 'ponpo', 'tomori', 'yomu', 'katatsu', 'hika'])],
       [56.4, 63.4, L('銀河の みんな', 'People of the Galaxies'), met(['potta', 'kamakku', 'yakan', 'kurim', 'pukuri', 'chiku', 'mofu', 'pola'])],
@@ -76,6 +111,6 @@
       [93.25, 999, L('おしまい', 'The End'), [L('あそんでくれて ありがとう！', 'Thank you for playing!')], 'logo'],
     ].map(c => ({ a: M(c[0]), b: M(c[1]), h: c[2], p: c[3], k: c[4] || '' }));
   }
-  const GalaxyShow = { TUNES, url, tuneFor, OPENING, ROLL, cards, M, LEN: 169 };
+  const GalaxyShow = { TUNES, url, tuneFor, deckOf, SAD, OPENING, ROLL, cards, M, LEN: 169 };
   if (typeof module !== 'undefined' && module.exports) module.exports = GalaxyShow; else root.GalaxyShow = GalaxyShow;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,25 @@
+# 指揮者ゲームに のせる 曲の 名前・むずかしさ・ひとこと → tools/orchestra-midi/Own/kobo.json
+import json; from songs import S
+G='ぐるぐる星わたり'; GE="Pip's Planet Hop"
+M=dict(over=(2,'じょきょく「ほしの あいだへ」','Overture',G+'：タイトル',GE+': title','はなやかな 出だしの あと、急に ゆっくり。速さの 切りかえが 見せ場。','A blazing fanfare, then suddenly slow. The change of tempo is the big moment.'),
+main6=(3,'メインテーマ','Main Theme',G+'：スタッフロール',GE+': staff roll','オーケストラ全員の 大きな 曲。さいごの 盛り上がりまで 力を のこして。','The whole orchestra at full size. Save some strength for the finish.'),
+egg=(2,'はじまりの そうげん','First Meadow',G+'：みどりの ポコ星ぐん',GE+': first galaxy','元気に かけぬける 草原の 曲。はずむ 小太鼓に のって。','A bright run across the meadow, riding on the snare drum.'),
+wind=(3,'かぜの にわ','Garden of Wind',G+'：そらとぶ しまじま',GE+': the floating islands','風に のって 空へ。弦の 長い 歌を 大きな ふりで。','Up on the wind. Give the long string melody big, wide strokes.'),
+rock=(3,'いわの とりで','Fortress of Stone',G+'：ぜんまいの いせき',GE+': the clockwork ruins','重い 金管と 太鼓の 行進。さいごまで 速さを くずさずに。','A heavy march of brass and drums. Keep the tempo like stone.'),
+box=(1,'ねむりぼしの うた','Song of the Sleeping Star',G+'：絵本',GE+': the picture book','鉄琴が 歌う、しずかで すこし かなしい 曲。小さな ふりで。','A quiet, slightly sad song for the glockenspiel. Small strokes.'),
+walz3=(2,'ほしみ台の ワルツ','Station Waltz',G+'：ほしみ台',GE+': the observatory','ゆったり まわる 大きな ワルツ。1小節を 1つで ふる。','A great turning waltz, one beat to the bar.'),
+boss1=(3,'あばれる ちからもち','Rampage',G+'：ボス',GE+': boss','低い 弦が うなる 戦いの 曲。するどい ふりで。','Growling low strings for a fight. Use sharp strokes.'),
+toy=(2,'おもちゃの ぴょんぴょん こうしん','Toy Hop March',G+'：ひまつぶしの ぎんが',GE+': the pastime galaxy','マリンバと 鉄琴が はねる 行進曲。かるく、小気味よく。','A march hopping on marimba and bells. Light and neat.'))
+W=dict(ice=(1,'鉄琴の つぶが きらきら 光る、すきとおった 曲。','Clear as ice, with bells glittering on top.'),lava=(3,'太鼓と 低い 金管が ぐつぐつ。大きく、力強く。','Boiling drums and low brass. Big and strong.'),candy=(1,'はずむ 木琴と 木管の おさんぽ。はじめの 1曲にも。','A bouncy stroll for marimba and winds. A good first piece.'),sea=(1,'ひざしの 港で のんびり。拍を ゆったり 保って。','A lazy sunny harbour. Keep the beat relaxed.'),ghost=(2,'あやしい 3拍子。小さな ふりから 少しずつ 大きく。','A spooky waltz. Start small and let it grow.'),crown=(3,'重い 足どりの とりでの 曲。金管の 入りを しっかり 合図。','Heavy steps of a keep. Cue the brass firmly.'),dune=(2,'砂の 上を 行く 隊商。オーボエの 歌を たすけて。','A caravan over the sand. Support the oboe\'s song.'),crystal=(1,'とても しずかな 曲。小さく、なめらかに。','Very quiet. Small and smooth.'),trench=(1,'深い 海の ゆっくりした 4拍子。息を 長く。','Slow and deep in four. Take long breaths.'),orchard=(2,'はずむ リズムの ブギ。後ろの 拍に のって。','A swinging boogie. Lean on the back beats.'),shadow=(2,'ぬきあし さしあし。みじかい 音を そろえて。','On tiptoe. Keep the short notes together.'),onsen=(1,'湯けむりの 中を ゆっくり 歩く 曲。','A slow walk through the steam.'),doll=(1,'3拍子の オルゴール。やさしく まわして。','A music box in three. Turn it gently.'),karuta=(2,'太鼓が 鳴る 和ふうの おどり。きりっと。','A dance with Japanese colours and drums. Crisp.'),moon=(2,'月へ のびる 3拍子。だんだん 大きな 空へ。','A waltz line to the moon, opening into a big sky.'),canal=(2,'大きく ゆれる 舟の 曲。波のように 強弱を。','A rocking boat song. Swell like the waves.'),fair=(3,'速い パレード。ラッパの 入りを のがさずに。','A fast parade. Do not miss the trumpets.'),chalk=(3,'息つく ひまもない かけっこ。速い 拍を 正確に。','A breathless dash. Keep the fast beat exact.'),dawn=(2,'夜明けへ 向かって、少しずつ 大きく。','Growing step by step toward daybreak.'),
+cozy=(1,'お茶の 時間のような、のんびりした 曲。','A lazy tune for a quiet afternoon.'),puzzle=(1,'つみきを ならべるように、きちんと 拍を。','Set the beats down neatly, like blocks.'),think=(1,'じっくり 考える 曲。小さく、ゆっくり。','Music for thinking. Small and slow.'),jazz=(2,'ビブラフォンと 低音の ジャズ。かるい ふりで。','Vibraphone jazz over a walking bass. Light strokes.'),drive=(3,'電子音の 曲を オーケストラに。夜空を かけぬける。','An electronic piece for orchestra, racing through the night.'),sport=(2,'はれやかな 試合の 曲。金管を 明るく。','A sunny match-day tune with bright brass.'),dream=(1,'雲の 上の ふわふわした 曲。やわらかい ふりで。','Fluffy music above the clouds. Soft strokes.'),busy=(3,'どたばた 大いそがし。速い 拍に おくれずに。','Everyone is in a hurry. Do not fall behind.'),mystery=(2,'時計の 音が ひびく ふしぎな 部屋。しずかな 緊張を。','A strange room full of clocks. Quiet tension.'))
+O=dict(cozy='のんびりする ゲーム',puzzle='パズルの ゲーム',think='考える ゲーム',jazz='カードの ゲーム',drive='シューティング',sport='スポーツの ゲーム',dream='ふわふわぱふ',busy='どたばたする ゲーム',mystery='からくり工房からの脱出')
+OE=dict(cozy='relaxing games',puzzle='puzzle games',think='thinking games',jazz='card games',drive='shooting games',sport='sports games',dream='Fluffy Puff',busy='busy games',mystery='the escape room')
+ORDER='over main6 egg ice lava candy sea rock ghost crown wind dune crystal trench toy orchard shadow onsen doll karuta moon canal fair chalk dawn walz3 box boss1 cozy puzzle think jazz drive sport dream busy mystery'.split()
+o=[]
+for k in ORDER:
+    if k in M: l,ja,en,uj,ue,bj,be=M[k]
+    else:
+        l,bj,be=W[k]; ja,en=S[k]['ja'],S[k]['en']; g=S[k]['use']; uj,ue=(G+'：'+g[1:]+'番目の 銀河',GE+': galaxy '+g[1:]) if g else ('ひまつぶし工房：'+O[k],'Himatsubushi Kobo: '+OE[k])
+    o.append(dict(id='kobo-'+k,midi=['Own/kobo-'+k+'.mid'],level=l,title=dict(ja=ja,en=en),mvt=dict(ja=uj,en=ue),blurb=dict(ja=bj,en=be)))
+[q.update(bpmMax=140) for q in o if q['id']=='kobo-ghost']
+json.dump(o,open('kobo.json','w'),ensure_ascii=False,indent=1); print(len(o)); open('order.txt','w').write(' '.join(ORDER))

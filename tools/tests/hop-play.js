@@ -364,7 +364,7 @@ async function modes(env) {
   const s2 = await open(env, { seed: { [HOWTO]: '1', [SAVE]: JSON.stringify({ v: 1, dl: { k: yest, t: 5000, st: 2, bs: 2, n: 2 } }) } }); const p2 = s2.page;
   check('the page and the test agree on today (JST)', (await st(p2)).today === today, [(await st(p2)).today, today]);
   check("the title shows today's level button", await p2.evaluate(() => !!document.getElementById('tDaily')), null);
-  await p2.click('#tDaily'); await wait(p2, () => __kb.state().playing); await p2.evaluate(() => __hop.manual(true)); a = await st(p2);
+  await p2.evaluate(() => __hop.manual(true)); await p2.click('#tDaily'); await wait(p2, () => __kb.state().playing); a = await st(p2); check('the clock stands still until the recording starts', a.frame === 0, a.frame); // (before: a few real frames could slip in and shift the cannons)
   check('the daily level starts (id D<date>), assists are off', a.kind === 'daily' && a.id === 'D' + today, a);
   const k2 = kb(p2); await runRecording(p2, k2, rec); a = await st(p2);
   check('the daily level is finished through real keys', a.res && a.resultShown, { res: a.res, x: a.x, f: a.frame, id: a.id, kind: a.kind, dead: a.dead, hurts: a.hurts, shown: a.resultShown });

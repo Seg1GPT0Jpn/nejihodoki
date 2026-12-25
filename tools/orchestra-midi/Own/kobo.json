@@ -1,0 +1,706 @@
+[
+ {
+  "id": "kobo-over",
+  "midi": [
+   "Own/kobo-over.mid"
+  ],
+  "level": 2,
+  "title": {
+   "ja": "じょきょく「ほしの あいだへ」",
+   "en": "Overture"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：タイトル",
+   "en": "Pip's Planet Hop: title"
+  },
+  "blurb": {
+   "ja": "はなやかな 出だしの あと、急に ゆっくり。速さの 切りかえが 見せ場。",
+   "en": "A blazing fanfare, then suddenly slow. The change of tempo is the big moment."
+  }
+ },
+ {
+  "id": "kobo-main6",
+  "midi": [
+   "Own/kobo-main6.mid"
+  ],
+  "level": 3,
+  "title": {
+   "ja": "メインテーマ",
+   "en": "Main Theme"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：スタッフロール",
+   "en": "Pip's Planet Hop: staff roll"
+  },
+  "blurb": {
+   "ja": "オーケストラ全員の 大きな 曲。さいごの 盛り上がりまで 力を のこして。",
+   "en": "The whole orchestra at full size. Save some strength for the finish."
+  }
+ },
+ {
+  "id": "kobo-egg",
+  "midi": [
+   "Own/kobo-egg.mid"
+  ],
+  "level": 2,
+  "title": {
+   "ja": "はじまりの そうげん",
+   "en": "First Meadow"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：みどりの ポコ星ぐん",
+   "en": "Pip's Planet Hop: first galaxy"
+  },
+  "blurb": {
+   "ja": "元気に かけぬける 草原の 曲。はずむ 小太鼓に のって。",
+   "en": "A bright run across the meadow, riding on the snare drum."
+  }
+ },
+ {
+  "id": "kobo-ice",
+  "midi": [
+   "Own/kobo-ice.mid"
+  ],
+  "level": 1,
+  "title": {
+   "ja": "こおりの すず",
+   "en": "Ice Bells"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：2番目の 銀河",
+   "en": "Pip's Planet Hop: galaxy 2"
+  },
+  "blurb": {
+   "ja": "鉄琴の つぶが きらきら 光る、すきとおった 曲。",
+   "en": "Clear as ice, with bells glittering on top."
+  }
+ },
+ {
+  "id": "kobo-lava",
+  "midi": [
+   "Own/kobo-lava.mid"
+  ],
+  "level": 3,
+  "title": {
+   "ja": "ぐつぐつ ドラム",
+   "en": "Boiling Drums"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：3番目の 銀河",
+   "en": "Pip's Planet Hop: galaxy 3"
+  },
+  "blurb": {
+   "ja": "太鼓と 低い 金管が ぐつぐつ。大きく、力強く。",
+   "en": "Boiling drums and low brass. Big and strong."
+  }
+ },
+ {
+  "id": "kobo-candy",
+  "midi": [
+   "Own/kobo-candy.mid"
+  ],
+  "level": 1,
+  "title": {
+   "ja": "あまい あしおと",
+   "en": "Sugar Steps"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：4番目の 銀河",
+   "en": "Pip's Planet Hop: galaxy 4"
+  },
+  "blurb": {
+   "ja": "はずむ 木琴と 木管の おさんぽ。はじめの 1曲にも。",
+   "en": "A bouncy stroll for marimba and winds. A good first piece."
+  }
+ },
+ {
+  "id": "kobo-sea",
+  "midi": [
+   "Own/kobo-sea.mid"
+  ],
+  "level": 1,
+  "title": {
+   "ja": "ひなたの みなと",
+   "en": "Sunny Harbor"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：5番目の 銀河",
+   "en": "Pip's Planet Hop: galaxy 5"
+  },
+  "blurb": {
+   "ja": "ひざしの 港で のんびり。拍を ゆったり 保って。",
+   "en": "A lazy sunny harbour. Keep the beat relaxed."
+  }
+ },
+ {
+  "id": "kobo-rock",
+  "midi": [
+   "Own/kobo-rock.mid"
+  ],
+  "level": 3,
+  "title": {
+   "ja": "いわの とりで",
+   "en": "Fortress of Stone"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：ぜんまいの いせき",
+   "en": "Pip's Planet Hop: the clockwork ruins"
+  },
+  "blurb": {
+   "ja": "重い 金管と 太鼓の 行進。さいごまで 速さを くずさずに。",
+   "en": "A heavy march of brass and drums. Keep the tempo like stone."
+  }
+ },
+ {
+  "id": "kobo-ghost",
+  "midi": [
+   "Own/kobo-ghost.mid"
+  ],
+  "level": 2,
+  "title": {
+   "ja": "おばけの ワルツ",
+   "en": "Ghostly Waltz"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：7番目の 銀河",
+   "en": "Pip's Planet Hop: galaxy 7"
+  },
+  "blurb": {
+   "ja": "あやしい 3拍子。小さな ふりから 少しずつ 大きく。",
+   "en": "A spooky waltz. Start small and let it grow."
+  },
+  "bpmMax": 140
+ },
+ {
+  "id": "kobo-crown",
+  "midi": [
+   "Own/kobo-crown.mid"
+  ],
+  "level": 3,
+  "title": {
+   "ja": "おうかんの とりで",
+   "en": "The Crown Keep"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：8番目の 銀河",
+   "en": "Pip's Planet Hop: galaxy 8"
+  },
+  "blurb": {
+   "ja": "重い 足どりの とりでの 曲。金管の 入りを しっかり 合図。",
+   "en": "Heavy steps of a keep. Cue the brass firmly."
+  }
+ },
+ {
+  "id": "kobo-wind",
+  "midi": [
+   "Own/kobo-wind.mid"
+  ],
+  "level": 3,
+  "title": {
+   "ja": "かぜの にわ",
+   "en": "Garden of Wind"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：そらとぶ しまじま",
+   "en": "Pip's Planet Hop: the floating islands"
+  },
+  "blurb": {
+   "ja": "風に のって 空へ。弦の 長い 歌を 大きな ふりで。",
+   "en": "Up on the wind. Give the long string melody big, wide strokes."
+  }
+ },
+ {
+  "id": "kobo-dune",
+  "midi": [
+   "Own/kobo-dune.mid"
+  ],
+  "level": 2,
+  "title": {
+   "ja": "すなの キャラバン",
+   "en": "Sand Caravan"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：10番目の 銀河",
+   "en": "Pip's Planet Hop: galaxy 10"
+  },
+  "blurb": {
+   "ja": "砂の 上を 行く 隊商。オーボエの 歌を たすけて。",
+   "en": "A caravan over the sand. Support the oboe's song."
+  }
+ },
+ {
+  "id": "kobo-crystal",
+  "midi": [
+   "Own/kobo-crystal.mid"
+  ],
+  "level": 1,
+  "title": {
+   "ja": "すいしょうの こだま",
+   "en": "Crystal Echoes"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：11番目の 銀河",
+   "en": "Pip's Planet Hop: galaxy 11"
+  },
+  "blurb": {
+   "ja": "とても しずかな 曲。小さく、なめらかに。",
+   "en": "Very quiet. Small and smooth."
+  }
+ },
+ {
+  "id": "kobo-trench",
+  "midi": [
+   "Own/kobo-trench.mid"
+  ],
+  "level": 1,
+  "title": {
+   "ja": "みぞの そこ",
+   "en": "Down in the Trench"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：12番目の 銀河",
+   "en": "Pip's Planet Hop: galaxy 12"
+  },
+  "blurb": {
+   "ja": "深い 海の ゆっくりした 4拍子。息を 長く。",
+   "en": "Slow and deep in four. Take long breaths."
+  }
+ },
+ {
+  "id": "kobo-toy",
+  "midi": [
+   "Own/kobo-toy.mid"
+  ],
+  "level": 2,
+  "title": {
+   "ja": "おもちゃの ぴょんぴょん こうしん",
+   "en": "Toy Hop March"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：ひまつぶしの ぎんが",
+   "en": "Pip's Planet Hop: the pastime galaxy"
+  },
+  "blurb": {
+   "ja": "マリンバと 鉄琴が はねる 行進曲。かるく、小気味よく。",
+   "en": "A march hopping on marimba and bells. Light and neat."
+  }
+ },
+ {
+  "id": "kobo-orchard",
+  "midi": [
+   "Own/kobo-orchard.mid"
+  ],
+  "level": 2,
+  "title": {
+   "ja": "くだもの ブギ",
+   "en": "Orchard Boogie"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：14番目の 銀河",
+   "en": "Pip's Planet Hop: galaxy 14"
+  },
+  "blurb": {
+   "ja": "はずむ リズムの ブギ。後ろの 拍に のって。",
+   "en": "A swinging boogie. Lean on the back beats."
+  }
+ },
+ {
+  "id": "kobo-shadow",
+  "midi": [
+   "Own/kobo-shadow.mid"
+  ],
+  "level": 2,
+  "title": {
+   "ja": "かげえの ぬきあし",
+   "en": "Shadow Tiptoe"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：15番目の 銀河",
+   "en": "Pip's Planet Hop: galaxy 15"
+  },
+  "blurb": {
+   "ja": "ぬきあし さしあし。みじかい 音を そろえて。",
+   "en": "On tiptoe. Keep the short notes together."
+  }
+ },
+ {
+  "id": "kobo-onsen",
+  "midi": [
+   "Own/kobo-onsen.mid"
+  ],
+  "level": 1,
+  "title": {
+   "ja": "ゆけむり さんぽ",
+   "en": "Steam Stroll"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：16番目の 銀河",
+   "en": "Pip's Planet Hop: galaxy 16"
+  },
+  "blurb": {
+   "ja": "湯けむりの 中を ゆっくり 歩く 曲。",
+   "en": "A slow walk through the steam."
+  }
+ },
+ {
+  "id": "kobo-doll",
+  "midi": [
+   "Own/kobo-doll.mid"
+  ],
+  "level": 1,
+  "title": {
+   "ja": "さかさまの オルゴール",
+   "en": "Upside-Down Music Box"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：17番目の 銀河",
+   "en": "Pip's Planet Hop: galaxy 17"
+  },
+  "blurb": {
+   "ja": "3拍子の オルゴール。やさしく まわして。",
+   "en": "A music box in three. Turn it gently."
+  }
+ },
+ {
+  "id": "kobo-karuta",
+  "midi": [
+   "Own/kobo-karuta.mid"
+  ],
+  "level": 2,
+  "title": {
+   "ja": "かるた おどり",
+   "en": "Karuta Dance"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：18番目の 銀河",
+   "en": "Pip's Planet Hop: galaxy 18"
+  },
+  "blurb": {
+   "ja": "太鼓が 鳴る 和ふうの おどり。きりっと。",
+   "en": "A dance with Japanese colours and drums. Crisp."
+  }
+ },
+ {
+  "id": "kobo-moon",
+  "midi": [
+   "Own/kobo-moon.mid"
+  ],
+  "level": 2,
+  "title": {
+   "ja": "みかづきの ロープ",
+   "en": "Crescent Line"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：19番目の 銀河",
+   "en": "Pip's Planet Hop: galaxy 19"
+  },
+  "blurb": {
+   "ja": "月へ のびる 3拍子。だんだん 大きな 空へ。",
+   "en": "A waltz line to the moon, opening into a big sky."
+  }
+ },
+ {
+  "id": "kobo-canal",
+  "midi": [
+   "Own/kobo-canal.mid"
+  ],
+  "level": 2,
+  "title": {
+   "ja": "みちひきの ふなうた",
+   "en": "Tide Song"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：20番目の 銀河",
+   "en": "Pip's Planet Hop: galaxy 20"
+  },
+  "blurb": {
+   "ja": "大きく ゆれる 舟の 曲。波のように 強弱を。",
+   "en": "A rocking boat song. Swell like the waves."
+  }
+ },
+ {
+  "id": "kobo-fair",
+  "midi": [
+   "Own/kobo-fair.mid"
+  ],
+  "level": 3,
+  "title": {
+   "ja": "ゆうえんちの ファンファーレ",
+   "en": "Fairground Parade"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：21番目の 銀河",
+   "en": "Pip's Planet Hop: galaxy 21"
+  },
+  "blurb": {
+   "ja": "速い パレード。ラッパの 入りを のがさずに。",
+   "en": "A fast parade. Do not miss the trumpets."
+  }
+ },
+ {
+  "id": "kobo-chalk",
+  "midi": [
+   "Own/kobo-chalk.mid"
+  ],
+  "level": 3,
+  "title": {
+   "ja": "ひとふで アスレチック",
+   "en": "One-Stroke Dash"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：22番目の 銀河",
+   "en": "Pip's Planet Hop: galaxy 22"
+  },
+  "blurb": {
+   "ja": "息つく ひまもない かけっこ。速い 拍を 正確に。",
+   "en": "A breathless dash. Keep the fast beat exact."
+  }
+ },
+ {
+  "id": "kobo-dawn",
+  "midi": [
+   "Own/kobo-dawn.mid"
+  ],
+  "level": 2,
+  "title": {
+   "ja": "あさやけの みち",
+   "en": "Road to Daybreak"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：23番目の 銀河",
+   "en": "Pip's Planet Hop: galaxy 23"
+  },
+  "blurb": {
+   "ja": "夜明けへ 向かって、少しずつ 大きく。",
+   "en": "Growing step by step toward daybreak."
+  }
+ },
+ {
+  "id": "kobo-walz3",
+  "midi": [
+   "Own/kobo-walz3.mid"
+  ],
+  "level": 2,
+  "title": {
+   "ja": "ほしみ台の ワルツ",
+   "en": "Station Waltz"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：ほしみ台",
+   "en": "Pip's Planet Hop: the observatory"
+  },
+  "blurb": {
+   "ja": "ゆったり まわる 大きな ワルツ。1小節を 1つで ふる。",
+   "en": "A great turning waltz, one beat to the bar."
+  }
+ },
+ {
+  "id": "kobo-box",
+  "midi": [
+   "Own/kobo-box.mid"
+  ],
+  "level": 1,
+  "title": {
+   "ja": "ねむりぼしの うた",
+   "en": "Song of the Sleeping Star"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：絵本",
+   "en": "Pip's Planet Hop: the picture book"
+  },
+  "blurb": {
+   "ja": "鉄琴が 歌う、しずかで すこし かなしい 曲。小さな ふりで。",
+   "en": "A quiet, slightly sad song for the glockenspiel. Small strokes."
+  }
+ },
+ {
+  "id": "kobo-boss1",
+  "midi": [
+   "Own/kobo-boss1.mid"
+  ],
+  "level": 3,
+  "title": {
+   "ja": "あばれる ちからもち",
+   "en": "Rampage"
+  },
+  "mvt": {
+   "ja": "ぐるぐる星わたり：ボス",
+   "en": "Pip's Planet Hop: boss"
+  },
+  "blurb": {
+   "ja": "低い 弦が うなる 戦いの 曲。するどい ふりで。",
+   "en": "Growling low strings for a fight. Use sharp strokes."
+  }
+ },
+ {
+  "id": "kobo-cozy",
+  "midi": [
+   "Own/kobo-cozy.mid"
+  ],
+  "level": 1,
+  "title": {
+   "ja": "のんびり ひより",
+   "en": "Easy Afternoon"
+  },
+  "mvt": {
+   "ja": "ひまつぶし工房：のんびりする ゲーム",
+   "en": "Himatsubushi Kobo: relaxing games"
+  },
+  "blurb": {
+   "ja": "お茶の 時間のような、のんびりした 曲。",
+   "en": "A lazy tune for a quiet afternoon."
+  }
+ },
+ {
+  "id": "kobo-puzzle",
+  "midi": [
+   "Own/kobo-puzzle.mid"
+  ],
+  "level": 1,
+  "title": {
+   "ja": "つみきの じかん",
+   "en": "Block Time"
+  },
+  "mvt": {
+   "ja": "ひまつぶし工房：パズルの ゲーム",
+   "en": "Himatsubushi Kobo: puzzle games"
+  },
+  "blurb": {
+   "ja": "つみきを ならべるように、きちんと 拍を。",
+   "en": "Set the beats down neatly, like blocks."
+  }
+ },
+ {
+  "id": "kobo-think",
+  "midi": [
+   "Own/kobo-think.mid"
+  ],
+  "level": 1,
+  "title": {
+   "ja": "しずかな いって",
+   "en": "A Quiet Move"
+  },
+  "mvt": {
+   "ja": "ひまつぶし工房：考える ゲーム",
+   "en": "Himatsubushi Kobo: thinking games"
+  },
+  "blurb": {
+   "ja": "じっくり 考える 曲。小さく、ゆっくり。",
+   "en": "Music for thinking. Small and slow."
+  }
+ },
+ {
+  "id": "kobo-jazz",
+  "midi": [
+   "Own/kobo-jazz.mid"
+  ],
+  "level": 2,
+  "title": {
+   "ja": "カードの よる",
+   "en": "Card Night"
+  },
+  "mvt": {
+   "ja": "ひまつぶし工房：カードの ゲーム",
+   "en": "Himatsubushi Kobo: card games"
+  },
+  "blurb": {
+   "ja": "ビブラフォンと 低音の ジャズ。かるい ふりで。",
+   "en": "Vibraphone jazz over a walking bass. Light strokes."
+  }
+ },
+ {
+  "id": "kobo-drive",
+  "midi": [
+   "Own/kobo-drive.mid"
+  ],
+  "level": 3,
+  "title": {
+   "ja": "よぞらの はつげき",
+   "en": "Night Sortie"
+  },
+  "mvt": {
+   "ja": "ひまつぶし工房：シューティング",
+   "en": "Himatsubushi Kobo: shooting games"
+  },
+  "blurb": {
+   "ja": "電子音の 曲を オーケストラに。夜空を かけぬける。",
+   "en": "An electronic piece for orchestra, racing through the night."
+  }
+ },
+ {
+  "id": "kobo-sport",
+  "midi": [
+   "Own/kobo-sport.mid"
+  ],
+  "level": 2,
+  "title": {
+   "ja": "きょうは しあい",
+   "en": "Game Day"
+  },
+  "mvt": {
+   "ja": "ひまつぶし工房：スポーツの ゲーム",
+   "en": "Himatsubushi Kobo: sports games"
+  },
+  "blurb": {
+   "ja": "はれやかな 試合の 曲。金管を 明るく。",
+   "en": "A sunny match-day tune with bright brass."
+  }
+ },
+ {
+  "id": "kobo-dream",
+  "midi": [
+   "Own/kobo-dream.mid"
+  ],
+  "level": 1,
+  "title": {
+   "ja": "ふわふわ そら",
+   "en": "Puffy Sky"
+  },
+  "mvt": {
+   "ja": "ひまつぶし工房：ふわふわぱふ",
+   "en": "Himatsubushi Kobo: Fluffy Puff"
+  },
+  "blurb": {
+   "ja": "雲の 上の ふわふわした 曲。やわらかい ふりで。",
+   "en": "Fluffy music above the clouds. Soft strokes."
+  }
+ },
+ {
+  "id": "kobo-busy",
+  "midi": [
+   "Own/kobo-busy.mid"
+  ],
+  "level": 3,
+  "title": {
+   "ja": "どたばた こうば",
+   "en": "Bustling Workshop"
+  },
+  "mvt": {
+   "ja": "ひまつぶし工房：どたばたする ゲーム",
+   "en": "Himatsubushi Kobo: busy games"
+  },
+  "blurb": {
+   "ja": "どたばた 大いそがし。速い 拍に おくれずに。",
+   "en": "Everyone is in a hurry. Do not fall behind."
+  }
+ },
+ {
+  "id": "kobo-mystery",
+  "midi": [
+   "Own/kobo-mystery.mid"
+  ],
+  "level": 2,
+  "title": {
+   "ja": "からくりの へや",
+   "en": "The Clockwork Room"
+  },
+  "mvt": {
+   "ja": "ひまつぶし工房：からくり工房からの脱出",
+   "en": "Himatsubushi Kobo: the escape room"
+  },
+  "blurb": {
+   "ja": "時計の 音が ひびく ふしぎな 部屋。しずかな 緊張を。",
+   "en": "A strange room full of clocks. Quiet tension."
+  }
+ }
+]
