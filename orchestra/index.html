@@ -998,7 +998,7 @@ function frame() {
 // ---------- finishing ----------
 function finish() {
   if (!G || G.shown) return; G.shown = true; G.ended = true;
-  const res = G.session.result(), id = G.id; if (G.ex) { res.expr = G.ex.take.result(); res.total = Math.min(100, res.total + res.expr.bonus); res.stars = G.diff.stars.filter(v => res.total >= v).length; } const di = DIFF_IDS.indexOf(G.diff.id);
+  const res = G.session.result(), id = G.id; if (G.ex) { res.expr = G.ex.take.result(); res.total = Math.min(100, res.total + res.expr.bonus); res.stars = Math.max(res.stars, G.diff.stars.filter(v => res.total >= v).length); /* 表現点で 星が へる ことは ない（ふり切れば 1つ） */ } const di = DIFF_IDS.indexOf(G.diff.id);
   if (G.contest) {      // a contest piece: no record of its own; the contest screens judge it
     try { G.player.hall.fadeOut(1.6); } catch (e) {} G.reported = true; G.result = res;
     emit('play_end', { mode: 'versus', score: res.total, durationMs: Math.round((perfNow() - G.startedAt) * 1000), reason: 'clear', stats: {} });
