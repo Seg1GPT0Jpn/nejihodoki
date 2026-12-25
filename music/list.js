@@ -9,11 +9,11 @@
   const HEAD = 'over main deck1 deck2 deck3 map box fest fall raid wish home voyage'.split(' '), TAIL = 'boss1 boss2 boss3 boss3b boss4 boss4b final hunt race trial cave'.split(' ');
   const PIC = { deck1: 'deck', deck2: 'deck', deck3: 'deck', map: 'deck', box: 'deck', fest: 'deck', fall: 'shadow', raid: 'shadow', wish: 'deck', home: 'egg', voyage: 'deck', boss3: 'trench', boss3b: 'trench', boss4: 'boss2', boss4b: 'boss2', final: 'crown', hunt: 'egg', race: 'wind', trial: 'crystal', cave: 'ghost' };
   // どの ゲームの 曲か（1ゲーム 1曲）
-  const GAMES = { hop: ['hop'], cozy: ['town'], puzzle: ['blocks'], think: ['sudoku'], jazz: ['cards'], drive: ['shmup'], sport: ['sports'], dream: ['puff'], busy: ['gates'], mystery: ['escape'], train: ['train'], invade: ['invade'], brawl: ['brawl'], clash: ['brawl'], drop: ['drop'], shogi: ['shogi'], diamond: ['diamond'], fishing: ['fishing'], unagi: ['hitsumabushi'],
+  const GAMES = { hop: ['hop'], cozy: ['town'], puzzle: ['blocks'], think: ['sudoku'], jazz: ['cards'], drive: ['shmup'], sport: ['sports'], dream: ['puff'], busy: ['gates'], mystery: ['escape'], train: ['train'], invade: ['invade'], brawl: ['brawl'], rumble: ['brawl'], drop: ['drop'], shogi: ['shogi'], diamond: ['diamond'], fishing: ['fishing'], unagi: ['hitsumabushi'],
     neji: ['neji'], raft: ['raft'], triple: ['n59049'], water: ['water'], garage: ['parking'], gulp: ['hole'], seed: ['planet'], clue: ['hitblow'], watch: ['td'], yarn: ['physics'], green: ['minigolf'], port: ['trade'], threads: ['colorcards'], flip: ['reversi'], stone: ['gomoku'], heave: ['crates'], corner: ['maze'], mangan: ['mahjong'], guess: ['akin'], regal: ['chess'], whodunit: ['wordwolf'], goal: ['headkick'], swing: ['highbar'] };
   const BORROW = {}; // 星わたりの 曲を 借りている ゲーム
   const PIECE = { over: 'over', main: 'main6', box: 'box', boss1: 'boss1', deck3: 'walz3' }; // 指揮者ゲームの 曲（ほかは kobo-<名前>。まだ 無い 曲は NOPIECE）
-  const NOPIECE = 'deck1 deck2 boss2 hop map fest fall raid wish home voyage boss3 boss3b boss4 boss4b final hunt race trial cave train invade brawl clash drop shogi diamond fishing unagi neji raft triple water garage gulp seed clue watch yarn green port threads flip stone heave corner mangan guess regal whodunit goal swing'.split(' ');
+  const NOPIECE = 'deck1 deck2 boss2 hop map fest fall raid wish home voyage boss3 boss3b boss4 boss4b final hunt race trial cave train invade brawl rumble drop shogi diamond fishing unagi neji raft triple water garage gulp seed clue watch yarn green port threads flip stone heave corner mangan guess regal whodunit goal swing'.split(' ');
   // 気分・場面の プレイリスト（曲は id で。G = galaxy/、C = common/）
   const G = a => a.split(' ').map(k => 'galaxy/' + k), K = a => a.split(' ').map(k => 'common/' + k);
   const THEMES = [
@@ -21,8 +21,8 @@
     { id: 'focus', ja: 'しゅうちゅうしたいときに', en: 'Time to focus', sub: { ja: '勉強や作業のおともに', en: 'For study and work' }, t: K('think puzzle stone shogi').concat(G('crystal wind ice map'), K('triple jazz neji clue mystery'), G('deck2')) },
     { id: 'trip', ja: 'ぼうけんに出かけよう', en: 'Off on an adventure', sub: { ja: '胸がはずむ曲', en: 'Tunes that lift you up' }, t: G('voyage main over egg wind dune moon toy').concat(K('hop port train raft swing')) },
     { id: 'happy', ja: 'げんきが出る曲', en: 'Cheer up', sub: { ja: '足どりが軽くなる', en: 'A spring in your step' }, t: K('hop goal diamond gulp yarn heave threads busy sport unagi').concat(G('orchard candy fair chalk karuta hunt')) },
-    { id: 'battle', ja: 'たたかいの曲', en: 'Battle music', sub: { ja: '手に汗にぎる場面で', en: 'For the tense moments' }, t: G('final boss1 boss2 boss3 boss3b boss4 boss4b raid crown rock lava trial').concat(K('brawl clash invade drive watch')) },
-    { id: 'speed', ja: 'かけぬける曲', en: 'Full speed', sub: { ja: '速い曲をあつめました', en: 'The fast ones' }, t: G('race hunt trial final chalk').concat(K('goal clash yarn drop swing drive')) },
+    { id: 'battle', ja: 'たたかいの曲', en: 'Battle music', sub: { ja: '手に汗にぎる場面で', en: 'For the tense moments' }, t: G('final boss1 boss2 boss3 boss3b boss4 boss4b raid crown rock lava trial').concat(K('brawl rumble invade drive watch')) },
+    { id: 'speed', ja: 'かけぬける曲', en: 'Full speed', sub: { ja: '速い曲をあつめました', en: 'The fast ones' }, t: G('race hunt trial final chalk').concat(K('goal rumble yarn drop swing drive')) },
     { id: 'story', ja: '星わたりの物語', en: 'The story of Pip', sub: { ja: '場面の順に聴く', en: 'In story order' }, t: G('fest fall box deck1 wish raid final home voyage main') },
     { id: 'odd', ja: 'ちょっとふしぎ', en: 'A little mysterious', sub: { ja: '夜にひっそり聴きたい', en: 'Best heard at night' }, t: G('ghost shadow doll trench cave crystal fall').concat(K('mystery whodunit guess corner clue')) },
     { id: 'water', ja: 'うみと水', en: 'Sea and water', sub: { ja: 'なみの音が聞こえそう', en: 'You can almost hear the waves' }, t: G('sea canal onsen trench ice boss3').concat(K('raft water fishing')) },
