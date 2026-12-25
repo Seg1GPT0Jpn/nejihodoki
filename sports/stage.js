@@ -10,7 +10,7 @@
   const mixV = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
   // 位置 p・前 f・上 u・大きさ s（数か [x,y,z]）→ 行列
   function mat(p, f, u, s) {
-    u = u || [0, 1, 0]; if (Math.abs(dot(nrm(f), nrm(u))) > 0.999) u = Math.abs(f[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0]; const r = nrm(cross(u, f)), F = nrm(f), U = cross(F, r); s = s == null ? 1 : s; const x = s.length ? s : [s, s, s];
+    u = u || [0, 1, 0]; if (Math.abs(dot(nrm(f), nrm(u))) > 0.999) u = Math.abs(nrm(f)[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0]; const r = nrm(cross(u, f)), F = nrm(f), U = cross(F, r); s = s == null ? 1 : s; const x = s.length ? s : [s, s, s];
     return new Float32Array([r[0] * x[0], r[1] * x[0], r[2] * x[0], 0, U[0] * x[1], U[1] * x[1], U[2] * x[1], 0, F[0] * x[2], F[1] * x[2], F[2] * x[2], 0, p[0], p[1], p[2], 1]);
   }
   const yawM = (p, yaw, s) => mat(p, [Math.sin(yaw), 0, Math.cos(yaw)], [0, 1, 0], s);
@@ -135,6 +135,6 @@
     o = o || {}; const g = [{ surf: 'water', p: [0, -3.2, -120], h: [320, 2, 320], rr: 0.1 }, { surf: 'sand', p: [0, -1.55, -(o.d || 40) / 2], h: [(o.w || 30) + 5, 1.2, (o.d || 40) / 2 + 13], rr: 1.1 }, { surf: 'grass', p: [0, -1.2, -(o.d || 40) / 2 + 1], h: [o.w || 30, 1.2, (o.d || 40) / 2 + 9], rr: 0.8 }];
     for (const [x, y, z, r] of o.hills || [[-70, -26, -150, 40], [-25, -34, -175, 46], [60, -30, -165, 42], [105, -30, -120, 38]]) g.push({ surf: 'grass', p: [x, y, z], r }); return g;
   }
-  const SportsStage = { get, meadow, DAYS, AVCOL, WEAR, hex, mat, yawM, mulM, at, dirOf, add, sub, mulS, nrm, len, cross, dot, mixV, lerp, clamp, MT, w };
+  const SportsStage = { get, meadow, headMesh, DAYS, AVCOL, WEAR, hex, mat, yawM, mulM, at, dirOf, add, sub, mulS, nrm, len, cross, dot, mixV, lerp, clamp, MT, w };
   if (typeof module !== 'undefined' && module.exports) module.exports = SportsStage; else root.SportsStage = SportsStage;
 })(typeof window !== 'undefined' ? window : this);

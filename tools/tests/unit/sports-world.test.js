@@ -8,7 +8,7 @@ const C = require(path.join(ROOT, 'sports/core.js'));
 
 test('world: same seed same island, different seed a different one; every landmark is on land and apart', () => {
   const a = W.generate('a'), b = W.generate('a'), c = W.generate('b'); deep(a.marks, b.marks); ok(Array.from(a.H).join() === Array.from(b.H).join()); ok(JSON.stringify(a.marks) !== JSON.stringify(c.marks));
-  eq(a.marks.length, 16); for (const id of W.SPOT_IDS) ok(a.markOf(id), id);
+  eq(a.marks.length, 18); for (const id of W.SPOT_IDS) ok(a.markOf(id), id);
   for (const m of a.marks) { ok(m.y >= 3, m.id + ' is on land: ' + m.y); } for (let i = 0; i < a.marks.length; i++) for (let j = i + 1; j < a.marks.length; j++) ok(Math.hypot(a.marks[i].x - a.marks[j].x, a.marks[i].z - a.marks[j].z) > 100, 'apart ' + a.marks[i].id + ' ' + a.marks[j].id);
   ok(a.heightAt(a.volc.x, a.volc.z) > 100, 'a volcano'); ok(a.heightAt(a.HALF - 5, a.HALF - 5) < 0, 'sea at the edge'); ok(a.trees.length > 100 && a.balloons.length === 24 && a.course.length === 12);
   for (const t of a.trees) ok(t.y > 7);
