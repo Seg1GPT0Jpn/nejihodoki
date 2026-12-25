@@ -399,16 +399,8 @@
 // g10 すなの さばく：場所と しかけは places/dune.js
   const g10 = (root.GalaxyPlacesDune || require('./places/dune.js')).make({ Builder, T, dir, WORLDS });
 
-  function g11() {
-    const b = Builder('g11', T('きらきら すいしょうの どうくつ', 'Crystal Cavern'), 'ice', { n1: [0.25, 0.1, 0.45], n2: [0.4, 0.9, 0.9], band: [0.5, 0.4, 0.7], sun: [-0.3, 0.5, -0.7], sunc: [0.7, 0.8, 1], stars: 1, dark: 1, aur: [0.6, 0.4, 1] });
-    course(b, 'g11m1', [{ k: 'flip' }, { k: 'dashgap' }, { k: 'flip' }, { k: 'pullgap' }, { k: 'bridge' }, { k: 'walk', r: 10, laps: 4, w: 5 }, { k: 'flip' }, { k: 'walk', r: 10, laps: 4, w: 5 }, { k: 'bridge' }], { secret: { id: 'g11x1', k: 5, trig: 'torch', sec: { k: 'corridor', n: 6, side: 1 }, name: T('すいしょうの まわりろうか', 'The Turning Crystal Hall'), desc: T('すいしょうの 星に、消えた ランタンが 4つ', 'Four cold lanterns stand on a crystal planet.'), hint: T('消えた ランタンに ひを', 'Light the cold lanterns') }, surf: 'crystal', hz: 3.0, name: T('どうくつの さかさま', 'Upside-Down Cavern'), desc: T('重力が さかさまになる ゾーンと ひっぱる場の ながい どうくつ', 'A long cavern of gravity-flip zones and pull fields.'), par: 170 });
-    course(b, 'g11m2', [{ k: 'lamp', n: 5, w: 4 }, { k: 'bridge' }, { k: 'pullgap' }, { k: 'lamp', n: 5, w: 4 }, { k: 'rail' }, { k: 'flip' }, { k: 'jellytower' }, { k: 'walk', r: 10, laps: 4, w: 5 }, { k: 'pullgap' }, { k: 'lamp', n: 5, w: 4 }], { surf: 'crystal', hz: 3.0, name: T('きらめく ちょうちん', 'Glittering Lanterns'), desc: T('くらい どうくつで ちょうちんを ともして すすむ ながい たび', 'Light lanterns through the dark crystal cave.'), par: 170 });
-    course(b, 'g11m3', [{ k: 'flip' }, { k: 'bridge' }, { k: 'lamp', n: 5, w: 4 }, { k: 'pullgap' }, { k: 'crumble', n: 5, phase: 1 }, { k: 'walk', r: 10, laps: 4, w: 5 }, { k: 'rail' }, { k: 'flip' }, { k: 'walk', r: 10, laps: 4, w: 5 }, { k: 'boss', r: 11, boss: { hp: 5, spd: 0.5, rs: 12, dblAt: 3, triAt: 2, stun: 5.2, look: 'king', charge: 1 } }], { surf: 'crystal', hz: 2.0, kind: 'boss', name: T('ボス クリスタルゴーレム', 'Boss: Crystal Golem'), desc: T('衝撃波が だんだん ふえて、突進もしてくる！ スキを スピンで 5かい', 'Shockwaves multiply and it charges too. Spin it 5 times when it is dazed.'), par: 240 });
-    course(b, 'g11m4', [{ k: 'walk', r: 9, laps: 2, w: 2, orb: 1 }, { k: 'flip' }, { k: 'walk', r: 9, laps: 2, w: 3, orb: 1 }, { k: 'pullgap' }, { k: 'walk', r: 8, laps: 2, w: 3, orb: 1 }], { kind: 'comet', timer: 100, surf: 'crystal', hz: 1, name: T('どうくつの すいせい', 'Cavern Comet'), desc: T('さかさまの どうくつで すいせいのかけらを あつめよう。はやいほど ランクが アップ', 'Collect comet orbs in the upside-down cavern. Faster means a better rank.'), par: 100 });
-    course(b, 'g11hunt', [{ k: 'walk', r: 9, laps: 3, w: 2, lumi: 0 }, { k: 'flip' }, { k: 'walk', r: 9, laps: 3, w: 2, lumi: 1 }, { k: 'pullgap' }, { k: 'walk', r: 9, laps: 3, w: 2 }, { k: 'walk', r: 10, laps: 3, w: 3 }, { k: 'walk', r: 9, laps: 3, w: 3 }, { k: 'walk', r: 10, laps: 4, w: 3, lumi: 2, li: 26 }, { k: 'walk', r: 10, laps: 3, w: 3 }], { kind: 'hunt', surf: 'crystal', hz: 1, name: T('かくれルミを さがせ', 'Hidden Lumi Hunt'), desc: T('どうくつの ルミを みつけよう', 'Find the 3 hidden Lumi in this galaxy.'), par: 160 });
-    b.d.deco = [{ dir: [-0.5, 0.3, -0.8], r: 55, col: [0.55, 0.85, 1], ring: 1 }, { dir: [0.7, 0.2, -0.5], r: 20, col: [0.8, 0.6, 1] }, { dir: [0.0, 0.7, 0.6], r: 26, col: [0.5, 1, 0.85] }];
-    return b.d;
-  }
+  // g11 きらきら すいしょうの どうくつ：場所と しかけは places/prism.js
+  const g11 = (root.GalaxyPlacesPrism || require('./places/prism.js')).make({ Builder, T, dir, WORLDS });
 
   function g12() {
     const b = Builder('g12', T('ふかい うみの みぞ', 'Deep Trench'), 'ocean', { n1: [0.02, 0.12, 0.35], n2: [0.15, 0.6, 0.8], band: [0.6, 0.6, 0.3], sun: [0.2, 0.8, -0.5], sunc: [0.7, 0.95, 1], stars: 0.8, dark: 1, lens: [-0.7, 0.3, 0.65, 0.2] });
