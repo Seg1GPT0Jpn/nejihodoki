@@ -7,7 +7,7 @@
   const E = root.GalaxyEngine || require('./engine.js');
   const MG = root.GalaxyMagma || (typeof require !== 'undefined' ? require('./magma.js') : null), CD = root.GalaxyCandy || (typeof require !== 'undefined' ? require('./candy.js') : null);
   const V = E.vec, B = E.B, K = E.K;
-  const EXB = [['GalaxyBubble', 'bubble.js'], ['GalaxyGear', 'gear.js'], ['GalaxyDusk', 'dusk.js'], ['GalaxyCrown', 'crown.js'], ['GalaxyGust', 'gust.js'], ['GalaxyDune', 'dune.js'], ['GalaxyPrism', 'prism.js'], ['GalaxyAbyss', 'abyss.js'], ['GalaxyPastime', 'pastime.js'], ['GalaxyOrchard', 'orchard.js'], ['GalaxyStagecraft', 'stagecraft.js'], ['GalaxyBathhouse', 'bathhouse.js'], ['GalaxyDollhouse', 'dollhouse.js'], ['GalaxyKaruta', 'karuta.js'], ['GalaxyRopeway', 'ropeway.js'], ['GalaxyCanal', 'canal.js']].map(([n, f]) => ({ m: root[n] || require('./' + f), run: require('./bots/' + f) })); // 銀河ごとの 手順（ボットは テストだけで つかう）
+  const EXB = [['GalaxyBubble', 'bubble.js'], ['GalaxyGear', 'gear.js'], ['GalaxyDusk', 'dusk.js'], ['GalaxyCrown', 'crown.js'], ['GalaxyGust', 'gust.js'], ['GalaxyDune', 'dune.js'], ['GalaxyPrism', 'prism.js'], ['GalaxyAbyss', 'abyss.js'], ['GalaxyPastime', 'pastime.js'], ['GalaxyOrchard', 'orchard.js'], ['GalaxyStagecraft', 'stagecraft.js'], ['GalaxyBathhouse', 'bathhouse.js'], ['GalaxyDollhouse', 'dollhouse.js'], ['GalaxyKaruta', 'karuta.js'], ['GalaxyRopeway', 'ropeway.js'], ['GalaxyCanal', 'canal.js'], ['GalaxyFair', 'fair.js']].map(([n, f]) => ({ m: root[n] || require('./' + f), run: require('./bots/' + f) })); // 銀河ごとの 手順（ボットは テストだけで つかう）
   const norm1 = s => (typeof s === 'string' ? { to: s } : s);
 
   function create(L, mid) {

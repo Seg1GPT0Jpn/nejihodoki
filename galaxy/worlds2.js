@@ -1,6 +1,6 @@
 // ぐるぐる星わたり：3つめの うみの 銀河（g18〜g23）の セクションと コース。window.GalaxyWorlds2（worlds.js の あと、levels.js より さきに 読む。node でも使える）
 //   g18 うらおもて かるたの しま … ジャンプの たびに 床が うらがえる　g19 みかづき ロープウェイ … スカーフで つり手に つかまって とぶ
-//   g20 みちひきの 水の まち … 水門を まわして 水の たかさを かえる　g21 はやまわり ゆうえんち … ねむりの ベルで 時間を ゆっくりに
+//   g20 みちひきの 水の まち … 水門を まわして 水の たかさを かえる
 //   g22 ひとふでがきの しま（ほしくずで ひらく） … ゆかを 1かいずつ ふんで ぬりつぶす　g23 あさやけの みち（おわりの あと） … ならった ことの ぜんぶと、ボスの ゆめ
 (function (root) {
   'use strict';
@@ -191,15 +191,6 @@
   function make({ Builder, course: course0, T }) {
     const course = (b, mid, specs, meta) => course0(b, mid, specs, Object.assign({ redo: 1 }, meta, { lay: place(specs, meta.lay) }));
     const S = (k, o) => Object.assign({ k }, o || {});
-    function g21() {
-      const b = Builder('g21', T('はやまわり ゆうえんち', 'Overdrive Fairground'), 'fair', { n1: [0.30, 0.12, 0.42], n2: [1.0, 0.55, 0.62], band: [0.4, 0.7, 0.4], sun: [0.3, 0.5, -0.75], sunc: [1, 0.86, 0.8], stars: 0.6 });
-      course(b, 'g21m1', [S('fastlift', { n: 3, dur: 13 }), S('carousel', { n: 4 }), S('candyball', { r: 9 }), S('ferris'), S('popfloor', { n: 4 }), S('fastlift', { n: 5, dur: 13 }), S('candyball', { r: 8 }), S('carousel', { n: 7 }), S('fastlift', { n: 6, dur: 13 }), S('popfloor', { n: 6 })], { hz: 0.8, surf: 'tent', secret: { id: 'g21x1', k: 2, trig: 'bell', sec: { k: 'fastlift', n: 5, dur: 13 }, name: T('とじた ジェットコースター', 'The Closed Coaster'), desc: T('はやすぎて おきゃくさんが いなくなった、さいしょの のりもの', 'The very first ride, so fast that nobody dared to board it twice.'), hint: T('あまい においの 星で、大きな ベルに 実を なげて', 'On the sweet-smelling star, throw a nut at the big bell') }, name: T('とまらない ゆうえんち', 'The Fair That Won\'t Stop'), desc: T('のりものが はやすぎる！ ねむりの ベルに さわると、しばらく 時間が ゆっくりに なる', 'The rides are far too fast! Touch a drowsy bell and time slows down for a while.'), par: 210 });
-      course(b, 'g21m2', [S('popfloor', { n: 5 }), S('ferris', { Tw: 3 }), S('carousel', { n: 6 }), S('popfloor', { n: 7 }), S('candyball', { r: 9, m: 4 }), S('ferris', { Tw: 2.6 }), S('carousel', { n: 7, v: 3.9 }), S('fastlift', { n: 5, dur: 13 }), S('candyball', { r: 9, m: 4 }), S('popfloor', { n: 8 })], { hz: 0.8, lay: lay.ring, surf: 'tent', name: T('はじける ポップコーン', 'Popcorn Panic'), desc: T('はねまわる ポップコーンを、ぜんぶ おとなしく させよう。とんだ ところを スピンで！', 'Calm down every last popcorn at the fair. Catch them with a spin while they are in the air!'), par: 200 });
-      course(b, 'g21m3', [S('fastlift', { n: 6, dur: 13 }), S('popfloor', { n: 8 }), S('carousel', { n: 6 }), S('candyball', { r: 9, m: 4 }), S('ferris', { Tw: 2.8 }), S('fastlift', { n: 7, dur: 13 }), S('candyball', { r: 10, m: 4, v: 3.8 }), S('popfloor', { n: 9 }), S('carousel', { n: 7, v: 3.9 }), S('ferris', { Tw: 2.6 }), S('bigtop', { boss: { hp: 5, spd: 2.5, stun: 6, look: 'horse' } })], { hz: 0.8, surf: 'tent', kind: 'boss', name: T('ボス はやがけ メリーゴー', 'Boss: Merrigold the Unstoppable'), desc: T('はやすぎて スピンが はじかれる。ベルを 鳴らして、ゆっくりに なった すきに！', 'She gallops so fast your spins glance off. Ring a bell and strike while time runs slow!'), par: 230 });
-      course(b, 'g21m4', [S('fastlift', { n: 4, orb: 1, dur: 13 }), S('carousel', { n: 5, orb: 1 }), S('ferris', { orb: 1 }), S('fastlift', { n: 5, orb: 1, dur: 13 }), S('popfloor', { n: 4, orb: 1 })], { kind: 'comet', timer: 100, surf: 'tent', name: T('えんにちの すいせい', 'Fairground Comet'), desc: T('ベルを 鳴らすか、そのまま とびこむか。はやいほど ランクが アップ' + NOLIM[0], 'Ring the bell, or risk it at full speed? Faster means a better rank' + NOLIM[1]), par: 100 });
-      course(b, 'g21hunt', [S('fastlift', { n: 4, lumi: 0, dur: 13 }), S('candyball', { r: 9 }), S('popfloor', { n: 4 }), S('carousel', { n: 6, lumi: 1 }), S('ferris'), S('candyball', { r: 10, v: 3.8 }), S('fastlift', { n: 5, dur: 13 }), S('candyball', { r: 9, m: 4 }), S('carousel', { n: 6 }), S('popfloor', { n: 6, lumi: 2 })], Object.assign({ lay: lay.zig, surf: 'tent' }, HUNT(T, 'のりものの かげで めを まわしている ルミを みつけよう', 'Find the 3 dizzy Lumi behind the rides.')));
-      b.d.deco = [{ dir: [0.55, 0.3, -0.75], r: 34, col: [1, 0.6, 0.7], ring: 1 }, { dir: [-0.7, 0.2, -0.6], r: 20, col: [1, 0.85, 0.5] }]; return b.d;
-    }
     // ほしくずで ひらく ちいさな 銀河。てきは すくなく、かんがえる 道
     function g22() {
       const b = Builder('g22', T('ひとふでがきの しま', 'One-Stroke Isle'), 'chalk', { n1: [0.12, 0.30, 0.26], n2: [0.72, 0.92, 0.80], band: [0.2, 0.9, 0.3], sun: [0.4, 0.7, -0.5], sunc: [1, 1, 0.94], stars: 0.2 });
@@ -219,7 +210,7 @@
       course(b, 'g23hunt', [S('cards', { n: 8, lumi: 0 }), S('roofs', { n: 5 }), S('walk', { r: 10, laps: 3, w: 5, surf: 'star' }), S('lock', { key: 1, lumi: 1, fish: 2 }), S('carousel', { n: 7 }), S('hooktower', { n: 7 }), S('walk', { r: 9, laps: 3, w: 5, surf: 'star' }), S('popfloor', { n: 6, lumi: 2 })], Object.assign({ lay: lay.zig, surf: 'star' }, HUNT(T, 'いちばん さきに 朝を 見に きた ルミを みつけよう', 'Find the 3 Lumi who came early to see the sunrise.')));
       b.d.deco = [{ dir: [0.75, 0.05, -0.65], r: 64, col: [1, 0.7, 0.45], ring: 0 }, { dir: [-0.6, 0.4, -0.6], r: 16, col: [0.7, 0.65, 1] }]; return b.d;
     }
-    return [g21, g22, g23];
+    return [g22, g23];
   }
   // 遠くの ならび（銀河の シルエット）と、そこの てき
   const far = (b, T, o, z, M) => ({ box: (n, x, y, dz, h, surf, rot) => b.box(T + 'sc' + n, [o[0] + x, o[1] + y, dz], h, Object.assign({ rr: 0.3, surf, g: 0, gr: 4, m: M }, rot ? { rot } : {})), sph: (n, x, y, dz, r, surf) => b.sph(T + 'sc' + n, [o[0] + x, o[1] + y, dz], r, { surf, g: 0, gr: 4, m: M }), cap: (n, x, y, dz, r, hl, surf, rot) => b.cap(T + 'sc' + n, [o[0] + x, o[1] + y, dz], r, hl, Object.assign({ surf, g: 0, gr: 4, m: M }, rot ? { rot } : {})) });
