@@ -42,7 +42,7 @@ async function clean(r) {
 // ゲームのフォルダ（'hole/' など）→ そのゲームが使う ENGINES
 const GAME_DIRS = REG.games.map(g => g.path);
 // 島スポーツの 立体の会場は、ぐるぐる星わたりの 描画器を いっしょに 使う
-const SHARED = { 'sports/': ['./galaxy/gl.js', './galaxy/shade.js'] };
+const SHARED = { 'music/': ['./galaxy/show.js'], 'sports/': ['./galaxy/gl.js', './galaxy/shade.js'] };
 const enginesOf = dir => ENGINES.filter(u => u.startsWith('./' + dir) || (SHARED[dir] || []).includes(u));
 const sameSite = u => u.startsWith(SCOPE);
 
