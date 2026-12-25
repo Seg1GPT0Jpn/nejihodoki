@@ -1,7 +1,7 @@
 // ひまつぶし工房：全ゲーム共通の音（KoboAudio）
 // 読み込み：<head> で <script src="../common/audio.js"></script>（i18n.js のあと）。ほかのモジュールがなくても動く。
 //
-// 設定：localStorage 'kobo.audio' = { v:1, master:0.8, se:1.0, bgm:0.6, mute:false }（全ゲーム共通。bgm は予約で UI に出さない）
+// 設定：localStorage 'kobo.audio' = { v:1, master:0.8, se:1.0, bgm:0.6, mute:false }（全ゲーム共通。bgm の つまみは、曲のある ページにだけ 出る）
 //   移行：'kobo.audio' がなければ、'kusoge.sound' === '0' または 'nejihodoki3d.sound' === false から mute を作る（古いキーは消さない）。
 //   移行期間中は 'kusoge.sound' にも '0' / '1' を書き続ける（まだ対応していないページのため）。
 //
@@ -10,7 +10,11 @@
 //   KoboAudio.sfx('tap') / 'ok' / 'coin' / 'clear' / 'combo'(n) / 'fail' / 'over' / 'win' …（下の PALETTE）
 //   自前の音を作るときは、KoboAudio.ctx() の AudioContext で作り、KoboAudio.se（GainNode）につなぐ
 //   KoboAudio.onChange(s => …)  設定が変わったとき（ほかのタブで変えたときも）。戻り値を呼ぶと解除
-//   KoboAudio.bgm               予約（オーナーの決定 7）。今は何もしない
+//   KoboAudio.bgm.use()         このページには 曲がある（設定に BGM の つまみを 出す）
+//   KoboAudio.bgm.play(url, { loop:[はじめ秒, おわり秒] か なし, gain, fade })   曲を 流す。同じ曲なら そのまま。前の曲は fade 秒で 消える
+//     最初の 操作の 前に 呼んでも よい（その操作で 鳴りだす）。ミュート・音量0の あいだは 読みこまない（通信を 使わない）
+//   KoboAudio.bgm.stop(fade) / .duck(0..1, 秒)  止める・小さくする（ポーズ中など）
+//   KoboAudio.bgm.time()        いまの曲が はじまってからの 秒（鳴っていなければ null）。場面を 曲に あわせる とき
 (function (root) {
   'use strict';
   const KEY = 'kobo.audio', LEGACY = 'kusoge.sound', NEJI = 'nejihodoki3d.sound';
@@ -58,7 +62,7 @@
   function get() { return Object.assign({}, state); }
 
   // ---------- AudioContext とバス ----------
-  let ac = null, masterG = null, seG = null, bgmG = null, wantRunning = false;
+  let ac = null, masterG = null, seG = null, bgmG = null, wantRunning = false, duckK = 1;
   const AC = root.AudioContext || root.webkitAudioContext || null;
   function build() {
     if (ac || !AC) return ac;
@@ -66,18 +70,18 @@
       ac = new AC();
       masterG = ac.createGain(); seG = ac.createGain(); bgmG = ac.createGain();
       seG.connect(masterG); bgmG.connect(masterG); masterG.connect(ac.destination);
-      bgmG.gain.value = 0; // 予約：BGM を入れるまで鳴らさない
       applyGains(true);
       if (ac.addEventListener) ac.addEventListener('statechange', () => { if (ac.state === 'running') removeUnlock(); });
     } catch (e) { ac = null; }
     return ac;
   }
+  let duckT = 0.015;
   function applyGains(now) {
     if (!ac) return;
     const t = ac.currentTime, m = state.mute ? 0 : state.master;
     try {
-      if (now) { masterG.gain.value = m; seG.gain.value = state.se; }
-      else { masterG.gain.setTargetAtTime(m, t, 0.015); seG.gain.setTargetAtTime(state.se, t, 0.015); }
+      if (now) { masterG.gain.value = m; seG.gain.value = state.se; bgmG.gain.value = state.bgm * duckK; }
+      else { masterG.gain.setTargetAtTime(m, t, 0.015); seG.gain.setTargetAtTime(state.se, t, 0.015); bgmG.gain.setTargetAtTime(state.bgm * duckK, t, duckT); }
     } catch (e) { try { masterG.gain.value = m; seG.gain.value = state.se; } catch (e2) {} }
   }
   function hidden() { return hasDOM && document.visibilityState === 'hidden'; }
@@ -85,6 +89,7 @@
     if (!build()) return;
     wantRunning = true;
     if (ac.state !== 'running' && !hidden()) { try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+    bgmKick();
   }
   // iOS：最初の操作のときに作って解除する（無音を1つ鳴らす）
   const UNLOCK_EVENTS = ['pointerdown', 'touchend', 'keydown', 'mousedown'];
@@ -110,7 +115,7 @@
       if (e.key !== KEY && e.key !== LEGACY) return;
       const before = JSON.stringify(state);
       state = migrate(ls);
-      if (JSON.stringify(state) !== before) { applyGains(false); emit(); }
+      if (JSON.stringify(state) !== before) { applyGains(false); bgmKick(); emit(); }
     });
   }
 
@@ -123,6 +128,7 @@
     wr(ls, LEGACY, state.mute ? '0' : '1');
     applyGains(false);
     if (!state.mute) resume(); // ミュートを外すのは操作のときなので、ここで作ってよい
+    bgmKick();
     emit();
     return get();
   }
@@ -190,13 +196,46 @@
   // ミュートのときは振動もしない（今の neji の buzz と同じ）
   function vibrate(p) { if (state.mute) return false; try { return !!(root.navigator && root.navigator.vibrate && root.navigator.vibrate(p)); } catch (e) { return false; } }
 
-  // ---------- BGM（予約：オーナーの決定 7。今は何もしない。UI にも出さない） ----------
+  // ---------- BGM ----------
+  // 曲は 1つずつ。まるごと 読んで 展開し（つなぎ目の ない くり返しの ため）、曲が かわったら 前の ものは すぐ 手ばなす。
+  let used = false, want = null, cur = null; // want = 流したい曲 { url, loop, gain, fade, buf, raw, dead } / cur = 鳴っている曲（want と 同じ もの）
+  const audible = () => !state.mute && state.master > 0 && state.bgm > 0;
+  function drop(w, fade) {
+    if (!w) return; w.dead = true; w.raw = w.buf = null; if (!w.src) return; const t = ac.currentTime, f = Math.max(0.02, fade);
+    try { w.g.gain.cancelScheduledValues(t); w.g.gain.setTargetAtTime(0, t, f / 4); w.src.stop(t + f); } catch (e) {}
+    w.src.onended = () => { try { w.g.disconnect(); } catch (e) {} w.src = null; };
+  }
+  function bgmKick() { // 足りない ものを 1つずつ そろえて、そろったら 鳴らす
+    const w = want; if (!w || w.dead || w.src || w.busy || w.over || !audible()) return;
+    if (!w.buf && !w.raw) {
+      if (w.fail > 2 || !root.fetch) return; w.busy = true;
+      root.fetch(w.url).then(x => { if (!x.ok) throw new Error(String(x.status)); return x.arrayBuffer(); }).then(b => { w.busy = false; if (!w.dead) { w.raw = b; bgmKick(); } }, () => { w.busy = false; w.fail = (w.fail || 0) + 1; }); return;
+    }
+    if (!ac || !wantRunning) return; // 最初の 操作を 待つ
+    if (!w.buf) {
+      const raw = w.raw; w.raw = null; w.busy = true; const ok = b => { if (!w.busy) return; w.busy = false; if (!w.dead) { w.buf = b; bgmKick(); } }, ng = () => { w.busy = false; w.fail = 9; };
+      try { const p = ac.decodeAudioData(raw, ok, ng); if (p && p.then) p.then(ok, ng); } catch (e) { ng(); } return;
+    }
+    try {
+      const src = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime + 0.03; src.buffer = w.buf; if (w.loop) { src.loop = true; src.loopStart = w.loop[0]; src.loopEnd = w.loop[1]; }
+      g.gain.setValueAtTime(w.fade > 0 ? 0.0001 : w.gain, t); if (w.fade > 0) g.gain.linearRampToValueAtTime(w.gain, t + w.fade);
+      src.connect(g); g.connect(bgmG); src.start(t); w.src = src; w.g = g; w.t0 = t; cur = w; w.buf = null; src.onended = () => { if (cur === w) cur = null; w.over = true; w.src = null; try { g.disconnect(); } catch (e) {} };
+    } catch (e) { w.fail = 9; }
+  }
   const bgm = Object.freeze({
-    available: false,
-    get node() { return null; },
-    play() { return false; },
-    stop() {},
+    get available() { return used; },
+    get node() { return bgmG; },
+    get url() { return want ? want.url : ''; },
+    get playing() { return !!(cur && cur.src && ac && ac.state === 'running'); },
     get volume() { return state.bgm; },
+    use() { used = true; },
+    play(url, o) {
+      used = true; o = o || {}; if (!url) return false; if (want && want.url === url && !want.over && !o.restart) { bgmKick(); return true; }
+      const old = want; want = { url: url, loop: o.loop || null, gain: o.gain == null ? 1 : o.gain, fade: o.fade || 0 }; cur = null; drop(old, o.out == null ? 0.8 : o.out); duckK = 1; duckT = 0.015; applyGains(false); bgmKick(); return true;
+    },
+    stop(fade) { const old = want; want = null; cur = null; drop(old, fade == null ? 0.8 : fade); },
+    duck(k, sec) { duckK = clamp01(k, 1); duckT = Math.max(0.015, (sec == null ? 0.3 : sec) / 3); applyGains(false); },
+    time() { return cur && cur.src && ac && ac.state === 'running' ? Math.max(0, ac.currentTime - cur.t0) : null; },
   });
 
   root.KoboAudio = {
