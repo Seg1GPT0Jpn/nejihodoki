@@ -776,7 +776,20 @@ let G = null, paused = false, menuOpen = false, acc = 0, lastT = now(), raf = 0,
 const anyOverlay = () => !!document.querySelector('.overlay:not([hidden])');
 const inMatch = () => !!(G && G.mode !== 'demo' && !G.over);
 const playing = () => !!(G && G.mode !== 'demo' && !G.over && !G.st.over);
-if (window.KoboTunes) KoboTunes.follow(() => document.body.classList.contains('thumb') ? null : playing() ? { k: 'rumble', g: paused || menuOpen ? 0.5 : 1 } : { k: 'brawl' }); // 同じ 旋律の、メニュー版と たたかい版
+// 曲は ぜんぶ 同じ 主題の 編曲：メニュー・おはなし・たたかい・けっせん（ボスと サドンデス）・けいこ・結果
+function sceneTune() {
+  if (document.body.classList.contains('thumb')) return null;
+  const g = paused || menuOpen ? 0.5 : 1, o = G && G.o;
+  if (playing()) {
+    if (G.mode === 'train') return { k: 'drill', g };
+    const boss = G.st.sudden || (o.ladder && LADDER[o.ladder.idx].boss) || (o.story && (ST.BATTLES.find(b => b.id === o.story.id) || {}).boss);
+    return { k: boss ? 'showdown' : 'rumble', g };
+  }
+  if (!$('ovResult').hidden) return { k: 'after' };
+  if (!$('ovStory').hidden) return { k: 'anthem' };
+  return { k: 'brawl' };
+}
+if (window.KoboTunes) KoboTunes.follow(sceneTune);
 function newSeed() { return (Math.floor(Math.random() * 0x7fffffff) ^ (Date.now() & 0xffff)) >>> 0 || 1; }
 function startMatch(o) {
   if (G && G.mode !== 'demo' && !G.over) endPlay('quit');

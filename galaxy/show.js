@@ -123,6 +123,6 @@
       [93.25, 999, L('おしまい', 'The End'), [L('あそんでくれて ありがとう！', 'Thank you for playing!')], 'logo'],
     ].map(c => ({ a: M(c[0]), b: M(c[1]), h: c[2], p: c[3], k: c[4] || '' }));
   }
-  const GalaxyShow = { TUNES, GAL_TUNE, url, tuneFor, deckOf, SAD, OPENING, ROLL, cards, M, LEN: 169 };
+  const GalaxyShow = { TUNES, GAL_TUNE, url, tuneFor, isStory, deckOf, SAD, OPENING, ROLL, cards, M, LEN: 169 };
   if (typeof module !== 'undefined' && module.exports) module.exports = GalaxyShow; else root.GalaxyShow = GalaxyShow;
 })(typeof window !== 'undefined' ? window : globalThis);
