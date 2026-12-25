@@ -1435,7 +1435,7 @@ function acceptOffer(id) {
   toast(tr('取引成立！'));
 }
 function togglePause() { if (G && G.running && !G.over && !modalOpen) { G.paused = !G.paused; renderClock(); } }
-if (window.KoboTunes) KoboTunes.follow(function () { return soundOn ? { k: 'cozy' } : null; }); // 曲（common/tunes.js）。音ボタンで いっしょに 消える
+if (window.KoboTunes) KoboTunes.follow(function () { return soundOn ? { k: 'port' } : null; }); // 曲（common/tunes.js）。音ボタンで いっしょに 消える
 function toggleSound() { var b = $('soundBtn'); soundOn = !soundOn; store('sound', soundOn ? 'on' : 'off'); b.setAttribute('aria-pressed', soundOn); if (soundOn) SFX.tick(); }
 $('pauseBtn').addEventListener('click', function () { if (G && G.running && !G.over) { G.paused = !G.paused; renderClock(); } });
 $('helpBtn').addEventListener('click', function () { if (G && G.over && G.reopen) G.reopen(); else openRules(false); });

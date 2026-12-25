@@ -39,6 +39,22 @@
     fair: { f: 'fair.mp3', b: 1, loop: [6.465789, 69.623684], g: 0.5, ja: 'ゆうえんちの ファンファーレ', en: 'Fairground Parade' },
     chalk: { f: 'chalk.mp3', b: 1, loop: [5.864286, 74.435714], g: 0.5, ja: 'ひとふで アスレチック', en: 'One-Stroke Dash' },
     dawn: { f: 'dawn.mp3', b: 1, loop: [11.059091, 120.150000], g: 0.5, ja: 'あさやけの みち', en: 'Road to Daybreak' },
+    fest: { f: 'fest.mp3', b: 1, loop: [8.150000, 104.150000], g: 0.5, ja: 'ほしまつりの よる', en: 'Night of the Star Festival' },
+    fall: { f: 'fall.mp3', b: 1, loop: [9.380769, 101.688462], g: 0.5, ja: 'ゆらぐ そら', en: 'The Sky Gives Way' },
+    raid: { f: 'raid.mp3', b: 1, loop: [7.422727, 80.150000], g: 0.5, ja: 'くろい ふねの むれ', en: 'The Black Fleet' },
+    wish: { f: 'wish.mp3', b: 1, loop: [12.781579, 139.097368], g: 0.5, ja: 'ほしの ねがい', en: 'A Star\'s Wish' },
+    voyage: { f: 'voyage.mp3', b: 1, loop: [6.816667, 73.483333], g: 0.5, ja: 'はじめての とびたち', en: 'First Flight' },
+    home: { f: 'home.mp3', b: 1, loop: [10.584783, 114.932609], g: 0.5, ja: 'あかりが かえる', en: 'The Lights Come Home' },
+    map: { f: 'map.mp3', b: 1, loop: [9.750000, 86.550000], g: 0.5, ja: 'ほしの ちず', en: 'Star Map' },
+    boss3: { f: 'boss3.mp3', b: 1, loop: [8.845652, 95.802174], g: 0.5, ja: 'ふかみの ぬし', en: 'Lord of the Depths' },
+    boss4: { f: 'boss4.mp3', b: 1, loop: [10.584783, 114.932609], g: 0.5, ja: 'やまが うごく', en: 'The Mountain Moves' },
+    final: { f: 'final.mp3', b: 1, loop: [9.623684, 72.781579], g: 0.5, ja: 'ぎんがの まんなかで', en: 'At the Heart of the Galaxy' },
+    hunt: { f: 'hunt.mp3', b: 1, loop: [5.864286, 97.292857], g: 0.5, ja: 'まてまて！', en: 'Wait Up!' },
+    race: { f: 'race.mp3', b: 1, loop: [6.148639, 66.148639], g: 0.5, ja: 'かぜより はやく', en: 'Faster than the Wind' },
+    cave: { f: 'cave.mp3', b: 1, loop: [10.150000, 90.150000], g: 0.5, ja: 'ほしの おくそこ', en: 'Deep Inside the Star' },
+    trial: { f: 'trial.mp3', b: 1, loop: [6.550000, 70.550000], g: 0.5, ja: 'あかい すいせい', en: 'Red Comet' },
+    boss3b: { f: 'boss3b.mp3', b: 1, loop: [8.044737, 86.992105], g: 0.5, ja: 'ふかみの ぬし・いかり', en: 'Lord of the Depths, Enraged' },
+    boss4b: { f: 'boss4b.mp3', b: 1, loop: [9.121963, 98.841589], g: 0.5, ja: 'やまが うごく・いかり', en: 'The Mountain Moves, Enraged' },
     // /pack
   };
   const url = k => 'bgm/' + TUNES[k].f + '?b=' + TUNES[k].b;
