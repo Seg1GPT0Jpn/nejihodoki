@@ -16,12 +16,12 @@
     deck3: { f: 'station-3.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55 },
     boss1: { f: 'boss-1.mp3', b: 1, loop: [9.263924, 70.023418], g: 0.6 },
     boss2: { f: 'boss-2.mp3', b: 1, loop: [8.331818, 62.877273], g: 0.6 },
-    hop: { f: '../../common/bgm/hop-march.mp3', b: 1, loop: [6.1, 114.1], g: 0.5 },
+    toy: { f: 'toy-march.mp3', b: 1, loop: [7.422727, 138.331818], g: 0.55 },
     rock: { f: 'fortress.mp3', b: 1, loop: [10.150000, 130.150000], g: 0.55 },
     wind: { f: 'wind-garden.mp3', b: 1, loop: [16.15, 163.35], g: 0.55 },
   };
   const url = k => 'bgm/' + TUNES[k].f + '?b=' + TUNES[k].b;
-  const GAL_TUNE = { g1: 'egg', g6: 'rock', g9: 'wind', g13: 'hop' }; // まだ 曲の ない 銀河は 静か（できた 順に ここへ 足す）
+  const GAL_TUNE = { g1: 'egg', g6: 'rock', g9: 'wind', g13: 'toy' }; // まだ 曲の ない 銀河は 静か（できた 順に ここへ 足す）
   // ほしみ台の ワルツは、すくった 銀河（さいごの しごとを おえた 銀河）が ふえるほど 楽器が ふえる
   const DECK = [5, 12], deckOf = n => n >= DECK[1] ? 'deck3' : n >= DECK[0] ? 'deck2' : 'deck1';
   // オルゴールの 曲「ねむりぼしの うた」：絵本と、かなしい 場面
@@ -80,7 +80,7 @@
       [8.4, 15.4, L('ゲームデザイン・プログラム', 'Game Design & Programming'), [us]],
       [16.4, 23.4, L('星・しかけ・キャラクター', 'Planets, Gadgets & Characters'), [us]],
       [24.4, 31.4, L('おはなし・絵・光', 'Story, Art & Light'), [us]],
-      [32.4, 39.4, L('音楽', 'Music'), [L('さっきょく・へんきょく　', 'Composed & arranged by ') + us, L('「メインテーマ」「序曲」', '"Main Theme", "Overture"'), L('「はじまりの そうげん」「かぜの にわ」', '"First Meadow", "Garden of Wind"'), L('「いわの とりで」「ほしみ台の ワルツ」', '"Fortress of Stone", "Station Waltz"'), L('「ねむりぼしの うた」', '"Song of the Sleeping Star"')]],
+      [32.4, 39.4, L('音楽', 'Music'), [L('さっきょく・へんきょく　', 'Composed & arranged by ') + us, L('「メインテーマ」「序曲」', '"Main Theme", "Overture"'), L('「はじまりの そうげん」「かぜの にわ」', '"First Meadow", "Garden of Wind"'), L('「いわの とりで」「ほしみ台の ワルツ」', '"Fortress of Stone", "Station Waltz"'), L('「ねむりぼしの うた」「あばれる ちからもち」', '"Song of the Sleeping Star", "Rampage"'), L('「おもちゃの ぴょんぴょん こうしん」', '"Toy Hop March"')]],
       [40.4, 47.4, L('オーケストラの 音', 'Orchestra Samples'), ['VSCO 2 Community Edition', 'Versilian Community Sample Library', 'Versilian Studios (CC0)']],
       [48.4, 55.4, L('ほしみ台の なかま', 'Friends of the Station'), met(['pip', 'ponpo', 'tomori', 'yomu', 'katatsu', 'hika'])],
       [56.4, 63.4, L('銀河の みんな', 'People of the Galaxies'), met(['potta', 'kamakku', 'yakan', 'kurim', 'pukuri', 'chiku', 'mofu', 'pola'])],
