@@ -429,6 +429,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
 <script src="abyss.js"></script>
 <script src="pastime.js"></script>
 <script src="orchard.js"></script>
+<script src="stagecraft.js"></script>
 <script src="gimmicks.js"></script>
 <script src="engine.js"></script>
 <script src="worlds.js"></script>
@@ -448,6 +449,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
 <script src="places/abyss.js"></script>
 <script src="places/pastime.js"></script>
 <script src="places/orchard.js"></script>
+<script src="places/stagecraft.js"></script>
 <script src="levels.js"></script>
 <script src="shade.js"></script>
 <script src="gl.js"></script>
@@ -465,6 +467,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
 <script src="abyssart.js"></script>
 <script src="pastimeart.js"></script>
 <script src="orchardart.js"></script>
+<script src="stagecraftart.js"></script>
 <script src="gimart.js"></script>
 <script src="art.js"></script>
 <script src="cast.js"></script>
@@ -622,6 +625,20 @@ const SND = {
   gophstuck: () => { [784, 740, 784, 740].forEach((f, i) => tone(f, 0.06, { type: 'triangle', vol: 0.05, delay: i * 0.07 })); }, gophgot: () => { noise(0.08, { vol: 0.12, freq: 1300 }); [659, 831, 988, 1319].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.06, delay: i * 0.06 })); }, gophok: () => { [659, 831, 988, 1319, 1661].forEach((f, i) => tone(f, 0.24, { type: 'triangle', vol: 0.06, delay: i * 0.07 })); },
   holelid: () => { noise(0.1, { vol: 0.16, freq: 440 }); tone(165, 0.16, { type: 'triangle', vol: 0.08, slide: 131 }); }, holeopen: () => { noise(0.08, { vol: 0.1, freq: 640 }); tone(196, 0.14, { type: 'triangle', vol: 0.06, slide: 262 }); }, holeno: () => { tone(233, 0.14, { type: 'triangle', vol: 0.06 }); tone(196, 0.2, { type: 'triangle', vol: 0.06, delay: 0.12 }); },
   jarpour: () => { noise(0.8, { vol: 0.12, freq: 1500 }); [659, 523, 440].forEach((f, i) => tone(f, 0.2, { type: 'sine', vol: 0.05, delay: i * 0.1, slide: f * 0.7 })); }, jarempty: () => { tone(294, 0.14, { type: 'triangle', vol: 0.05 }); tone(247, 0.18, { type: 'triangle', vol: 0.05, delay: 0.11 }); },
+  // g15 かげえの げきじょう
+  lampon: (x) => { tone([523, 587, 659, 784, 880, 988, 1047][((x || 1) - 1) % 7], 0.28, { type: 'triangle', vol: 0.065 }); noise(0.03, { vol: 0.14, freq: 1800 }); }, lampoff: () => { tone(294, 0.16, { type: 'triangle', vol: 0.05, slide: 196 }); }, lampok: () => { [523, 654, 784, 1046, 1308].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, holecome: () => { noise(0.4, { vol: 0.09, freq: 320 }); },
+  holepass: (x) => { noise(0.1, { vol: 0.14, freq: 1700 }); tone(587 + (x || 0) * 55, 0.16, { type: 'triangle', vol: 0.065 }); }, holebonk: () => { noise(0.16, { vol: 0.3, freq: 260 });tone(147, 0.2, { type: 'triangle', vol: 0.08, slide: 98 }); }, holeround: () => { [587, 740, 880].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); }, holeok: () => { [587, 734, 880, 1174, 1468].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); },
+  dancetick: (x) => { tone(x === 0 ? 392 : 294, 0.05, { type: 'square', vol: x === 0 ? 0.035 : 0.022 });noise(0.02, { vol: 0.1, freq: 3000 }); }, dancehit: (x) => { tone([523, 587, 659, 784, 880][((x || 1) - 1) % 5], 0.2, { type: 'triangle', vol: 0.075 }); }, dancemiss: () => { tone(196, 0.14, { type: 'triangle', vol: 0.045 }); }, danceagain: () => { [392, 330, 294].forEach((f, i) => tone(f, 0.18, { type: 'triangle', vol: 0.055, delay: i * 0.09 })); },
+  dancephrase: () => { [659, 830, 988].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); }, danceok: () => { [659, 824, 988, 1318, 1648].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, seatlift: () => { noise(0.05, { vol: 0.12, freq: 900 });tone(440, 0.1, { type: 'triangle', vol: 0.05, slide: 587 }); }, seatput: (x) => { noise(0.07, { vol: 0.18, freq: 500 }); tone(x ? 587 : 330, 0.16, { type: 'triangle', vol: 0.06 }); },
+  seatback: () => { tone(392, 0.12, { type: 'triangle', vol: 0.045, slide: 330 }); }, seatok: () => { [554, 692, 831, 1108, 1385].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, criticturn: () => { noise(0.1, { vol: 0.16, freq: 1500 });[330, 392].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.06, delay: i * 0.12 })); }, criticlook: () => { tone(196, 0.3, { type: 'square', vol: 0.045 }); },
+  criticaway: () => { tone(494, 0.14, { type: 'triangle', vol: 0.045, slide: 392 }); }, criticline: () => { [523, 659, 784].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); }, criticout: () => { noise(0.1, { vol: 0.22, freq: 1000 });[294, 247].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.06, delay: i * 0.12 })); }, criticok: () => { [622, 778, 933, 1244, 1555].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); },
+  cablever: (x) => { noise(0.06, { vol: 0.2, freq: 800 }); tone(x ? 494 : 392, 0.14, { type: 'triangle', vol: 0.055 }); }, cabgone: () => { noise(0.2, { vol: 0.16, freq: 2200 });tone(988, 0.2, { type: 'sine', vol: 0.05, slide: 330 }); }, cabcome: () => { tone(330, 0.24, { type: 'sine', vol: 0.06, slide: 988, delay: 0.06 }); }, cabshut: () => { tone(220, 0.14, { type: 'triangle', vol: 0.06 }); tone(185, 0.2, { type: 'triangle', vol: 0.06, delay: 0.12 }); },
+  cabok: () => { [494, 618, 741, 988, 1235].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, storypick: () => { noise(0.06, { vol: 0.12, freq: 2400 });tone(523, 0.1, { type: 'triangle', vol: 0.05 }); }, storyoff: () => { tone(415, 0.1, { type: 'triangle', vol: 0.04 }); }, storypin: () => { tone(220, 0.14, { type: 'triangle', vol: 0.06 }); tone(185, 0.2, { type: 'triangle', vol: 0.06, delay: 0.12 }); },
+  storyswap: () => { noise(0.12, { vol: 0.14, freq: 2000 });[494, 587].forEach((f, i) => tone(f, 0.14, { type: 'triangle', vol: 0.055, delay: i * 0.08 })); }, storyreset: () => { [0, 1, 2, 3].forEach(i => noise(0.06, { vol: 0.13, freq: 1900 - i * 250, delay: i * 0.07 })); }, storyok: () => { [587, 734, 880, 1174, 1468].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, platespin: (x) => { noise(0.14, { vol: 0.1, freq: 2600 }); tone(523 + (x || 0) * 55, 0.2, { type: 'triangle', vol: 0.055 }); },
+  platewob: () => { [0, 1].forEach(i => tone(698, 0.07, { type: 'square', vol: 0.03, delay: i * 0.1 })); }, platefall: () => { noise(0.18, { vol: 0.26, freq: 2800 });tone(262, 0.24, { type: 'triangle', vol: 0.05, slide: 165 }); }, platetick: () => { tone(1175, 0.06, { type: 'sine', vol: 0.045 }); }, plateok: () => { [659, 824, 988, 1318, 1648].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); },
+  whoyes: () => { [587, 740, 880].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); }, whono: () => { tone(220, 0.14, { type: 'triangle', vol: 0.06 }); tone(185, 0.2, { type: 'triangle', vol: 0.06, delay: 0.12 }); }, whook: () => { [523, 654, 784, 1046, 1308].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, oddyes: () => { [659, 830, 988].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); },
+  oddno: () => { [330, 294].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.055, delay: i * 0.1 })); }, oddok: () => { [587, 734, 880, 1174, 1468].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, modelyes: () => { noise(0.1, { vol: 0.18, freq: 600 });[554, 698, 831].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); }, modelno: () => { noise(0.14, { vol: 0.18, freq: 420 });tone(233, 0.16, { type: 'triangle', vol: 0.05 }); },
+  modelok: () => { [554, 692, 831, 1108, 1385].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, cloakoff: () => { noise(0.4, { vol: 0.22, freq: 900 });[784, 622, 494].forEach((f, i) => tone(f, 0.24, { type: 'triangle', vol: 0.06, delay: i * 0.09 })); },
   // g14 みのりの くだものえん
   nutdrop: () => { noise(0.05, { vol: 0.14, freq: 900 });tone(392, 0.14, { type: 'triangle', vol: 0.06 }); }, nutturn: () => { noise(0.03, { vol: 0.1, freq: 1800 });tone(587, 0.07, { type: 'triangle', vol: 0.04 }); }, nutspill: () => { [0, 1, 2, 3].forEach(i => noise(0.05, { vol: 0.12, freq: 700, delay: i * 0.05 })); tone(262, 0.3, { type: 'triangle', vol: 0.06, slide: 175 }); }, nutback: () => { [440, 349].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.055, delay: i * 0.08 }));noise(0.06, { vol: 0.12, freq: 700 }); },
   nutin: () => { noise(0.06, { vol: 0.18, freq: 600 });[523, 784].forEach((f, i) => tone(f, 0.18, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); }, nutok: () => { [523, 654, 784, 1046, 1308].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, tosshit: () => { tone(1047, 0.7, { type: 'sine', vol: 0.07 }); tone(1568, 0.5, { type: 'sine', vol: 0.04 });noise(0.04, { vol: 0.16, freq: 2400 }); }, tossok: () => { [659, 824, 988, 1318, 1648].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); },
@@ -1345,6 +1362,31 @@ const TIP1 = {
   boatgo: ['風上へは まっすぐ すすめない。スピンで ほを かえそう', 'You can\'t sail straight upwind. Spin to tack'], rodstuck: ['この ぼうは さびて うごかない', 'This rod is rusted in place'], zaptie: ['おなじ 高さだと、かみなりは まよって おちない', 'When rods tie, the lightning can\'t choose'],
   pipeflip: ['おなじ 色の トンネルの 風が ぎゃくに なった！', 'Tunnels of that color now blow the other way!'], ribno: ['ここでは ないみたい。リボンの むきを 見よう', 'Not here. Look which way the ribbons point'],
   bagfull: ['ふくろが ふくらんだ！ ボスへ むけて スピン！', 'The bags are full! Spin one at the boss!'], bagempty: ['まだ しぼんでいる。大風を まとう', 'It is still flat. Wait for the gale'],
+  // g15
+  lampoff: ['ふるい ほうの あかりが きえた', 'The older lamp went out'],
+  lampon: ['ランプの 色と おなじ 台が ともる', 'The lamp lights the platform of its color'],
+  holebonk: ['穴の 形に あわせて！ あの 板は また くるよ', 'Match the hole! That flat will come again'],
+  holecome: ['かきわりが くる！ 穴の まえに 立とう', 'Scenery coming! Stand in front of the hole'],
+  dancemiss: ['輪が 板に かさなった ときに ふもう', 'Step on when the ring closes on the tile'],
+  danceagain: ['もう1かい！ すこし ゆっくりに したよ', 'One more time! A little slower now'],
+  seatlift: ['のぞみの 席で スピンすると すわるよ', 'Spin at a seat to let the guest sit down'],
+  seatput: ['赤い ふきだしは、のぞみが かなって いない', 'A red bubble means that wish is not met'],
+  criticturn: ['ふりむくぞ！ ぴたっと 止まって', 'About to turn around! Freeze!'],
+  criticout: ['見つかった！ 白い 線まで もどるよ', 'Spotted! Back to the last white line'],
+  cablever: ['ぜんぶの 箱の つながりが かわった', 'Every cabinet now leads somewhere else'],
+  cabcome: ['おなじ 色の 箱どうしが つながって いる', 'Cabinets of the same color are linked'],
+  cabshut: ['いまは どこにも つながって いない', 'This one leads nowhere right now'],
+  storypick: ['もう1まいの 絵で スピンすると 入れかわる', 'Spin at another picture to swap them'],
+  storypin: ['はじめの 絵は とめて ある。ここから つづくよ', 'The first picture is fixed. Go on from here'],
+  storyreset: ['入れかえを つかいきった。はじめから！', 'Out of swaps. Back to the beginning!'],
+  platewob: ['ふらふらの 皿が ある。いそいで スピン！', 'A plate is wobbling. Quick, spin it!'],
+  platefall: ['皿が おちた！ 赤い 輪の 皿から まわそう', 'A plate fell! Tend the red rings first'],
+  whono: ['ちがう 人だった。しょうげんを 見なおそう', 'Not that one. Check the clue boards again'],
+  whoyes: ['あたり！ つぎの しょうげんは もっと ややこしい', 'Got it! The next clues are trickier'],
+  oddno: ['ちがった。べつの 子に 入れかわったよ', 'Not that one. Another dancer is off now'],
+  modelno: ['ここじゃ ない。もけいは むきが ちがうよ', 'Not here. The model is turned around'],
+  modelyes: ['見つけた！ もけいの むきが かわったよ', 'Found it! The model has turned again'],
+  cloakoff: ['かげの マントを 1まい はがした！', 'You stripped away a cloak of shadow!'],
   // g14
   nutturn: ['ナッツが とおると 葉の むきが かわる', 'Every nut that passes flips the leaf'],
   nutspill: ['ちがう かごに 入った。ぜんぶ もどすよ', 'Wrong basket. All the nuts go back'],
@@ -1695,7 +1737,7 @@ function compass() {
   if (!tp && G.m.kind === 'hunt') { let bd = 22; for (const i of S.act) { const e = L0.ents[i]; if (e.k === 'lumi' && !S.e[i] && !(L0.gm && L0.gm.mg && e.req && !S.flag[e.req])) { const d = V.len(V.sub(S.ep[i], S.h.x)); if (d < bd) { bd = d; tp = S.ep[i]; } } } }
   if (S.rule && S.rule.coins) { c.style.display = 'none'; return; }
   if (!tp && G.m.shard) { const i = L0.eidx[G.m.shard]; if (i != null && !S.e[i] && S.act.indexOf(i) >= 0 && (!L0.ents[i].req || S.flag[L0.ents[i].req])) tp = S.ep[i]; }
-  if (!tp && S.boss && S.boss.st !== 'gone' && S.boss.st !== 'dead') tp = E.bossPos(S);
+  if (!tp && S.boss && S.boss.st !== 'gone' && S.boss.st !== 'dead' && !S.L.ents[S.boss.i].unseen) tp = E.bossPos(S);
   if (!tp && G.way) for (const i of S.act) if (G.way[i] != null && V.len(V.sub(S.ep[i], S.h.x)) < 60 && !S.h.lau && legOf(S, i) === curLeg(S)) tp = S.ep[i];
   if (!tp) { c.style.display = 'none'; return; }
   const pr = R.project(tp[0], tp[1], tp[2]); const cx = cw / 2, cy = ch / 2;

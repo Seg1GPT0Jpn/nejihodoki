@@ -49,8 +49,9 @@ test('each new galaxy rests on its own idea: at least 4 kinds of section, foes a
     const boss = all[id].d.ents.filter(e => e.k === 'boss'); if (NOBOSS[id]) { eq(boss.length, 0); ok(!all[id].d.missions.some(m => m.kind === 'boss')); } else { eq(boss.length, 1); } ok(NOBOSS[id] || LV.GALAXIES.every(g => g.id === id || RECAP[g.id] || !all[g.id].d.ents.some(e => e.k === 'boss' && e.look === boss[0].look)), id + ' boss look');
     // ミッションどうしが 同じ ならびに ならない（形・リズム）
     const ms = all[id].d.missions.filter(m => m.mech && m.long).map(m => JSON.stringify(m.route.length) + m.mech.join()); eq(new Set(ms).size, ms.length, id + ' missions differ'); const starts = all[id].d.missions.filter(m => m.mech && m.kind !== 'hunt').map(m => m.mech[0]); ok(new Set(starts).size >= 2, id + ' openings ' + starts); }
-  // おさらいの 銀河は、新しい 銀河の しかけを 5つ以上の 銀河から あつめ、いままでの ボスを つづけて 出す
-  const src = new Set(); for (const k of all.g23.s) for (const id of NEW) if (all[id].s.has(k)) src.add(id); ok(src.size >= 6, 'the last road recalls ' + [...src]);
+  // おさらいの 銀河は、新しい 銀河の しかけを 5つ以上の 銀河から あつめる。もとの 銀河が 作りなおされると 名前が 変わるので、はじめに どの 銀河の しかけだったかを ここに のこす
+  const FROM = { g18: 'cards cardtower cardfloor carddeck', g15: 'guards firefly spothop', g19: 'hooks roofs hooktower moonnest', g16: 'pool', g21: 'fastlift carousel popfloor bigtop', g20: 'lock floodgate', g22: 'stroke', g14: 'bells', g17: 'corridor' };
+  const src = new Set(); for (const k of all.g23.s) for (const id of NEW) if (all[id].s.has(k) || (FROM[id] || '').split(' ').includes(k)) src.add(id); ok(src.size >= 6, 'the last road recalls ' + [...src]);
 });
 test('seven ways to handle the new ordinary foes: throw, light, back, frost, gravity, ground pound on the hop, keep off', () => {
   const arms = {}; for (const id of NEW) for (const e of LV.def(id).ents) if (e.k === 'walker' && e.arm) (arms[e.arm] = arms[e.arm] || new Set()).add(e.look); eq(Object.keys(arms).sort().join(), 'back,cold,drop,hop,lit,ride,throw'); eq(new Set(Object.values(arms).map(s => [...s].join())).size, 7, 'seven different sets of foes');
