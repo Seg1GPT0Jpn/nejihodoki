@@ -48,6 +48,7 @@
     cloud: function () { return root.KoboCloud || null; },
     db: function () {
       var C = env.cloud();
+      if (root.KoboDebugMode && root.KoboDebugMode.on) return Promise.resolve(null);
       if (!C || !C.ready) return Promise.resolve(null);
       return Promise.resolve(C.ready()).then(function (ok) {
         if (!ok || !root.firebase || !root.firebase.firestore) return null;

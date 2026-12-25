@@ -21,6 +21,10 @@
 <script src="../common/ui.js"></script>
 <script>
 KoboI18n.add({ en: {
+  'デバッグモード': 'Debug mode', 'デバッグモードにする（全クリア）': 'Switch to debug mode (everything cleared)', 'ふつうのデータに もどる': 'Back to my normal data', '全クリアの状態に もどす': 'Reset to everything cleared',
+  '全ゲームを全クリアした状態で遊べます。べつの保存場所を使うので、ふつうのデータは変わりません。': 'Play with every game fully cleared. It uses separate storage, so your normal data does not change.',
+  'いまはデバッグモードです。記録はデバッグ用に保存されます（同期・ランキング・フレンドは止まっています）。': 'Debug mode is on. Records go to the debug storage (sync, rankings and friends are paused).',
+  '切り替えられませんでした。通信と端末の空き容量を確かめてください。': 'Could not switch. Check your connection and free storage.', '全クリアの状態に もどしました': 'Reset to everything cleared',
   'プロフィール': 'Profile', 'ゲーム一覧': 'Games', '設定': 'Settings',
   'ゲスト': 'Guest', 'ニックネーム未登録': 'No nickname yet',
   'Lv{lv}': 'Lv{lv}', '次のレベルまで {n} XP': '{n} XP to the next level', '最高レベル': 'Max level',
@@ -237,6 +241,14 @@ details.grp[open] > summary::after { content: '▴'; }
       <p class="note" style="margin-top:4px" data-i18n>お問い合わせのときに、この ID を伝えてください。</p>
     </div>
   </section>
+
+  <div id="dbgBox" hidden>
+    <h2 data-i18n>デバッグモード</h2>
+    <section class="kb-card card">
+      <p class="note" id="dbgNote" style="font-size:13px"></p>
+      <div class="row" id="dbgBtns"></div>
+    </section>
+  </div>
 
   <h2 data-i18n>データ</h2>
   <section class="kb-card card">
@@ -458,11 +470,23 @@ details.grp[open] > summary::after { content: '▴'; }
       if (!u || u.isAnonymous) box.append(el('button', { type: 'button', class: 'kb-btn kb-btn--primary', text: T(u ? 'Googleにつなぐ' : 'Googleでログイン'), onclick: () => (u ? C.linkGoogle() : C.login()) }));
       if (u) box.append(el('button', { type: 'button', class: 'kb-btn kb-btn--ghost', text: T('ログアウト'), onclick: () => C.logout() }));
     }
-    box.hidden = !box.children.length;
+    box.hidden = !box.children.length; renderDebug();
     $('uidBox').hidden = !(u && u.uid); $('uid').textContent = u && u.uid ? u.uid : '';
     $('delNote').textContent = T(u ? 'この端末の記録と、クラウドのあなたのデータ（同期の記録・公開プロフィール・ランキングの記録・フレンドコード）を消し、アカウントも削除します。元に戻せません。' : 'この端末の記録を消します。元に戻せません。');
   }
   $('uidCopy').onclick = () => { const u = C && C.user && C.user(); if (u && u.uid) copy(u.uid); };
+
+  // ---------- debug mode (the owner's account only; common/i18n.js) ----------
+  const D = window.KoboDebugMode;
+  function renderDebug() {
+    const own = !!(C && C.isOwner && C.isOwner()), on = !!(D && D.on), box = $('dbgBtns');
+    $('dbgBox').hidden = !(D && (on || own)); $('delBtn').disabled = on; if ($('dbgBox').hidden) return;
+    $('dbgNote').textContent = T(on ? 'いまはデバッグモードです。記録はデバッグ用に保存されます（同期・ランキング・フレンドは止まっています）。' : '全ゲームを全クリアした状態で遊べます。べつの保存場所を使うので、ふつうのデータは変わりません。');
+    const btn = (id, label, kind, f) => el('button', { type: 'button', id, class: 'kb-btn kb-btn--' + kind, text: T(label), onclick: async () => { [...box.children].forEach(b => { b.disabled = true; }); try { await f(); } catch (e) { toast(T('切り替えられませんでした。通信と端末の空き容量を確かめてください。'), 'danger'); [...box.children].forEach(b => { b.disabled = false; }); } } });
+    box.textContent = '';
+    if (on) box.append(btn('dbgOff', 'ふつうのデータに もどる', 'primary', () => { D.leave(); location.reload(); }), btn('dbgFill', '全クリアの状態に もどす', 'ghost', async () => { await D.refill(); location.reload(); }));
+    else box.append(btn('dbgOn', 'デバッグモードにする（全クリア）', 'primary', async () => { if (C.push) await Promise.resolve(C.push()).catch(() => {}); await D.enter(); location.reload(); }));
+  }
 
   // ---------- data ----------
   $('exportBtn').onclick = () => { if (ACC && ACC.download()) toast(T('書き出しました')); };

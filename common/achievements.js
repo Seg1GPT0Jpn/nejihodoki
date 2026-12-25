@@ -493,6 +493,7 @@
   // → Promise<{ ok, reason? }>
   function publish(opt) {
     opt = opt || {};
+    if (root.KoboDebugMode && root.KoboDebugMode.on) return Promise.resolve({ ok: false, reason: 'debug' });
     if (pubBusy) return pubBusy;
     var p = P(), C = env.cloud();
     if (!p || !p.xp) return Promise.resolve({ ok: false, reason: 'platform' });

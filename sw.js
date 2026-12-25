@@ -12,7 +12,7 @@ const OFFLINE = './offline.html';
 const NAV_TIMEOUT = 4000;
 const CORE = ['./common/orient.js', './common/orient-shell.html', './', './index.html', OFFLINE, './firebase-config.js', './manifest.webmanifest',
   './apple-touch-icon.png', './favicon-32.png', // (the manifest icons are fetched by the browser itself when it installs; not needed offline)
-  './common/cloud.js', './common/i18n.js', './common/versus.js', './common/turnroom.js', './common/games.js', './common/platform.js', './common/achievements.js', './common/rank.js',
+  './common/cloud.js', './common/i18n.js', './common/clear-saves.json', './common/versus.js', './common/turnroom.js', './common/games.js', './common/platform.js', './common/achievements.js', './common/rank.js',
   './common/game.js', './common/audio.js', './common/ui.js', './common/howto.js', './common/theme.css', './common/ui.css',
   './common/studyguard.js', './common/friends.js', './common/account.js', './common/news.js', './common/news.json'];
 // ゲームのページが読み込む、登録簿にないファイル（エンジン・データ）

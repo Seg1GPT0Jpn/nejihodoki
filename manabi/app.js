@@ -775,6 +775,7 @@ const dbg = () => /[?&]debug/.test(location.search);
 const FR = () => (dbg() && window.__manabiFriends) || window.KoboFriends;
 async function socialDb() {
   if (dbg() && window.__manabiNet) return window.__manabiNet();
+  if (window.KoboDebugMode && KoboDebugMode.on) return { reason: 'nocloud' };
   const C = window.KoboCloud, S = window.ManabiSocial;
   if (!C || !S || !window.firebase) return { reason: 'nocloud' };
   let uid = null; try { uid = C.me && C.me(); } catch (e) {}

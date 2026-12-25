@@ -95,6 +95,7 @@
   function erase(opt) {
     opt = opt || {};
     if (busy) return busy;
+    if (root.KoboDebugMode && root.KoboDebugMode.on) return Promise.resolve({ ok: false, deleted: [], failed: [{ path: '*', code: 'debug' }], local: 0, account: 'none' }); // デバッグモードでは 消さない（消すのは ふつうに もどってから）
     var res = { ok: true, deleted: [], failed: [], local: 0, account: 'none' };
     var u = uid();
     var step = Promise.resolve();

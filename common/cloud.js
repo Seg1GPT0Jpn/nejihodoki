@@ -151,6 +151,7 @@
   }
   function onAuth(u) {
     const prev = user && user.uid;
+    if (dbgMode() && !(u && !u.isAnonymous && window.KoboDebugMode.isOwner(u.email))) { window.KoboDebugMode.leave(); location.reload(); return; } // ログアウト・ほかの人のログイン → ふつうに もどす
     if (u && prev === u.uid) { user = u; emit(); return; } // the same account again (ensureGuest + the auth callback, linking)
     user = u;
     if (!u || u.uid !== prev) resetSession();
@@ -163,7 +164,8 @@
     clearTimeout(pushTimer); pushTimer = 0; firstChangeAt = 0;
     clearTimeout(rankTimer); rankTimer = 0;
   }
-  const canSync = () => !!(user && db && (!user.isAnonymous || OPTS.guestSync));
+  const dbgMode = () => !!(window.KoboDebugMode && window.KoboDebugMode.on); // デバッグモード（i18n.js）：この端末の中だけ。何も 送らない・受け取らない
+  const canSync = () => !!(user && db && !dbgMode() && (!user.isAnonymous || OPTS.guestSync));
   function emit(extra) { const s = state(extra); listeners.forEach(f => { try { f(s); } catch (e) {} }); }
   function state(extra) {
     const real = user && !user.isAnonymous;
@@ -172,6 +174,7 @@
       guest: user && user.isAnonymous ? { uid: user.uid } : null }, extra || {});
   }
   const userInfo = () => (user ? { uid: user.uid, isAnonymous: !!user.isAnonymous, name: user.displayName || '' } : null);
+  const isOwner = () => !!(user && !user.isAnonymous && window.KoboDebugMode && window.KoboDebugMode.isOwner(user.email)); // デバッグモードを 出してよい人か（プロフィール）
 
   // ---- merge rules
   let regCache = null;
@@ -596,7 +599,7 @@
   const LEGACY_END = Date.UTC(2026, 11, 1, 15, 0, 0);
   const legacyOpen = () => now() < LEGACY_END;
   async function submitScores() {
-    if (!user || !db || !nick() || !legacyOpen()) return;
+    if (dbgMode() || !user || !db || !nick() || !legacyOpen()) return;
     const scores = rankScores(), sig = JSON.stringify([nick(), scores]), s = rankSent(), uid = user.uid;
     if (s && s.uid === uid && s.sig === sig) return;
     clearTimeout(rankTimer); rankTimer = 0;
@@ -633,6 +636,6 @@
     onChange(f) { listeners.push(f); f(state()); },
     mountLogin, login, logout: () => auth && auth.signOut(), push, pull,
     setNickname, nickname: nick, submitScores, loadRanks, me: () => user ? user.uid : null, ready: init,
-    user: userInfo, ensureGuest, linkGoogle, isIdle: idle,
+    user: userInfo, isOwner, ensureGuest, linkGoogle, isIdle: idle,
   };
 })();

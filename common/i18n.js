@@ -4,6 +4,54 @@
 //   画面の文字は t('日本語の文')、{n} のような差し込みは t('{n} 日目', { n: 3 })。
 //   HTML の要素は data-i18n（中身の文字）/ data-i18n-attr="placeholder,aria-label,title" で自動翻訳。
 // 原文（日本語）がそのまま辞書の見出しなので、訳が無い文は日本語のまま出る。
+// デバッグモード（オーナーだけ。プロフィールの画面から）：全ゲーム全クリアの、べつの保存場所で遊ぶ。ふつうの記録には さわらない。
+// どのページも このファイルを 最初に読むので、ここで localStorage を「あたまに kobodbg:: を つけた べつの名前」へ 向けかえる。
+// 年れい・勉強ガード・ことば・見た目・音・画面の向き・ニックネームは 本物のまま（勉強ガードは デバッグモードでも そのまま きく）。
+// 同期・ランキング・公開プロフィール・フレンド・まなびのリーグは、KoboDebugMode.on を見て 送らない。
+(function (w) {
+  'use strict';
+  var FLAG = 'kobo.dbg', VER = 'kobo.dbgv', PRE = 'kobodbg::', real = null, on = false;
+  var PASS = /^(kobo\.(sg|sg\..*|age|dbg|dbgv|lang|theme|audio|nick|dev|guard\..*|reloaded\..*)|kusoge\.[a-z0-9]+\.(ori|gfx)|__kobo_probe)$/;
+  try { real = w.localStorage; on = !!real && real.getItem(FLAG) === '1'; } catch (e) {}
+  var S = w.Storage && w.Storage.prototype, get = S && S.getItem, set = S && S.setItem, rem = S && S.removeItem, keyAt = S && S.key;
+  var name = function (k) { k = String(k); return PASS.test(k) ? k : PRE + k; };
+  function mine() { var out = []; for (var i = 0; i < real.length; i++) { var k = keyAt.call(real, i); if (k && k.indexOf(PRE) === 0) out.push(k.slice(PRE.length)); } return out; }
+  if (on) {
+    var shim = {
+      getItem: function (k) { return get.call(real, name(k)); }, setItem: function (k, v) { set.call(real, name(k), String(v)); }, removeItem: function (k) { rem.call(real, name(k)); },
+      key: function (i) { var a = mine(); return i >= 0 && i < a.length ? a[i] : null; }, clear: function () { mine().forEach(function (k) { rem.call(real, PRE + k); }); },
+    };
+    Object.defineProperty(shim, 'length', { get: function () { return mine().length; } });
+    try { Object.defineProperty(w, 'localStorage', { configurable: true, enumerable: true, get: function () { return shim; } }); } catch (e) {}
+    if (w.localStorage !== shim) { on = false; try { rem.call(real, FLAG); } catch (e) {} } // 向けかえられない ブラウザでは 使わない（ふつうの記録を まもる）
+  }
+  var url = (function () { try { return document.currentScript.src.replace(/i18n\.js.*$/, 'clear-saves.json'); } catch (e) { return ''; } })();
+  var clearAll = function () { mine().forEach(function (k) { rem.call(real, PRE + k); }); };
+  function fill() { // 全クリアの状態を 書きこむ（まえの デバッグ用の記録は 消える）
+    return fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).then(function (j) {
+      clearAll(); try { Object.keys(j.data).forEach(function (k) { set.call(real, PRE + k, j.data[k]); }); set.call(real, VER, j.v); } catch (e) { clearAll(); rem.call(real, VER); throw e; }
+    });
+  }
+  // だれが使えるか：メールアドレスは 書かず、短い しるし（16 ビット）だけ くらべる。ほかの人が たまたま合っても、その人の端末の中だけの ことなので 困らない
+  function mark(s) { var h = 2166136261; s = 'kobo-owner:' + String(s || '').trim().toLowerCase(); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 16) ^ h) & 65535; }
+  var OWNER = 40733;
+  w.KoboDebugMode = {
+    on: on, isOwner: function (mail) { return !!mail && mark(mail) === OWNER; }, mark: mark, PASS: PASS, PRE: PRE,
+    enter: function () { // はじめて、または 全クリアの中身が 新しくなったときは 入れなおす。それ以外は まえの つづき
+      return fetch(url, { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (j) { return get.call(real, VER) === String(j.v) && mine().length ? null : fill(); }).then(function () { set.call(real, FLAG, '1'); });
+    },
+    leave: function () { try { rem.call(real, FLAG); } catch (e) {} }, refill: fill,
+  };
+  if (!on || typeof document === 'undefined') return;
+  var badge = function () { // どの画面でも、小さく「デバッグモード」。おせない（ゲームの じゃまを しない）
+    if (document.getElementById('koboDbg') || !document.body) return;
+    var b = document.createElement('div'), en = document.documentElement.lang === 'en'; b.id = 'koboDbg'; b.textContent = en ? 'DEBUG MODE' : 'デバッグモード';
+    b.style.cssText = 'position:fixed;right:0;top:50%;transform:translateY(-50%);writing-mode:vertical-rl;z-index:2147483000;pointer-events:none;background:#b3261e;color:#fff;font:800 9px/1.3 sans-serif;padding:6px 0;border-radius:5px 0 0 5px;opacity:.75';
+    document.body.appendChild(b);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', badge); else badge();
+})(typeof window !== 'undefined' ? window : globalThis);
+
 (function () {
   'use strict';
   const KEY = 'kobo.lang';

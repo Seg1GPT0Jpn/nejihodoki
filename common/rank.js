@@ -247,6 +247,7 @@
   // value をそのゲームの periods のボードに送る。→ Promise<{ ok, reason?, wrote: [board], skipped: { board: 理由 } }>
   function submit(id, value, opt) {
     opt = opt || {};
+    if (root.KoboDebugMode && root.KoboDebugMode.on) return Promise.resolve({ ok: false, reason: 'debug', wrote: [], skipped: {} });
     var c = check(id, value, opt);
     if (!c.ok) { if (c.reason !== 'game' && c.reason !== 'zero' && c.reason !== 'mode') reject(id, value, c.reason); return Promise.resolve({ ok: false, reason: c.reason, wrote: [], skipped: {} }); }
     var p = chain.then(function () { return doSubmit(id, c.value, opt); });
