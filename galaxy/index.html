@@ -405,6 +405,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
 <script src="prism.js"></script>
 <script src="abyss.js"></script>
 <script src="pastime.js"></script>
+<script src="orchard.js"></script>
 <script src="gimmicks.js"></script>
 <script src="engine.js"></script>
 <script src="worlds.js"></script>
@@ -423,6 +424,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
 <script src="places/prism.js"></script>
 <script src="places/abyss.js"></script>
 <script src="places/pastime.js"></script>
+<script src="places/orchard.js"></script>
 <script src="levels.js"></script>
 <script src="shade.js"></script>
 <script src="gl.js"></script>
@@ -439,6 +441,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
 <script src="prismart.js"></script>
 <script src="abyssart.js"></script>
 <script src="pastimeart.js"></script>
+<script src="orchardart.js"></script>
 <script src="gimart.js"></script>
 <script src="art.js"></script>
 <script src="cast.js"></script>
@@ -595,6 +598,19 @@ const SND = {
   gophstuck: () => { [784, 740, 784, 740].forEach((f, i) => tone(f, 0.06, { type: 'triangle', vol: 0.05, delay: i * 0.07 })); }, gophgot: () => { noise(0.08, { vol: 0.12, freq: 1300 }); [659, 831, 988, 1319].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.06, delay: i * 0.06 })); }, gophok: () => { [659, 831, 988, 1319, 1661].forEach((f, i) => tone(f, 0.24, { type: 'triangle', vol: 0.06, delay: i * 0.07 })); },
   holelid: () => { noise(0.1, { vol: 0.16, freq: 440 }); tone(165, 0.16, { type: 'triangle', vol: 0.08, slide: 131 }); }, holeopen: () => { noise(0.08, { vol: 0.1, freq: 640 }); tone(196, 0.14, { type: 'triangle', vol: 0.06, slide: 262 }); }, holeno: () => { tone(233, 0.14, { type: 'triangle', vol: 0.06 }); tone(196, 0.2, { type: 'triangle', vol: 0.06, delay: 0.12 }); },
   jarpour: () => { noise(0.8, { vol: 0.12, freq: 1500 }); [659, 523, 440].forEach((f, i) => tone(f, 0.2, { type: 'sine', vol: 0.05, delay: i * 0.1, slide: f * 0.7 })); }, jarempty: () => { tone(294, 0.14, { type: 'triangle', vol: 0.05 }); tone(247, 0.18, { type: 'triangle', vol: 0.05, delay: 0.11 }); },
+  // g14 みのりの くだものえん
+  nutdrop: () => { noise(0.05, { vol: 0.14, freq: 900 });tone(392, 0.14, { type: 'triangle', vol: 0.06 }); }, nutturn: () => { noise(0.03, { vol: 0.1, freq: 1800 });tone(587, 0.07, { type: 'triangle', vol: 0.04 }); }, nutspill: () => { [0, 1, 2, 3].forEach(i => noise(0.05, { vol: 0.12, freq: 700, delay: i * 0.05 })); tone(262, 0.3, { type: 'triangle', vol: 0.06, slide: 175 }); }, nutback: () => { [440, 349].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.055, delay: i * 0.08 }));noise(0.06, { vol: 0.12, freq: 700 }); },
+  nutin: () => { noise(0.06, { vol: 0.18, freq: 600 });[523, 784].forEach((f, i) => tone(f, 0.18, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); }, nutok: () => { [523, 654, 784, 1046, 1308].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, tosshit: () => { tone(1047, 0.7, { type: 'sine', vol: 0.07 }); tone(1568, 0.5, { type: 'sine', vol: 0.04 });noise(0.04, { vol: 0.16, freq: 2400 }); }, tossok: () => { [659, 824, 988, 1318, 1648].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); },
+  beewag: () => { tone(233, 0.16, { type: 'sawtooth', vol: 0.028, slide: 262 }); }, beegot: () => { [784, 988, 1176].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); }, beeno: () => { tone(220, 0.14, { type: 'triangle', vol: 0.06 }); tone(185, 0.2, { type: 'triangle', vol: 0.06, delay: 0.12 }); }, beeok: () => { [587, 734, 880, 1174, 1468].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); },
+  fruitshake: () => { [0, 1, 2, 3, 4].forEach(i => noise(0.08, { vol: 0.16, freq: 1300 - i * 90, delay: i * 0.07 })); }, fruitgot: (x) => { tone(523 + (x || 0) * 66, 0.18, { type: 'triangle', vol: 0.07 });noise(0.05, { vol: 0.14, freq: 800 }); }, fruitburr: () => { noise(0.08, { vol: 0.18, freq: 1600 });tone(220, 0.2, { type: 'triangle', vol: 0.07 }); }, fruitthud: () => { noise(0.1, { vol: 0.2, freq: 300 }); },
+  fruitmiss: () => { [330, 277, 220].forEach((f, i) => tone(f, 0.18, { type: 'triangle', vol: 0.06, delay: i * 0.1 })); }, fruitagain: () => { [440, 554, 660].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); }, fruitok: () => { [554, 692, 831, 1108, 1385].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, tentset: (x) => { noise(0.07, { vol: 0.18, freq: 500 }); tone(x ? 208 : 494, 0.14, { type: 'triangle', vol: 0.06 }); },
+  tentoff: () => { noise(0.05, { vol: 0.12, freq: 700 });tone(330, 0.1, { type: 'triangle', vol: 0.045 }); }, tentno: () => { tone(220, 0.14, { type: 'triangle', vol: 0.06 }); tone(185, 0.2, { type: 'triangle', vol: 0.06, delay: 0.12 }); }, tentok: () => { [622, 778, 933, 1244, 1555].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, logfall: () => { noise(0.3, { vol: 0.2, freq: 420 });tone(294, 0.35, { type: 'sine', vol: 0.06, slide: 131 }); },
+  leafgone: () => { noise(0.12, { vol: 0.08, freq: 2600 }); }, podpop: (x) => { noise(0.06, { vol: 0.2, freq: 1400 }); tone(523 * Math.pow(1.0595, Math.min(14, x || 0)), 0.16, { type: 'triangle', vol: 0.065 }); }, podturn: () => { noise(0.05, { vol: 0.12, freq: 1100 });tone(440, 0.1, { type: 'triangle', vol: 0.05, slide: 554 }); }, podstiff: () => { tone(220, 0.14, { type: 'triangle', vol: 0.06 }); tone(185, 0.2, { type: 'triangle', vol: 0.06, delay: 0.12 }); },
+  podleft: () => { [392, 330].forEach((f, i) => tone(f, 0.18, { type: 'triangle', vol: 0.055, delay: i * 0.1 })); }, podgrow: () => { [330, 392, 494].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.05, delay: i * 0.08 })); }, podok: () => { [698, 872, 1047, 1396, 1745].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, vineon: () => { noise(0.07, { vol: 0.16, freq: 900 });tone(330, 0.16, { type: 'triangle', vol: 0.06 }); },
+  vineoff: () => { noise(0.12, { vol: 0.12, freq: 1600 });tone(440, 0.26, { type: 'triangle', vol: 0.06, slide: 880 }); }, vinepull: () => { noise(0.12, { vol: 0.16, freq: 800 });tone(247, 0.3, { type: 'triangle', vol: 0.055, slide: 494 }); }, vinegot: () => { [659, 830, 988].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); }, vinemole: () => { [294, 262, 220].forEach((f, i) => tone(f, 0.14, { type: 'triangle', vol: 0.065, delay: i * 0.09 })); },
+  vineok: () => { [587, 734, 880, 1174, 1468].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, haygot: () => { noise(0.12, { vol: 0.18, freq: 1500 });[587, 740, 880].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); }, hayno: () => { noise(0.16, { vol: 0.2, freq: 1200 });tone(262, 0.12, { type: 'triangle', vol: 0.045 }); }, hayok: () => { [523, 654, 784, 1046, 1308].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); },
+  acornlift: () => { tone(494, 0.1, { type: 'triangle', vol: 0.05, slide: 587 }); }, acornset: (x) => { noise(0.05, { vol: 0.16, freq: 600 }); tone(x === 2 ? 330 : 440, 0.16, { type: 'triangle', vol: 0.06 }); if (x === 2) tone(247, 0.24, { type: 'triangle', vol: 0.055, delay: 0.12 }); }, acornhome: () => { tone(440, 0.1, { type: 'triangle', vol: 0.045, slide: 392 }); }, acorngot: () => { noise(0.08, { vol: 0.24, freq: 1200 });[659, 830, 988].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); },
+  acornno: () => { noise(0.08, { vol: 0.2, freq: 900 });tone(220, 0.14, { type: 'triangle', vol: 0.06 }); tone(185, 0.2, { type: 'triangle', vol: 0.06, delay: 0.12 }); }, acornok: () => { [659, 824, 988, 1318, 1648].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, treebump: () => { noise(0.25, { vol: 0.3, freq: 220 });tone(110, 0.4, { type: 'triangle', vol: 0.1, slide: 70 }); [0, 1, 2].forEach(i => noise(0.05, { vol: 0.14, freq: 800, delay: 0.25 + i * 0.08 })); },
   // g13 ひまつぶしの ぎんが
   racecard: (x) => { noise(0.05, { vol: 0.12, freq: 2200 }); tone(330 + (x || 1) * 60, 0.18, { type: 'triangle', vol: 0.065 }); }, racestep: () => { noise(0.05, { vol: 0.14, freq: 600 });tone(700, 0.06, { type: 'triangle', vol: 0.045 }); }, racehole: () => { tone(392, 0.5, { type: 'sine', vol: 0.07, slide: 98 });noise(0.25, { vol: 0.14, freq: 300 }); }, raceok: () => { [523, 654, 784, 1046, 1308].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); },
   brickserve: () => { tone(523, 0.2, { type: 'sine', vol: 0.06, slide: 784 }); }, brickwall: () => { tone(330, 0.06, { type: 'square', vol: 0.05 }); }, brickback: () => { noise(0.05, { vol: 0.16, freq: 900 });tone(440, 0.12, { type: 'triangle', vol: 0.07 }); }, bricksmash: () => { noise(0.12, { vol: 0.22, freq: 1100 });tone(330, 0.3, { type: 'triangle', vol: 0.08, slide: 880 }); },
@@ -1285,6 +1301,32 @@ const TIP1 = {
   boatgo: ['風上へは まっすぐ すすめない。スピンで ほを かえそう', 'You can\'t sail straight upwind. Spin to tack'], rodstuck: ['この ぼうは さびて うごかない', 'This rod is rusted in place'], zaptie: ['おなじ 高さだと、かみなりは まよって おちない', 'When rods tie, the lightning can\'t choose'],
   pipeflip: ['おなじ 色の トンネルの 風が ぎゃくに なった！', 'Tunnels of that color now blow the other way!'], ribno: ['ここでは ないみたい。リボンの むきを 見よう', 'Not here. Look which way the ribbons point'],
   bagfull: ['ふくろが ふくらんだ！ ボスへ むけて スピン！', 'The bags are full! Spin one at the boss!'], bagempty: ['まだ しぼんでいる。大風を まとう', 'It is still flat. Wait for the gale'],
+  // g14
+  nutturn: ['ナッツが とおると 葉の むきが かわる', 'Every nut that passes flips the leaf'],
+  nutspill: ['ちがう かごに 入った。ぜんぶ もどすよ', 'Wrong basket. All the nuts go back'],
+  nutback: ['ナッツを 坂の 上に もどした', 'The nuts are back at the top'],
+  tosshit: ['かねが 鳴った！ のこりも ねらおう', 'Ding! Now for the rest of them'],
+  beewag: ['はちの むきと しっぽの 回数を 見て', 'Watch which way the bee goes and its wiggles'],
+  beeno: ['ここじゃ ない。太陽の むきが 絵の 上', 'Not this one. Up on the comb means sunward'],
+  fruitshake: ['おちて くる！ 輪の 小さい 所から', 'Here they come! Tightest ring first'],
+  fruitmiss: ['まにあわなかった。もういちど みのるよ', 'Missed one. The tree will fruit again'],
+  fruitburr: ['いがぐりだ！ 赤い 輪には 入らないで', 'A burr! Stay out of the red rings'],
+  tentset: ['数は その 列に おく かごの 数', 'The number is how many baskets go in that line'],
+  tentno: ['木の 上には おけない', 'No basket fits where a tree stands'],
+  logfall: ['まるたが とぎれた。流れの 上から もういちど', 'Out of logs. Jump on farther upstream'],
+  leafgone: ['葉が ちった。つぎの 葉は すぐ くるよ', 'That leaf is gone. Another is on its way'],
+  podstiff: ['この さやは むきが かわらない', 'This pod will not turn'],
+  podleft: ['とどかない さやが のこった', 'Some pods were never reached'],
+  podturn: ['むきが かわった。ドスンで はじけるよ', 'It turned. Pound a pod to set it off'],
+  vineon: ['まえに ゆれた ときに ジャンプ！', 'Jump off as it swings forward!'],
+  vinemole: ['もぐらさんの つるだった。目で たどろう', 'That was the mole\'s vine. Trace it by eye'],
+  vinegot: ['あたり！ つぎは もっと からまってるよ', 'Yes! The next tangle is worse'],
+  hayno: ['ここには いない。指の 先が まじわる 所は？', 'Not here. Where do the pointing lines cross?'],
+  haygot: ['いた！ あ、つぎの わらへ にげた', 'Found you! Oh, off to another haystack'],
+  acornlift: ['さらの 上で スピンすると のせられる', 'Spin at a pan to set it down'],
+  acornset: ['かたむいた ほうに おもい 実が ある', 'The heavy one is on the side that dips'],
+  acornno: ['かるかった。おもい 実が 入れかわった！', 'Too light. The heavy one has moved!'],
+  treebump: ['木に ぶつかって ナッツが おちた！', 'He hit the tree and shook a nut loose!'],
   // g13
   racecard: ['カードの 数だけ すすむ。1まい 1かいだけ', 'It moves that many squares. Each card works once'],
   racehole: ['あなに おちた。カードを ぜんぶ もどすよ', 'Into a hole! You get all your cards back'],

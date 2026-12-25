@@ -409,7 +409,10 @@
   // g13 ひまつぶしの ぎんが：場所と しかけは places/pastime.js
   const g13 = (root.GalaxyPlacesPastime || require('./places/pastime.js')).make({ Builder, T, dir, WORLDS });
 
-  const NEW = WORLDS.make({ Builder, course, T }), [g14, g15, g16, g17] = NEW, [g18, g19, g20, g21, g22, g23] = WORLDS2.make({ Builder, course, T });
+  // g14 みのりの くだものえん：場所と しかけは places/orchard.js
+  const g14 = (root.GalaxyPlacesOrchard || require('./places/orchard.js')).make({ Builder, T, dir, WORLDS });
+
+  const NEW = WORLDS.make({ Builder, course, T }), [g15, g16, g17] = NEW, [g18, g19, g20, g21, g22, g23] = WORLDS2.make({ Builder, course, T });
   const GALAXIES = [
     { id: 'g1', build: g1, need: 0, theme: 'grass', col: '#7fdc79', icon: 'ポ' },
     { id: 'g2', build: g2, need: 3, theme: 'ice', col: '#8fd8ff', icon: 'ひ' },
