@@ -51,6 +51,8 @@
     c.strokeStyle = 'rgba(255,220,170,.28)'; c.lineWidth = Math.max(1, 0.03 * s); c.beginPath(); c.moveTo(-0.47 * s, 0.3 * s); c.bezierCurveTo(-0.57 * s, L * 0.4, -0.69 * s, L * 0.7, -0.78 * s, L); c.stroke(); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.05 * s; [[0.8, -0.35, 0.2], [1.25, 0.45, -0.1], [1.8, -0.5, 0.15]].forEach(q => { if (q[0] * s > L) return; c.beginPath(); c.moveTo(q[1] * s, q[0] * s); c.quadraticCurveTo(0, (q[0] + 0.16) * s, q[2] * s, (q[0] + 0.05) * s); c.stroke(); }); c.fillStyle = '#0a080c'; [0.5, 0.72].forEach(y => { c.beginPath(); c.arc(0.36 * s, y * s, 0.05 * s, 0, TAU); c.fill(); }); c.restore();
   }
   // うごきの 状態：ばね で 追いかける（手が 急に とばない）
+  // コマが とんでも はねないよう、1/90秒ずつ（長い 間は 0.5秒ぶんまで）
+  function step(dt, f) { const T = Math.min(0.5, Math.max(0, dt)), n = Math.ceil(T * 90); for (let i = 0; i < n; i++) f(T / n); }
   function create() {
     const R = { x: 0, y: 0, a: 0, va: 0, tx: 0, ty: 0, on: 0 }, L = { x: 0, y: 0, a: 0, pose: clone(POSE.relax), k: 0, vx: 0, vy: 0 }, G = clone(POSE.grip); let init = false, lvl = 0.4;
     // st と 画面 → 描く。o = { W, H, px, py, scale, dark, tip: {x,y,vx,vy} or null, level, cue: {x,y} or null, left: { x, y, pose } or null, now, dt, reduced }
@@ -58,7 +60,7 @@
       const { W, H, px, py } = o, s = clamp(o.scale * 0.076, 22, 56), dt = o.dt, kf = r => (init ? 1 - Math.exp(-dt * r) : 1), idle = o.reduced ? 0 : Math.sin(o.now * 1.3) * s * 0.05, blen = 2.9; lvl += (o.level - lvl) * kf(3);
       // 右手：棒の 先が さわった ところ。手は その 下、手くびは うごきに おくれて しなる
       const tipOn = !!o.tip, tx = tipOn ? o.tip.x : px + s * 0.55, ty = tipOn ? o.tip.y : py - s * 3.35 + idle; R.tx += (tx - R.tx) * (tipOn ? 1 : kf(6)); R.ty += (ty - R.ty) * (tipOn ? 1 : kf(6)); if (!init) { R.tx = tx; R.ty = ty; }
-      const ex = px + Math.max(s * 2.6, W * 0.13) + (R.tx - px) * 0.35, ey = H + s * 1.9, flick = tipOn ? clamp(o.tip.vx / (o.scale * 6), -0.5, 0.5) : 0, want = clamp(Math.atan2(R.tx - ex, ey - R.ty) * 0.75 - 0.12 + flick * 0.55, -1.25, 1.0); R.va += ((want - R.a) * 190 - R.va * 21) * dt; R.a = init ? clamp(R.a + R.va * dt, -1.5, 1.3) : want; const ang = R.a, wlen = (blen + 1.0) * s; // 棒と 手くびの むき
+      const ex = px + Math.max(s * 2.6, W * 0.13) + (R.tx - px) * 0.35, ey = H + s * 1.9, flick = tipOn ? clamp(o.tip.vx / (o.scale * 6), -0.5, 0.5) : 0, want = clamp(Math.atan2(R.tx - ex, ey - R.ty) * 0.75 - 0.12 + flick * 0.55, -1.25, 1.0); if (init) step(dt, h => { R.va += ((want - R.a) * 190 - R.va * 21) * h; R.a = clamp(R.a + R.va * h, -1.5, 1.3); }); else R.a = want; const ang = R.a, wlen = (blen + 1.0) * s; // 棒と 手くびの むき
       const hx = R.tx - Math.sin(ang) * wlen, hy = R.ty + Math.cos(ang) * wlen; // 手くび
       const ha = ang * 0.55 + Math.atan2(hx - ex, ey - hy) * 0.45 + 0.1;
       // 左手：キュー＝その 席を 指さす／大きく＝ひらいて 上げる／小さく＝手の ひらを ふせて 下げる／ふつう＝右手の かがみ
@@ -67,7 +69,7 @@
       else if (o.cue) { pose = POSE.point; lx = px + clamp((o.cue.x - px) * 0.55, -W * 0.36, W * 0.2) - s * 0.6; ly = lerp(H * 0.88, o.cue.y, 0.3); la = clamp(Math.atan2(o.cue.x - lx, Math.max(20, ly - o.cue.y)), -0.9, 0.9); }
       else if (tipOn) { pose = lvl > 0.62 ? POSE.open : lvl < 0.3 ? POSE.calm : POSE.relax; lx = px - Math.max(s * 2.7, W * 0.15) - sw * W * 0.45; ly = H * (0.93 - 0.2 * lvl) + bob * H * 0.12; la = 0.15 + sw * 0.4; }
       else { lx = px - s * 1.7; ly = py + s * 0.35 - idle; la = 0.28; }
-      ly = Math.min(ly, H - s * 0.1); if (!init) { L.x = lx; L.y = ly; L.a = la; } L.vx += ((lx - L.x) * 90 - L.vx * 17) * dt; L.vy += ((ly - L.y) * 90 - L.vy * 17) * dt; L.x += L.vx * dt; L.y += L.vy * dt; L.a += (la - L.a) * kf(9); blend(L.pose, pose, kf(9)); init = true;
+      ly = Math.min(ly, H - s * 0.1); if (!init) { L.x = lx; L.y = ly; L.a = la; } step(dt, h => { L.vx += ((lx - L.x) * 90 - L.vx * 17) * h; L.vy += ((ly - L.y) * 90 - L.vy * 17) * h; L.x += L.vx * h; L.y += L.vy * h; }); L.a += (la - L.a) * kf(9); blend(L.pose, pose, kf(9)); init = true;
       const g = clone(G); if (tipOn) { const p = clamp(Math.hypot(o.tip.vx, o.tip.vy) / (o.scale * 7), 0, 1); g.f[2][1] += 0.1 * (1 - p); g.f[3][1] += 0.22 * (1 - p); g.f[3][0] += 0.12 * (1 - p); } // 力を ぬくと 小指が ほどける
       const lex = px - Math.max(s * 2.6, W * 0.14) + (L.x - px) * 0.25, ley = H + s * 1.9; sleeve(c, lex, ley, L.x, L.y, s, o.dark); c.save(); c.translate(L.x, L.y); c.rotate(L.a + L.pose.w); c.scale(-s, s); hand(c, L.pose, null); c.restore();
       sleeve(c, ex, ey, hx, hy, s, o.dark); c.save(); c.translate(hx, hy); c.rotate(ha); c.scale(s, s); const bx = -0.5 * Math.cos(ha) + 1.16 * Math.sin(ha), by = -0.5 * Math.sin(ha) - 1.16 * Math.cos(ha), gx = hx + bx * s, gy = hy + by * s, dx = R.tx - gx, dy = R.ty - gy; hand(c, g, { ang: Math.atan2(dx, -dy) - ha, len: Math.hypot(dx, dy) / s }); c.restore();
@@ -75,5 +77,5 @@
     }
     return { draw, R, L };
   }
-  root.OrchHands = { create, hand, sleeve, POSE, blend, clone };
+  root.OrchHands = { create, step, hand, sleeve, POSE, blend, clone };
 })(typeof window !== 'undefined' ? window : globalThis);

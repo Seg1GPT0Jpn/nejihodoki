@@ -134,6 +134,8 @@ header > * { pointer-events: auto; }
 :focus-visible { outline: 2px solid var(--kb-focus); outline-offset: 2px; }
 #motionChip { min-height: 44px; padding: 0 12px; cursor: pointer; } #motionChip[data-state="on"] { border-color: var(--or-good); } #motionChip[data-state="denied"], #motionChip[data-state="unavailable"], #motionChip[data-state="nodata"] { border-color: var(--or-bad); }
 #hint { position: absolute; z-index: 7; left: 50%; top: 56px; transform: translateX(-50%); max-width: 92%; padding: 6px 12px; border-radius: 999px; background: var(--or-panel); backdrop-filter: blur(6px); border: 1px solid var(--or-line); color: var(--kb-ink); font: 800 12.5px var(--kb-font-body); text-align: center; pointer-events: none; }
+/* 舞台の 絵の 上でも 読めるように、こい 地の色 */
+.chip, .back, .icon, #hint { background: color-mix(in srgb, var(--kb-surface) 86%, transparent); }
 #practiceBar { position: absolute; z-index: 7; left: 50%; bottom: 64px; transform: translateX(-50%); width: min(92%, 420px); display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 8px 6px 12px; border-radius: 16px; background: var(--or-panel); border: 1px solid var(--or-line); font: 800 12.5px var(--kb-font-body); }
 #practiceBar .btn { min-height: 38px; padding: 4px 12px; font-size: 13px; }
 #howDemo { display: block; flex: 0 0 auto; width: 100%; max-width: 320px; height: clamp(64px, 24vh, 150px); object-fit: contain; margin: 2px auto 4px; border-radius: 12px; background: var(--or-panel); }

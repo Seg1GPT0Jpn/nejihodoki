@@ -118,6 +118,9 @@
       // light: pools from above, darker corners
       [[0.5, 0.62, 0.62, 0.3], [0.2, 0.6, 0.34, 0.18], [0.8, 0.6, 0.34, 0.18]].forEach(q => { const g = c.createRadialGradient(W * q[0], H * q[1], 4, W * q[0], H * q[1], W * q[2]); g.addColorStop(0, 'rgba(255,232,180,' + q[3] + ')'); g.addColorStop(1, 'rgba(255,220,160,0)'); c.fillStyle = g; c.fillRect(0, wallBot, W, H - wallBot); });
       if (dark) { const g = c.createRadialGradient(vx, H * 0.5, Math.min(W, H) * 0.42, vx, H * 0.5, Math.hypot(W, H) * 0.6); g.addColorStop(0, 'rgba(16,6,8,0)'); g.addColorStop(1, 'rgba(16,6,8,.62)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+      // 客席の 明かり：ダークは 本番の くらさ（舞台の まん中だけ 照らす）、ライトは 明るい リハーサルの 光
+      if (dark) { c.save(); c.globalCompositeOperation = 'multiply'; const g = c.createRadialGradient(vx, H * 0.72, H * 0.12, vx, H * 0.62, Math.max(W * 0.62, H * 0.9)); g.addColorStop(0, 'rgb(205,180,160)'); g.addColorStop(0.5, 'rgb(138,114,108)'); g.addColorStop(1, 'rgb(82,64,72)'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore(); }
+      else { c.save(); c.globalCompositeOperation = 'screen'; c.fillStyle = 'rgb(84,68,50)'; c.fillRect(0, 0, W, H); c.restore(); }
       A.hall = { cv: o.cv, dark };
     }
     // ---- the static foreground (pre-rendered): vignette, podium, rail and the conductor's stand -------------------------------------------------------------
@@ -278,7 +281,7 @@
         ctx.beginPath(); ctx.moveTo(x, y0 + 3); ctx.lineTo(x + 5, y0 + 9); ctx.lineTo(x - 5, y0 + 9); ctx.closePath(); ctx.fill();
       });
       if (st.mem) st.mem.forEach(p => { if (!p.w) return; ctx.fillStyle = st.pal.good; ctx.globalAlpha = 0.25 + 0.7 * p.w; ctx.fillRect(x0 + p.from / nB * w + 1, y0 + h - 13, Math.max(2, (p.to - p.from) / nB * w - 2), 2.5); ctx.globalAlpha = 1; });
-      if (st.marks) { ctx.fillStyle = st.pal.ink; ctx.strokeStyle = st.pal.ink; ctx.lineWidth = 1.4; st.marks.fermata.forEach(f => { const x = clamp(x0 + (f.k + 0.5) / nB * w, x0 + 6, x0 + w - 6), y = y0 + 20; ctx.beginPath(); ctx.arc(x, y, 5, Math.PI, 0); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y - 1.2, 1.2, 0, TAU); ctx.fill(); }); ctx.font = 'italic 700 9px Georgia, serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; if (w > 500) st.marks.rit.forEach(r => ctx.fillText('rit.', x0 + r.to / nB * w - 7, y0 + 18)); }
+      if (st.marks) { ctx.fillStyle = st.pal.ink; ctx.strokeStyle = st.pal.ink; ctx.lineWidth = 1.4; st.marks.fermata.forEach(f => { const x = clamp(x0 + (f.k + 0.5) / nB * w, x0 + 6, x0 + w - 6), y = y0 + 20; ctx.beginPath(); ctx.arc(x, y, 5, Math.PI, 0); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y - 1.2, 1.2, 0, TAU); ctx.fill(); }); ctx.font = 'italic 700 9px Georgia, serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; if (w > 500) st.marks.rit.forEach(r => ctx.fillText('rit.', x0 + r.to / nB * w - 14, y0 + 18)); }
       // playhead
       const px = x0 + pos * w; ctx.fillStyle = st.pal.ink; ctx.fillRect(px - 1, y0 + 4, 2, h - 8);
       ctx.font = '800 11px system-ui, sans-serif'; ctx.textBaseline = 'bottom'; ctx.fillStyle = st.pal.dim; ctx.textAlign = 'left'; ctx.fillText(st.barText, x0, y0 + h - 2);
@@ -362,7 +365,9 @@
       const M = A.mood; if (M.good > 0.02 || M.rag > 0.02) { c.fillStyle = M.rag > M.good ? 'rgba(220,70,50,' + (M.rag * 0.08) + ')' : 'rgba(255,214,130,' + (M.good * 0.07) + ')'; c.fillRect(0, 0, W, A.stageH); }
       // sections, back rows first
       A.seatList().forEach(s => { secState(s); drawFloor(s, st, time, P); });
+      c.save(); c.beginPath(); c.rect(0, 0, W, A.stageH); c.clip(); // 前の 奏者の 弓が 楽譜の おびに はみ出ない
       A.order.forEach(o => { if (o.q) drawFigure(c, o.s, A.state[o.s.id], o.q, st, time); else { const u = A.cam.head * o.st[2]; if (!SP) return; c.save(); c.translate(o.st[0], o.st[1] - u * 3.9); c.scale(u, u); P2.stand(c, SP); const pl = A.state[o.s.id].pl, m = pl[o.q0.i - 1]; if (m && m.page > 0.05 && STRINGS[o.s.inst]) P2.page(c, m.pageK); c.restore(); } });
+      c.restore();
       A.seatList().forEach(s => drawMark(s, st, time, P));
       drawLabels(st, P);
       c.drawImage(A.fore.cv, 0, 0, W, A.stageH);

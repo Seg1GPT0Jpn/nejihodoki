@@ -623,13 +623,13 @@ async function themes(env) {
   const out = {};
   for (const scheme of ['light', 'dark']) {
     const s = await open(env, { scheme }); const p = s.page; await p.waitForTimeout(300);
-    out[scheme] = { bg: await p.evaluate(() => getComputedStyle(document.body).backgroundColor), canvas: await p.evaluate(() => { const c = document.getElementById('board'); const d = c.getContext('2d').getImageData(4, 4, 1, 1).data; return [d[0], d[1], d[2]]; }), card: await p.evaluate(() => getComputedStyle(document.querySelector('.card')).backgroundImage.slice(0, 40)) };
+    out[scheme] = { bg: await p.evaluate(() => getComputedStyle(document.body).backgroundColor), canvas: await p.evaluate(() => { const c = document.getElementById('board'), h = Math.round(__orch.art.stageH * c.height / __orch.art.H), d = c.getContext('2d').getImageData(0, 0, c.width, h).data, m = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) m[k] += d[i + k]; return m.map(v => Math.round(v / (d.length / 4))); }) /* 舞台 ぜんたいの 平均（木の ホールは 1点では はかれない） */, card: await p.evaluate(() => getComputedStyle(document.querySelector('.card')).backgroundImage.slice(0, 40)) };
     await shot(p, '10-title-' + scheme); await startReal(p, 'nachtmusik', 'normal'); await p.waitForTimeout(400); await shot(p, '10-play-' + scheme);
     out[scheme].play = await p.evaluate(() => { const c = document.getElementById('board'); const d = c.getContext('2d').getImageData(c.width / 2, c.height * 0.2, 1, 1).data; return [d[0], d[1], d[2]]; });
     check(`${scheme}: no page errors`, s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
   }
   const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-  check('the canvas hall is dark in dark mode and light in light mode (' + lum(out.dark.canvas).toFixed(0) + ' vs ' + lum(out.light.canvas).toFixed(0) + ')', lum(out.dark.canvas) < 80 && lum(out.light.canvas) > 160, out);
+  check('the canvas hall is dark in dark mode and light in light mode (' + lum(out.dark.canvas).toFixed(0) + ' vs ' + lum(out.light.canvas).toFixed(0) + ')', lum(out.dark.canvas) < 80 && lum(out.light.canvas) > 130, out);
   check('the stage while playing follows too', lum(out.dark.play) < 120 && lum(out.light.play) > 140, out);
 }
 
