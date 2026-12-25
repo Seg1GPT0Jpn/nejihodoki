@@ -421,7 +421,8 @@
   const g19 = (root.GalaxyPlacesRopeway || require('./places/ropeway.js')).make({ Builder, T, dir, WORLDS });
   const g20 = (root.GalaxyPlacesCanal || require('./places/canal.js')).make({ Builder, T, dir, WORLDS });
   const g21 = (root.GalaxyPlacesFair || require('./places/fair.js')).make({ Builder, T, dir, WORLDS });
-  const [g22, g23] = WORLDS2.make({ Builder, course, T });
+  const g22 = (root.GalaxyPlacesDoodle || require('./places/doodle.js')).make({ Builder, T, dir, WORLDS });
+  const [g23] = WORLDS2.make({ Builder, course, T });
   const GALAXIES = [
     { id: 'g1', build: g1, need: 0, theme: 'grass', col: '#7fdc79', icon: 'ポ' },
     { id: 'g2', build: g2, need: 3, theme: 'ice', col: '#8fd8ff', icon: 'ひ' },

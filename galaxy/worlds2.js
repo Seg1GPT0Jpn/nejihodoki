@@ -191,16 +191,6 @@
   function make({ Builder, course: course0, T }) {
     const course = (b, mid, specs, meta) => course0(b, mid, specs, Object.assign({ redo: 1 }, meta, { lay: place(specs, meta.lay) }));
     const S = (k, o) => Object.assign({ k }, o || {});
-    // ほしくずで ひらく ちいさな 銀河。てきは すくなく、かんがえる 道
-    function g22() {
-      const b = Builder('g22', T('ひとふでがきの しま', 'One-Stroke Isle'), 'chalk', { n1: [0.12, 0.30, 0.26], n2: [0.72, 0.92, 0.80], band: [0.2, 0.9, 0.3], sun: [0.4, 0.7, -0.5], sunc: [1, 1, 0.94], stars: 0.2 });
-      const K = (n, o) => S('stroke', Object.assign({ way: path(ST[n]) }, o || {}));
-      course(b, 'g22m1', [K('a'), K('b'), S('strokeball'), K('c'), K('g'), K('d'), S('strokehill', { way: path(ST.b) }), K('h'), K('e')], { surf: 'board', secret: { id: 'g22x1', k: 2, trig: 'gold', sec: { k: 'stroke', way: path(ST.f) }, name: T('カキコの かきかけ', 'Doodle\'s Unfinished Page'), desc: T('むずかしくて カキコが あきらめた、大きな ひとふでがき', 'A drawing so tricky that Doodle gave up halfway.'), hint: T('黒ばんの 星で、金いろの らくがきを 3つ つかまえる', 'Catch three golden doodles on the blackboard star') }, name: T('1かいずつ ふむ 道', 'Step on Each One Once'), desc: T('ふんだ ますに 色が つく。2かい ふむと きえる。ぜんぶ ぬれたら、橋が かかる', 'Each square you step on fills with color. Step twice and it fades. Fill them all to draw the bridge.'), par: 190 });
-      course(b, 'g22m2', [K('h'), K('d'), K('b'), S('strokehop', { way: path(ST.a) }), K('e'), K('c'), K('f'), S('strokeball'), K('d')], { surf: 'board', lay: lay.climb, name: T('まよいがきの 大きな 絵', 'The Great Big Scribble'), desc: T('道は ひとつじゃ ない。わたり はじめる まえに、上から ながめて みよう', 'There is more than one way through. Take a good look before your first step.'), par: 200 });
-      course(b, 'g22m4', [K('a', { orb: 1 }), K('h', { orb: 1 }), K('g', { orb: 1 }), K('b', { orb: 1 })], { kind: 'comet', timer: 90, surf: 'board', name: T('らくがきの すいせい', 'Doodle Comet'), desc: T('とまらずに ひと筆で。はやいほど ランクが アップ' + NOLIM[0], 'One stroke, no stopping. Faster means a better rank' + NOLIM[1]), par: 80 });
-      course(b, 'g22hunt', [K('b', { lumi: 0 }), S('strokehill', { way: path(ST.h) }), K('c'), K('h', { lumi: 1 }), S('strokeball'), K('e'), S('strokehop', { way: path(ST.a) }), K('f'), S('strokeball'), K('d', { lumi: 2 }), S('strokehop', { way: path(ST.g) })], Object.assign({ lay: lay.zig, surf: 'board' }, HUNT(T, '黒ばんの すみの ルミを みつけよう', 'Find the 3 Lumi at the edges of the blackboard.')));
-      b.d.deco = [{ dir: [0.5, 0.35, -0.75], r: 30, col: [0.75, 0.95, 0.8], ring: 0 }, { dir: [-0.7, 0.2, -0.6], r: 16, col: [1, 0.85, 0.7] }]; return b.d;
-    }
     // おわりの あと：夜の いちばん むこう。ならった ことが ぜんぶ 出てくる
     function g23() {
       const b = Builder('g23', T('あさやけの みち', 'The Road to Dawn'), 'dawn', { n1: [0.34, 0.20, 0.46], n2: [1.0, 0.66, 0.44], band: [0.3, 0.6, 0.6], sun: [0.8, 0.12, -0.55], sunc: [1, 0.76, 0.52], stars: 0.5 });
@@ -210,7 +200,7 @@
       course(b, 'g23hunt', [S('cards', { n: 8, lumi: 0 }), S('roofs', { n: 5 }), S('walk', { r: 10, laps: 3, w: 5, surf: 'star' }), S('lock', { key: 1, lumi: 1, fish: 2 }), S('carousel', { n: 7 }), S('hooktower', { n: 7 }), S('walk', { r: 9, laps: 3, w: 5, surf: 'star' }), S('popfloor', { n: 6, lumi: 2 })], Object.assign({ lay: lay.zig, surf: 'star' }, HUNT(T, 'いちばん さきに 朝を 見に きた ルミを みつけよう', 'Find the 3 Lumi who came early to see the sunrise.')));
       b.d.deco = [{ dir: [0.75, 0.05, -0.65], r: 64, col: [1, 0.7, 0.45], ring: 0 }, { dir: [-0.6, 0.4, -0.6], r: 16, col: [0.7, 0.65, 1] }]; return b.d;
     }
-    return [g22, g23];
+    return [g23];
   }
   // 遠くの ならび（銀河の シルエット）と、そこの てき
   const far = (b, T, o, z, M) => ({ box: (n, x, y, dz, h, surf, rot) => b.box(T + 'sc' + n, [o[0] + x, o[1] + y, dz], h, Object.assign({ rr: 0.3, surf, g: 0, gr: 4, m: M }, rot ? { rot } : {})), sph: (n, x, y, dz, r, surf) => b.sph(T + 'sc' + n, [o[0] + x, o[1] + y, dz], r, { surf, g: 0, gr: 4, m: M }), cap: (n, x, y, dz, r, hl, surf, rot) => b.cap(T + 'sc' + n, [o[0] + x, o[1] + y, dz], r, hl, Object.assign({ surf, g: 0, gr: 4, m: M }, rot ? { rot } : {})) });
