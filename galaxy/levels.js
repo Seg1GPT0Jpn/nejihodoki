@@ -402,16 +402,8 @@
   // g11 きらきら すいしょうの どうくつ：場所と しかけは places/prism.js
   const g11 = (root.GalaxyPlacesPrism || require('./places/prism.js')).make({ Builder, T, dir, WORLDS });
 
-  function g12() {
-    const b = Builder('g12', T('ふかい うみの みぞ', 'Deep Trench'), 'ocean', { n1: [0.02, 0.12, 0.35], n2: [0.15, 0.6, 0.8], band: [0.6, 0.6, 0.3], sun: [0.2, 0.8, -0.5], sunc: [0.7, 0.95, 1], stars: 0.8, dark: 1, lens: [-0.7, 0.3, 0.65, 0.2] });
-    course(b, 'g12m1', [{ k: 'swing' }, { k: 'jellytower' }, { k: 'updraft' }, { k: 'pods', modes: ['pipe', 'pipe'] }, { k: 'swing' }, { k: 'crumble', n: 5, phase: 1 }, { k: 'walk', r: 9, laps: 1, w: 2 }, { k: 'chase' }, { k: 'bridge' }], { rev: 2, surf: 'water', hz: 3, name: T('うずまく みぞ', 'Whirling Trench'), desc: T('ゆれる月と ふきあげで ふかい うみの みぞを すすむ ながい たび', 'Swinging moons and updrafts in a deep ocean trench.'), par: 170 });
-    course(b, 'g12m2', [{ k: 'pods', modes: ['pipe', 'pipe'] }, { k: 'bridge' }, { k: 'swing' }, { k: 'updraft' }, { k: 'pullgap' }, { k: 'crumble', n: 5, phase: 1 }, { k: 'drillgate' }, { k: 'rail' }, { k: 'chase' }, { k: 'swing' }], { surf: 'water', hz: 3, name: T('ふかい あわの みち', 'Deep Bubble Road'), desc: T('パイプと ひっぱる場で あわの みちを めぐる ながい コース', 'Pipes and pull fields along a long bubble road.'), par: 170 });
-    course(b, 'g12m3', [{ k: 'swing' }, { k: 'updraft' }, { k: 'pods', modes: ['pipe', 'pipe'] }, { k: 'bridge' }, { k: 'walk', r: 10, laps: 3, w: 5 }, { k: 'pullgap' }, { k: 'walk', r: 10, laps: 4, w: 5 }, { k: 'crumble', n: 5, phase: 1 }, { k: 'updraft' }, { k: 'boss', r: 12, boss: { hp: 4, spd: 0.5, rs: 12, dblAt: 3, triAt: 2, stun: 6, look: 'king' } }], { surf: 'water', hz: 3, kind: 'boss', name: T('ボス リヴァイアサン', 'Boss: Leviathan'), desc: T('つづけて ドスンが 4かい！ 衝撃波も 2つ。スキを スピンで 5かい', 'It slams four times in a row with double shockwaves. Spin it 5 times when it is dazed.'), par: 250 });
-    course(b, 'g12m4', [{ k: 'walk', r: 9, laps: 2, w: 2, orb: 1 }, { k: 'stones', n: 10, surf: 'stone' }, { k: 'walk', r: 9, laps: 2, w: 3, orb: 1 }, { k: 'updraft' }, { k: 'walk', r: 8, laps: 2, w: 3, orb: 1 }], { kind: 'comet', timer: 100, surf: 'water', hz: 2, name: T('うみの すいせい', 'Trench Comet'), desc: T('ふかい うみで すいせいのかけらを あつめよう。はやいほど ランクが アップ', 'Collect comet orbs in the deep sea. Faster means a better rank.'), par: 100 });
-    course(b, 'g12hunt', [{ k: 'walk', r: 9, laps: 3, w: 2, lumi: 0 }, { k: 'swing' }, { k: 'walk', r: 9, laps: 3, w: 2, lumi: 1 }, { k: 'updraft' }, { k: 'walk', r: 9, laps: 3, w: 2 }, { k: 'walk', r: 10, laps: 3, w: 3 }, { k: 'walk', r: 9, laps: 3, w: 3 }, { k: 'walk', r: 10, laps: 4, w: 3, lumi: 2, li: 26 }, { k: 'walk', r: 10, laps: 3, w: 3 }], { kind: 'hunt', surf: 'water', hz: 2, name: T('かくれルミを さがせ', 'Hidden Lumi Hunt'), desc: T('ふかい うみの ルミを みつけよう', 'Find the 3 hidden Lumi in this galaxy.'), par: 160 });
-    b.d.deco = [{ dir: [-0.4, 0.3, -0.85], r: 62, col: [0.3, 0.75, 0.95], ring: 0 }, { dir: [0.8, 0.4, -0.4], r: 22, col: [0.6, 1, 0.9], ring: 1 }, { dir: [0.0, -0.5, 0.85], r: 30, col: [0.4, 0.5, 1] }];
-    return b.d;
-  }
+  // g12 ふかい うみの みぞ：場所と しかけは places/abyss.js
+  const g12 = (root.GalaxyPlacesAbyss || require('./places/abyss.js')).make({ Builder, T, dir, WORLDS });
 
   // 裏ラストステージ「ひまつぶしの ぎんが」：ほんとうの おわりのあとで ひらく。ひまつぶし工房の ゲームたちへの オマージュの たび。
   function g13() {
