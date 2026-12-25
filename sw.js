@@ -12,7 +12,7 @@ const OFFLINE = './offline.html';
 const NAV_TIMEOUT = 4000;
 const CORE = ['./common/orient.js', './common/orient-shell.html', './', './index.html', OFFLINE, './firebase-config.js', './manifest.webmanifest',
   './apple-touch-icon.png', './favicon-32.png', // (the manifest icons are fetched by the browser itself when it installs; not needed offline)
-  './common/cloud.js', './common/i18n.js', './common/clear-saves.json', './common/versus.js', './common/turnroom.js', './common/games.js', './common/platform.js', './common/achievements.js', './common/rank.js',
+  './common/cloud.js', './common/i18n.js', './common/clear-saves.json', './galaxy/show.js', './music/list.js', './music/app.js', './common/versus.js', './common/turnroom.js', './common/games.js', './common/platform.js', './common/achievements.js', './common/rank.js',
   './common/game.js', './common/audio.js', './common/tunes.js', './common/ui.js', './common/howto.js', './common/theme.css', './common/ui.css',
   './common/studyguard.js', './common/friends.js', './common/account.js', './common/news.js', './common/news.json'];
 // ゲームのページが読み込む、登録簿にないファイル（エンジン・データ）
@@ -20,7 +20,7 @@ const ENGINES = ['./puff/engine.js', './puff/rooms.js', './puff/levels.js', './p
   './hole/cities/fujisawa.json', './hole/cities/shonandai.json', './hole/cities/kamiooka.json', './hole/cities/shonanhs.json',
   './hole/cities/shibuya.json', './hole/cities/asakusa.json', './hole/cities/shinjuku.json', './hole/cities/yokohama.json', './hole/cities/dotonbori.json', './hole/cities/osakajo.json', './hole/cities/kyoto.json', './hole/cities/nagoya.json', './hole/cities/sapporo.json', './hole/cities/fukuoka.json'];
 // ページ（オフラインで開けるのは、一度開いたものだけ）
-const PAGES = REG.games.map(g => './' + g.path).concat(['./ranking/', './about/', './profile/']);
+const PAGES = REG.games.map(g => './' + g.path).concat(['./ranking/', './about/', './profile/', './music/']);
 const CACHE_FIRST_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const SCOPE = self.registration.scope;
 // まなびの工房の問題（data/ 約16MB と content/）は、はじめに保存しない。使った分だけ、保存した写しを先に返して、裏で確かめ直す

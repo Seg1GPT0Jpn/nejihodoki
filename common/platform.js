@@ -1027,6 +1027,10 @@
     game: game, games: games, genres: genres, launch: launch, rankable: rankable, fx: fx, theme: theme,
     _sessions: sessions,
   };
+  // ゲームの アイコン（絵 img/icons/<id>.webp。まだ 読めない・オフラインの ときは 下の SVG が 見える）
+  KoboPlatform.iconHtml = function (g, base) {
+    return (g.iconSvg || '') + '<img class="kb-gicon" src="' + (base || '') + 'img/icons/' + encodeURIComponent(g.id) + '.webp" alt="" width="192" height="192" loading="lazy" decoding="async" onerror="this.remove()">';
+  };
   root.KoboPlatform = KoboPlatform;
   if (typeof module === 'object' && module && module.exports) module.exports = KoboPlatform;
 

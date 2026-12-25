@@ -7,18 +7,18 @@
   // ---------- 曲 ----------
   // f ファイル, b 中身の 番号（sw.js が 写しを ずっと 使えるように）, loop くり返す ところ（秒）, g 大きさ
   const TUNES = {
-    over: { f: 'overture.mp3', b: 1, loop: [20.439855, 100.439855], g: 0.85 },
-    main: { f: 'main-theme.mp3', b: 1, loop: null, g: 1 },
-    egg: { f: 'meadow.mp3', b: 1, loop: [9.623684, 135.939474], g: 0.55 },
-    box: { f: 'music-box.mp3', b: 1, loop: [6.816667, 113.483333], g: 0.6 },
-    deck1: { f: 'station-1.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55 },
-    deck2: { f: 'station-2.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55 },
-    deck3: { f: 'station-3.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55 },
-    boss1: { f: 'boss-1.mp3', b: 1, loop: [9.263924, 70.023418], g: 0.6 },
-    boss2: { f: 'boss-2.mp3', b: 1, loop: [8.331818, 62.877273], g: 0.6 },
-    toy: { f: 'toy-march.mp3', b: 1, loop: [7.422727, 138.331818], g: 0.55 },
-    rock: { f: 'fortress.mp3', b: 1, loop: [10.150000, 130.150000], g: 0.55 },
-    wind: { f: 'wind-garden.mp3', b: 1, loop: [16.15, 163.35], g: 0.55 },
+    over: { f: 'overture.mp3', b: 1, loop: [20.439855, 100.439855], g: 0.85, ja: 'じょきょく「ほしの あいだへ」', en: 'Overture: Among the Stars' },
+    main: { f: 'main-theme.mp3', b: 1, loop: null, g: 1, ja: 'メインテーマ', en: 'Main Theme' },
+    egg: { f: 'meadow.mp3', b: 1, loop: [9.623684, 135.939474], g: 0.55, ja: 'はじまりの そうげん', en: 'First Meadow' },
+    box: { f: 'music-box.mp3', b: 1, loop: [6.816667, 113.483333], g: 0.6, ja: 'ねむりぼしの うた', en: 'Song of the Sleeping Star' },
+    deck1: { f: 'station-1.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55, ja: 'ほしみ台の ワルツ 1', en: 'Station Waltz I' },
+    deck2: { f: 'station-2.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55, ja: 'ほしみ台の ワルツ 2', en: 'Station Waltz II' },
+    deck3: { f: 'station-3.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55, ja: 'ほしみ台の ワルツ 3', en: 'Station Waltz III' },
+    boss1: { f: 'boss-1.mp3', b: 1, loop: [9.263924, 70.023418], g: 0.6, ja: 'あばれる ちからもち', en: 'Rampage' },
+    boss2: { f: 'boss-2.mp3', b: 1, loop: [8.331818, 62.877273], g: 0.6, ja: 'あばれる ちからもち・いかり', en: 'Rampage, Enraged' },
+    toy: { f: 'toy-march.mp3', b: 1, loop: [7.422727, 138.331818], g: 0.55, ja: 'おもちゃの ぴょんぴょん こうしん', en: 'Toy Hop March' },
+    rock: { f: 'fortress.mp3', b: 1, loop: [10.150000, 130.150000], g: 0.55, ja: 'いわの とりで', en: 'Fortress of Stone' },
+    wind: { f: 'wind-garden.mp3', b: 1, loop: [16.15, 163.35], g: 0.55, ja: 'かぜの にわ', en: 'Garden of Wind' },
     // pack（tools/bgm/songs.py の 曲）
     ice: { f: 'ice.mp3', b: 1, loop: [8.721429, 94.435714], g: 0.5, ja: 'こおりの すず', en: 'Ice Bells' },
     lava: { f: 'lava.mp3', b: 1, loop: [7.106522, 76.671739], g: 0.5, ja: 'ぐつぐつ ドラム', en: 'Boiling Drums' },
@@ -111,6 +111,6 @@
       [93.25, 999, L('おしまい', 'The End'), [L('あそんでくれて ありがとう！', 'Thank you for playing!')], 'logo'],
     ].map(c => ({ a: M(c[0]), b: M(c[1]), h: c[2], p: c[3], k: c[4] || '' }));
   }
-  const GalaxyShow = { TUNES, url, tuneFor, deckOf, SAD, OPENING, ROLL, cards, M, LEN: 169 };
+  const GalaxyShow = { TUNES, GAL_TUNE, url, tuneFor, deckOf, SAD, OPENING, ROLL, cards, M, LEN: 169 };
   if (typeof module !== 'undefined' && module.exports) module.exports = GalaxyShow; else root.GalaxyShow = GalaxyShow;
 })(typeof window !== 'undefined' ? window : globalThis);

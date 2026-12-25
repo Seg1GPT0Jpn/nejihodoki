@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ひまつぶし ミュージック</title>
+<meta name="description" content="ひまつぶし工房のゲームで流れるオリジナル曲が、広告なし・無料で聴けます。">
+<meta name="theme-color" content="#1d2a35">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="stylesheet" href="../common/theme.css">
+<link rel="stylesheet" href="../common/ui.css">
+<script src="../common/i18n.js"></script>
+<script src="../common/games.js"></script>
+<script src="../common/platform.js"></script>
+<script>
+KoboI18n.add({ en: {
+  'ひまつぶし ミュージック': 'Himatsubushi Music', 'ゲーム一覧': 'Games', 'ホーム': 'Home', 'さがす': 'Search', 'ライブラリ': 'Library',
+  'あそんだゲームの曲': 'From games you played', '気分と場面で選ぶ': 'By mood and moment', 'ゲームからさがす': 'Browse by game', 'いまの時間に': 'Right now', 'すべて見る': 'See all', 'さいきん聴いた曲': 'Recently played',
+  '曲名・ゲームの名前': 'Tune or game name', '新しい順': 'Newest', 'なまえ順': 'By name', '並べかえ': 'Sort', '見つかりませんでした。': 'Nothing found.', '曲': 'Tunes', 'ゲーム': 'Games',
+  'お気に入り': 'Favorites', 'マイプレイリスト': 'My playlists', '新しいプレイリスト': 'New playlist', 'プレイリストに追加': 'Add to playlist', 'プレイリストの名前': 'Playlist name', '名前を変える': 'Rename', 'このプレイリストを消す': 'Delete this playlist', '「{n}」を消しますか？ 曲そのものは消えません。': 'Delete “{n}”? The tunes themselves stay.', '消す': 'Delete', '決定': 'OK', 'やめる': 'Cancel', 'とじる': 'Close',
+  'まだ曲がありません。♡ を押した曲がここに集まります。': 'Nothing here yet. Tunes you ♡ are collected here.', 'まだ曲がありません。曲の画面の「＋」から入れられます。': 'Nothing here yet. Use “＋” on the player to add tunes.', '「{n}」に入れました': 'Added to “{n}”', '「{n}」から外しました': 'Removed from “{n}”', 'お気に入りに入れました': 'Added to favorites', 'お気に入りから外しました': 'Removed from favorites', '上へ': 'Move up', 'この曲を外す': 'Remove this tune',
+  '再生': 'Play', '一時停止': 'Pause', 'シャッフル': 'Shuffle', '前の曲': 'Previous tune', '次の曲': 'Next tune', '再生位置': 'Position', 'くり返し：ぜんぶ': 'Repeat: all', 'くり返し：この曲': 'Repeat: this tune', '曲の画面をひらく': 'Open the player', 'つぎに流れる曲': 'Up next', '{n}曲': '{n} tunes',
+  'ながさチェンジ': 'Change length', 'もとのまま': 'Original', '{n}分': '{n} min', '曲のとちゅうを切れ目なくくり返して、えらんだ長さまでのばします。さいごは、しずかに消えます。': 'The tune loops without a gap up to the length you choose, then fades out gently.', 'この曲は、はじめから終わりまでで1つの曲なので、のばせません。': 'This piece is complete from start to finish, so it cannot be extended.', '長い曲を用意しています…': 'Preparing the longer version…', 'この端末では、のばした曲を作れませんでした。もとの長さで流します。': 'This device could not make the longer version. Playing the original length.',
+  'おやすみタイマー': 'Sleep timer', 'オフ': 'Off', 'この曲が終わるまで': 'Until this tune ends', 'あと{n}分': '{n} min left', '曲の終わりまで': 'End of tune',
+  'ダウンロード': 'Download', 'ダウンロードずみ': 'Downloaded', 'ダウンロード中 {a}/{b}': 'Downloading {a}/{b}', 'ダウンロードできませんでした。通信を確かめてください。': 'Could not download. Check your connection.', '端末に入れました。電波がなくても聴けます。': 'Saved on this device. You can listen offline.', '全体の設定': 'Settings',
+  'ネタバレ防止': 'Spoiler shield', 'ネタバレ防止：オンのゲームは、曲の名前と絵をかくします。': 'Spoiler shield: tune names and pictures are hidden for the games you turn on.', 'ひみつの曲': 'Hidden tune', 'ネタバレ防止中': 'Hidden by the spoiler shield',
+  '指揮者ゲームで振る': 'Conduct it yourself', 'このゲームで遊ぶ': 'Play this game', 'いっしょに流れるゲーム': 'Heard in',
+  'タイトル': 'Title screen', 'オープニング': 'Opening', '絵本と、かなしい場面': 'Storybook and sad scenes', 'ほしみ台': 'Observatory', 'ほしみ台（銀河をすくうと楽器がふえる）': 'Observatory (more instruments as you save galaxies)', 'ボス': 'Boss battle', 'ボスが怒ったとき': 'When the boss gets angry', '{n}番目の銀河': 'Galaxy {n}', 'これから登場する銀河': 'A galaxy still to come', 'ほか{n}本': '+{n} more',
+  '全体の音がミュートになっています。': 'Sound is muted for all games.', '音を出す': 'Unmute', 'この曲を読みこめませんでした。通信を確かめて、もう一度押してください。': 'Could not load this tune. Check your connection and try again.', '読みこみ中…': 'Loading…',
+} });
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; background: var(--kb-bg); }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; background: var(--kb-bg); color: var(--kb-ink); font-family: var(--kb-font-body); -webkit-tap-highlight-color: transparent; }
+button, input { font-family: inherit; } button { color: inherit; } button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--kb-focus); outline-offset: 2px; }
+.kb-bar { max-width: 880px; margin: 0 auto; border-bottom: 0; box-sizing: border-box; }
+main { max-width: 880px; margin: 0 auto; box-sizing: border-box; padding: 4px max(16px, var(--kb-sar)) 190px max(16px, var(--kb-sal)); }
+h2 { margin: 22px 0 10px; font-size: 18px; } .hd { display: flex; align-items: baseline; justify-content: space-between; } .hd button { border: 0; background: none; color: var(--kb-accent-text); font-weight: 800; font-size: 13px; min-height: 44px; cursor: pointer; }
+.pic { position: relative; display: block; overflow: hidden; background: var(--kb-surface-2); } .pic img, .pic svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.pic.hid { background: linear-gradient(135deg, #3a3350, #1c1a2c); } .pic.hid::after { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 900 1.6em var(--kb-font-display, sans-serif); opacity: .8; }
+.pic.four { display: grid; grid-template-columns: 1fr 1fr; } .pic.four .pic { height: auto; aspect-ratio: 1; }
+.rail { display: flex; align-items: flex-start; gap: 12px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 6px; scrollbar-width: none; scroll-snap-type: x proximity; } .rail::-webkit-scrollbar { display: none; }
+.pc { flex: 0 0 148px; scroll-snap-align: start; scroll-margin-left: 16px; border: 0; padding: 0; background: none; text-align: left; cursor: pointer; } .pc .pic { width: 100%; aspect-ratio: 1; border-radius: 16px; box-shadow: 0 3px 12px rgba(0, 0, 0, .22); }
+.pc b { display: block; margin-top: 8px; font-size: 14px; line-height: 1.35; } .pc small { display: block; font-size: 12px; color: var(--kb-dim); line-height: 1.4; }
+.pc.g { flex-basis: 92px; text-align: center; } .pc.g .pic { border-radius: 22px; } .pc.g b { font-size: 12px; } .grid { display: grid; align-items: start; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 14px 12px; }
+.hero { width: 100%; border: 0; padding: 0; text-align: left; cursor: pointer; display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 14px; align-items: center; background: linear-gradient(120deg, var(--kb-accent-soft), var(--kb-surface)); border-radius: 20px; overflow: hidden; } .hero .pic { aspect-ratio: 1; width: 100%; } .hero > span:nth-child(2) { padding: 12px 12px 12px 0; } .hero small { font-size: 12px; font-weight: 800; color: var(--kb-accent-text); } .hero b { display: block; font-size: 21px; line-height: 1.3; margin: 2px 0 4px; } .hero i { font-style: normal; font-size: 12.5px; color: var(--kb-dim); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.5; }
+.tl { list-style: none; margin: 0; padding: 0; } .tl li { display: flex; align-items: center; border-radius: 12px; } .tl li.now { background: var(--kb-accent-soft); }
+.tu { flex: 1; min-width: 0; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 64px; padding: 6px; border: 0; background: none; text-align: left; cursor: pointer; } .tu .pic { width: 52px; height: 52px; border-radius: 10px; }
+.tu b, .mini b { display: block; font-size: 14.5px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tu small, .mini small { display: block; font-size: 12px; color: var(--kb-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .now .tu b { color: var(--kb-accent-text); }
+.ib { flex: none; width: 44px; height: 48px; display: grid; place-items: center; border: 0; background: none; padding: 0; cursor: pointer; border-radius: 12px; color: var(--kb-dim); } .ib svg { width: 22px; height: 22px; } .ib.on { color: #ef5a78; }
+.top { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 16px; align-items: end; margin: 8px 0 12px; } .top .pic { width: 100%; aspect-ratio: 1; border-radius: 18px; box-shadow: 0 6px 20px rgba(0, 0, 0, .28); } .top h2 { margin: 0 0 4px; font-size: 22px; line-height: 1.3; overflow-wrap: anywhere; } .top p { margin: 0; font-size: 13px; color: var(--kb-dim); line-height: 1.6; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; } .pill { min-height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--kb-line); background: var(--kb-surface); font-weight: 800; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; color: var(--kb-ink); text-decoration: none; box-sizing: border-box; } .pill svg { width: 20px; height: 20px; } .pill.pri { background: var(--kb-accent); color: var(--kb-accent-ink); border-color: var(--kb-accent); } .pill[disabled] { opacity: .65; cursor: default; }
+.sr { width: 100%; box-sizing: border-box; height: 50px; border-radius: 999px; border: 1px solid var(--kb-line); background: var(--kb-surface); color: var(--kb-ink); font-size: 16px; padding: 0 20px; margin-top: 6px; } .srt { display: flex; gap: 8px; margin: 12px 0; } .srt .pill { min-height: 44px; padding: 0 16px; font-size: 13px; } .srt .sel { background: var(--kb-accent); color: var(--kb-accent-ink); border-color: var(--kb-accent); }
+.empty { color: var(--kb-dim); font-size: 14px; line-height: 1.8; padding: 18px 4px; }
+.sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-size: 14px; border-top: 1px solid var(--kb-line); } .sw input { width: 26px; height: 26px; accent-color: var(--kb-accent); }
+.foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--kb-surface); border-top: 1px solid var(--kb-line); padding-bottom: var(--kb-sab, 0px); box-shadow: 0 -6px 24px rgba(0, 0, 0, .16); } .foot .in { max-width: 880px; margin: 0 auto; }
+.mini { display: grid; grid-template-columns: minmax(0, 1fr) 52px 48px; align-items: center; position: relative; padding: 0 6px 0 10px; } .mini .op { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 10px; align-items: center; border: 0; background: none; padding: 7px 0; text-align: left; cursor: pointer; min-width: 0; } .mini .pic { width: 46px; height: 46px; border-radius: 9px; } .mini .ib { color: var(--kb-ink); width: 48px; } .mini .ib svg { width: 28px; height: 28px; } .mini .bar { position: absolute; left: 0; top: -1px; height: 2px; background: var(--kb-accent); width: 0; }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--kb-line); } .tabs button { border: 0; background: none; min-height: 54px; font-size: 11.5px; font-weight: 800; color: var(--kb-dim); cursor: pointer; display: grid; justify-items: center; align-content: center; gap: 2px; } .tabs svg { width: 23px; height: 23px; } .tabs [aria-selected="true"] { color: var(--kb-accent-text); }
+.full { overflow-anchor: none; position: fixed; inset: 0; z-index: 20; background: var(--kb-bg); overflow-y: auto; overscroll-behavior: contain; animation: up .25s ease-out; } @keyframes up { from { transform: translateY(6%); opacity: 0; } } .full .bg { position: absolute; inset: 0; height: 70vh; overflow: hidden; opacity: .45; -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); } .full .bg .pic { width: 100%; height: 100%; filter: blur(34px) saturate(1.3); transform: scale(1.2); background: none; }
+.fin > * { flex: none; }
+.fin { position: relative; min-height: 100%; box-sizing: border-box; max-width: 520px; margin: 0 auto; padding: calc(8px + var(--kb-sat, 0px)) 22px calc(22px + var(--kb-sab, 0px)); display: flex; flex-direction: column; } .fin .hd { align-items: center; font-size: 13px; font-weight: 800; color: var(--kb-dim); } .fin .hd button { color: var(--kb-ink); }
+.art { width: 100%; aspect-ratio: 3 / 2; border-radius: 20px; margin: 10px 0 18px; box-shadow: 0 14px 40px rgba(0, 0, 0, .35); } .tt { display: grid; grid-template-columns: minmax(0, 1fr) 46px 46px; align-items: center; } .tt b { font-size: 21px; line-height: 1.35; display: block; } .tt small { display: block; font-size: 13px; color: var(--kb-dim); line-height: 1.5; margin-top: 2px; } .tt .ib svg { width: 27px; height: 27px; }
+.fin input[type=range] { width: 100%; height: 34px; margin: 10px 0 0; accent-color: var(--kb-accent); } .tm { display: flex; justify-content: space-between; font-size: 12px; color: var(--kb-dim); font-variant-numeric: tabular-nums; }
+.ctl { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 14px; } .ctl button { width: 54px; height: 54px; border: 0; background: none; border-radius: 50%; cursor: pointer; display: grid; place-items: center; padding: 0; color: var(--kb-ink); } .ctl svg { width: 30px; height: 30px; } .ctl .pp { width: 74px; height: 74px; background: var(--kb-accent); color: var(--kb-accent-ink); } .ctl .pp svg { width: 38px; height: 38px; } .ctl .off { color: var(--kb-dim); opacity: .7; } .ctl .sel { color: var(--kb-accent-text); background: var(--kb-accent-soft); } .ctl .sm svg { width: 25px; height: 25px; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .opts .pill { justify-content: center; padding: 6px 10px; font-size: 13px; background: color-mix(in srgb, var(--kb-surface) 80%, transparent); text-align: center; } .opts .on { border-color: var(--kb-accent); color: var(--kb-accent-text); } .opts .w { grid-column: 1 / -1; }
+.msg { margin: 8px 0 0; font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 8px; line-height: 1.5; } .msg button { flex: none; }
+.pick { display: grid; gap: 8px; } .pick button { min-height: 50px; border-radius: 14px; border: 1px solid var(--kb-line); background: var(--kb-surface); font-weight: 800; font-size: 15px; cursor: pointer; text-align: left; padding: 0 16px; } .pick .sel { border-color: var(--kb-accent); background: var(--kb-accent-soft); } .pick p { margin: 0 0 4px; font-size: 13px; line-height: 1.7; color: var(--kb-dim); }
+@media (min-width: 700px) { .pc { flex-basis: 170px; } .hero { grid-template-columns: 190px minmax(0, 1fr); } .hero b { font-size: 28px; } .tl.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; } .tl.two li { min-width: 0; } }
+@media (max-height: 480px) { .fin { max-width: 860px; display: grid; grid-template-columns: 44% 1fr; column-gap: 26px; align-content: start; } .fin .hd, .fin .qu { grid-column: 1 / -1; } .art { grid-row: span 6; margin: 4px 0; } .tabs button { min-height: 44px; grid-auto-flow: column; gap: 6px; } }
+@media (prefers-reduced-motion: reduce) { .full { animation: none; } }
+</style>
+</head>
+<body>
+<header class="kb-bar kb-ui" id="bar">
+  <a class="kb-back" id="back" href="../"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span id="backT" data-i18n>ゲーム一覧</span></a>
+  <h1 class="kb-bar__title" data-i18n>ひまつぶし ミュージック</h1>
+  <div class="kb-bar__actions" id="actions"></div>
+</header>
+<main id="view" class="kb-ui" tabindex="-1" style="outline:0"></main>
+<div class="foot kb-ui"><div class="in">
+  <div class="mini" id="mini" hidden><i class="bar" id="mBar"></i><button class="op" id="mOpen" type="button" aria-label="曲の画面をひらく" data-i18n-attr="aria-label"><span class="pic" id="mPic"></span><span><b id="mT"></b><small id="mW"></small></span></button><button class="ib" id="mPlay" type="button"></button><button class="ib" id="mNext" type="button" aria-label="次の曲" data-i18n-attr="aria-label"></button></div>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+</div></div>
+<section class="full kb-ui" id="full" role="dialog" aria-modal="true" aria-label="ひまつぶし ミュージック" data-i18n-attr="aria-label" hidden></section>
+<script src="../common/audio.js"></script>
+<script src="../common/ui.js"></script>
+<script src="../common/tunes.js"></script>
+<script src="../galaxy/show.js"></script>
+<script src="list.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

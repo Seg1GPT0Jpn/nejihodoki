@@ -84,7 +84,8 @@
 - **あなぼこシティを直すときは、まず `git pull origin main` で最新にしてから始めてください。** 同じファイルを同時に直すとぶつかります。
 - 作業中のものは `games-wip` ブランチに一時保存しています。これは公開されません。
 - 途中の作業の つづき（2026-12-25 時点）：
-  - `games-wip-next`＝次に公開する BUILD 188（指揮者ゲームの新しい舞台・手・左手・間・けいこ、曲の追加、ほかのゲームの BGM、銀河15）。のこりは `node tools/tests/orchestra-play.js`（20〜30分）と公開前テスト、`sw.js` の BUILD を 188 に、main と gh-pages へプッシュ。
+  - `games-wip-next`＝次に公開する BUILD 189（ゲームごとの絵のアイコン `img/icons/*.webp`、「ひまつぶし ミュージック」`music/`、指揮者ゲームの細かい直し）。BUILD 188 までは公開ずみ。
+  - 「ひまつぶし ミュージック」：曲の表は `galaxy/show.js` と `common/tunes.js`、プレイリストと公開ずみの銀河の数 `LIVE` は `music/list.js`、画面と再生は `music/app.js`。銀河を公開するときは `LIVE` を増やし、`img/music/<曲>.webp`（720×480）を足す。
   - `games-wip-galaxy`＝銀河16の途中（まだ公開しない）。`games-wip-galaxy-drafts`＝銀河17〜23の下書き（1銀河＝1コミット、番号順）。
   - `games-wip-sports`＝スポーツの新種目「いかだボクシング」の計算部分まで。
 - Firestore のルールは `firestore.rules` です。変えた場合は、オーナーが Firebase コンソールに貼り付ける必要があります。
