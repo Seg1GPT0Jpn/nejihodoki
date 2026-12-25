@@ -430,6 +430,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
 <script src="pastime.js"></script>
 <script src="orchard.js"></script>
 <script src="stagecraft.js"></script>
+<script src="bathhouse.js"></script>
 <script src="gimmicks.js"></script>
 <script src="engine.js"></script>
 <script src="worlds.js"></script>
@@ -450,6 +451,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
 <script src="places/pastime.js"></script>
 <script src="places/orchard.js"></script>
 <script src="places/stagecraft.js"></script>
+<script src="places/bathhouse.js"></script>
 <script src="levels.js"></script>
 <script src="shade.js"></script>
 <script src="gl.js"></script>
@@ -468,6 +470,7 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip,
 <script src="pastimeart.js"></script>
 <script src="orchardart.js"></script>
 <script src="stagecraftart.js"></script>
+<script src="bathhouseart.js"></script>
 <script src="gimart.js"></script>
 <script src="art.js"></script>
 <script src="cast.js"></script>
@@ -625,6 +628,24 @@ const SND = {
   gophstuck: () => { [784, 740, 784, 740].forEach((f, i) => tone(f, 0.06, { type: 'triangle', vol: 0.05, delay: i * 0.07 })); }, gophgot: () => { noise(0.08, { vol: 0.12, freq: 1300 }); [659, 831, 988, 1319].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.06, delay: i * 0.06 })); }, gophok: () => { [659, 831, 988, 1319, 1661].forEach((f, i) => tone(f, 0.24, { type: 'triangle', vol: 0.06, delay: i * 0.07 })); },
   holelid: () => { noise(0.1, { vol: 0.16, freq: 440 }); tone(165, 0.16, { type: 'triangle', vol: 0.08, slide: 131 }); }, holeopen: () => { noise(0.08, { vol: 0.1, freq: 640 }); tone(196, 0.14, { type: 'triangle', vol: 0.06, slide: 262 }); }, holeno: () => { tone(233, 0.14, { type: 'triangle', vol: 0.06 }); tone(196, 0.2, { type: 'triangle', vol: 0.06, delay: 0.12 }); },
   jarpour: () => { noise(0.8, { vol: 0.12, freq: 1500 }); [659, 523, 440].forEach((f, i) => tone(f, 0.2, { type: 'sine', vol: 0.05, delay: i * 0.1, slide: f * 0.7 })); }, jarempty: () => { tone(294, 0.14, { type: 'triangle', vol: 0.05 }); tone(247, 0.18, { type: 'triangle', vol: 0.05, delay: 0.11 }); },
+  // g16 ゆけむり だんだん
+  buoylit: (x) => { tone([523, 587, 659, 784, 880][((x || 1) - 1) % 5], 0.3, { type: 'triangle', vol: 0.065 }); noise(0.06, { vol: 0.1, freq: 1400 }); }, buoyok: () => { [523, 654, 784, 1046, 1308].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, lampout: () => { noise(0.4, { vol: 0.2, freq: 2600 });tone(392, 0.24, { type: 'triangle', vol: 0.05, slide: 196 }); }, eggin: () => { noise(0.08, { vol: 0.18, freq: 700 });tone(294, 0.14, { type: 'sine', vol: 0.06, slide: 523 }); },
+  eggout: () => { tone(415, 0.1, { type: 'triangle', vol: 0.045 }); }, eggdone: () => { [784, 988].forEach((f, i) => tone(f, 0.18, { type: 'triangle', vol: 0.06, delay: i * 0.08 })); }, eggover: () => { tone(220, 0.14, { type: 'triangle', vol: 0.06 }); tone(185, 0.2, { type: 'triangle', vol: 0.06, delay: 0.12 }); }, eggset: () => { [587, 740, 880].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); },
+  eggok: () => { [587, 734, 880, 1174, 1468].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, soapup: () => { noise(0.16, { vol: 0.14, freq: 2400 });tone(659, 0.16, { type: 'sine', vol: 0.05, slide: 988 }); }, soapout: () => { tone(330, 0.14, { type: 'triangle', vol: 0.05, slide: 247 }); }, scrub: () => { noise(0.05, { vol: 0.06, freq: 3200 }); },
+  scrubmany: () => { noise(0.08, { vol: 0.12, freq: 2800 });tone(784, 0.14, { type: 'triangle', vol: 0.05 }); }, muddy: () => { noise(0.05, { vol: 0.1, freq: 400 }); }, scrubok: () => { [554, 692, 831, 1108, 1385].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, soakhot: (x) => { noise(0.14, { vol: 0.16, freq: 900 }); tone(330 + (x || 0) * 55, 0.22, { type: 'triangle', vol: 0.06 }); },
+  soakcool: (x) => { noise(0.14, { vol: 0.16, freq: 1800 }); tone(330 + (x || 0) * 55, 0.22, { type: 'sine', vol: 0.06 }); }, soakdizzy: () => { [440, 370, 311].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.06, delay: i * 0.09 })); }, soakcold: () => { [880, 784, 698].forEach((f, i) => tone(f, 0.12, { type: 'triangle', vol: 0.045, delay: i * 0.06 })); }, soaknot: () => { tone(220, 0.14, { type: 'triangle', vol: 0.06 }); tone(185, 0.2, { type: 'triangle', vol: 0.06, delay: 0.12 }); },
+  soakok: () => { [523, 654, 784, 1046, 1308].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, balloonup: () => { noise(0.3, { vol: 0.12, freq: 900 });tone(294, 0.4, { type: 'sine', vol: 0.055, slide: 523 }); }, burner: () => { noise(0.14, { vol: 0.09, freq: 500 }); }, gatepass: (x) => { tone(523 + (x || 0) * 55, 0.18, { type: 'triangle', vol: 0.06 }); },
+  gatebump: () => { noise(0.12, { vol: 0.24, freq: 400 });tone(196, 0.18, { type: 'triangle', vol: 0.07, slide: 131 }); }, balloonok: () => { [622, 778, 933, 1244, 1555].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, logcut: () => { noise(0.07, { vol: 0.3, freq: 1200 });tone(262, 0.1, { type: 'square', vol: 0.07, slide: 165 }); }, logbad: () => { noise(0.08, { vol: 0.2, freq: 500 });tone(196, 0.2, { type: 'triangle', vol: 0.06 }); },
+  logset: () => { [494, 622, 741].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); }, lognext: () => { noise(0.1, { vol: 0.14, freq: 600 }); }, logok: () => { [494, 618, 741, 988, 1235].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, chuteon: () => { noise(0.05, { vol: 0.16, freq: 1500 });tone(494, 0.12, { type: 'triangle', vol: 0.06 }); },
+  chuteoff: () => { tone(370, 0.1, { type: 'triangle', vol: 0.045 }); }, chuteno: () => { tone(220, 0.14, { type: 'triangle', vol: 0.06 }); tone(185, 0.2, { type: 'triangle', vol: 0.06, delay: 0.12 }); }, chuterun: () => { tone(196, 0.9, { type: 'sine', vol: 0.09 }); tone(294, 0.7, { type: 'sine', vol: 0.05 });noise(0.9, { vol: 0.07, freq: 1400 }); }, chutebad: () => { [392, 330].forEach((f, i) => tone(f, 0.18, { type: 'triangle', vol: 0.055, delay: i * 0.1 })); },
+  chuteok: () => { [587, 734, 880, 1174, 1468].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, pongserve: () => { tone(587, 0.06, { type: 'square', vol: 0.05 }); }, ponghit: () => { noise(0.04, { vol: 0.22, freq: 2200 });tone(784, 0.08, { type: 'square', vol: 0.07 }); }, pongback: () => { tone(659, 0.07, { type: 'square', vol: 0.055 }); },
+  pongpoint: () => { [659, 830, 988].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); }, pongmiss: () => { tone(247, 0.18, { type: 'triangle', vol: 0.055, slide: 175 }); }, pongagain: () => { [392, 330, 294].forEach((f, i) => tone(f, 0.18, { type: 'triangle', vol: 0.055, delay: i * 0.09 })); }, pongset: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.055, delay: i * 0.08 })); },
+  pongok: () => { [659, 824, 988, 1318, 1648].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, poolcool: () => { noise(0.6, { vol: 0.2, freq: 1900 });tone(784, 0.4, { type: 'sine', vol: 0.05, slide: 392 }); }, poolwarm: () => { noise(0.2, { vol: 0.08, freq: 600 });tone(330, 0.16, { type: 'triangle', vol: 0.04 }); }, poolhot: () => { noise(0.2, { vol: 0.22, freq: 900 });tone(330, 0.24, { type: 'triangle', vol: 0.07, slide: 784 }); },
+  koion: () => { noise(0.14, { vol: 0.18, freq: 900 });tone(392, 0.2, { type: 'sine', vol: 0.06, slide: 587 }); }, koihop: () => { noise(0.08, { vol: 0.12, freq: 1500 });tone(440, 0.16, { type: 'sine', vol: 0.05, slide: 784 }); }, koidip: () => { noise(0.12, { vol: 0.16, freq: 1000 }); }, koijet: () => { noise(0.3, { vol: 0.2, freq: 2000 });tone(523, 0.36, { type: 'sine', vol: 0.06, slide: 1175 }); },
+  koibump: () => { noise(0.12, { vol: 0.26, freq: 350 });tone(165, 0.18, { type: 'triangle', vol: 0.08, slide: 110 }); }, koiback: () => { [523, 440, 349].forEach((f, i) => tone(f, 0.18, { type: 'triangle', vol: 0.055, delay: i * 0.09 })); }, koiok: () => { [622, 778, 933, 1244, 1555].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, norenyes: () => { noise(0.1, { vol: 0.12, freq: 2200 });[587, 740, 880].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); },
+  norenno: () => { noise(0.1, { vol: 0.1, freq: 1800 });tone(220, 0.14, { type: 'triangle', vol: 0.06 }); tone(185, 0.2, { type: 'triangle', vol: 0.06, delay: 0.12 }); }, norenok: () => { [554, 692, 831, 1108, 1385].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, bamboo: (x) => { tone(294 + (x || 0) * 98, 0.14, { type: 'triangle', vol: 0.065 }); noise(0.04, { vol: 0.1, freq: 1700 }); }, bamboofix: () => { tone(220, 0.14, { type: 'triangle', vol: 0.06 }); tone(185, 0.2, { type: 'triangle', vol: 0.06, delay: 0.12 }); },
+  bambooset: () => { [554, 698, 831].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); }, bambook: () => { [587, 734, 880, 1174, 1468].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, koiyes: () => { noise(0.14, { vol: 0.16, freq: 1200 });[523, 659, 784].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); }, koino: () => { noise(0.14, { vol: 0.16, freq: 800 });tone(220, 0.14, { type: 'triangle', vol: 0.06 }); tone(185, 0.2, { type: 'triangle', vol: 0.06, delay: 0.12 }); },
+  koiponds: () => { [523, 654, 784, 1046, 1308].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); },
   // g15 かげえの げきじょう
   lampon: (x) => { tone([523, 587, 659, 784, 880, 988, 1047][((x || 1) - 1) % 7], 0.28, { type: 'triangle', vol: 0.065 }); noise(0.03, { vol: 0.14, freq: 1800 }); }, lampoff: () => { tone(294, 0.16, { type: 'triangle', vol: 0.05, slide: 196 }); }, lampok: () => { [523, 654, 784, 1046, 1308].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); }, holecome: () => { noise(0.4, { vol: 0.09, freq: 320 }); },
   holepass: (x) => { noise(0.1, { vol: 0.14, freq: 1700 }); tone(587 + (x || 0) * 55, 0.16, { type: 'triangle', vol: 0.065 }); }, holebonk: () => { noise(0.16, { vol: 0.3, freq: 260 });tone(147, 0.2, { type: 'triangle', vol: 0.08, slide: 98 }); }, holeround: () => { [587, 740, 880].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.055, delay: i * 0.07 })); }, holeok: () => { [587, 734, 880, 1174, 1468].forEach((f, i) => tone(f, 0.32, { type: 'sine', vol: 0.06, delay: i * 0.08 })); },
@@ -1362,6 +1383,31 @@ const TIP1 = {
   boatgo: ['風上へは まっすぐ すすめない。スピンで ほを かえそう', 'You can\'t sail straight upwind. Spin to tack'], rodstuck: ['この ぼうは さびて うごかない', 'This rod is rusted in place'], zaptie: ['おなじ 高さだと、かみなりは まよって おちない', 'When rods tie, the lightning can\'t choose'],
   pipeflip: ['おなじ 色の トンネルの 風が ぎゃくに なった！', 'Tunnels of that color now blow the other way!'], ribno: ['ここでは ないみたい。リボンの むきを 見よう', 'Not here. Look which way the ribbons point'],
   bagfull: ['ふくろが ふくらんだ！ ボスへ むけて スピン！', 'The bags are full! Spin one at the boss!'], bagempty: ['まだ しぼんでいる。大風を まとう', 'It is still flat. Wait for the gale'],
+  // g16
+  lampout: ['あつい すじで ランプが とけた。岸から もう1ど', 'A hot current melted the lamp. Back to shore'],
+  buoylit: ['こおりの 上を 歩いて、灯ろうを ぜんぶ ともそう', 'Walk on the ice and light every lantern'],
+  eggin: ['つぼの 上の 点が ゆであがるまでの 時間', 'The dots above a pot show the time it needs'],
+  eggover: ['ゆですぎ！ 長い たまごを 先に 入れよう', 'Overdone! Start with the egg that takes longest'],
+  soapup: ['足に 泡が ついた！ 走って みがこう', 'Soapy feet! Run around to scrub'],
+  soapout: ['泡が なくなった。せっけんの 皿に のろう', 'Out of suds. Step on a soap dish'],
+  soakdizzy: ['のぼせた！ つめたい 湯も はさもう', 'Too hot! Mix in some cold baths'],
+  soakcold: ['ひえきった！ あたたかい 湯も はさもう', 'Too cold! Mix in some hot baths'],
+  soaknot: ['矢じるしの あたたかさ ちょうどで ゴール', 'Finish with your warmth exactly at the arrow'],
+  balloonup: ['ジャンプボタンを おすと ひが ついて 上がる', 'Hold jump to fire the burner and rise'],
+  gatebump: ['ぶつかった！ 高さを 合わせて もう1ど', 'Bump! Match the height and try again'],
+  logbad: ['お手本と ちがう 所。まきを かえるよ', 'Not where the sample is cut. Here\'s a new log'],
+  logcut: ['お手本の 色の 長さを よく 見てね', 'Look at the lengths of the colors on the sample'],
+  chuteno: ['よこの といは となりに くっつけられない', 'Two cross pipes can\'t sit side by side'],
+  chutebad: ['玉と おけの 色が ちがう。といを 直そう', 'A ball reached the wrong tub. Move a pipe'],
+  pongserve: ['光る 輪の 所で まって、玉が 来たら スピン', 'Wait at the glowing ring, then spin'],
+  pongback: ['さるから 遠い ほうへ むいて うとう', 'Face away from the monkey as you hit'],
+  poolcool: ['つめたい 水が 出た！ ここだけ こおらせられる', 'Cold water! Only this part will freeze now'],
+  poolhot: ['あつくて こおらない！ 先に 水ぐちを スピン', 'Too hot to freeze! Spin at a spout first'],
+  koibump: ['岩は よけて、丸太は ジャンプ！', 'Steer around rocks and jump the logs!'],
+  koiback: ['かけらが のこって いる。下から もう1ど', 'Some orbs are left. Once more from the bottom'],
+  norenno: ['ちがう のれんだった。上の ならびを 見よう', 'Wrong curtain. Look at the row above'],
+  bamboofix: ['この 竹は うごかせない。ほかを 合わせよう', 'This bamboo is fixed. Fit the others to it'],
+  koino: ['ちがう 池だった。いたの 絵を 見よう', 'Not that pond. Check the picture on the board'],
   // g15
   lampoff: ['ふるい ほうの あかりが きえた', 'The older lamp went out'],
   lampon: ['ランプの 色と おなじ 台が ともる', 'The lamp lights the platform of its color'],
