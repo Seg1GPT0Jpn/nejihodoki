@@ -209,10 +209,12 @@
     function drawLabels(st, P) {
       const c = ctx, fs = Math.max(9, Math.round(A.scale * 0.023)), font = '800 ' + fs + 'px system-ui, sans-serif'; c.save(); c.font = font; c.textAlign = 'center'; c.textBaseline = 'middle';
       A.seatList().forEach(s => {
-        const ab = A.cfg.en ? s.def.ab.en : s.def.ab.ja, txt = st.keys[s.id] ? st.keys[s.id] + ' ' + ab : ab, key = txt + font;
+        const lead = st.lead === s.id, bv = st.bal ? st.bal[s.id] || 0 : 0, ab = A.cfg.en ? s.def.ab.en : s.def.ab.ja, txt = (lead ? '♪ ' : '') + (st.keys[s.id] ? st.keys[s.id] + ' ' + ab : ab), key = txt + font;
         if (s.labelKey !== key) { s.labelKey = key; s.labelW = c.measureText(txt).width; }
         const w = s.labelW + 8, h = fs + 4, y = Math.min(s.foot + s.u * 0.1 + h / 2 + 1, A.stageH - h / 2 - 3), x = clamp(s.cx, w / 2 + 2, A.W - w / 2 - 2);
-        c.fillStyle = P.label; roundRect(c, x - w / 2, y - h / 2, w, h, h / 2); c.fill(); c.fillStyle = P.ink; c.fillText(txt, x, y + 0.5);
+        c.fillStyle = lead ? P.gold : P.label; roundRect(c, x - w / 2, y - h / 2, w, h, h / 2); c.fill(); c.fillStyle = lead ? '#2a1708' : P.ink; c.fillText(txt, x, y + 0.5);
+        const on = st.left && st.left.id === s.id; if (on || Math.abs(bv) > 0.06) { // 左手の めもり：まん中から 上＝ひきだす、下＝おさえる
+          const gh = Math.max(34, s.u * 2.6), gx = clamp(x + w / 2 + 7, 6, A.W - 34), gy = y - gh * 0.72; c.fillStyle = 'rgba(16,8,10,.72)'; roundRect(c, gx - 4, gy - gh / 2 - 4, 8, gh + 8, 4); c.fill(); c.fillStyle = bv >= 0 ? P.gold : '#8fc4ff'; roundRect(c, gx - 2.5, Math.min(gy, gy - bv * gh / 2), 5, Math.max(2, Math.abs(bv) * gh / 2), 2); c.fill(); c.fillStyle = '#fff'; c.fillRect(gx - 5, gy - 0.75, 10, 1.5); }
       });
       c.restore();
     }
@@ -275,6 +277,8 @@
         ctx.fillStyle = c.q != null ? (c.q >= 0.45 ? st.pal.good : st.pal.bad) : hsl(h0, 70, st.dark ? 62 : 42, 1);
         ctx.beginPath(); ctx.moveTo(x, y0 + 3); ctx.lineTo(x + 5, y0 + 9); ctx.lineTo(x - 5, y0 + 9); ctx.closePath(); ctx.fill();
       });
+      if (st.mem) st.mem.forEach(p => { if (!p.w) return; ctx.fillStyle = st.pal.good; ctx.globalAlpha = 0.25 + 0.7 * p.w; ctx.fillRect(x0 + p.from / nB * w + 1, y0 + h - 13, Math.max(2, (p.to - p.from) / nB * w - 2), 2.5); ctx.globalAlpha = 1; });
+      if (st.marks) { ctx.fillStyle = st.pal.ink; ctx.strokeStyle = st.pal.ink; ctx.lineWidth = 1.4; st.marks.fermata.forEach(f => { const x = clamp(x0 + (f.k + 0.5) / nB * w, x0 + 6, x0 + w - 6), y = y0 + 20; ctx.beginPath(); ctx.arc(x, y, 5, Math.PI, 0); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y - 1.2, 1.2, 0, TAU); ctx.fill(); }); ctx.font = 'italic 700 9px Georgia, serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; if (w > 500) st.marks.rit.forEach(r => ctx.fillText('rit.', x0 + r.to / nB * w - 7, y0 + 18)); }
       // playhead
       const px = x0 + pos * w; ctx.fillStyle = st.pal.ink; ctx.fillRect(px - 1, y0 + 4, 2, h - 8);
       ctx.font = '800 11px system-ui, sans-serif'; ctx.textBaseline = 'bottom'; ctx.fillStyle = st.pal.dim; ctx.textAlign = 'left'; ctx.fillText(st.barText, x0, y0 + h - 2);
@@ -295,7 +299,7 @@
       }
       let tip = null; if (active) { const t = tr[tr.length - 1]; let k = tr.length - 1; while (k > 0 && t.t - tr[k].t < 0.05) k--; const dt = Math.max(0.016, t.t - tr[k].t), quiet = now - t.t > 0.12 ? 0 : 1; tip = { x: t.x, y: t.y, vx: (t.x - tr[k].x) / dt * quiet, vy: (t.y - tr[k].y) / dt * quiet }; }
       let cue = null, ck = 9; for (const id in st.glow) { const g = st.glow[id], q = A.seats[id]; if (g.kind === 'cue' && q && (g.rel == null ? 0 : g.rel) < ck) { ck = g.rel == null ? 0 : g.rel; cue = { x: q.x, y: q.y }; } } if (ck > 2.4) cue = null;
-      HN.draw(c, { W: A.W, H: A.stageH, px: A.podium.x, py: A.podium.y, scale: A.scale, dark: st.dark, tip, level: clamp(st.level || 0, 0, 1), cue, left: st.left || null, now, dt: A.dt || 0, reduced: A.cfg.reduced });
+      HN.draw(c, { W: A.W, H: A.stageH, px: A.podium.x, py: A.podium.y, scale: A.scale, dark: st.dark, tip, level: clamp(st.level || 0, 0, 1), cue, left: st.left && A.seats[st.left.id] ? { pose: st.left.pose, x: Math.min(A.podium.x - A.scale * 0.06, lerp(A.podium.x - A.scale * 0.12, st.left.x, 0.55)), y: lerp(A.stageH * 0.9, st.left.y, 0.3) - (st.bal && st.bal[st.left.id] || 0) * A.stageH * 0.1 } : null, now, dt: A.dt || 0, reduced: A.cfg.reduced });
       if (tip) { c.fillStyle = st.pal.gold; c.beginPath(); c.arc(tip.x, tip.y, 2.6, 0, TAU); c.fill(); }
       c.restore();
     }
@@ -305,10 +309,10 @@
       if (!st.guide) return;
       const pat = PATTERNS[st.pattern] || PATTERNS[2], w = A.scale * 0.46, h = A.scale * 0.5, bx = A.W / 2 - w / 2, by = A.stageH * 0.22;
       const P = pat.map(p => [bx + p[0] * w, by + p[1] * h]);
-      ctx.save(); ctx.globalAlpha = 0.5; ctx.strokeStyle = st.pal.gold; ctx.lineWidth = 2.5; ctx.setLineDash([6, 6]); ctx.beginPath(); P.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke(); ctx.setLineDash([]);
+      const q0 = st.guideTip ? 1 : 0.45; ctx.save(); ctx.globalAlpha = 0.5 * q0; ctx.strokeStyle = st.pal.gold; ctx.lineWidth = 2.5; ctx.setLineDash([6, 6]); ctx.beginPath(); P.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke(); ctx.setLineDash([]);
       const fs = Math.max(11, Math.round(A.scale * 0.045)); ctx.font = '900 ' + fs + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      for (let i = 0; i < st.pattern; i++) { const q = P[Math.min(P.length - 1, i + 1)], on = i === st.beatInBar, r = fs * (on ? 0.95 : 0.7);
-        ctx.globalAlpha = on ? 0.95 : 0.55; ctx.fillStyle = i === 0 ? st.pal.gold : st.pal.panel; ctx.strokeStyle = st.pal.gold; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, TAU); ctx.fill(); ctx.stroke();
+      for (let i = 0; i < st.pattern; i++) { const q = P[Math.min(P.length - 1, i + 1)], on = i === st.beatInBar, r = fs * (on ? 0.95 : 0.7) * (0.6 + 0.4 * q0);
+        ctx.globalAlpha = (on ? 0.95 : 0.55) * q0; ctx.fillStyle = i === 0 ? st.pal.gold : st.pal.panel; ctx.strokeStyle = st.pal.gold; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, TAU); ctx.fill(); ctx.stroke();
         ctx.fillStyle = i === 0 ? '#2a1708' : st.pal.ink; ctx.fillText(String(i + 1), q[0], q[1] + 1); }
       if (st.guideTip) { ctx.globalAlpha = 0.9; ctx.font = '800 ' + Math.max(10, Math.round(A.scale * 0.034)) + 'px system-ui, sans-serif'; ctx.fillStyle = st.pal.ink; ctx.textBaseline = 'top'; ctx.fillText(st.guideTip, A.W / 2, P[1][1] + fs * 1.1); }
       ctx.restore();
@@ -324,6 +328,14 @@
       ctx.fillStyle = st.dark ? '#e8f4ff' : '#1f4a7d'; ctx.beginPath(); ctx.arc(x, y, 7, 0, TAU); ctx.fill();
       if (g.label) { ctx.globalAlpha = Math.min(1, g.alpha + 0.2); ctx.font = '900 ' + Math.max(11, Math.round(A.scale * 0.04)) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = st.pal.ink; ctx.fillText(g.label, A.W / 2, by - 4); }
       ctx.restore();
+    }
+
+    // のばしの わ：楽譜どおりの 長さで 1周、そのあと 金色に みちて いく
+    function drawHold(st) {
+      const H = st.hold, c = ctx; if (!H && !st.ritHint) return; const fs = Math.max(12, Math.round(A.scale * 0.032)), cx = A.W / 2, cy = A.stageH * 0.13; c.save(); c.font = '800 ' + fs + 'px system-ui, sans-serif'; c.textBaseline = 'middle';
+      const txt = H ? H.text : st.ritHint, r = H ? Math.max(13, fs * 1.05) : 0, tw = c.measureText(txt).width, w = tw + (H ? r * 2 + 34 : 26), h = Math.max(fs + 14, r * 2 + 10), x = cx - w / 2; c.fillStyle = 'rgba(16,8,10,.74)'; roundRect(c, x, cy - h / 2, w, h, h / 2); c.fill();
+      if (H) { const ox = x + r + 8, k = clamp(H.x, 0, 1), m = clamp((H.x - 1) / 0.6, 0, 1); c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.arc(ox, cy, r - 2, 0, TAU); c.stroke(); c.strokeStyle = m > 0 ? '#ffd36a' : '#fff'; c.beginPath(); c.arc(ox, cy, r - 2, -Math.PI / 2, -Math.PI / 2 + TAU * k); c.stroke(); if (m > 0) { c.fillStyle = 'rgba(255,211,106,' + 0.55 * m + ')'; c.beginPath(); c.arc(ox, cy, (r - 4) * m, 0, TAU); c.fill(); } c.strokeStyle = '#fff'; c.lineWidth = 1.8; c.beginPath(); c.arc(ox, cy + 3, r * 0.42, Math.PI, 0); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(ox, cy + 1.5, 1.7, 0, TAU); c.fill(); }
+      c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText(txt, x + (H ? r * 2 + 18 : 13), cy + 0.5); c.restore();
     }
 
     function drawBeatFlash(st) {
@@ -354,7 +366,7 @@
       A.seatList().forEach(s => drawMark(s, st, time, P));
       drawLabels(st, P);
       c.drawImage(A.fore.cv, 0, 0, W, A.stageH);
-      drawPattern(st, c); drawMeter(st); drawGuide(st); drawGhost(st); drawBaton(st); drawBeatFlash(st);
+      drawPattern(st, c); drawMeter(st); drawGuide(st); drawGhost(st); drawBaton(st); drawBeatFlash(st); drawHold(st);
       // centre message
       if (st.msg) {
         c.save(); c.font = '800 ' + Math.max(14, Math.round(A.scale * 0.045)) + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';

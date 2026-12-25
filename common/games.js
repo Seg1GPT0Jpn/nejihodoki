@@ -876,6 +876,7 @@
         'kusoge.orchestra.prefs': '音質・動きセンサー・振りの感度・振り方ガイド { quality: auto|hi|lo, motion, sens, guide }。この端末だけ（同期しない）',
         'kusoge.orchestra.howto': '遊び方を見た（\'1\'）',
         'kusoge.orchestra.concert': '演奏会モードの記録 { v:1, best:{ <曲目（曲IDをカンマでつないだもの）>:{ s（全体の点）, g（評価 0..3 = C,B,A,S）, st（★1〜5）, n（回数）} }, hist:[{ t, k, ids, s, g, st, diff, min }]（新しい順・最大20）, stats:{ done（最後まで終えた演奏会）, s（S評価の数）, a（A以上の数）, pieces, minutes }, set:{ diff, iv（休憩の位置）, draft（自分の曲目）} }',
+        'kusoge.orchestra.memory': 'けいこの記憶 { v:1, m:{ <曲ID>:{ t（時刻）, d:{ <楽句の番号>:{ n（強さ 1..4）, r:[拍ごとの速さの比], l:[大きさ], b:{ <楽器>:バランス } } } } } }（新しい12曲まで）',
         'kusoge.orchestra.contest': 'コンクールモード・他団体との勝負の記録 { v:1, r:{ q（予選）|f（本選）|n（全国大会）:{ s（ベストの点）, m（金銀銅 0..3）, b（ぬいた団体の数）, n（出場回数）, c（次へ進めた 0/1）, sc（課題曲のベスト）, sf（自由曲のベスト）} }, hist:[{ t, r, s, m, k（順位）, f（自由曲）, p（進めた 0/1）}]（新しい順・最大20）, stats:{ entries, gold, silver, bronze, passed, cups（全国大会の金賞）, grand（全国優勝）, duels, wins, losses, draws }, duel:{ <曲ID>:{ w, l, d, b（勝負でのベストの点）} }, set:{ free:{ q, f, n }（自由曲）, rival, piece } }',
       },
       // counters, best scores and stars only grow (max); the last difficulty and piece are whole values (newest)
@@ -883,6 +884,8 @@
         'kusoge.orchestra.save': { fields: { total: 'max', stars: 'max', p: { each: { each: 'max' } }, stats: { each: 'max' }, set: 'newest', tut: 'max' }, rest: 'newest' },
         // concert records: best scores per programme and the counters only grow (max); the history, the last programme draft and the difficulty are whole values (newest)
         'kusoge.orchestra.concert': { fields: { best: { each: { each: 'max' } }, stats: { each: 'max' }, hist: 'newest', set: 'newest' }, rest: 'newest' },
+        // what the orchestra learned in rehearsal: the last one taught wins
+        'kusoge.orchestra.memory': 'newest',
         // contest records: the best points / medals / counters per round and per piece (duels) and the counters only grow (max); the history and the chosen free pieces are whole values (newest)
         'kusoge.orchestra.contest': { fields: { r: { each: { each: 'max' } }, duel: { each: { each: 'max' } }, stats: { each: 'max' }, hist: 'newest', set: 'newest' }, rest: 'newest' },
       },

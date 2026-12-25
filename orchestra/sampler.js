@@ -114,7 +114,7 @@
     this.sum = mk('Gain'); this.comp = mk('DynamicsCompressor'); this.master = mk('Gain'); this.lim = mk('DynamicsCompressor');
     this.comp.threshold.value = -16; this.comp.knee.value = 14; this.comp.ratio.value = 2.6; this.comp.attack.value = 0.012; this.comp.release.value = 0.35;
     this.lim.threshold.value = -2; this.lim.knee.value = 0; this.lim.ratio.value = 20; this.lim.attack.value = 0.002; this.lim.release.value = 0.12;
-    this.master.gain.value = o.master != null ? o.master : 1.15;
+    this.master.gain.value = this.masterV = o.master != null ? o.master : 1.15;
     this.sum.connect(this.comp); this.comp.connect(this.master); this.master.connect(this.lim); this.lim.connect(out);
     // reverb
     this.conv = ctx.createConvolver(); this.convIn = mk('Gain'); this.wet = mk('Gain'); this.wet.gain.value = o.wet != null ? o.wet : 0.55;
@@ -139,6 +139,7 @@
   };
   // the left hand (expr.js Balance): one section forward or back. Heard with the next setLevel, which is sent straight away
   Hall.prototype.setBalance = function (id, g) { if (this.buses[id]) this.buses[id].bal = g; };
+  Hall.prototype.fadeIn = function (sec) { const t = this.ctx.currentTime; this.master.gain.cancelScheduledValues(t); this.master.gain.setTargetAtTime(this.masterV, t, (sec || 0.1) / 4); };
   Hall.prototype.fadeOut = function (sec) { const t = this.ctx.currentTime; this.master.gain.cancelScheduledValues(t); this.master.gain.setTargetAtTime(0.0001, t, sec / 4); };
   Hall.prototype.dispose = function () { try { this.sum.disconnect(); this.lim.disconnect(); } catch (e) {} };
 
