@@ -8,6 +8,10 @@ const V = E.vec;
 // かくしシャード（secret）と ちょうせん（variant）は おまけ。銀河の「本すじ」は それいがい（ハントも のぞく）
 const bonus = m => m.kind === 'secret' || m.kind === 'variant', mainShards = d => d.missions.filter(m => m.kind !== 'hunt' && !bonus(m)).length;
 
+test('nothing is left out of every mission: each thing and each piece of ground belongs to a mission that exists', () => {
+  const bad = []; let n = 0; for (const g of LV.GALAXIES) { const d = LV.def(g.id), ids = new Set(d.missions.map(m => m.id)); for (const e of d.ents.concat(d.bodies)) if (e.m) { n++; if (!e.m.length || !e.m.every(m => ids.has(m))) bad.push(g.id + ' ' + (e.look || e.k) + ' ' + (e.b || e.id) + ' [' + e.m + ']'); } }
+  ok(n > 3000, 'checked ' + n); ok(!bad.length, bad.slice(0, 8).join(', '));
+});
 test('galaxies: 23 galaxies, at least 3 shards each, 116 shards, unique ids, every gate opens on ordinary shards alone (no secret or challenge needed)', () => {
   eq(LV.GALAXIES.length, 23); eq(LV.total(), 116); let before = 0; const ids = new Set();
   // ひらく じゅん（need の 小さい じゅん）に、そこまでの 銀河の 本すじの シャードだけで とどく

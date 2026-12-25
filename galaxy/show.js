@@ -10,10 +10,11 @@
     over: { f: 'overture.mp3', b: 1, loop: [20.439855, 100.439855], g: 0.85 },
     main: { f: 'main-theme.mp3', b: 1, loop: null, g: 1 },
     egg: { f: 'meadow.mp3', b: 1, loop: [9.623684, 135.939474], g: 0.55 },
+    rock: { f: 'fortress.mp3', b: 1, loop: [10.150000, 130.150000], g: 0.55 },
     wind: { f: 'wind-garden.mp3', b: 1, loop: [16.15, 163.35], g: 0.55 },
   };
   const url = k => 'bgm/' + TUNES[k].f + '?b=' + TUNES[k].b;
-  const GAL_TUNE = { g1: 'egg', g9: 'wind' }; // まだ 曲の ない 銀河は 静か（できた 順に ここへ 足す）
+  const GAL_TUNE = { g1: 'egg', g6: 'rock', g9: 'wind' }; // まだ 曲の ない 銀河は 静か（できた 順に ここへ 足す）
   // いま 流す曲。q = { scene 場面の music, opened タイトルを さわったか, mode, gid }
   function tuneFor(q) {
     if (q.scene) return { k: q.scene, g: 1, fade: 0 };
@@ -66,7 +67,7 @@
       [8.4, 15.4, L('ゲームデザイン・プログラム', 'Game Design & Programming'), [us]],
       [16.4, 23.4, L('星・しかけ・キャラクター', 'Planets, Gadgets & Characters'), [us]],
       [24.4, 31.4, L('おはなし・絵・光', 'Story, Art & Light'), [us]],
-      [32.4, 39.4, L('音楽', 'Music'), [L('さっきょく・へんきょく　', 'Composed & arranged by ') + us, L('「メインテーマ」「序曲」', '"Main Theme", "Overture"'), L('「はじまりの そうげん」「かぜの にわ」', '"First Meadow", "Garden of Wind"')]],
+      [32.4, 39.4, L('音楽', 'Music'), [L('さっきょく・へんきょく　', 'Composed & arranged by ') + us, L('「メインテーマ」「序曲」', '"Main Theme", "Overture"'), L('「はじまりの そうげん」「かぜの にわ」', '"First Meadow", "Garden of Wind"'), L('「いわの とりで」', '"Fortress of Stone"')]],
       [40.4, 47.4, L('オーケストラの 音', 'Orchestra Samples'), ['VSCO 2 Community Edition', 'Versilian Community Sample Library', 'Versilian Studios (CC0)']],
       [48.4, 55.4, L('ほしみ台の なかま', 'Friends of the Station'), met(['pip', 'ponpo', 'tomori', 'yomu', 'katatsu', 'hika'])],
       [56.4, 63.4, L('銀河の みんな', 'People of the Galaxies'), met(['potta', 'kamakku', 'yakan', 'kurim', 'pukuri', 'chiku', 'mofu', 'pola'])],
