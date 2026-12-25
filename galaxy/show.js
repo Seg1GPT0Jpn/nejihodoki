@@ -14,7 +14,7 @@
     deck1: { f: 'station-1.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55 },
     deck2: { f: 'station-2.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55 },
     deck3: { f: 'station-3.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55 },
-    hop: { f: '../../common/bgm/hop-march.mp3', b: 1, loop: [8.522093, 108.987209], g: 0.5 },
+    hop: { f: '../../common/bgm/hop-march.mp3', b: 1, loop: [4.95, 91.35], g: 0.5 },
     rock: { f: 'fortress.mp3', b: 1, loop: [10.150000, 130.150000], g: 0.55 },
     wind: { f: 'wind-garden.mp3', b: 1, loop: [16.15, 163.35], g: 0.55 },
   };

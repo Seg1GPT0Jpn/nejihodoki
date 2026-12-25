@@ -10,7 +10,7 @@
 | `rock.py` | `fortress.mp3` いわの とりで | g6 | 10.150 → 130.150 |
 | `box.py` | `music-box.mp3` ねむりぼしの うた | 絵本・かなしい 場面（`show.js` の `SAD`） | 6.817 → 113.483 |
 | `walz.py 1` `2` `3` | `station-1〜3.mp3` ほしみ台の ワルツ | ほしみ台（すくった 銀河が 5・12 で 楽器が ふえる） | 13.007 → 81.579 |
-| `hop.py` | `common/bgm/hop-march.mp3` ぴょんぴょん こうしん | ぴょんぴょん冒険（`common/tunes.js`）と g13 | 8.522 → 108.987 |
+| `hop.py` | `common/bgm/hop-march.mp3` ピップの ぴょんぴょん こうしん | ぴょんぴょん冒険（`common/tunes.js`）と g13 | 4.950 → 91.350 |
 | `wind.py` | `wind-garden.mp3` かぜの にわ | g9 | 16.150 → 163.350 |
 
 `orch.py` = 席の ならび・ひびき・ミックス、`bank.py` = 楽器の 音の 一覧、`theme.py` = 共通の 道具（ほかの 譜面が 読む）。

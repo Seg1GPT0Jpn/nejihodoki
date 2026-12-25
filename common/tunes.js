@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   const TUNES = {
-    hop: { f: 'hop-march.mp3', b: 1, loop: [8.522093, 108.987209], g: 0.5, ja: 'ぴょんぴょん こうしん', en: 'Hop Hop March' },
+    hop: { f: 'hop-march.mp3', b: 1, loop: [4.95, 91.35], g: 0.5, ja: 'ピップの ぴょんぴょん こうしん', en: 'Pip\'s Hop Hop March' },
   };
   const here = typeof document !== 'undefined' && document.currentScript ? document.currentScript.src : '', base = here ? here.replace(/tunes\.js.*$/, 'bgm/') : '../common/bgm/';
   const url = k => base + TUNES[k].f + '?b=' + TUNES[k].b;
