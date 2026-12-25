@@ -834,7 +834,7 @@ function newRun(gid, mid, o) {
   const S = E.create(Lc, mid, { assist: gid === 'hub' ? { nofall: true } : assistOpt(), seed: o.seed });
   loadBodies(Lc, S, gid, mid);
   G = { gid, mid, L: Lc, m, S, it: 0, introDur: 0, doneT: 0, resultShown: false, live: true, seen: {}, lastB: S.h.gb, gateLock: true, hold: 0, rec: [], pend: 0 };
-  G.seen[S.h.gb] = 1; tap = 0; camV.pos = null; camV.zoom = 0; fx = new ART.Fx(!!save.set.rm); acc = 0; paused = false;
+  G.seen[S.h.gb] = 1; tap = 0; camV.pos = camV.bd = null; camV.low = camV.snow = camV.up = camV.lz = camV.zoom = 0; fx = new ART.Fx(!!save.set.rm); acc = 0; paused = false;
   return G;
 }
 function startMission(gid, mid, o) {
