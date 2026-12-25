@@ -69,7 +69,7 @@ KoboI18n.add({ en: {
 <script src="../common/games.js"></script>
 <script src="../common/platform.js"></script>
 <script src="../common/audio.js"></script>
-<script src="../common/tunes.js" data-tune="busy"></script>
+<script src="../common/tunes.js"></script>
 <script src="../common/ui.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -776,6 +776,7 @@ let G = null, paused = false, menuOpen = false, acc = 0, lastT = now(), raf = 0,
 const anyOverlay = () => !!document.querySelector('.overlay:not([hidden])');
 const inMatch = () => !!(G && G.mode !== 'demo' && !G.over);
 const playing = () => !!(G && G.mode !== 'demo' && !G.over && !G.st.over);
+if (window.KoboTunes) KoboTunes.follow(() => document.body.classList.contains('thumb') ? null : playing() ? { k: 'clash', g: paused || menuOpen ? 0.5 : 1 } : { k: 'brawl' }); // 同じ 旋律の、メニュー版と たたかい版
 function newSeed() { return (Math.floor(Math.random() * 0x7fffffff) ^ (Date.now() & 0xffff)) >>> 0 || 1; }
 function startMatch(o) {
   if (G && G.mode !== 'demo' && !G.over) endPlay('quit');

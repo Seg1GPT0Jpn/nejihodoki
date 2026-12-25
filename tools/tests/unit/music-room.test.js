@@ -10,7 +10,7 @@ test('every tune of both tables is listed once, with names in two languages and 
   for (const q of L) { ok(q.ja && q.en, q.id); const f = path.join(ROOT, q.url.split('?')[0]); ok(fs.existsSync(f) && fs.statSync(f).size > 3e5, q.url); ok(/\?b=\d+$/.test(q.url), 'cached by number: ' + q.url); }
 });
 test('"which game" matches the pages', () => {
-  const real = {}; for (const g of GAMES) { const f = g.path + 'index.html'; if (!fs.existsSync(path.join(ROOT, f))) continue; const h = rd(f), m = /tunes\.js" data-tune="([a-z]+)"/.exec(h) || /KoboTunes\.follow\([\s\S]{0,160}?k: '([a-z]+)'/.exec(h); if (m) (real[m[1]] = real[m[1]] || []).push(g.id); }
+  const real = {}; for (const g of GAMES) { const f = g.path + 'index.html'; if (!fs.existsSync(path.join(ROOT, f))) continue; const h = rd(f), m = /tunes\.js" data-tune="([a-z]+)"/.exec(h), w = /KoboTunes\.follow\(.*/.exec(h); for (const k of m ? [m[1]] : w ? [...w[0].matchAll(/k: '([a-z]+)'/g)].map(z => z[1]) : []) (real[k] = real[k] || []).push(g.id); }
   const want = Object.assign({}, M.GAMES, M.BORROW), s = o => JSON.stringify(Object.keys(o).sort().map(k => [k, o[k].slice().sort()])); eq(s(real), s(want), 'tables');
 });
 test('only the galaxies that are out are named by number', () => { const n = (rd('galaxy/levels.js').match(/^ {4}\{ id: 'g\d+', build:/gm) || []).length, live = L.filter(q => q.n && q.where === '{n}番目の銀河').length; eq(live, M.LIVE, 'live'); ok(n >= M.LIVE, 'levels ' + n); });
