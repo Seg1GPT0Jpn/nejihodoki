@@ -47,13 +47,25 @@
   const DECK = [5, 12], deckOf = n => n >= DECK[1] ? 'deck3' : n >= DECK[0] ? 'deck2' : 'deck1';
   // オルゴールの 曲「ねむりぼしの うた」：絵本と、かなしい 場面
   const SAD = ['flicker', 'truth', 'climax', 'nightmare', 'room6', 'dawn'];
-  // いま 流す曲。q = { scene 場面の music, sid 場面の id, book 絵本か, saved すくった 銀河の 数, opened タイトルを さわったか, mode, gid, boss 0 なし 1 たたかい 2 おこった }
+  // ボスの 曲：[ふつう, おこった]。深い所・ふしぎな もの＝boss3、山の ように 大きい もの＝boss4、王さまと さいごの 銀河＝final、ほかは boss1
+  const DEEP = ['tide', 'queen', 'levi', 'puppeteer', 'eel', 'moth'], HUGE = ['magma', 'golem', 'gale', 'cat', 'horse'];
+  const bossOf = (gid, look) => gid === 'g8' || gid === 'g23' ? ['final', 'final'] : DEEP.indexOf(look) >= 0 ? ['boss3', 'boss3b'] : HUGE.indexOf(look) >= 0 || gid === 'g3' ? ['boss4', 'boss4b'] : ['boss1', 'boss2'];
+  // しごとの 種類の 曲：すいせい・かくれルミ・ひみつの 星・へんしん
+  const KIND = { comet: 'trial', hunt: 'hunt', secret: 'cave', variant: 'race' };
+  // お話の 曲。とちゅうで かわる 所は story.js の ['music', 曲]
+  const STORY = { prologue: 'fest', first: 'wish', shadow: '', ending: 'home', epilogue: 'voyage', road: 'wish' };
+  const isStory = k => k === 'fest' || k === 'fall' || k === 'raid' || k === 'wish' || k === 'home' || k === 'voyage';
+  // いま 流す曲。q = { cue 場面の とちゅうの 曲, kind しごとの 種類, look ボスの 見た目, scene 場面の music, sid 場面の id, book 絵本か, saved すくった 銀河の 数, opened タイトルを さわったか, mode, gid, boss 0 なし 1 たたかい 2 おこった }
   function tuneFor(q) {
     if (q.scene) return { k: q.scene, g: 1, fade: 0 };
+    if (q.cue != null) return q.cue ? { k: q.cue, g: 1 } : null;
     if (q.book || SAD.indexOf(q.sid) >= 0) return { k: 'box', g: 1 };
+    if (STORY[q.sid]) return { k: STORY[q.sid], g: 1 };
     if (q.mode === 'title' || q.mode === 'files') return q.opened ? { k: 'over', g: 1 } : null;
+    if (q.mode === 'sky') return { k: 'map', g: 0.9 };
     if (q.gid === 'hub') return { k: deckOf(q.saved | 0), g: 0.8 };
-    if (q.boss) return { k: q.boss > 1 ? 'boss2' : 'boss1', g: 1 }; // 2 = おこった（のこりの たいりょくが 半分）：半音 上がって 速くなる
+    if (q.boss) return { k: bossOf(q.gid, q.look)[q.boss > 1 ? 1 : 0], g: 1 }; // 2 = おこった（のこりの たいりょくが 半分）：半音 上がって 速くなる
+    if (KIND[q.kind]) return { k: KIND[q.kind], g: 1 };
     return GAL_TUNE[q.gid] ? { k: GAL_TUNE[q.gid], g: 1 } : null;
   }
 
