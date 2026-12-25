@@ -14,6 +14,8 @@
     deck1: { f: 'station-1.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55 },
     deck2: { f: 'station-2.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55 },
     deck3: { f: 'station-3.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55 },
+    boss1: { f: 'boss-1.mp3', b: 1, loop: [9.263924, 70.023418], g: 0.6 },
+    boss2: { f: 'boss-2.mp3', b: 1, loop: [8.331818, 62.877273], g: 0.6 },
     hop: { f: '../../common/bgm/hop-march.mp3', b: 1, loop: [4.95, 91.35], g: 0.5 },
     rock: { f: 'fortress.mp3', b: 1, loop: [10.150000, 130.150000], g: 0.55 },
     wind: { f: 'wind-garden.mp3', b: 1, loop: [16.15, 163.35], g: 0.55 },
@@ -24,12 +26,13 @@
   const DECK = [5, 12], deckOf = n => n >= DECK[1] ? 'deck3' : n >= DECK[0] ? 'deck2' : 'deck1';
   // オルゴールの 曲「ねむりぼしの うた」：絵本と、かなしい 場面
   const SAD = ['flicker', 'truth', 'climax', 'nightmare', 'room6', 'dawn'];
-  // いま 流す曲。q = { scene 場面の music, sid 場面の id, book 絵本か, saved すくった 銀河の 数, opened タイトルを さわったか, mode, gid }
+  // いま 流す曲。q = { scene 場面の music, sid 場面の id, book 絵本か, saved すくった 銀河の 数, opened タイトルを さわったか, mode, gid, boss 0 なし 1 たたかい 2 おこった }
   function tuneFor(q) {
     if (q.scene) return { k: q.scene, g: 1, fade: 0 };
     if (q.book || SAD.indexOf(q.sid) >= 0) return { k: 'box', g: 1 };
     if (q.mode === 'title' || q.mode === 'files') return q.opened ? { k: 'over', g: 1 } : null;
     if (q.gid === 'hub') return { k: deckOf(q.saved | 0), g: 0.8 };
+    if (q.boss) return { k: q.boss > 1 ? 'boss2' : 'boss1', g: 1 }; // 2 = おこった（のこりの たいりょくが 半分）：半音 上がって 速くなる
     return GAL_TUNE[q.gid] ? { k: GAL_TUNE[q.gid], g: 1 } : null;
   }
 
