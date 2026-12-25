@@ -1,0 +1,81 @@
+// ぐるぐる星わたり：タイトル画面の 景色・スタッフロール・どの曲を いつ 流すか。window.GalaxyShow
+// 場面は story.js と 同じ 形（cine.js が 動かす）。スタッフロールは 曲（メインテーマ 2分46秒）の 小節に あわせてあり、['until', 秒] で 曲の その時まで 待つ。
+// 曲は すべて ひまつぶし工房の オリジナル（譜面と 作り方：tools/bgm/）。楽器の音は CC0 の VSCO 2 CE と VCSL。
+(function (root) {
+  'use strict';
+  const BAR = 240 / 138, M = b => 0.15 + b * BAR; // メインテーマの b 小節目の 頭（秒）
+  // ---------- 曲 ----------
+  // f ファイル, b 中身の 番号（sw.js が 写しを ずっと 使えるように）, loop くり返す ところ（秒）, g 大きさ
+  const TUNES = {
+    over: { f: 'overture.mp3', b: 1, loop: [20.439855, 100.439855], g: 0.85 },
+    main: { f: 'main-theme.mp3', b: 1, loop: null, g: 1 },
+    egg: { f: 'meadow.mp3', b: 1, loop: [9.623684, 135.939474], g: 0.55 },
+    wind: { f: 'wind-garden.mp3', b: 1, loop: [16.15, 163.35], g: 0.55 },
+  };
+  const url = k => 'bgm/' + TUNES[k].f + '?b=' + TUNES[k].b;
+  const GAL_TUNE = { g1: 'egg', g9: 'wind' }; // まだ 曲の ない 銀河は 静か（できた 順に ここへ 足す）
+  // いま 流す曲。q = { scene 場面の music, opened タイトルを さわったか, mode, gid }
+  function tuneFor(q) {
+    if (q.scene) return { k: q.scene, g: 1, fade: 0 };
+    if (q.mode === 'title' || q.mode === 'files') return q.opened ? { k: 'over', g: 1 } : null;
+    if (q.gid === 'hub') return { k: 'over', g: 0.6 };
+    return GAL_TUNE[q.gid] ? { k: GAL_TUNE[q.gid], g: 1 } : null;
+  }
+
+  // ---------- タイトルの 景色 ----------
+  const OPENING = { id: 'opening', stage: 'home', steps: [
+    ['stars', 'on', { n: 64, a: 1 }], ['cast', { pip: { at: [0.1, 0.5], yaw: 172, anim: 'sit', back: 1 }, ponpo: { at: [-1.3, 0.2], yaw: 160, back: 1 }, tomori: { at: [1.6, -0.2], yaw: 200, flame: 1, back: 1 }, house: { at: [-4.2, -2.4], yaw: 25 }, tree: { at: [4.3, -2.6] } }],
+    ['cam', { p: [2.6, 1.5, 7.4], l: [0, 3.1, -6] }, 0], ['cam', { p: [-2.8, 1.9, 7.6], l: [0.4, 3.4, -6] }, 26], ['wait', 12], ['anim', 'ponpo', 'point'], ['wait', 5], ['anim', 'ponpo', 'idle'], ['wait', 9],
+    ['cam', { p: [0, 3.4, 9.4], l: [0, 3.0, -6] }, 22], ['wait', 8], ['anim', 'pip', 'point'], ['wait', 4], ['anim', 'pip', 'sit'], ['wait', 10], ['cam', { p: [2.6, 1.5, 7.4], l: [0, 3.1, -6] }, 22], ['wait', 22] ] };
+
+  // ---------- スタッフロール ----------
+  const cut = (b, stage) => [['until', M(b) - 0.32], ['fade', 1, 0.28], ['stage', stage]], on = () => ['fade', 0, 0.35];
+  const U = b => ['until', M(b)];
+  const ROLL = { id: 'staffroll', music: 'main', sync: 1, stage: 'homedawn', steps: [].concat(
+    // ファンファーレ：そらに あかりが もどる
+    [['fade', 1, 0], ['stars', 'on', { n: 60, a: 0 }], ['cast', { pip: { at: [0, 0.8], yaw: 180 }, ponpo: { at: [-1.5, 0.4], yaw: 170 }, tomori: { at: [1.5, 0.2], yaw: 190, flame: 1 }, hika: { at: [2.4, 0.8], yaw: 185 }, house: { at: [-3.6, -2.4], yaw: 25 }, tree: { at: [4, -2.8] } }], ['cam', { p: [0, 2.2, 9], l: [0, 7.5, -12] }, 0], ['stars', 'back', { d: 7 }], ['fade', 0, 0.5], ['cam', { p: [0, 1.9, 7.6], l: [0, 2.6, -8] }, 6.5],
+      U(2), ['fx', 'burst', [-5, 8, -10], 'gold', 40], U(3), ['fx', 'burst', [5, 9, -10], 'cyan', 40], U(4), ['set', 'pip', { yaw: 10 }], ['set', 'ponpo', { yaw: 15 }], ['set', 'tomori', { yaw: -8 }], ['set', 'hika', { yaw: -15 }], ['anim', 'pip', 'cheer', 'h'], ['anim', 'ponpo', 'hop', 'h'], ['cam', { p: [3.4, 1.4, 5.8], l: [0.4, 1.3, 0] }, 0], ['cam', { p: [-1.6, 1.5, 5.4], l: [0.5, 1.1, 0] }, 6.6], ['anim', 'hika', 'hop', 'h'], ['anim', 'tomori', 'nod', 'h'], U(6), ['anim', 'pip', 'wave', 'h'], ['anim', 'ponpo', 'wave', 'h'], ['fx', 'burst', [0, 5, -6], 'pink', 40]],
+    // 弦の 主題：はじまりの 草原を かける
+    cut(8, 'mission:g1:g1m1'), [['cast', { pip: { at: [-6, 0.6], yaw: 90 }, ponpo: { at: [-7.6, 0.2], yaw: 90 }, potta: { at: [1.2, -1.2], yaw: 0 } }], ['cam', { p: [-3.4, 1.7, 7], l: [-3.2, 1, 0] }, 0], ['go', 'pip', [4.6, 0.6], 6.6, { run: 1 }], ['go', 'ponpo', [3.2, 0.2], 6.8, { run: 1 }], ['cam', { p: [3.2, 1.7, 7], l: [3, 1, 0] }, 6.8, { ease: 'l' }], ['anim', 'potta', 'wave', 'h'], on(),
+      U(12), ['cam', 'two:pip,potta', 0, { az: 24 }], ['face', 'pip', 'potta'], ['face', 'potta', 'pip'], ['anim', 'pip', 'hop', 'h'], U(14), ['anim', 'potta', 'cheer', 'h'], ['fx', 'burst', 'potta', 'pink', 24]],
+    cut(16, 'mission:g2:g2m1'), [['cast', { pip: { at: [4.5, 0.8], yaw: -90 }, ponpo: { at: [6, 0.2], yaw: -90 }, kamakku: { at: [-1.6, -0.6], yaw: 20 } }], ['cam', { p: [1, 0.9, 6.2], l: [0.6, 1.3, 0] }, 0], ['anim', 'pip', 'spin'], ['go', 'pip', [-0.2, 0.8], 5.4, { slide: 1 }], ['go', 'ponpo', [1.6, 0.5], 6, { slide: 1 }], ['anim', 'ponpo', 'dizzy'], ['cam', { p: [-0.6, 2.1, 6.8], l: [-0.4, 1, 0] }, 6.4], on(),
+      U(20), ['cam', 'two:kamakku,pip', 0, { az: -20 }], ['face', 'pip', 'kamakku'], ['face', 'kamakku', 'pip'], ['anim', 'pip', 'cheer', 'h'], ['anim', 'ponpo', 'idle'], ['anim', 'kamakku', 'nod', 'h'], U(22), ['fx', 'burst', 'pip', 'white', 24], ['anim', 'kamakku', 'wave', 'h']],
+    // オーボエ：しずかな 夜
+    cut(24, 'old'), [['stars', 'on', { n: 34, a: 0.9 }], ['cast', { tomori: { at: [-0.9, 0], face: 'hika', flame: 1 }, hika: { at: [0.7, 0.4], face: 'tomori' }, tree: { at: [-3.8, -2.4] }, lamp: { at: [2.6, -0.9] }, lt: { k: 'light', at: [0.7, 0.4], h: 1.1, col: 'gold', size: 1.8, a: 0.8 } }], ['cam', { p: [3.6, 1.5, 6.6], l: [0, 1.3, -1] }, 0], ['cam', { p: [-2.4, 1.7, 6], l: [0, 1.2, -1] }, 13.4], on(), U(26), ['anim', 'hika', 'offer', 'h'], U(28), ['anim', 'tomori', 'hug', 'c'], U(30), ['anim', 'hika', 'look', 'h']],
+    cut(32, 'mission:g5:g5m1'), [['cast', { pip: { at: [0.9, 0.6], face: 'pukuri' }, pukuri: { at: [-0.9, 0.2], face: 'pip' }, ponpo: { at: [2.4, -0.4], yaw: -30 } }], ['cam', { p: [0, 3.2, 8.4], l: [0, 1.2, 0] }, 0], ['cam', { p: [1.8, 1.5, 5.4], l: [0, 1.0, 0] }, 11], on(), U(34), ['anim', 'pukuri', 'spin', 'h'], ['fx', 'burst', 'pukuri', 'cyan', 24], U(36), ['anim', 'pip', 'float', 'h'], ['go', 'pip', [0.9, 0.6], 5, { arc: 1.1, slide: 1 }], U(38), ['anim', 'ponpo', 'wave', 'h'], ['anim', 'pukuri', 'cheer', 'h']],
+    // 金管：あつい 星、まわる 歯車
+    cut(40, 'mission:g3:g3m2'), [['cast', { pip: { at: [-0.8, 0.7], yaw: 10 }, yakan: { at: [0.8, 0.4], yaw: -10 } }], ['cam', { p: [-1.8, 3.4, 4.6], l: [0.1, 0.8, 0] }, 0], ['cam', { p: [2.0, 3.2, 4.8], l: [0.1, 0.8, 0] }, 6.6], on(), ['anim', 'yakan', 'roar'], ['fx', 'burst', 'yakan', 'orange', 40], U(42), ['anim', 'pip', 'cheer', 'a'], ['anim', 'yakan', 'cheer', 'h'], ['fx', 'burst', [0, 4, -3], 'red', 40]],
+    cut(44, 'mission:g6:g6m1'), [['cast', { pip: { at: [1.3, 0.6], yaw: -20 }, chiku: { at: [-0.8, 0.2], yaw: 20 }, ponpo: { at: [3, -0.4], yaw: -30 } }], ['cam', { p: [3, 1, 5.6], l: [0.2, 1.3, 0] }, 0], ['cam', { p: [-2.6, 1.5, 5.8], l: [0.2, 1.1, 0] }, 6.6], on(), ['anim', 'chiku', 'spin', 'h'], U(46), ['anim', 'pip', 'hop', 'h'], ['anim', 'ponpo', 'hop', 'h'], ['anim', 'chiku', 'cheer', 'h'], ['fx', 'burst', 'chiku', 'gold', 30]],
+    // 全員の 主題
+    cut(48, 'mission:g4:g4m1'), [['cast', { pip: { at: [-6, 0.8], yaw: 90 }, kurim: { at: [-7.4, 0.2], yaw: 90 }, ponpo: { at: [-8.8, 0.6], yaw: 90 } }], ['cam', { p: [-2, 2.2, 8], l: [-2.6, 1, 0] }, 0], ['go', 'pip', [3.6, 0.8], 6.4, { run: 1 }], ['go', 'kurim', [2.2, 0.2], 6.4, { run: 1 }], ['go', 'ponpo', [0.8, 0.6], 6.4, { run: 1 }], ['cam', { p: [2.6, 1.6, 7], l: [2.2, 1, 0] }, 6.8, { ease: 'l' }], on(), U(52), ['cam', { p: [2.2, 1.1, 6], l: [2.2, 1.3, 0] }, 0], ['face', 'pip', 0], ['face', 'kurim', 0], ['face', 'ponpo', 0], ['anim', 'pip', 'cheer', 'h'], ['anim', 'kurim', 'cheer', 'h'], ['anim', 'ponpo', 'cheer', 'h'], ['fx', 'burst', [2.2, 4, -2], 'pink', 50], U(54), ['fx', 'burst', [0.6, 4.6, -2], 'cyan', 50]],
+    cut(56, 'mission:g7:g7m1'), [['cast', { mofu: { at: [0.2, -0.4], yaw: 0 }, pip: { at: [-1.8, 0.6], face: 'mofu' }, ponpo: { at: [2.2, 0.6], face: 'mofu' } }], ['cam', { p: [-4.4, 1.6, 5.4], l: [0, 1.2, 0] }, 0], ['cam', { p: [4.2, 1.6, 5.6], l: [0, 1.2, 0] }, 13.4], on(), ['anim', 'mofu', 'float', 'h'], U(58), ['anim', 'ponpo', 'scared'], U(60), ['anim', 'pip', 'spin', 'h'], ['anim', 'ponpo', 'spin', 'h'], ['fx', 'burst', 'mofu', 'violet', 40], U(62), ['anim', 'pip', 'cheer', 'h'], ['anim', 'ponpo', 'cheer', 'h']],
+    // おうさまと なかなおり
+    cut(64, 'crowndawn'), [['stars', 'on', { n: 40, a: 0.8 }], ['cast', { king: { at: [0, -1.2], yaw: 0 }, hika: { at: [-1.8, 0.6], face: 'king' }, pip: { at: [1.8, 0.8], face: 'king' }, pola: { at: [3.2, 0], yaw: -20 } }], ['cam', { p: [-1, 1.4, 9.6], l: [-1.5, 2.2, -2] }, 0], ['cam', { p: [-1.6, 2.6, 7.8], l: [-1.5, 1.5, -1] }, 9], on(), U(66), ['anim', 'king', 'bow'], U(67), ['anim', 'pip', 'bow'], U(68), ['anim', 'king', 'hug', 'h'], ['go', 'hika', [-0.9, 0.2], 1.6, { face: 'king' }], U(70), ['anim', 'hika', 'hop', 'h'], ['anim', 'pip', 'cheer', 'h'], ['anim', 'pola', 'cheer', 'h'], ['fx', 'burst', 'king', 'gold', 60]],
+    // ほしみ台：みんな
+    cut(72, 'deckdawn'), [['stars', 'on', { n: 40, a: 0.8 }], ['cast', { tomori: { at: [-1.2, -0.8], yaw: 10, flame: 1 }, hika: { at: [-0.3, -0.2], yaw: 5 }, ponpo: { at: [-2.5, 0.4], yaw: 15 }, yomu: { at: [2.8, -0.5], yaw: -15 }, katatsu: { at: [3.6, 0.6], yaw: -20 }, pip: { at: [0.6, 0.9], yaw: 0 } }], ['cam', { p: [-5, 2.2, 6.4], l: [0.4, 1.4, 0] }, 0], ['cam', { p: [4.4, 2.6, 7.4], l: [0.4, 1.6, 0] }, 13.4], on(), U(74), ['anim', 'pip', 'wave', 'h'], ['anim', 'ponpo', 'wave', 'h'], ['anim', 'yomu', 'wave', 'h'], U(76), ['anim', 'katatsu', 'wave', 'h'], ['anim', 'tomori', 'wave', 'h'], ['anim', 'hika', 'hop', 'h'], U(78), ['anim', 'pip', 'cheer', 'h'], ['anim', 'ponpo', 'cheer', 'h'], ['fx', 'burst', [-3, 6, -4], 'gold', 50], ['fx', 'burst', [4, 6, -4], 'pink', 50]],
+    // フィナーレ：おうちの 星から、そらへ
+    cut(80, 'home'), [['stars', 'on', { n: 70, a: 1 }], ['cast', { pip: { at: [0, 0.8], yaw: 180, back: 1 }, ponpo: { at: [-1.4, 0.5], yaw: 175, back: 1 }, tomori: { at: [1.4, 0.3], yaw: 185, flame: 1, back: 1 }, hika: { at: [2.5, 0.8], yaw: 190, back: 1 }, king: { at: [-4.8, -2.4], yaw: 165, back: 1 }, house: { at: [5.4, -3.6], yaw: -25 }, tree: { at: [4.4, -2.8] } }], ['cam', { p: [0, 1.5, 5.6], l: [0, 2.0, -6] }, 0], ['cam', { p: [0, 2.8, 11], l: [0, 5.0, -12] }, 13], on(),
+      U(84), ['fx', 'fire', [-6, 6, -12], 'gold', 60], U(85), ['fx', 'fire', [6, 7, -12], 'cyan', 60], U(86), ['fx', 'fire', [-2, 9, -12], 'pink', 60], U(87), ['fx', 'fire', [3, 5, -12], 'violet', 60], U(88), ['anim', 'pip', 'cheer'], ['anim', 'ponpo', 'cheer'], ['anim', 'hika', 'hop'], ['fx', 'fire', [0, 8, -12], 'gold', 90], ['cam', { p: [0, 3.2, 13], l: [0, 6.8, -14] }, 9], U(90), ['fx', 'fire', [-7, 7, -12], 'orange', 70], U(91), ['fx', 'fire', [7, 8, -12], 'green', 70], U(92), ['fx', 'fire', [0, 10, -12], 'white', 90],
+      ['until', M(93) + 60 / 138], ['flash', 0.7], ['fx', 'fire', [-5, 8, -12], 'gold', 90], ['fx', 'fire', [5, 8, -12], 'pink', 90], ['fx', 'fire', [0, 6, -12], 'cyan', 90], ['until', 167.6], ['fade', 1, 1.4]]) };
+
+  // 名前の カード：[出る 小節, 消える 小節, 見出し, 行, とくべつな 形]。x = { L(ja,en), name(だれ), stats:[行], title }
+  function cards(x) {
+    const L = x.L, us = L('ひまつぶし工房', 'Himatsubushi Kobo'), met = a => a.map(x.name);
+    return [
+      [0.6, 3.8, x.title, [L('スタッフロール', 'Staff Roll')], 'logo'],
+      [8.4, 15.4, L('ゲームデザイン・プログラム', 'Game Design & Programming'), [us]],
+      [16.4, 23.4, L('星・しかけ・キャラクター', 'Planets, Gadgets & Characters'), [us]],
+      [24.4, 31.4, L('おはなし・絵・光', 'Story, Art & Light'), [us]],
+      [32.4, 39.4, L('音楽', 'Music'), [L('さっきょく・へんきょく　', 'Composed & arranged by ') + us, L('「メインテーマ」「序曲」', '"Main Theme", "Overture"'), L('「はじまりの そうげん」「かぜの にわ」', '"First Meadow", "Garden of Wind"')]],
+      [40.4, 47.4, L('オーケストラの 音', 'Orchestra Samples'), ['VSCO 2 Community Edition', 'Versilian Community Sample Library', 'Versilian Studios (CC0)']],
+      [48.4, 55.4, L('ほしみ台の なかま', 'Friends of the Station'), met(['pip', 'ponpo', 'tomori', 'yomu', 'katatsu', 'hika'])],
+      [56.4, 63.4, L('銀河の みんな', 'People of the Galaxies'), met(['potta', 'kamakku', 'yakan', 'kurim', 'pukuri', 'chiku', 'mofu', 'pola'])],
+      [64.4, 71.4, L('きみの ぼうけん', 'Your Adventure'), x.stats],
+      [72.4, 79.4, L('スペシャルサンクス', 'Special Thanks'), [L('さいごまで 星を わたってくれた きみ', 'You, who crossed the stars to the very end')]],
+      [80.6, 87.4, L('あかりは みんなの ところへ', 'The Lights Went Home'), [L('わけた火は、だれかの 中で つづきます。', 'A flame you share lives on in someone else.')]],
+      [93.25, 999, L('おしまい', 'The End'), [L('あそんでくれて ありがとう！', 'Thank you for playing!')], 'logo'],
+    ].map(c => ({ a: M(c[0]), b: M(c[1]), h: c[2], p: c[3], k: c[4] || '' }));
+  }
+  const GalaxyShow = { TUNES, url, tuneFor, OPENING, ROLL, cards, M, LEN: 169 };
+  if (typeof module !== 'undefined' && module.exports) module.exports = GalaxyShow; else root.GalaxyShow = GalaxyShow;
+})(typeof window !== 'undefined' ? window : globalThis);

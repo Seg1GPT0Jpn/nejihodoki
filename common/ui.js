@@ -398,7 +398,7 @@
     return { row, id };
   }
   // settingsPanel({ language, theme, audio, extra:[Element] }) → Element。各項目は false で出さない。
-  // 音の行は KoboAudio があるときだけ出す（BGM の行は hidden で用意だけする：オーナーの決定 7）。
+  // 音の行は KoboAudio があるときだけ出す（BGM の行は 曲のある ページだけ）。
   function settingsPanel(o) {
     o = o || {};
     const box = el('div', { class: 'kb-set kb-ui' });
@@ -427,7 +427,7 @@
         if (hide) { r.row.hidden = true; r.row.setAttribute('data-kb-reserved', 'bgm'); }
         return { r, sl, key };
       };
-      const rows = [mk('master', T('全体の音量')), mk('se', T('効果音')), mk('bgm', T('BGM'), true)];
+      const rows = [mk('master', T('全体の音量')), mk('se', T('効果音')), mk('bgm', T('BGM'), !(A.bgm && A.bgm.available))];
       box.append(rows[0].r.row, rows[1].r.row, rows[2].r.row, rm.row);
       box.append(el('p', { class: 'kb-dim', style: 'margin:4px 0 0;font-size:var(--kb-fs-xs)', text: T('音の設定は全ゲームで共通です') }));
       cleanup.push(A.onChange(c => { mute.kb.checked = c.mute; rows.forEach(x => { x.sl.kb.value = c[x.key]; x.sl.kb.disabled = c.mute; }); }));

@@ -27,17 +27,20 @@ const shot = (p, name) => p.screenshot({ path: path.join(OUT, name + '.png') }).
 const wait = (p, f, arg, t) => p.waitForFunction(f, arg, { timeout: t || 15000 });
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
+// さいしょの とびら（「がめんに タッチ」）。本物の クリック／タップで 開ける
+const gate = async (p, touch) => { if (await p.locator('#ovOpen').isVisible()) { await (touch ? p.tap('#ovOpen') : p.click('#ovOpen')); await wait(p, () => document.getElementById('ovOpen').hidden && !document.getElementById('ovTitle').hidden); } };
 async function open(env, o = {}) {
   const touch = !!o.touch;
   const s = await B.newSession(env, { vp: V.pick(o.vp || 'ip12')[0], lang: o.lang || 'ja', seed: o.seed || { [HOWTO]: '1' }, isMobile: touch, hasTouch: touch, initScripts: o.initScripts, noGl: o.noGl });
   await s.goto('/galaxy/?debug' + (o.query || ''));
   if (!o.noGl) await s.page.waitForFunction(() => window.__kb && __kb.ready() && window.__galaxy, null, { timeout: 15000 });
+  if (!o.noGl && !o.gate) await gate(s.page, touch);
   return s;
 }
 // タイトル → データえらび（6つの星）→ カーソルの ある 星 →「このデータで あそぶ」か「あたらしく はじめる」。ぜんぶ 本物の クリック／タップ。
 // 新しい データは プロローグが 出る：scene: true なら そのまま、ふつうは とばして 先へ
 async function go(p, o = {}) {
-  const hit = sel => (o.touch ? p.tap(sel) : p.click(sel)); await hit('#tGo'); await wait(p, () => __kb.state().files); const f = (await st(p)).files, had = !!f.info[f.sel - 1];
+  const hit = sel => (o.touch ? p.tap(sel) : p.click(sel)); await gate(p, o.touch); await hit('#tGo'); await wait(p, () => __kb.state().files); const f = (await st(p)).files, had = !!f.info[f.sel - 1];
   await hit(`#fiGrid .fp[data-s="${f.sel}"]`); await hit(`#fdBody [data-a="${had ? 'play' : 'new'}"]`);
   if (!had && !o.scene) { await wait(p, () => __kb.state().scene === 'prologue'); await p.keyboard.press('Escape'); await wait(p, () => !__kb.state().scene); }
 }
@@ -199,12 +202,28 @@ async function proofs(env) {
   await p.evaluate(() => __galaxy.manual(false)); check('no page errors', !s.log.pageErrors.length && !s.log.consoleErrors.length, [...s.log.pageErrors, ...s.log.consoleErrors].slice(0, 3)); await s.close();
 }
 
+async function music(env) {
+  console.log('4c. the title gate and the music');
+  const s = await open(env, { gate: true }), p = s.page, b = () => p.evaluate(() => ({ u: KoboAudio.bgm.url, on: KoboAudio.bgm.playing, t: KoboAudio.bgm.time() })); let a;
+  check('the page opens on the big title and waits for a touch, silent', await p.locator('#ovOpen').isVisible() && !(await p.locator('#ovTitle').isVisible()) && !(await b()).on, await b()); await shot(p, 'open');
+  await p.keyboard.press('Space'); await wait(p, () => KoboAudio.bgm.playing, null, 15000); a = await b(); check('a key opens the menu and the overture starts', await p.locator('#tGo').isVisible() && /overture/.test(a.u), a); check('the first button is ready', (await p.evaluate(() => document.activeElement.id)) === 'tGo'); await shot(p, 'title');
+  await p.click('#tSet'); check('the settings have music, effects and overall sliders', (await p.locator('#setBody .vol input').count()) === 3); await p.locator('#setBody [data-v="bgm"]').fill('0'); check('the music slider reaches the shared volume', (await p.evaluate(() => KoboAudio.get().bgm)) === 0); await p.locator('#setBody [data-v="bgm"]').fill('60'); check('and back', (await p.evaluate(() => KoboAudio.get().bgm)) === 0.6); await p.click('#setClose');
+  await p.evaluate(() => { __galaxy.setSave({ sn: { a: 262143, b: 0, g1: 262143 } }); __galaxy.startMission('g1', 'g1m1', { noIntro: true }); }); await wait(p, () => /meadow/.test(KoboAudio.bgm.url) && KoboAudio.bgm.playing, null, 15000); check('the first galaxy has a piece of its own', true);
+  await p.evaluate(() => __galaxy.startMission('g2', 'g2m1', { noIntro: true })); await wait(p, () => !KoboAudio.bgm.playing, null, 8000); check('a galaxy without a piece stays quiet', true);
+  await p.evaluate(() => __galaxy.showTitle()); await wait(p, () => /overture/.test(KoboAudio.bgm.url) && KoboAudio.bgm.playing, null, 15000); check('back on the title there is no second gate and the overture plays again', !(await p.locator('#ovOpen').isVisible()));
+  await p.evaluate(() => { __galaxy.staffRoll(); }); await wait(p, () => /main-theme/.test(KoboAudio.bgm.url)); await p.keyboard.press('Escape'); await wait(p, () => __kb.state().scene === ''); check('the staff roll can be skipped', await p.locator('#ovEnd').isVisible());
+  { const m = await open(env, { gate: true }), q = m.page, got = []; await q.evaluate(() => KoboAudio.set({ mute: true })); q.on('request', r => { if (/\.mp3/.test(r.url())) got.push(r.url()); }); await gate(q); await sleep(q, 1500); check('with the sound off no music file is fetched', !got.length, got); await q.evaluate(() => __galaxy.staffRoll()); await wait(q, () => __galaxy.SC && __galaxy.SC.cine.t > 1.5, null, 15000); check('and the staff roll still moves', true); await m.close(); }
+  check('[music] no page errors', !s.log.pageErrors.length && !s.log.consoleErrors.length, [...s.log.pageErrors, ...s.log.consoleErrors].slice(0, 3)); await s.close();
+}
+
 async function ending(env) {
   console.log('4b. final boss -> result -> ending credits -> hub; the ending can be watched again from the title');
   const s = await open(env); const p = s.page; const rec = E.unrle(PROOFS.g8m3.rec);
   await p.evaluate(([rec]) => { __galaxy.resetSave(); __galaxy.manual(true); __galaxy.startMission('g8', 'g8m3', { noIntro: true }); __galaxy.skip(); __galaxy.G.intro = false; __galaxy.runRec(rec); __galaxy.stepN(130, { sx: 0, sy: 0, b: 0 }); __galaxy.release(); __galaxy.manual(false); }, [rec]);
   let a = await st(p); check('the final boss result shows "to the ending"', a.resultShown && /エンディング/.test(await p.locator('#rNext').innerText()), await p.locator('#rNext').innerText());
-  await p.click('#rNext'); await wait(p, () => __kb.state().scene === 'ending'); check('the ending scene plays before the credits', true); await p.keyboard.press('Escape'); await wait(p, () => !document.getElementById('ovEnd').hidden); const txt = await p.locator('#endRoll').innerText(); check('the credits roll (no music) with the player\'s stats', /\/ 116/.test(txt) && txt.length > 120, txt.slice(0, 200)); await shot(p, 'ending');
+  await p.click('#rNext'); await wait(p, () => __kb.state().scene === 'ending'); check('the ending scene plays before the credits', true); await p.keyboard.press('Escape');
+  await wait(p, () => __kb.state().scene === 'staffroll'); check('then the staff roll starts', true); await wait(p, () => KoboAudio.bgm.playing && KoboAudio.bgm.time() > 2.5, null, 20000); const y = await p.evaluate(() => ({ u: KoboAudio.bgm.url, d: KoboAudio.bgm.time() - __galaxy.SC.cine.t, c: document.querySelector('#roll .card h3').textContent })); check('with the main theme, the pictures on the time of the music, and a card', /main-theme/.test(y.u) && Math.abs(y.d) < 0.4 && y.c === 'ぐるぐる星わたり', y); await shot(p, 'staffroll');
+  await p.keyboard.press('Escape'); await wait(p, () => !document.getElementById('ovEnd').hidden); const txt = await p.locator('#endRoll').innerText(); check('the credits roll with the player\'s stats', /\/ 116/.test(txt) && txt.length > 120, txt.slice(0, 200)); await shot(p, 'ending');
   const sv = JSON.parse(await p.evaluate(k => localStorage.getItem(k), SAVE)); check('final clear is saved (stat) and the shard counted', sv.stats.final === 1 && sv.pts === 1, sv);
   await p.click('#endGo'); await wait(p, () => __kb.state().mode === 'hub'); check('back on the Stargazer Deck', true);
   await p.evaluate(() => __galaxy.showTitle()); check('the title offers to watch the ending again', await p.locator('#tEnd').isVisible());
@@ -304,7 +323,7 @@ async function saveTest(env) {
   await p.evaluate(([rec]) => { __galaxy.manual(true); __galaxy.startMission('g1', 'g1m1', { noIntro: true }); __galaxy.skip(); __galaxy.G.intro = false; __galaxy.runRec(rec); __galaxy.stepN(130, { sx: 0, sy: 0, b: 0 }); __galaxy.release(); }, [rec]);
   let a = await st(p); check('the result shows the shard count', a.resultShown && /1 \/ 116/.test(await p.locator('#rKv').innerText()), await p.locator('#rKv').innerText());
   const sv = JSON.parse(await p.evaluate(k => localStorage.getItem(k), SAVE)); check('saved: shard bit, pts, best time, coins', sv.pts === 1 && (sv.sh.g1 & 1) === 1 && sv.bt[bk('g1m1')] > 0 && sv.cn >= 5 && sv.stats.clears === 1, sv);
-  await s.reload(); await p.waitForFunction(() => window.__galaxy); a = await st(p); check('after reload the progress is still there', a.save.pts === 1 && a.hud.shard.includes("1/116"), a.save);
+  await s.reload(); await p.waitForFunction(() => window.__galaxy); await gate(p); a = await st(p); check('after reload the progress is still there', a.save.pts === 1 && a.hud.shard.includes("1/116"), a.save);
   // a saved best never goes up when a slower run follows
   const bt = sv.bt[bk('g1m1')]; await p.evaluate(() => { __galaxy.manual(true); __galaxy.startMission('g1', 'g1m1', { noIntro: true }); __galaxy.skip(); __galaxy.G.intro = false; for (let i = 0; i < 600; i++) __galaxy.stepN(1, { sx: i < 300 ? 0 : 1, sy: 0, b: 0 }); __galaxy.release(); __galaxy.manual(false); });
   check('a quit mission does not change the best time', JSON.parse(await p.evaluate(k => localStorage.getItem(k), SAVE)).bt[bk('g1m1')] === bt && bt > 0);
@@ -332,7 +351,7 @@ async function files(env) {
   await tap(pl(1)); await tap(act('play')); await quiet(p); a = await st(p); check('file 1 plays with its own shards, coins, times, costume', a.cur === 'one' && a.save.pts === 5 && a.save.cn === 240 && a.save.bt.g1m1 === 2400 && a.save.set.sk === 1 && /5\/116/.test(a.hud.shard), a);
   const g2 = await p.evaluate(() => { __galaxy.openSelect('g2'); const n = document.querySelectorAll('#selBody .qm:disabled').length, t = document.querySelectorAll('#selBody .qm').length; document.getElementById('selClose').click(); return [n, t]; }); check('and its own open galaxies', g2[0] < g2[1], g2);
   // 読みなおし
-  await s.reload(); await p.waitForFunction(() => window.__galaxy); a = await st(p); check('after a reload the last file is ready', a.cur === 'one' && a.save.pts === 5 && /5\/116/.test(a.hud.shard)); await tap('#tGo'); await wait(p, () => __kb.state().files); check('both files are still there', (await fs0(p)).info[2].pts === 1 && (await fs0(p)).sel === 1);
+  await s.reload(); await p.waitForFunction(() => window.__galaxy); await gate(p); a = await st(p); check('after a reload the last file is ready', a.cur === 'one' && a.save.pts === 5 && /5\/116/.test(a.hud.shard)); await tap('#tGo'); await wait(p, () => __kb.state().files); check('both files are still there', (await fs0(p)).info[2].pts === 1 && (await fs0(p)).sel === 1);
   // けす：安全な ほうが さき
   await tap(pl(3)); await tap(act('erase')); check('erase asks, naming the file and its shards, with the cursor on the safe answer', /データ3/.test(await p.locator('#fdTitle').innerText()) && /1\/116/.test(await p.locator('#fdText').innerText()) && await p.evaluate(() => document.activeElement.dataset.a === 'no'), await p.locator('#fiDlg').innerText()); await shot(p, 'files-erase'); await tap(act('no')); check('cancel erases nothing', JSON.parse(await raw(p, FK)).f[id3].d.pts === 1);
   await tap(act('erase')); await tap(act('yes')); a = await fs0(p); check('erased: the planet is empty and file 1 is still there', !a.info[2] && a.info[0].pts === 5, a); check('the best record of the platform does not drop', (await p.evaluate(() => KoboPlatform.rankValue('galaxy'))) === 5);
@@ -347,11 +366,11 @@ async function files(env) {
   await key('Enter', 'ArrowDown', 'Enter', 'ArrowRight', 'ArrowLeft'); a = await fs0(p); if (a.sel !== 1) await key('ArrowLeft'); await p.evaluate(() => { const o = JSON.parse(localStorage.getItem('kusoge.galaxy.files')); window.__f0 = JSON.stringify(o.f); }); await key('Enter'); check('[keys] copying onto a used planet warns with its name and shards; safe answer first', await dlg() === 'over' && /データ1/.test(await p.locator('#fdText').innerText()) && /5\/116/.test(await p.locator('#fdText').innerText()) && await p.evaluate(() => document.activeElement.dataset.a === 'no')); await shot(p, 'files-over'); await key('Enter'); check('[keys] the safe answer changes nothing', await p.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('kusoge.galaxy.files')).f) === window.__f0));
   await key('Escape'); check('[keys] Esc leaves copy mode', !(await fs0(p)).from); await key('Escape'); check('[keys] Esc goes back to the title', (await st(p)).title);
   // 前からの データ1 を けす：前のキーは のこるが、画面では あき。もういちど 作ると べつの データ
-  await key('Enter'); await wait(p, () => __kb.state().files); await p.click(pl(1)); await p.click(act('erase')); await p.click(act('yes')); a = await fs0(p); check('file 1 can be erased', !a.info[0] && a.info[1].pts === 5, a); check('the old key stays for pages of the older version', JSON.parse(await raw(p, SAVE)).pts === 5); await s.reload(); await p.waitForFunction(() => window.__galaxy); await key('Enter'); await wait(p, () => __kb.state().files); check('it does not come back after a reload', !(await fs0(p)).info[0] && (await fs0(p)).sel === 2);
+  await key('Enter'); await wait(p, () => __kb.state().files); await p.click(pl(1)); await p.click(act('erase')); await p.click(act('yes')); a = await fs0(p); check('file 1 can be erased', !a.info[0] && a.info[1].pts === 5, a); check('the old key stays for pages of the older version', JSON.parse(await raw(p, SAVE)).pts === 5); await s.reload(); await p.waitForFunction(() => window.__galaxy); await gate(p); await key('Enter'); await wait(p, () => __kb.state().files); check('it does not come back after a reload', !(await fs0(p)).info[0] && (await fs0(p)).sel === 2);
   await p.click(pl(1)); await p.click(act('new')); await quiet(p); a = await st(p); check('a new file 1 starts from nothing', a.cur !== 'one' && a.save.pts === 0 && JSON.parse(await raw(p, SAVE)).pts === 5, a.save);
   clean(s, '[keys]');
   // ---- 2つの タブ：べつの データを 遊んでも まざらない。片方で けしたら、もう片方は 止まって えらぶ画面へ
-  { const [q] = await Promise.all([p.context().waitForEvent('page'), p.evaluate(() => { window.open(location.href); })]); /* 新しい タブは sessionStorage を うけつぐので、はじめの 値は 入れなおされない */ await q.waitForFunction(() => window.__galaxy); await q.click('#tGo'); await q.waitForFunction(() => __kb.state().files); await q.click(pl(2)); await q.click(act('play')); await quiet(q); const idA = (await st(p)).cur, idB = (await st(q)).cur;
+  { const [q] = await Promise.all([p.context().waitForEvent('page'), p.evaluate(() => { window.open(location.href); })]); /* 新しい タブは sessionStorage を うけつぐので、はじめの 値は 入れなおされない */ await q.waitForFunction(() => window.__galaxy); await gate(q); await q.click('#tGo'); await q.waitForFunction(() => __kb.state().files); await q.click(pl(2)); await q.click(act('play')); await quiet(q); const idA = (await st(p)).cur, idB = (await st(q)).cur;
     for (const [t, m, n] of [[p, 'g1m1', 1], [q, 'g1m5', 6]]) { await t.bringToFront(); /* うしろの タブは 絵を 進めないので、前に 出してから（うしろに まわると 一時停止に なるので つづける） */ await sleep(t, 300); await t.evaluate(() => __galaxy.R.setQuality(0, true)); if ((await st(t)).pauseOpen) { await t.getByText('つづける').first().click(); await sleep(t, 400); } await clearNow(t, m); await wait(t, n => __kb.state().save.pts === n, n, 60000); } await p.evaluate(() => { __galaxy.save.cn = 11; dispatchEvent(new Event('pagehide')); }); await q.evaluate(() => { __galaxy.save.cn = 999; dispatchEvent(new Event('pagehide')); }); await p.evaluate(() => { __galaxy.save.cn = 12; dispatchEvent(new Event('pagehide')); }); const f = JSON.parse(await raw(p, FK)).f; check('two tabs on two files do not overwrite each other', idA !== idB && f[idA].d.pts === 1 && f[idA].d.cn === 12 && f[idB].d.pts === 6 && f[idB].d.cn === 999, [idA, idB, f[idA].d.pts, f[idA].d.cn, f[idB].d.pts, f[idB].d.cn]);
     await p.evaluate(() => __galaxy.showTitle()); await p.click('#tGo'); await wait(p, () => __kb.state().files); await p.click(pl(2)); await p.click(act('erase')); await p.click(act('yes')); await q.waitForFunction(() => __kb.state().files && __kb.state().files.note, null, { timeout: 8000 }); check('the tab whose file was erased stops and says so', !(await st(q)).cur && /けされました/.test((await st(q)).files.note), (await st(q)).files); await q.evaluate(() => dispatchEvent(new Event('pagehide'))); check('and does not write it back', !JSON.parse(await raw(p, FK)).f[idB]); await q.close(); }
   await s.close();
@@ -386,7 +405,7 @@ async function volume(env) {
   r = await row('g1', 'g1x1'); check('a found secret can be chosen', !r.off && !/？？？/.test(r.t), r); await p.evaluate(() => { document.getElementById('ovSel').hidden = true; });
   await run(p, 'g1', 'g1m5'); a = await st(p); check('the rebuilt boss keeps the old best and writes its own', a.save.bt.g1m5 === 50 && a.save.bt[bk('g1m5')] > 5000, a.save.bt);
   await run(p, 'g1', 'g1v1'); a = await st(p); check('a challenge gives a shard too', a.save.pts === n0 + 2 && (a.save.sh.g1 & 128) === 128, a.save);
-  await s.reload(); await p.waitForFunction(() => window.__galaxy); a = await st(p); check('after a reload all of it is there', a.save.pts === n0 + 2 && a.save.bt[bk('g1m5')] > 0 && a.save.stats.final === 1, a.save);
+  await s.reload(); await p.waitForFunction(() => window.__galaxy); await gate(p); a = await st(p); check('after a reload all of it is there', a.save.pts === n0 + 2 && a.save.bt[bk('g1m5')] > 0 && a.save.stats.final === 1, a.save);
   const size = (await p.evaluate(k => localStorage.getItem(k).length, SAVE)); check('the save is small', size < 6000, size);
   check('[13 galaxies] no page errors', !s.log.pageErrors.length && !s.log.consoleErrors.length, [...s.log.pageErrors, ...s.log.consoleErrors].slice(0, 3)); await s.close();
   // 新しい銀河を 本物のキーで
@@ -540,7 +559,7 @@ async function museum(env) {
   const env = { server: srv, browser: noGl => { if (!noGl) return browser; return noglBrowser; } };
   noglBrowser = await B.launch({ noGl: true });
   const t0 = Date.now(); const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, story, museum, hub, rooms, keys, proofs, ending, touch, jumps, taps, pause, save: saveTest, files, volume, gamepad, english, orient, layouts, boss, perf, nogl, settings };
+  const all = { first, story, museum, hub, rooms, keys, proofs, music, ending, touch, jumps, taps, pause, save: saveTest, files, volume, gamepad, english, orient, layouts, boss, perf, nogl, settings };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

@@ -103,6 +103,7 @@ node tools/tests/unit/galaxy-rooms.test.js   # ほしみ台の へや（銀河�
 node tools/tests/unit/galaxy-places.test.js  # 作りなおした 場所と しかけ（1つずつの きまり・場所が 覚える・まっすぐ 歩いても 出られない・設計と あっている・絵が 全部 ある・ヒント・ボスせんで ボスが 見えて いる 時間）
 node tools/tests/unit/galaxy-levels.test.js  # 銀河データの検証（置き場所・シャード・ロック）と、ボットが本物のエンジンで全ミッションをクリア・証明（proofs.js）の再生
 node tools/tests/unit/galaxy-worlds.test.js  # g14 からの 銀河の しかけ（なげる・あかりの床・こおりの足場・部屋の重力）と ボス、かくし星・挑戦、始まりの むき、絵の形が つぶれていないこと
+node tools/tests/unit/galaxy-show.test.js    # タイトル・スタッフロール・曲（場面の 切りかわりが 曲の 小節に あう・カメラが 星に めりこまない・カードの 順番・曲の ファイルと くり返し・どこで どの曲か）
 node tools/tests/unit/galaxy-story.test.js   # おはなしのデータ（両言語・長さ・全場面と全章に行ける・話す人が映る・話す人が カメラを向き だれにも かくれない・顔が 体に うまらない・ボスごとの体・三角形の 予算・カメラが星にめりこまない・前の版のセーブ・ルールと分かれている）
 node tools/galaxy-proofs.js                   # ボットの入力の記録を galaxy/proofs.js に作り直す（ミッションを変えたら実行）
 node tools/puff-solve.js --all --write        # 証明（puff/proofs.js）を作り直す（ステージやエンジンを変えたとき。約3秒。`--show 1-2` で地図を表示）

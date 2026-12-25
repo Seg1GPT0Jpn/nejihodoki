@@ -6,14 +6,14 @@
 //   ['cast', { 名前: { k, at:[x,z], h, yaw, s, anim, … } }]  役者を おく       ['cam', 見せ方, 秒(0=切りかえ), { az, el, d, fov }]
 //   ['say', だれ, 日本語, 英語, { e 表情, a 動き }]   ['nar', 日本語, 英語]    ['title', 日本語, 英語, 小さな字]
 //   ['go', だれ, [x,z], 秒, { h, arc, run }]  ['anim', だれ, 動き, 表情]  ['face', だれ, 相手 or 角度]  ['set', だれ, { … }, 秒]  ['hide', だれ]
-//   ['fx', 'burst'|'ring', だれ or [x,h,z], 色, 数]  ['snd', 音]  ['shake', 強さ]  ['wait', 秒]  ['fade', 0..1, 秒, 色]  ['stage', 舞台, 置き場所]  ['stars', …]
+//   ['fx', 'burst'|'ring'|'fire'（花火）, だれ or [x,h,z], 色, 数]  ['snd', 音]  ['shake', 強さ]  ['wait', 秒]  ['until', 場面の時計の 秒]  ['fade', 0..1, 秒, 色]  ['stage', 舞台, 置き場所]  ['stars', …]
 // 見せ方：'wide' 'two:a,b' 'close:a' 'mid:a' 'full:a' 'low:a' 'over:a,b'（a の肩ごしに b） または { p:[x,y,z], l:[x,y,z] か だれ }
 (function (root) {
   'use strict';
   const E = root.GalaxyEngine || (typeof require !== 'undefined' ? require('./engine.js') : null), CAST = root.GalaxyCast || (typeof require !== 'undefined' ? require('./cast.js') : null);
   const V = E.vec, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ez = x => x * x * (3 - 2 * x), DEG = Math.PI / 180;
   const EASE = { io: ez, i: x => x * x, o: x => 1 - (1 - x) * (1 - x), l: x => x };
-  const BLOCK = { say: 1, nar: 1, wait: 1, fade: 1, title: 1 };
+  const BLOCK = { say: 1, nar: 1, wait: 1, until: 1, fade: 1, title: 1 };
   const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
   const COL = { gold: [1, 0.85, 0.35], cyan: [0.45, 0.9, 1], white: [1, 1, 1], pink: [1, 0.55, 0.85], orange: [1, 0.6, 0.25], red: [1, 0.35, 0.3], violet: [0.7, 0.5, 1], green: [0.5, 1, 0.6], blue: [0.4, 0.6, 1] };
   const col = v => (typeof v === 'string' ? COL[v] || COL.gold : v || COL.gold);
@@ -126,6 +126,7 @@
       case 'nar': for (const n in this.ac) this.ac[n].talk = 0; this.line = { kind: 'nar', who: '', text: this.txt(st[1], st[2]), n: 0, full: false, t: 0, voice: 0 }; break;
       case 'title': this.line = { kind: 'title', who: '', text: this.txt(st[1], st[2]), sub: st[3] ? this.txt(st[3], st[4] || st[3]) : '', n: 999, full: true, t: 0, voice: 0, auto: st[5] || 2.6 }; break;
       case 'wait': this.wait = st[1]; this.line = null; for (const n in this.ac) this.ac[n].talk = 0; break;
+      case 'until': this.wait = Math.max(0, st[1] - t); this.line = null; break; // 場面の 時計が その秒に なるまで（曲に あわせる）
       case 'go': { const go = st[4] || {}, fl = a.l.slice(), fh = a.h, tl = st[2], th = go.h == null ? a.h : go.h, d = st[3] || 1, v = Math.hypot(tl[0] - fl[0], tl[1] - fl[1]) / d; if (!go.slide && !go.keep) { a.look = null; if (v > 0.05) a.yaw = Math.atan2(tl[0] - fl[0], tl[1] - fl[1]) / DEG; } if (!go.slide && !go.arc && th === fh) a.mv = go.run ? 7 : Math.max(0.1, v); this.tween(d, k => { a.l = [fl[0] + (tl[0] - fl[0]) * k, fl[1] + (tl[1] - fl[1]) * k]; a.h = fh + (th - fh) * k + (go.arc ? go.arc * 4 * k * (1 - k) : 0); if (k >= 1) { a.mv = 0; a.pv = a.pl || null; a.at = this.t; if (go.face != null) { if (typeof go.face === 'string') a.look = go.face; else { a.look = null; a.yaw = go.face; } } } }, go.ease || (go.slide || go.arc || th !== fh ? 'io' : 'l')); break; }
       case 'anim': CAST.setAnim(a, st[2], t); a.eye = st[3] || null; break;
       case 'face': if (typeof st[2] === 'string') a.look = st[2]; else { a.look = null; a.yaw = st[2]; } break;
