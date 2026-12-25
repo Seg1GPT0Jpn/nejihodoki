@@ -1073,10 +1073,10 @@ function syncStep(dt) {
   SC.clock = t != null && Math.abs(t - SC.clock) > 0.06 ? (t > SC.clock ? t : SC.clock) : SC.clock + dt; let n = 0; while (!SC.cine.done && SC.cine.t < SC.clock - 1e-4 && n++ < 60) SC.cine.step(Math.min(0.05, SC.clock - SC.cine.t));
 }
 // ---- 曲 ----
-let opened = false, tuneK = ''; const tuneOn = () => { const s = A && A.get(); return !!(s && !s.mute && s.master > 0 && s.bgm > 0); };
+let opened = false, tuneK = '', savedK = '', savedN = 0; const savedGal = () => { const k = JSON.stringify(save.sh); if (k !== savedK) { savedK = k; const b = prog().boss; savedN = Object.keys(b).filter(g => b[g]).length; } return savedN; }; const tuneOn = () => { const s = A && A.get(); return !!(s && !s.mute && s.master > 0 && s.bgm > 0); };
 function tune() {
-  const b = A && A.bgm; if (!b || !b.play || MANUAL) return; const w = SHOW.tuneFor({ scene: SC && SC.scene.music, opened, mode, gid: G ? G.gid : '' }), k = w ? w.k : '';
-  const duck = (w ? w.g : 1) * (SC && !SC.title && !SC.scene.music ? 0.6 : 1) * (paused && mode !== 'title' && mode !== 'files' ? 0.4 : 1), key = k + '|' + duck; if (key === tuneK) return; const same = tuneK.split('|')[0] === k; tuneK = key;
+  const b = A && A.bgm; if (!b || !b.play || MANUAL) return; const w = SHOW.tuneFor({ scene: SC && SC.scene.music, sid: SC && !SC.title ? SC.id : '', book: !!(SC && SC.book), saved: G && G.gid === 'hub' ? savedGal() : 0, opened, mode, gid: G ? G.gid : '' }), k = w ? w.k : '';
+  const duck = (w ? w.g : 1) * (SC && !SC.title && !SC.scene.music && k !== 'box' ? 0.6 : 1) * (paused && mode !== 'title' && mode !== 'files' ? 0.4 : 1), key = k + '|' + duck; if (key === tuneK) return; const same = tuneK.split('|')[0] === k; tuneK = key;
   if (!k) { b.stop(1.2); return; } const q = SHOW.TUNES[k]; if (!same) b.play(SHOW.url(k), { loop: q.loop, gain: q.g, out: 1, fade: k === 'over' || k === 'main' ? 0 : 0.4 }); b.duck(duck, same ? 0.5 : 0.02);
 }
 function endScene() {

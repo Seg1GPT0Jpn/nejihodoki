@@ -10,16 +10,26 @@
     over: { f: 'overture.mp3', b: 1, loop: [20.439855, 100.439855], g: 0.85 },
     main: { f: 'main-theme.mp3', b: 1, loop: null, g: 1 },
     egg: { f: 'meadow.mp3', b: 1, loop: [9.623684, 135.939474], g: 0.55 },
+    box: { f: 'music-box.mp3', b: 1, loop: [6.816667, 113.483333], g: 0.6 },
+    deck1: { f: 'station-1.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55 },
+    deck2: { f: 'station-2.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55 },
+    deck3: { f: 'station-3.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55 },
+    hop: { f: '../../common/bgm/hop-march.mp3', b: 1, loop: [8.522093, 108.987209], g: 0.5 },
     rock: { f: 'fortress.mp3', b: 1, loop: [10.150000, 130.150000], g: 0.55 },
     wind: { f: 'wind-garden.mp3', b: 1, loop: [16.15, 163.35], g: 0.55 },
   };
   const url = k => 'bgm/' + TUNES[k].f + '?b=' + TUNES[k].b;
-  const GAL_TUNE = { g1: 'egg', g6: 'rock', g9: 'wind' }; // まだ 曲の ない 銀河は 静か（できた 順に ここへ 足す）
-  // いま 流す曲。q = { scene 場面の music, opened タイトルを さわったか, mode, gid }
+  const GAL_TUNE = { g1: 'egg', g6: 'rock', g9: 'wind', g13: 'hop' }; // まだ 曲の ない 銀河は 静か（できた 順に ここへ 足す）
+  // ほしみ台の ワルツは、すくった 銀河（さいごの しごとを おえた 銀河）が ふえるほど 楽器が ふえる
+  const DECK = [5, 12], deckOf = n => n >= DECK[1] ? 'deck3' : n >= DECK[0] ? 'deck2' : 'deck1';
+  // オルゴールの 曲「ねむりぼしの うた」：絵本と、かなしい 場面
+  const SAD = ['flicker', 'truth', 'climax', 'nightmare', 'room6', 'dawn'];
+  // いま 流す曲。q = { scene 場面の music, sid 場面の id, book 絵本か, saved すくった 銀河の 数, opened タイトルを さわったか, mode, gid }
   function tuneFor(q) {
     if (q.scene) return { k: q.scene, g: 1, fade: 0 };
+    if (q.book || SAD.indexOf(q.sid) >= 0) return { k: 'box', g: 1 };
     if (q.mode === 'title' || q.mode === 'files') return q.opened ? { k: 'over', g: 1 } : null;
-    if (q.gid === 'hub') return { k: 'over', g: 0.6 };
+    if (q.gid === 'hub') return { k: deckOf(q.saved | 0), g: 0.8 };
     return GAL_TUNE[q.gid] ? { k: GAL_TUNE[q.gid], g: 1 } : null;
   }
 
@@ -67,7 +77,7 @@
       [8.4, 15.4, L('ゲームデザイン・プログラム', 'Game Design & Programming'), [us]],
       [16.4, 23.4, L('星・しかけ・キャラクター', 'Planets, Gadgets & Characters'), [us]],
       [24.4, 31.4, L('おはなし・絵・光', 'Story, Art & Light'), [us]],
-      [32.4, 39.4, L('音楽', 'Music'), [L('さっきょく・へんきょく　', 'Composed & arranged by ') + us, L('「メインテーマ」「序曲」', '"Main Theme", "Overture"'), L('「はじまりの そうげん」「かぜの にわ」', '"First Meadow", "Garden of Wind"'), L('「いわの とりで」', '"Fortress of Stone"')]],
+      [32.4, 39.4, L('音楽', 'Music'), [L('さっきょく・へんきょく　', 'Composed & arranged by ') + us, L('「メインテーマ」「序曲」', '"Main Theme", "Overture"'), L('「はじまりの そうげん」「かぜの にわ」', '"First Meadow", "Garden of Wind"'), L('「いわの とりで」「ほしみ台の ワルツ」', '"Fortress of Stone", "Station Waltz"'), L('「ねむりぼしの うた」', '"Song of the Sleeping Star"')]],
       [40.4, 47.4, L('オーケストラの 音', 'Orchestra Samples'), ['VSCO 2 Community Edition', 'Versilian Community Sample Library', 'Versilian Studios (CC0)']],
       [48.4, 55.4, L('ほしみ台の なかま', 'Friends of the Station'), met(['pip', 'ponpo', 'tomori', 'yomu', 'katatsu', 'hika'])],
       [56.4, 63.4, L('銀河の みんな', 'People of the Galaxies'), met(['potta', 'kamakku', 'yakan', 'kurim', 'pukuri', 'chiku', 'mofu', 'pola'])],
@@ -77,6 +87,6 @@
       [93.25, 999, L('おしまい', 'The End'), [L('あそんでくれて ありがとう！', 'Thank you for playing!')], 'logo'],
     ].map(c => ({ a: M(c[0]), b: M(c[1]), h: c[2], p: c[3], k: c[4] || '' }));
   }
-  const GalaxyShow = { TUNES, url, tuneFor, OPENING, ROLL, cards, M, LEN: 169 };
+  const GalaxyShow = { TUNES, url, tuneFor, deckOf, SAD, OPENING, ROLL, cards, M, LEN: 169 };
   if (typeof module !== 'undefined' && module.exports) module.exports = GalaxyShow; else root.GalaxyShow = GalaxyShow;
 })(typeof window !== 'undefined' ? window : globalThis);

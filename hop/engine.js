@@ -1,5 +1,5 @@
 // ぴょんぴょん冒険 (Hop Hop Adventure) - the pure engine. Runs in node and in the browser, fixed 60 Hz step, no randomness except a seeded LCG.
-// Everything here is original: the toy-rabbit "ぴょんた", the patchwork world, its creatures, gear and bosses.
+// Everything here is original: the hero Pip "ピップ" (shared with galaxy/), the patchwork world, its creatures, gear and bosses.
 //
 //   HopEngine.parse(level)          -> L   (static, shared: tiles, spawn list, burrows, goal ...)
 //   HopEngine.newState(L, opts)     -> S   (mutable, plain data; clone() it freely)
