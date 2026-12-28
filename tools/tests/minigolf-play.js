@@ -231,13 +231,27 @@ async function daily(env) {
   await s.close();
 }
 
+async function tourTest(env) {
+  console.log('12b. the world tour: open from the very start, all eight worlds play, the stored answer holds in the page');
+  const s = await open(env, { seed: { [HOWTO]: '1' } }), p = s.page;
+  await p.click('#tTiers .tab[data-tier="5"]');
+  const rows = await p.$$eval('.ct', a => a.map(b => [b.dataset.course, b.disabled]));
+  check('a new player sees all 8 tour courses, every one open', rows.length === 8 && rows.every(r => !r[1]), rows);
+  await shot(p, '12b-tour-list');
+  for (let c = 23; c <= 30; c++) {
+    await p.evaluate(i => __minigolf.practice(i), HOLES.findIndex(h => h.id === c + '-1')); await p.waitForTimeout(250);
+    const x = await replay(p, c + '-1'), h = HOLES.find(q => q.id === c + '-1'); await waitResult(p); check(`${c}-1 (${COURSES[c - 1].world}): the stored answer sinks it within par`, x.won && x.strokes <= h.par, x); if (c % 3 === 0) await shot(p, '12b-' + COURSES[c - 1].world);
+  }
+  check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
+}
+
 async function tiers(env) {
-  console.log('12. tiers: a later tier, a generated hole with its stored answer, the opening tip off the flag');
+  console.log('12. tiers: a, tour: tourTest later tier, a generated hole with its stored answer, the opening tip off the flag');
   const s = await open(env, { seed: ALL });
   const p = s.page;
   await p.click('#tTiers .tab[data-tier="1"]');
   const n = COURSES.filter(c => c.tier === 2).length;
-  check(`all 22 courses built; tier 2: ${n} course rows`, COURSES.length === 22 && COURSES.every(c => c.ready) && (await p.$$('.ct')).length === n, null);
+  check(`all 30 courses built; tier 2: ${n} course rows`, COURSES.length === 30 && COURSES.every(c => c.ready) && (await p.$$('.ct')).length === n, null);
   check('tier 2: its first course is open (course 3 done)', !(await p.$eval('.ct[data-course="3"]', b => b.disabled)), null);
   await shot(p, '12-tier2');
   await p.click('.ct[data-course="3"]');
