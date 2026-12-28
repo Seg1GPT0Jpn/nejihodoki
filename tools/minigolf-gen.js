@@ -234,7 +234,7 @@ function evaluate(course, seed) {
 }
 
 // ---------- いくつものプロセスで ----------
-if (require.main === module && process.argv[2] === '--worker') {
+if (process.argv[2] === '--worker') {
   // 1つずつ受けて、1つずつ返す（親がすぐ保存するので、とちゅうで止まっても調べた分は残る）
   process.on('message', j => {
     if (!j) process.exit(0);

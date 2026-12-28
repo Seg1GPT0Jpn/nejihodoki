@@ -39,15 +39,6 @@
     { id: 'c20', n: ['インクの海', 'Sea of Ink'], d: ['陸地はほんの少し', 'Hardly any dry felt'] },
     { id: 'c21', n: ['親方の迷宮', "Master's Labyrinth"], d: ['スイッチとパイプの長い道', 'A long road of switches and pipes'] },
     { id: 'c22', n: ['工房の頂', 'Workshop Summit'], d: ['最後の9ホール', 'The final nine'] },
-    // 世界めぐり：tools/minigolf-tour.js が作ったホール（minigolf/holes-tour.js）。world は 見た目（minigolf/art.js）。どのコースも はじめから 開いている
-    { id: 'c23', world: 'garden', n: ['花まつりの庭', 'Blossom Garden'], d: ['池をめぐり、小川に球を流す', 'Around the ponds and down the little streams'] },
-    { id: 'c24', world: 'beach', n: ['なぎさの一日', 'Day at the Shore'], d: ['よせる波が、球を横へはこぶ', 'Waves carry the ball sideways'] },
-    { id: 'c25', world: 'snow', n: ['こおった峠', 'Frozen Pass'], d: ['氷の上は、とまらない', 'On the ice, nothing stops'] },
-    { id: 'c26', world: 'desert', n: ['風の砂丘', 'Windy Dunes'], d: ['突風がやむ時をまつ', 'Wait for the gust to die down'] },
-    { id: 'c27', world: 'fair', n: ['夜の遊園地', 'Night Fair'], d: ['回る台に乗せて、向きをかえる', 'Ride the turning floors to change direction'] },
-    { id: 'c28', world: 'sweets', n: ['おかしの工場', 'Sweets Factory'], d: ['ゼリーがはじき、ベルトがはこぶ', 'Jellies bounce it, belts carry it'] },
-    { id: 'c29', world: 'volcano', n: ['火の山の道', 'Fire Mountain'], d: ['溶岩のふちを、歯車をよけて', 'Along the lava, past the gears'] },
-    { id: 'c30', world: 'space', n: ['星のあいだ', 'Between the Stars'], d: ['惑星の引力で、球の道がまがる', 'Planets bend the path of the ball'] },
   ];
   // 段（tier）：コースのまとまり。先の段ほどむずかしい（tools/tests/minigolf-levels.js が人のまねで確かめる）
   var TIERS = [
@@ -56,7 +47,6 @@
     { n: ['熟練', 'Craftsman'], from: 7, to: 11 },
     { n: ['名工', 'Master'], from: 12, to: 16 },
     { n: ['親方', 'Grandmaster'], from: 17, to: 21 },
-    { n: ['世界めぐり', 'World Tour'], from: 22, to: 29, tour: true },
   ];
   COURSES.forEach(function (c, k) { for (var t = 0; t < TIERS.length; t++) if (k >= TIERS[t].from && k <= TIERS[t].to) c.tier = t + 1; });
 
@@ -155,8 +145,6 @@
   // 作ったホール（holes-gen.js。ブラウザでは先に読みこむ）
   var GEN = typeof module !== 'undefined' && module.exports && typeof require === 'function' ? require('./holes-gen.js') : root.MinigolfGenHoles || [];
   H = H.concat(GEN);
-  var TOUR = (typeof module !== 'undefined' && module.exports) ? (function () { try { return require('./holes-tour.js'); } catch (e) { return []; } })() : (root.MinigolfHolesTour || []);
-  H = H.concat(TOUR);
   // コースとホールの番号は id（<コース>-<番号>）から。9ホールそろったコースだけ遊べる（まだのコースは「準備中」）
   H.forEach(function (h, i) { var p = h.id.split('-'); h.index = i; h.course = Number(p[0]) - 1; h.no = Number(p[1]); });
   COURSES.forEach(function (c, k) { c.ready = H.filter(function (h) { return h.course === k; }).length === 9; });

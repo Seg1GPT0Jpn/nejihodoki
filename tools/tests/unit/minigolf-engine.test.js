@@ -132,25 +132,4 @@ test('vsPlan: same seed → same holes, no repeats, rising tiers, all from the 1
   eq(a.slice(0, 25).map(h => h.id).join(), vsPlan(12345, 25).map(h => h.id).join(), 'a prefix does not depend on the length');
   for (let sd = 1; sd < 200; sd++) { const p = vsPlan(sd * 7919, 12); ok(p[0].course <= 2 && p[1].course <= 2 && p[2].course <= 2, 'starts in tier 1: ' + sd); ok(p.every((h, k) => COURSES[h.course].tier - 1 <= Math.floor(k / 3)), 'tier never above k/3: ' + sd); }
 });
-// ---- 世界めぐりの しかけ
-const flat = o => Object.assign({ id: 'z', par: 3, poly: [[0, 0], [9, 0], [9, 15], [0, 15]], tee: [4.5, 13], cup: [1, 1] }, o);
-const roll = (h, a, p, n) => { const g = MG.create(h); g.shoot(a, p); let k = 0; while (g.st === 'roll' && k++ < (n || 4000)) g.step(); return g; };
-test('ice lets the ball run much farther; no new field = exactly the same path as before', () => {
-  const a = roll(flat({}), -90, 0.35), b = roll(flat({ ice: [[[0, 0], [9, 0], [9, 15], [0, 15]]] }), -90, 0.35), c = roll(flat({ ice: [], belts: [], discs: [], winds: [], wells: [] }), -90, 0.35);
-  ok(13 - b.y > (13 - a.y) * 1.8, `${13 - a.y} ${13 - b.y}`); eq([c.x, c.y, c.tick].join(), [a.x, a.y, a.tick].join());
-});
-test('a belt carries the ball its way and the ball does not come to rest on it', () => {
-  const g = roll(flat({ belts: [{ p: [[0, 6], [9, 6], [9, 10], [0, 10]], v: [2, 0] }] }), -90, 0.42);
-  ok(g.x > 5, String(g.x)); ok(g.st === 'rest' || g.st === 'sunk', g.st); ok(!(g.y > 6.2 && g.y < 9.8 && g.x < 8.5), g.x + ',' + g.y);
-});
-test('a turning floor turns the path, the other way round for the other spin', () => {
-  const f = w => roll(flat({ discs: [{ x: 4.5, y: 8, r: 2, w }] }), -90, 0.5).x - 4.5;
-  ok(Math.abs(f(2)) > 0.2, String(f(2))); ok(f(2) * f(-2) < 0, f(2) + ' ' + f(-2));
-});
-test('a planet pulls the path toward it, a negative one pushes away', () => {
-  const f = k => roll(flat({ wells: [[6.4, 8, 3, k]] }), -90, 0.5, 90).x - 4.5; ok(f(5) > 0.1, String(f(5))); ok(f(-5) < -0.1, String(f(-5)));
-});
-test('the wind blows for half of its time and is still for the other half', () => {
-  const w = { per: 4, ph: 0 }; ok(MG.gust(w, 1) > 0.99); eq(MG.gust(w, 3), 0); eq(MG.gust(w, 2.5), 0);
-});
 run('minigolf-engine');
