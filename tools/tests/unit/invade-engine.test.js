@@ -50,11 +50,11 @@ test('the formation edges: it drops one row and reverses at the wall, and marchi
   eq(dropped >= 1, true); eq(S.dir, -1); eq(S.fy, 68, 'one drop of 8 px'); ok(S.al.every(a => a.x >= 3 && a.x <= 237));
 });
 
-test('movement: keys move 2.3 px per frame and stop at the walls; a drag target moves up to 4.2 px per frame', () => {
+test('movement: keys move 2.3 px per frame and stop at the walls; a drag target moves up to 7 px per frame, so the cannon keeps up with a finger', () => {
   const S = arena(); const p = S.pl[0]; p.x = 120;
   idle(S, 10, IN.L); nearly(p.x, 120 - 23, 0.01); idle(S, 10, IN.R); nearly(p.x, 120, 0.01);
   idle(S, 200, IN.L); eq(p.x, 9); idle(S, 200, IN.R); eq(p.x, 231);
-  p.x = 100; idle(S, 1, 0, 200); nearly(p.x, 104.2, 1e-9); idle(S, 40, 0, 200); eq(p.x, 200);
+  p.x = 100; idle(S, 1, 0, 200); nearly(p.x, 107, 1e-9); idle(S, 40, 0, 200); eq(p.x, 200);
 });
 
 test('shooting: one bullet per press cycle, cooldown 12, at most 4 in flight; rapid fire is faster; spread fires three', () => {

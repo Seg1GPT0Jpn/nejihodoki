@@ -848,9 +848,11 @@
   // すこし ひいて 上から。ボスの ほうへ ゆっくり むく。手で うごかした あとは まつ（c.man）。c.sv＝つづけて 画面に うつって いる びょう
   const BC = { D: 13, N: 8.6, P: [1.08, 0.94, 1.2], Q: [0.62, 0.78, 0.95, 1.12], /* とぶ ボスは ひくめから：空の ほうも 入る */ W: 1.9, A: 5, SEE: 0.6, HID: 6, G: 0.8 };
   // たて長（390×844）でも よこ長でも はいる せまい わくで みる。星や 柱の かげなら みえない
+  // ow：うちがわからだけ 見える かべ（にんぎょうの家の ように、外へ 出た カメラからは なかが 見える）
+  const owShut = (S, i, p) => { const b = S.L.bodies[i]; return !!b.ow && dot(sub(p, S.xf[i].p), b.ow) < 1; };
   function camSees(S, po, q, fx, fy) {
     const d = sub(q, po.pos), z = dot(d, po.fw); if (z < 0.5) return false; const r = norm(cross(po.fw, po.up)), u = cross(r, po.fw); if (Math.abs(dot(d, r)) > z * (fx || 0.32) || Math.abs(dot(d, u)) > z * (fy || 0.5)) return false;
-    const l = len(d), n = mul(d, 1 / l); for (let t = 1; t < l - 1.2;) { const p = add(po.pos, mul(n, t)); let m = 2; for (let i = 0; i < S.L.bodies.length; i++) { if (!bAct(S, i)) continue; const w = len(sub(p, S.xf[i].p)) - S.L.bodies[i].br; if (w > m) continue; m = Math.min(m, sdfW(S, i, p)[0]); } if (m < 0.02) return false; t += Math.max(0.15, m); } return true;
+    const l = len(d), n = mul(d, 1 / l); for (let t = 1; t < l - 1.2;) { const p = add(po.pos, mul(n, t)); let m = 2; for (let i = 0; i < S.L.bodies.length; i++) { if (!bAct(S, i) || owShut(S, i, po.pos)) continue; const w = len(sub(p, S.xf[i].p)) - S.L.bodies[i].br; if (w > m) continue; m = Math.min(m, sdfW(S, i, p)[0]); } if (m < 0.02) return false; t += Math.max(0.15, m); } return true;
   }
   // 体の まんなかと 左右の 3点の うち 2点 みえれば「みえている」（ほそい 柱が 前を 横ぎっても よい）
   function bossSeen(S, po, fx, fy) { const q = bossEye(S), r = norm(cross(po.fw, po.up)); let n = 0; for (const k of [0, -1.2, 1.2]) if (camSees(S, po, add(q, mul(r, k)), fx, fy)) n++; return n > 1; }
@@ -858,7 +860,7 @@
   const bossPose = (S, d) => { const c = S.cam, k = c.bz || 0, s = k * k * (3 - 2 * k), D = 7.6 + ((d || BC.D) - 7.6) * s; let o = camPose(S, D, c.pitch + ((c.bp == null ? c.pitch : c.bp) - c.pitch) * s); if (k >= 1 && o.dist < Math.min(8, D - 1)) for (const p of [1.25, 1.42]) { const q = camPose(S, D, p); if (q.dist > o.dist + 2) { o = q; if (q.dist > 10) break; } } /* うしろに 柱が あって 近づきすぎる ときは、上から みおろす */ if (d && k >= 1 && o.dist < 4) { const f0 = c.fw; for (const p of [c.bp, 1.1, 1.25, 1.42]) if (o.dist < 6) { const q = camPose(S, D, p, 1); if (q.dist > o.dist + 2) o = q; } for (const y of [0.35, -0.35, 0.7, -0.7]) for (const p of [c.bp, 1.25]) if (o.dist < 6) { c.fw = rodr(f0, c.up, y); const q = camPose(S, D, p); if (q.dist > o.dist + 2) o = q; } c.fw = f0; } /* 見せる ほうだけ：それでも だめなら 横から */ return o; };
   // e.ctr：円い 池の まわりを まわる ボスは、まんなかから 見た むきを うつす（ピップが よこへ 走っても まわりすぎない）
   function bossCam(S, inp, fw, ly) {
-    const c = S.cam, h = S.h, bo = S.boss, e = S.L.ents[bo.i], live = bo.st !== 'gone' && bo.st !== 'dead' && h.gb === e.bi && !h.lau && !S.over && (!e.bump || bo.met), hand = c.man > 0, auto = inp.auto !== 0;
+    const c = S.cam, h = S.h, bo = S.boss, e = S.L.ents[bo.i], live = bo.st !== 'gone' && bo.st !== 'dead' && (h.gb === e.bi || !!e.bgl && bo.met && [0, 1, 2].every(a => Math.abs(h.x[a] - e.cen[a]) < e.hh[a] + 1)) && !h.lau && !S.over && (!e.bump || bo.met), hand = c.man > 0, auto = inp.auto !== 0;
     if (c.bz == null) { c.bz = 0; c.bp = (e.bump ? BC.P : BC.Q)[0]; c.bt = c.bp; c.bw = 0; c.sv = 0; c.by = 0; } c.bz = clamp(c.bz + (live ? DT : -DT) / 0.9, 0, 1); if (!live) { c.sv = 0; c.bw = 0; return fw; }
     const was = c.fw, see = c.sv > 0; let w = 0; c.fw = fw;
     if (!hand && auto) { let t = projT(sub(bossPos(S), e.ctr ? S.xf[e.bi].p : h.x), c.up); if (len(t)) { if (c.by) t = rodr(t, c.up, c.by); const a = acosD(clamp(dot(fw, t), -1, 1)), sg = dot(cross(fw, t), c.up) >= 0 ? 1 : -1; if (a > (c.bw || c.by ? 0.04 : see && bo.st !== 'jump' ? 0.22 : 0.08) && !(see && (bo.st === 'charge' || bo.st === 'stun'))) w = sg * Math.min(BC.W, 0.15 + a * 1.8); } }
@@ -883,7 +885,7 @@
     const dir = add(mul(fw, -cosD(p)), mul(up, sinD(p))); const tgt = add(h.x, mul(up, 0.7));
     let dd = dist || 7.5;
     // 手前からカメラの位置まで、少しずつ進んで、体にぶつかる手前でとめる（めりこまない・遮られない）
-    for (let t = 0.8; t <= dd; t += 0.35) { const pos = add(tgt, mul(dir, t)); let hit = false; for (let i = 0; i < S.L.bodies.length; i++) { if (S.L.bodies[i].nv || S.L.bodies[i].cv /* カメラだけ とおりぬける */ || !bAct(S, i)) continue; const f = S.xf[i], b = S.L.bodies[i]; if (len(sub(pos, f.p)) > b.br + 3) continue; if (sdfW(S, i, pos)[0] < (nr && t < 5 ? 0.35 : 0.6)) { hit = true; break; } } if (hit) { dd = Math.max(1.8, t - 0.5); break; } }
+    for (let t = 0.8; t <= dd; t += 0.35) { const pos = add(tgt, mul(dir, t)); let hit = false; for (let i = 0; i < S.L.bodies.length; i++) { if (S.L.bodies[i].nv || S.L.bodies[i].cv /* カメラだけ とおりぬける */ || S.L.bodies[i].ow && dot(S.L.bodies[i].ow, up) < 0.9 || !bAct(S, i)) continue; const f = S.xf[i], b = S.L.bodies[i]; if (len(sub(pos, f.p)) > b.br + 3) continue; if (sdfW(S, i, pos)[0] < (nr && t < 5 ? 0.35 : 0.6)) { hit = true; break; } } if (hit) { dd = Math.max(1.8, t - 0.5); break; } }
     return { pos: add(tgt, mul(dir, dd)), tgt, fw: norm(sub(tgt, add(tgt, mul(dir, dd)))), up, dist: dd };
   }
   // スティックの「あそび」と曲がり：dz 以下は 0、そこから 1 までをなめらかに（小さく倒すとゆっくり歩く）
@@ -897,6 +899,6 @@
   function replay(L, mid, rec, opt) { const S = create(L, mid, opt); for (let i = 0; i < rec.length && !S.over; i++) step(S, unpack(rec[i])); return S; }
 
   GM.use({ DT, K, expD, sdfW, roomDir, projT, sinD, cosD, acosD, sdf, bodyAt, bAct, perp, slerpN, hitEnt, givePower, jab, hurt, bossPos, vec: { add, sub, mul, dot, cross, len, norm, rodr, mv, mtv, axM, mulM, clamp } });
-  const E = { bodyActive: bAct, bodyWindow: bWin, DT, HR, B, K, DIF, rank, RANK_REWARD, SURF, compile, create, clone, hash, step, sdf, sdfW, xfAt, gravAt, entPos, entUp, bossPos, bossUp, bossGround, foeFw, roomDir, bossE: L_, airOf, slowRate: rate, hookPick, beamAt, FN, camFrame, camPose, camSees, bossPose, bossNear, bossTilt, bossSeen, bossEye, stickCurve, quant, pack, unpack, rle, unrle, replay, projT, perp, nearestD, hurt, respawn, finish, geod, vec: { add, sub, mul, dot, cross, len, norm, rodr, mv, mtv, axM, mulM, clamp, slerpN }, isOn };
+  const E = { bodyActive: bAct, owShut, bodyWindow: bWin, DT, HR, B, K, DIF, rank, RANK_REWARD, SURF, compile, create, clone, hash, step, sdf, sdfW, xfAt, gravAt, entPos, entUp, bossPos, bossUp, bossGround, foeFw, roomDir, bossE: L_, airOf, slowRate: rate, hookPick, beamAt, FN, camFrame, camPose, camSees, bossPose, bossNear, bossTilt, bossSeen, bossEye, stickCurve, quant, pack, unpack, rle, unrle, replay, projT, perp, nearestD, hurt, respawn, finish, geod, vec: { add, sub, mul, dot, cross, len, norm, rodr, mv, mtv, axM, mulM, clamp, slerpN }, isOn };
   if (typeof module !== 'undefined' && module.exports) module.exports = E; else root.GalaxyEngine = E;
 })(typeof window !== 'undefined' ? window : globalThis);

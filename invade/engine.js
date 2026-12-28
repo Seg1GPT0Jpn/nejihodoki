@@ -2,7 +2,7 @@
 // A run is fully determined by (opts, input log). Only + - * / sqrt floor imul are used (own sin/cos).
 //
 //   InvadeEngine.newGame(o) -> S    o: { mode:'classic'|'campaign'|'survival'|'endless'|'daily', level (campaign, 0-based), seed, np:1|2 (co-op), alt, assist, mods, dkey }
-//   InvadeEngine.step(S, m0, m1, x0, x1, f0, f1)   m = IN bit mask (L R FIRE BOMB); x = optional drag target (px) that moves the base toward it at up to 4.2 px/frame;
+//   InvadeEngine.step(S, m0, m1, x0, x1, f0, f1)   m = IN bit mask (L R FIRE BOMB); x = optional drag target (px) that moves the base toward it at up to 7 px/frame;
 //        f = optional flick command (signed px/frame, 0/undefined = none): the base glides with that speed, decaying by 10% a frame (about 10x the speed in px), stops at walls; a new flick replaces it, keys or a drag target cancel it
 //   InvadeEngine.newSession(o) / sessionStep(se, ...)   solo, 'alt' (two alternating games) or 'coop' (np = 2)
 //   InvadeEngine.interval(alive, total, spec) = the march interval in frames (the speed-up law): floor(mi + (bi - mi) * alive / total)
@@ -13,7 +13,7 @@
   const LV = root.InvadeLevels || (typeof require === 'function' ? require('./levels.js') : null);
   const W = 240, H = 320, SPX = 18, SPY = 15, AW = 12, AH = 9, INV = 262, PY = 296, SHY = 228, SCW = 12, SCH = 8, CELL = 2;
   const IN = { L: 1, R: 2, FIRE: 4, BOMB: 8 };
-  const FLICK_MAX = 7, FLICK_DECAY = 0.9;
+  const DRAG_MAX = 7, FLICK_MAX = 7, FLICK_DECAY = 0.9;
   const SCORE_CAP = 9999999, INTRO = 80, CLEAR = 150;
   const EXT = [20000, 60000, 150000, 300000, 500000, 800000, 1200000, 2000000];
   const TAU = 6.283185307179586, PI = 3.141592653589793;
@@ -204,7 +204,7 @@
     // move
     const sp = p.sp;
     if (fl != null && fl === fl && fl !== 0) p.gv = clamp(fl, -FLICK_MAX, FLICK_MAX);
-    if (tx != null && tx === tx) { p.gv = 0; const d = clamp(tx - p.x, -4.2, 4.2); p.x += d; }
+    if (tx != null && tx === tx) { p.gv = 0; const d = clamp(tx - p.x, -DRAG_MAX, DRAG_MAX); p.x += d; }
     else if (m & (IN.L | IN.R)) { p.gv = 0; if (m & IN.L) p.x -= sp; if (m & IN.R) p.x += sp; }
     else if (p.gv) {
       p.x += p.gv; p.gv *= FLICK_DECAY;
