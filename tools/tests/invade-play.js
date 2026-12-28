@@ -66,6 +66,7 @@ async function keysTest(env) {
 async function touchTest(env) {
   console.log('3. touch: drag anywhere, auto-fire, buttons, tap-to-fire');
   const s = await open(env, { touch: true, vp: 'ip12' }); const p = s.page;
+  await p.evaluate(() => { __invade.save.set.ctl = 2; __invade.applySettings(); }); // the arrow buttons and dragging belong to the other settings
   await act(p, 'setup:classic'); await act(p, 'go:classic'); await wait(p, () => __kb.state().phase === 'play', null, 6000);
   let a = await st(p); check('touch layout shows the buttons and auto-fire is on', await p.evaluate(() => document.body.classList.contains('touch')) && a.auto, a);
   const r = await p.evaluate(() => { const c = document.getElementById('cv').getBoundingClientRect(); return { x: c.left, y: c.top, w: c.width, h: c.height }; });
@@ -86,7 +87,7 @@ async function flickTest(env) {
   console.log('3b. touch flick: a quick swipe glides the cannon, the opposite flick reverses, slow drag still steers, the setting switches modes');
   const s = await open(env, { touch: true, vp: 'ip12' }); const p = s.page; const cdp = await p.context().newCDPSession(p);
   await act(p, 'setup:classic'); await act(p, 'go:classic'); await wait(p, () => __kb.state().phase === 'play', null, 6000);
-  check('the default control is the cursor', (await st(p)).save.set.ctl === 3); await p.evaluate(() => { __invade.save.set.ctl = 2; __invade.god(9); });
+  check('the default control is the stick', (await st(p)).save.set.ctl === 3); await p.evaluate(() => { __invade.save.set.ctl = 2; __invade.applySettings(); __invade.god(9); });
   await p.click('#bAuto');
   const r = await p.evaluate(() => { const c = document.getElementById('cv').getBoundingClientRect(); return { x: c.left, y: c.top, w: c.width, h: c.height }; });
   // the finger's own clock goes with every event, so a busy machine cannot turn a fast swipe into a slow one
@@ -108,23 +109,23 @@ async function flickTest(env) {
   await p.evaluate(() => { __invade.save.set.ctl = 0; __invade.setX(120); }); await p.waitForTimeout(100); const q0 = (await st(p)).px;
   await swipe(r.x + r.w * 0.5, r.x + r.w * 0.5 + 60, y, 12, 45); await p.waitForTimeout(150); check('flick-only: a slow drag does not move the cannon', Math.abs((await st(p)).px - q0) < 3, { q0, px: (await st(p)).px }); await touch('touchEnd');
   await swipe(r.x + r.w * 0.3, r.x + r.w * 0.7, y, 5, 8); await lift(); await p.waitForTimeout(500); { const z = await st(p); check('flick-only: a flick glides', z.px > q0 + 20, { q0, px: z.px, gv: z.gv, ctl: z.save.set.ctl, phase: z.phase, lives: z.lives, paused: z.paused }); }
-  await p.evaluate(() => __invade.showSettings(false)); check('the settings offer Cursor / Flick / Drag / Both', (await p.$$('.seg[data-k="ctl"] .opt')).length === 4);
+  await p.evaluate(() => __invade.showSettings(false)); check('the settings offer Stick / Flick / Drag / Both', (await p.$$('.seg[data-k="ctl"] .opt')).length === 4);
   await shot(p, '03b-flick'); check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
 }
 
-async function cursorTest(env) {
-  console.log('3c. cursor: the cannon goes to the finger or the mouse, a click fires, keys take over, old saves move on to it');
+async function stickTest(env) {
+  console.log('3c. the round stick: left and right only, a small tilt creeps, letting go stops, old saves move on to it');
   const s = await open(env, { touch: true, vp: 'ip12', seed: { [HOWTO]: '1', 'kusoge.invade.save': JSON.stringify({ v: 1, set: { ctl: 2, gain: 12 } }) } }), p = s.page, cdp = await p.context().newCDPSession(p);
-  check('a save with the old default now steers by cursor', (await st(p)).save.set.ctl === 3);
-  await p.evaluate(() => { __invade.start({ mode: 'classic' }); __invade.wave(1); }); const rect = q => q.evaluate(() => { const c = document.getElementById('cv').getBoundingClientRect(); return { x: c.left, y: c.top, w: c.width, h: c.height }; }), r = await rect(p);
-  const touch = (type, k) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: r.x + r.w * k, y: r.y + r.h * 0.6, id: 1 }] });
-  for (const k of [0.2, 0.8]) { await touch('touchStart', k); await p.waitForTimeout(700); const a = await st(p); check('a touch at ' + k + ' brings the cannon there', Math.abs(a.px - 240 * k) < 2, a.px); await touch('touchEnd'); }
-  await touch('touchStart', 0.8); await touch('touchMove', 0.5); await p.waitForTimeout(500); await touch('touchEnd'); await p.waitForTimeout(300); check('sliding steers, and it stays where the finger left', Math.abs((await st(p)).px - 120) < 2, (await st(p)).px);
-  check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
-  const t = await open(env, { vp: '1024x768' }), q = t.page; await q.evaluate(() => { __invade.start({ mode: 'classic' }); __invade.wave(1); }); const m = await rect(q), mv = k => q.mouse.move(m.x + m.w * k, m.y + m.h * 0.5);
-  await mv(0.3); await q.waitForTimeout(600); let a = await st(q); check('the mouse needs no pressing', Math.abs(a.px - 72) < 2, a.px); const sh = a.shots; await q.mouse.down(); await q.waitForTimeout(400); await q.mouse.up(); check('a click fires', (await st(q)).shots > sh);
-  await q.keyboard.down('ArrowRight'); await q.waitForTimeout(400); await q.keyboard.up('ArrowRight'); const kx = (await st(q)).px; await q.waitForTimeout(300); a = await st(q); check('keys take over and the cannon stays put', kx > 80 && Math.abs(a.px - kx) < 3, { kx, px: a.px });
-  await mv(0.7); await q.waitForTimeout(600); check('moving the mouse takes over again', Math.abs((await st(q)).px - 168) < 2, (await st(q)).px); check('no page errors', t.log.pageErrors.length === 0, t.log.pageErrors.slice(0, 3)); await t.close();
+  check('a save with the old default now has the stick', (await st(p)).save.set.ctl === 3);
+  await p.evaluate(() => { __invade.start({ mode: 'classic' }); __invade.wave(1); __invade.god(9); }); await p.waitForTimeout(100);
+  const r = await p.evaluate(() => { const c = document.getElementById('stick').getBoundingClientRect(); return { x: c.left + c.width / 2, y: c.top + c.height / 2, w: c.width, shown: ['bL', 'bR'].filter(i => document.getElementById(i).getClientRects().length).length, b: c.bottom <= innerHeight && c.left >= 0 }; });
+  check('it is big (100px+), on the screen, and takes the place of the two arrow buttons', r.w >= 100 && r.b && r.shown === 0, r);
+  const touch = (type, dx, dy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: r.x + (dx || 0), y: r.y + (dy || 0), id: 1 }] }), run = async dx => { await p.evaluate(() => __invade.setX(120)); const a = await st(p); await touch('touchMove', dx); await p.waitForTimeout(400); const b = await st(p); return (b.px - a.px) / Math.max(1, b.frame - a.frame); };
+  await touch('touchStart'); const full = await run(r.w * 0.6), small = await run(r.w * 0.12), left = await run(-r.w * 0.6); check('all the way right runs, a small tilt creeps, left goes left', full > 2 && small > 0.1 && small < full * 0.6 && left < -2, { full, small, left });
+  await touch('touchMove', 0, 0); await p.waitForTimeout(80); await p.evaluate(() => __invade.setX(120)); await touch('touchMove', 0, -90); await p.waitForTimeout(250); check('up and down do nothing', Math.abs((await st(p)).px - 120) < 0.01, (await st(p)).px);
+  await touch('touchMove', 40); await p.waitForTimeout(150); await touch('touchEnd'); await p.waitForTimeout(80); const a = (await st(p)).px; await p.waitForTimeout(250); check('letting go stops it', Math.abs((await st(p)).px - a) < 0.01);
+  const c = await p.evaluate(() => { const e = document.getElementById('cv').getBoundingClientRect(); return { x: e.left + e.width * 0.2, y: e.top + e.height * 0.6 }; }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: c.x, y: c.y, id: 2 }] }); await p.waitForTimeout(250); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); check('touching the field does not move the cannon', Math.abs((await st(p)).px - a) < 0.01);
+  await shot(p, '03c-stick'); check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
 }
 
 async function padTest(env) {
@@ -190,9 +191,9 @@ async function layouts(env) {
     const probe = async what => { const r = await p.evaluate(`(${layoutProbe})()`); check(`${tag} ${what}: fits (hscroll ${r.hscroll}, off ${r.offscreen.length})`, r.hscroll <= 1 && r.offscreen.length === 0, r); };
     await probe('rules'); await act(p, 'howtoGo'); await probe('title'); await act(p, 'camp'); await probe('stages'); await act(p, 'title');
     await act(p, 'setup:classic'); await probe('setup'); await act(p, 'go:classic'); await wait(p, () => __kb.state().playing); await p.waitForTimeout(300);
-    const g = await p.evaluate(() => { const r = id => { const e = document.getElementById(id).getBoundingClientRect(); return [e.left, e.top, e.right, e.bottom, e.width, e.height]; }; const c = r('cv'); const vis = id => document.getElementById(id).getClientRects().length > 0; return { c, vw: innerWidth, vh: innerHeight, touch: document.body.classList.contains('touch'), btns: ['bL', 'bR', 'bFire', 'bBomb'].filter(vis).map(r) }; });
+    const g = await p.evaluate(() => { const r = id => { const e = document.getElementById(id).getBoundingClientRect(); return [e.left, e.top, e.right, e.bottom, e.width, e.height]; }; const c = r('cv'); const vis = id => document.getElementById(id).getClientRects().length > 0; return { c, vw: innerWidth, vh: innerHeight, touch: document.body.classList.contains('touch'), btns: ['stick', 'bL', 'bR', 'bFire', 'bBomb'].filter(vis).map(r) }; });
     check(`${tag} game: canvas is 3:4 and inside the screen`, Math.abs(g.c[4] / g.c[5] - 0.75) < 0.03 && g.c[0] >= -1 && g.c[2] <= g.vw + 1 && g.c[1] >= -1 && g.c[3] <= g.vh + 1, g);
-    if (g.touch) check(`${tag} game: touch buttons are 52px+ and on screen`, g.btns.length === 4 && g.btns.every(b => b[4] >= 50 && b[0] >= 0 && b[2] <= g.vw && b[1] >= 0 && b[3] <= g.vh), g.btns);
+    if (g.touch) check(`${tag} game: touch buttons are 52px+ and on screen`, g.btns.length === 3 && g.btns.every(b => b[4] >= 50 && b[0] >= 0 && b[2] <= g.vw && b[1] >= 0 && b[3] <= g.vh), g.btns);
     if (lang === 'ja') await shot(p, `08-${vp.replace('x', '_')}-game`);
     await p.evaluate(() => __invade.openPause()); await wait(p, () => !!document.querySelector('.kb-pause')); await probe('pause'); await p.click('.kb-layer .kb-btn--primary');
     await p.evaluate(() => { __invade.S.lives = 1; __invade.S.pl[0].inv = 0; __invade.S.pl[0].sh = 0; __invade.hurt(); }); await wait(p, () => __kb.state().screen === 'result', null, 9000); await probe('result');
@@ -231,7 +232,7 @@ async function perf(env) {
   const srv = await server.start(ROOT); const browser = await B.launch();
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now(); const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, keys: keysTest, touch: touchTest, flick: flickTest, cursor: cursorTest, pad: padTest, modes: modesTest, campaign: campaignTest, settings: settingsTest, layouts, orient, english, perf };
+  const all = { first, keys: keysTest, touch: touchTest, flick: flickTest, stick: stickTest, pad: padTest, modes: modesTest, campaign: campaignTest, settings: settingsTest, layouts, orient, english, perf };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }
