@@ -39,7 +39,7 @@ async function first(env) {
   const t = await p.textContent('.howto'); check('rules explain controls, supers and the draw rule', t.length > 300 && /ひっさつ/.test(t) && /ひきわけ/.test(t) && /90/.test(t), t.length);
   await act(p, 'howtoGo'); a = await st(p); check('the title follows', a.screen === 'title', a);
   const acts = await p.$$eval('[data-act]', b => b.map(x => x.dataset.act)); check('title offers CPU, two players, practice, tutorial, records', ['setup:cpu', 'setup:2p', 'setup:practice', 'tutorial', 'records', 'settings'].every(x => acts.includes(x)), acts);
-  check('no BGM exists', await p.evaluate(() => !KoboAudio.bgm.available));
+  check('the game has its own theme tune', await p.evaluate(() => KoboAudio.bgm.available === true));
   await shot(p, '01-title'); noErr(s); await s.close();
 }
 

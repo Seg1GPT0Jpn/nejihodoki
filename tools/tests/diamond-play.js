@@ -73,7 +73,7 @@ async function first(env) {
   const t = await p.textContent('.howto'); check('rules explain batting, pitching, rules and controls', t.length > 600 && /ミート/.test(t) && /ピッチング/.test(t) && /Space/.test(t) && /ひまリーグ/.test(t));
   await act(p, 'howtoGo'); a = await st(p); check('the title follows', a.screen === 'title', a);
   const acts = await p.$$eval('[data-act]', b => b.map(x => x.dataset.act)); check('title offers season, exhibition, rules, records and settings', ['season', 'setup', 'howto', 'records', 'settings'].every(x => acts.includes(x)), acts);
-  check('no BGM exists', await p.evaluate(() => !KoboAudio.bgm.available));
+  check('the game has its own theme tune', await p.evaluate(() => KoboAudio.bgm.available === true));
   check('no ads: no iframes, no ad scripts', await p.evaluate(() => !document.querySelector('iframe, ins.adsbygoogle, script[src*="doubleclick"], script[src*="googlesyndication"]')));
   check('a stadium is drawn behind the title', await p.evaluate(() => { const c = document.getElementById('cv'); const x = c.getContext('2d'); const d = x.getImageData(c.width / 2, c.height * 0.7, 1, 1).data; return d[3] > 0 && (d[0] + d[1] + d[2]) > 40; }));
   await shot(p, '01-title'); check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
