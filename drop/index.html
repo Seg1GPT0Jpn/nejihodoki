@@ -1569,7 +1569,7 @@ stage.addEventListener('pointerdown', e => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   e.preventDefault();
   try { stage.setPointerCapture(e.pointerId); } catch (err) {}
-  const t = performance.now();
+  const t = e.timeStamp || performance.now();
   gesture = { id: e.pointerId, x0: e.clientX, y0: e.clientY, bx: e.clientX, by: e.clientY, t0: t, axis: null, cols: 0, rows: 0, piece: cur, samples: [{ x: e.clientX, y: e.clientY, t }] };
 });
 function recentVel(g) {
@@ -1583,7 +1583,7 @@ stage.addEventListener('pointermove', e => {
   const g = gesture;
   if (!g || e.pointerId !== g.id || !canAct()) return;
   e.preventDefault();
-  const t = performance.now();
+  const t = e.timeStamp || performance.now();
   g.samples.push({ x: e.clientX, y: e.clientY, t });
   if (g.samples.length > 30) g.samples.shift();
   if (g.piece !== cur) { g.piece = cur; g.bx = e.clientX; g.by = e.clientY; g.cols = 0; g.rows = 0; }
@@ -1609,7 +1609,7 @@ function endGesture(e, cancelled) {
   if (!g || e.pointerId !== g.id) return;
   gesture = null;
   if (cancelled || !canAct()) return;
-  const t = performance.now();
+  const t = e.timeStamp || performance.now();
   g.samples.push({ x: e.clientX, y: e.clientY, t });
   const dx = e.clientX - g.x0, dy = e.clientY - g.y0, dur = t - g.t0;
   const v = recentVel(g);

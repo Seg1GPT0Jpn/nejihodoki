@@ -132,7 +132,7 @@ async function touch(env) {
   const cdp = await s.ctx.newCDPSession(p);
   await startClassic(p);
   const rect = await p.evaluate(() => { const r = document.getElementById('stage').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
-  const send = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+  const send = (type, x, y, at) => cdp.send('Input.dispatchTouchEvent', { type, timestamp: at, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
   const cx = rect.x + rect.w * 0.3, cy = rect.y + rect.h * 0.5;
   // a tap rotates
   await p.evaluate(() => { __kb.setNext([{ t: 'T4', c: 0 }]); });
@@ -149,9 +149,10 @@ async function touch(env) {
   check('a horizontal drag moves it right', x.cur.x > x1, [x1, x.cur.x]);
   // a quick flick down hard-drops
   const sc = x.score;
-  await send('touchStart', cx, cy);
-  for (let k = 1; k <= 4; k++) { await send('touchMove', cx, cy + k * 30); await p.waitForTimeout(8); }
-  await send('touchEnd'); await p.waitForTimeout(80);
+  const t0 = Date.now() / 1000; // the finger's own times, so that a busy machine does not turn the flick into a slow drag
+  await send('touchStart', cx, cy, t0);
+  for (let k = 1; k <= 4; k++) { await send('touchMove', cx, cy + k * 30, t0 + k * 0.012); await p.waitForTimeout(8); }
+  await send('touchEnd', 0, 0, t0 + 0.055); await p.waitForTimeout(80);
   x = await st(p);
   check('a flick down drops it hard', x.score > sc + 10 && x.board.some(r => r !== '.........'), x.score);
   // the pad
