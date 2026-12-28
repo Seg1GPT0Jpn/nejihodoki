@@ -36,6 +36,10 @@
     m('cnwav', b => { const n = 5; for (let i = 0; i < n; i++) { const z = -3.8 + i * 1.9, h = 2.4 + Math.sin(i * 1.7) * 0.4; b.ell(0, h * 0.35, z, 1.5, h * 0.75, 1.1, hex('#3aa0b0'), b.q > 1 ? 9 : 5, b.q > 1 ? 12 : 7); b.ell(0.75, h * 0.98, z, 0.8, 0.38, 0.9, hex('#e8fbf8'), 4, b.q ? 7 : 5); if (b.q > 1) b.ell(1.5, h * 0.72, z + 0.4, 0.36, 0.28, 0.42, hex('#e8fbf8'), 4, 5); } }, 'gloss');
     // 家・街灯・葉っぱ・すず・グラス
     m('cnhou', b => { b.box(0, 0.9, 0, 2.1, 1.8, 2.1, wh, 0.06); b.lathe(0, 1.78, 0, [[1.62, 0], [1.5, 0.1], [0.1, 1.15], [0, 1.15]], bk, 4); b.box(0, 0.55, 1.06, 0.5, 0.95, 0.06, wd2, 0.02); for (const s of [-1, 1]) b.box(s * 0.68, 1.12, 1.06, 0.4, 0.46, 0.06, hex('#ffe6a0'), 0.02); b.box(0.6, 2.5, -0.4, 0.3, 0.8, 0.3, bk, 0.02); }, 'candy');
+    // 町なみ：せの 高い 家・花の はち・もやい綱・石の きし（見るだけ。ぶつからない）
+    m('cntwn', b => { b.box(0, 1.7, 0, 2, 3.4, 1.9, wh, 0.04); b.lathe(0, 3.38, 0, [[1.52, 0], [1.42, 0.12], [0.08, 1.5], [0, 1.5]], bk, 4); b.box(-0.45, 0.6, 0.97, 0.56, 1.1, 0.06, wd2, 0.02); b.box(0, 1.42, 1.18, 2.1, 0.09, 0.5, tl, 0.02); for (const y of [0.8, 2.25]) for (const x of y < 1 ? [0.5] : [-0.5, 0.5]) { b.box(x, y, 0.97, 0.5, 0.64, 0.05, hex('#ffe6a0'), 0.01); if (y > 1) b.box(x, y - 0.42, 1.06, 0.62, 0.16, 0.2, red, 0.02); } }, 'candy');
+    m('cnflw', b => { b.box(0, 0.12, 0, 1.3, 0.3, 0.36, wd, 0.03); for (let i = 0; i < 5; i++) { const x = -0.5 + i * 0.25; b.ell(x, 0.32, (i % 2 - 0.5) * 0.12, 0.17, 0.12, 0.16, hex('#5a9a4e'), 4, 6); b.ell(x, 0.45, (i % 2 - 0.5) * 0.16, 0.09, 0.08, 0.09, i % 3 ? hex('#ff8fb0') : hex('#ffe08a'), 4, 6); } }, 'candy');
+    m('cnrop', b => { const n = b.q ? 6 : 4, y = u => 0.62 - Math.sin(u * Math.PI) * 0.3; for (let i = 0; i < n; i++) b.tube([[0, y(i / n), i / n - 0.5, 0.045], [0, y((i + 1) / n), (i + 1) / n - 0.5, 0.045]], hex('#d8bd8a'), 5); }, 'wood');
     m('cnlmp', b => { b.lathe(0, 0, 0, [[0.28, 0], [0.28, 0.12], [0.1, 0.2], [0.07, 1.5], [0.18, 1.56], [0.18, 1.62], [0, 1.62]], dk, b.q ? 12 : 8); b.lathe(0, 2.06, 0, [[0.32, 0], [0.24, 0.12], [0, 0.3]], dk, b.q ? 12 : 8); b.ell(0, 1.84, 0, 0.23, 0.25, 0.23, hex('#ffe9a8'), 7, 10); }, 'metal');
     m('cnlef', b => { b.ell(0, 0, 0, 0.95, 0.09, 1.25, hex('#5fae5a'), b.q ? 7 : 5, b.q ? 20 : 12); b.ring(0, 0.06, 0, 0.98, 0.07, hex('#7ccb6c'), b.q ? 24 : 14, 5); b.tube([[0, 0.1, 1.1, 0.04], [0, 0.11, 0, 0.05], [0, 0.12, -1.3, 0.05], [0, 0.5, -1.6, 0.03]], hex('#cfe79a'), 5); }, 'gloss');
     m('cnbel', b => { b.lathe(0, -0.5, 0, [[0, 0.06], [0.4, 0], [0.38, 0.1], [0.27, 0.34], [0.2, 0.64], [0.08, 0.76], [0, 0.78]], gd, b.q ? 16 : 9); b.ell(0, -0.52, 0, 0.1, 0.1, 0.1, dk, 5, 8); }, 'metal');
@@ -50,8 +54,38 @@
   const hd = (dx, dz) => V.norm([dx, 0, dz]);
   // 水面を しく（x0〜x1、z0〜z1 を ます s で）
   const water = (O, e, x0, x1, z0, z1, y, t, s, H) => { s = s || 6; const nx = Math.max(1, Math.round((x1 - x0) / s)), nz = Math.max(1, Math.round((z1 - z0) / s)), a = (x1 - x0) / nx, c = (z1 - z0) / nz; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const x = x0 + (i + 0.5) * a, z = z0 + (j + 0.5) * c; if (H && V.len(V.sub(CN.W(e, x, y, z), H)) > 46) continue; O('cnwat', CN.W(e, x, y + Math.sin(t * 1.3 + i * 1.1 + j * 0.7) * 0.05, z), (i + j) % 2 ? Z : NZ, U, [a, 1, c], [1, 1 + (i + j) % 2 * 0.04, 1.02], 0.12); } };
+  // ---- 町なみの ならべかた。しかけ e ごとに 1回だけ 作る。row＝家の れつ、moor＝きしの くいと つな、kerb＝ふちの 石、pots＝花
+  const PAINT = [[1.25, 1.02, 0.72], [0.72, 1.02, 1.12], [1.25, 0.82, 0.74], [1.18, 1.16, 1.02], [0.82, 1.1, 0.8], [1.1, 0.86, 1.08]], CREAM = [0.86, 0.79, 0.66], TOWN = new WeakMap();
+  function plan(e, o0) {
+    const L = [], put = (n, x, y, z, f, s, c, em, b) => L.push({ n, p: V.add(o0, [x, y, z]), f: f || Z, s, c: c || null, em: em || 0, b });
+    // (x0, z0) から (x1, z1) まで、f の むきに 家を ならべる。sk＝あける 所 [まん中, はば]
+    const row = (x0, z0, x1, z1, f, o) => { o = o || {}; const st = o.st || 5.2, l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(l / st)), y = o.y == null ? -0.7 : o.y; for (let j = 0; j <= n; j++) { const u = j / n, x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * u, k = (j * 7 + Math.round(Math.abs(z0 + x0))) % 6; if (o.sk && Math.hypot(x - o.sk[0], z - o.sk[1]) < o.sk[2]) continue; put('tybar', x, y - 0.75, z, f, [st + 0.05, 1.5, 4.6], CREAM, 0.02, 1); put(k % 3 === 1 ? 'cnhou' : 'cntwn', x - f[0] * 0.6, y, z - f[2] * 0.6, f, k % 3 === 1 ? 1.5 : 1.25 + (k % 2) * 0.2, PAINT[k], 0.1, 1); const sx = f[2] * st * 0.42, sz = f[0] * st * 0.42; if (j % 2) put('cnlmp', x + f[0] * 1.8 + sx, y, z + f[2] * 1.8 - sz, f, 1.15, null, 0.6, 1); else put('cnflw', x + f[0] * 1.9, y, z + f[2] * 1.9, f, 1.2, null, 0.05, 1); } };
+    const moor = (x0, z0, x1, z1, y) => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(l / 3)), f = [(x1 - x0) / l, 0, (z1 - z0) / l]; for (let j = 0; j <= n; j++) { const u = j / n, x = x0 + (x1 - x0) * u, z = z0 + (z1 - z0) * u; put('cnpst', x, y - 0.75, z, Z, [0.8, 1.45, 0.8]); if (j < n) put('cnrop', x + f[0] * l / n / 2, y, z + f[2] * l / n / 2, f, [1, 1, l / n]); } };
+    const kerb = (x, z, hx, hz, y) => { for (const s of [-1, 1]) { put('tybar', x, y + 0.02, z + s * (hz - 0.45), Z, [hx * 2 - 0.9, 0.05, 0.3], CREAM); put('tybar', x + s * (hx - 0.45), y + 0.02, z, Z, [0.3, 0.05, hz * 2 - 0.9], CREAM); } };
+    const pots = (P, f, y) => P.forEach(([x, z]) => put('cnflw', x, y || -0.12, z, f, 1.1, null, 0.05));
+    switch (e.k) {
+      case 'stl': row(-4, -12, 98, -12, Z, { st: 6.6, sk: [26, -12, 4.5] }); row(-4, 12, 98, 12, NZ, { st: 6.6 }); e.st.forEach(T => { kerb(T.x - 4, 0, 4, 4.6, 0); moor(T.x - 7.2, 4.9, T.x - 0.8, 4.9, 0); pots([[T.x - 5.6, -4.85], [T.x - 2.4, -4.85]], Z); }); break;
+      case 'hsi': row(-15, -20.5, 15, -20.5, Z); row(-15, 20.5, 15, 20.5, NZ); row(23, -13, 23, 5, NX); row(-23, -13, -23, 13, X); for (const s of [-1, 1]) { moor(-9, s * 10.75, 9, s * 10.75, 0); pots([[13.2, s * 5], [-13.2, s * 5]], X); } break;
+      case 'dbg': row(-18, -22, 18, -22, Z); row(-16, 27, 16, 27, NZ); row(-20.5, -16, -20.5, 4, X); row(20.5, -16, 20.5, 4, NX); kerb(0, 7.6, 13, 3.6, 0); moor(-12, 11.5, 12, 11.5, 0); pots([[-13.3, 7.6], [13.3, 7.6]], X); break;
+      case 'fry': row(-14, -19.5, 14, -19.5, Z); row(-14, 19.5, 14, 19.5, NZ); row(22, -12, 22, 8, NX); for (const s of [-1, 1]) { kerb(s * 11.2, 0, 4, 7, 0); moor(s * 8.4, 7.3, s * 14, 7.3, 0); moor(s * 15.5, -6, s * 15.5, 6, 0); pots([[s * 11.2, -7.3]], Z); } break;
+      case 'umb': { const x = e.st[2].x + e.st[2].l; row(-6, -14, x + 6, -14, Z, { st: 6.6, sk: [30, -9, 5.5] }); row(-6, 14, x + 6, 14, NZ, { st: 6.6 }); moor(x + 0.6, 3.5, x + 6, 3.5, 0); break; }
+      case 'lkb': row(-12, -15, e.w - 6, -15, Z, { st: 7.4 }); row(-2, 15, e.w - 6, 15, NZ, { st: 7.4 }); for (const x of [-8.2, e.w - 7.8]) { kerb(x, 0, 3.4, 4, 0); moor(x - 3, -4.3, x + 3, -4.3, 0); pots([[x - 1.4, 4.25], [x + 1.4, 4.25]], Z); } break;
+      case 'btw': row(4, -12.5, 86, -12.5, Z, { st: 6.6 }); row(97, 2, 97, 62, NX, { st: 6.6 }); row(60, 71, 92, 71, NZ, { st: 6.6 }); row(4, 15, 46, 15, NZ, { st: 6.6 }); break;
+      case 'bwp': row(-13, -14, 13, -14, Z); row(-16, 19, 16, 19, NZ); kerb(0, 0, 12, 6, 0); moor(-10.5, 6.3, 7, 6.3, 0); pots([[-8, -6.25], [-4, -6.25], [0, -6.25], [4, -6.25], [8, -6.25]], Z); break;
+      case 'nlt': row(-15, -21, 15, -21, Z); row(-15, 18, 15, 18, NZ); row(21, -12, 21, 4, NX); moor(-10.5, 10.3, 7, 10.3, 0); for (const s of [-1, 1]) pots([[s * 12.25, -4], [s * 12.25, 1]], X); break;
+      case 'cmz': row(-20, -21, 20, -21, Z, { y: -0.9 }); row(-20, 21, 20, 21, NZ, { y: -0.9 }); row(28, -14, 28, 14, NX, { y: -0.9 }); break;
+      case 'wgl': row(-13, -17, 13, -17, Z); row(-13, 18, 13, 18, NZ); kerb(0, 1, 12, 6, 0); moor(-10.5, 7.3, 10.5, 7.3, 0); pots([[-6, -5.25], [0, -5.25], [6, -5.25]], Z); break;
+      case 'brb': for (let j = 0; j < 12; j++) { const a = j / 12 * TAU, f = [-Math.cos(a), 0, -Math.sin(a)], R = 24; put('tybar', Math.cos(a) * R, -1.5, Math.sin(a) * R, f, [7, 1.5, 4.6], CREAM, 0.02, 1); put(j % 3 === 1 ? 'cnhou' : 'cntwn', Math.cos(a) * R, -0.75, Math.sin(a) * R, f, 1.6, PAINT[j % 6], 0.1, 1); put('cnlmp', Math.cos(a + 0.17) * (R - 2), -0.75, Math.sin(a + 0.17) * (R - 2), f, 1.3, null, 0.6, 1); } break;
+    }
+    return L;
+  }
+  // 遠い 物は かかない。カメラの すぐ 前に 来た 家も かかない（主人公を かくさない）
+  function town(e, S, fx, O) {
+    let L = TOWN.get(e); if (!L) TOWN.set(e, L = plan(e, e.o || V.add(S.xf[e.bi].p, [0, 1.2, 0]))); const hx = S.h.x, eye = fx.eye || hx;
+    for (const d of L) { if (V.len(V.sub(d.p, hx)) > (d.b ? 44 : 24)) continue; if (d.b && V.len(V.sub(d.p, eye)) < 7) continue; O(d.n, d.p, d.f, U, d.s, d.c, d.em); }
+  }
   function ent(e, i, S, t, fx, O) {
-    if (!CN.KIND[e.k]) return false; const h = S.h, m = CN.M(S), fl = e.fl && S.flag[e.fl], hx = h.x, vis = (v, H) => V.len(V.sub(v, hx)) < (H || 60), bob = Math.sin(t * 4) * 0.08, W = (x, y, z) => CN.W(e, x, y, z), done = Math.min;
+    if (!CN.KIND[e.k]) return false; town(e, S, fx, O); const h = S.h, m = CN.M(S), fl = e.fl && S.flag[e.fl], hx = h.x, vis = (v, H) => V.len(V.sub(v, hx)) < (H || 60), bob = Math.sin(t * 4) * 0.08, W = (x, y, z) => CN.W(e, x, y, z), done = Math.min;
     switch (e.k) {
       case 'stl': {
         const q = CN.stQ(m, i); e.st.forEach((T, n) => { const N = T.d[0].length; if (!vis(W(T.x + N * 1.5, 0, 0), 26 + N * 1.5)) return; for (let r = 0; r < 3; r++) for (let c = 0; c < N; c++) { const s = CN.stC(T, c * CN.SC + 1, (r - 1) * CN.SC), P = W(T.x + (c + 0.5) * CN.SC, -0.12, (r - 1) * CN.SC); O('cnwat', V.add(P, [0, Math.sin(t * 1.5 + c + r) * 0.03, 0]), (c + r) % 2 ? Z : NZ, U, [2.96, 1, 2.96], DEEP[s.d], s.d === 3 ? 0.05 : 0.18); if (s.c) O('cnstn', V.add(P, [0, 0.05, 0]), Z, U, 1, null, 0.2); else if (vis(P, 22)) for (let j = 0; j < s.d; j++) O('tydot', V.add(P, [(j - (s.d - 1) / 2) * 0.46, 0.06, 1.05]), Z, U, [0.62, 0.25, 0.62], s.d === 3 ? WH : [0.2, 0.42, 0.6], 0.8);
