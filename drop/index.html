@@ -185,6 +185,12 @@ html[lang="en"] #pad button.small { font-size: 14px; }
 .btnrow.modes .btn small { min-height: 1em; }
 .card.wide { max-width: 372px; }
 .wtt { margin: 10px 0 4px; text-align: left; font-size: 12px; font-weight: 800; color: var(--kb-dim); }
+.cpu-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 0 0 7px; padding: 5px 14px 5px 8px; border-radius: 16px; border: 2px solid var(--kb-line); background: var(--kb-surface, transparent); color: var(--kb-ink); font: 800 16px var(--kb-font-body); text-align: left; cursor: pointer; }
+.cpu-row canvas { width: 48px; height: 48px; flex: none; }
+.cpu-row span { flex: 1; min-width: 0; }
+.cpu-row small { display: block; font-weight: 500; font-size: 12px; color: var(--kb-dim); }
+.cpu-row.locked { opacity: .5; } .cpu-row.locked canvas { filter: grayscale(1) brightness(.7); }
+.cpu-row:focus-visible { outline: 3px solid var(--kb-focus); outline-offset: 2px; }
 .sgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .sbtn {
   min-height: 56px; min-width: 44px; padding: 4px 2px; border-radius: 14px; border: 1px solid var(--kb-line); cursor: pointer;
@@ -264,6 +270,10 @@ body .kvs-entry:not(.compact) { min-height: 44px; background: var(--kb-surface-2
           <button class="btn sub" id="stagesBtn" type="button"><span data-i18n>ステージ</span><small id="stagesSub"></small></button>
           <button class="btn sub" id="sprintBtn" type="button"><span data-i18n>スプリント</span><small id="sprintSub"></small></button>
         </div>
+        <div class="btnrow modes">
+          <button class="btn sub" id="cpuBtn" type="button"><span data-i18n>CPU対戦</span><small id="cpuSub"></small></button>
+          <button class="btn sub" id="fourBtn" type="button"><span data-i18n>4つぶタワー</span><small id="fourSub"></small></button>
+        </div>
         <button class="btn daily" id="dailyBtn" type="button"><span data-i18n>今日のチャレンジ</span><small id="dailySub"></small></button>
         <button class="btn sub" id="howBtn" type="button" data-i18n>あそびかた</button>
         <div id="vsSlotStart"></div>
@@ -277,6 +287,15 @@ body .kvs-entry:not(.compact) { min-height: 44px; background: var(--kb-surface-2
         <div id="stGrid"></div>
         <p class="stinfo" id="stInfo" role="status" aria-live="polite"></p>
         <button class="btn sub" id="stBack" type="button" data-i18n>もどる</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="ovCpu" hidden role="dialog" aria-modal="true" aria-labelledby="cpuTtl">
+      <div class="card wide">
+        <p class="ttl" id="cpuTtl" data-i18n>相手をえらぶ</p>
+        <p class="rule" data-i18n>まとめて消す・すべりこみ・そろい消し・つづけて消すと、相手におじゃまの列を送れる。先にあふれた方が負け。</p>
+        <div id="cpuList"></div>
+        <button class="btn sub" id="cpuBack" type="button" data-i18n>もどる</button>
       </div>
     </div>
 
@@ -321,6 +340,7 @@ body .kvs-entry:not(.compact) { min-height: 44px; background: var(--kb-surface-2
           <li data-i18n-html><b>↓ 2回</b> 一気に落とす</li>
         </ul>
         <p class="rule" data-i18n-html>横1列うまったら消える！<br>1列ぜんぶ<em>同じ色</em>なら<em>「そろい消し」</em><br>大ボーナス＆すぐ下の列もいっしょに消える</p>
+        <p class="rule" data-i18n-html><b>大技</b>：4列いっぺん・そろい消し・<em>すべりこみ</em>（すき間に回して入れて消す）。つづけて決めると×1.5。盤をからにすると大ボーナス</p>
         <p class="rule" data-i18n-html><em>ステージ</em>：おじゃまブロックのある盤で、ピースの数の中に<em>ねらい</em>をたっせい。少ないピースで★3つ<br><em>スプリント</em>：<em>20ライン</em>を何秒で消せるか</p>
         <p class="keys" data-i18n>キーボード：←→ 移動 / ↑・X・Z 回転 / ↓ 少し / スペース 一気に / C ため / P 一時停止 / M 音</p>
         <button class="btn sticky" id="howOk" type="button" data-i18n>わかった！</button>
@@ -336,6 +356,36 @@ body .kvs-entry:not(.compact) { min-height: 44px; background: var(--kb-surface-2
 const T = KoboI18n.t;
 const P = window.KoboPlatform || null, A = window.KoboAudio || null, UI = window.KoboUI || null, G = window.KoboGame || null;
 KoboI18n.add({ en: {
+  // battle, four-drop tower, big moves
+  'CPU対戦': 'Battle the CPU',
+  'おじゃまの送り合い': 'Send junk back and forth',
+  '{n}人に勝利': '{n} beaten',
+  '4つぶタワー': 'Four-Drop Tower',
+  '4マスの形だけ・ベスト {n}': 'Four-cell pieces only · best {n}',
+  '4マスの形だけで どこまでも': 'Four-cell pieces only, endless',
+  'すべりこみ！': 'Slip-in!',
+  '大技つづき ×1.5': 'Big moves in a row ×1.5',
+  'からっぽ！': 'All clear!',
+  'こうげき {n}列': 'Attack: {n} rows',
+  'ふせいだ！': 'Blocked!',
+  'あなたの勝ち！': 'You win!',
+  '{w}の勝ち…': '{w} wins…',
+  '送った列 {a} ・ 受けた列 {b} ・ {l}ライン': 'Sent {a} · received {b} · {l} lines',
+  'つぎの相手': 'Next opponent',
+  '相手をえらぶ': 'Choose an opponent',
+  '相手をえらびなおす': 'Choose another',
+  '前の相手に勝つと たたかえるよ': 'Beat the previous one first',
+  '勝った！': 'Beaten!',
+  'まとめて消す・すべりこみ・そろい消し・つづけて消すと、相手におじゃまの列を送れる。先にあふれた方が負け。': 'Clear several rows at once, slip in, clear one-colour rows or clear in a row to send junk. Whoever overflows first loses.',
+  'ぷるみ': 'Purumi',
+  'もちお': 'Mochio',
+  'ぐみた': 'Gumita',
+  'ざらめ博士': 'Dr. Zarame',
+  'ジャム王': 'King Jam',
+  '相手': 'Rival',
+  'おじゃま': 'Junk',
+  '相手 {n}段': 'Rival: {n} high',
+  '<b>大技</b>：4列いっぺん・そろい消し・<em>すべりこみ</em>（すき間に回して入れて消す）。つづけて決めると×1.5。盤をからにすると大ボーナス': '<b>Big moves</b>: four rows at once, one-colour rows, a <em>slip-in</em> (rotate into a gap and clear). Do them in a row for ×1.5. Emptying the well is a huge bonus',
   'おちものタワー': 'Drop Tower', 'ゲーム一覧': 'Games', 'サウンド': 'Sound', '設定': 'Settings', '一時停止': 'Pause',
   'スコア': 'Score', 'ベスト': 'Best', 'レベル': 'Level', 'ライン': 'Lines', 'のこり': 'Time', '今日のベスト': "Today's best",
   'おちものタワーのゲーム画面': 'Drop Tower game screen',
@@ -388,7 +438,7 @@ KoboI18n.add({ en: {
 // ---------- constants ----------
 const DE = window.DropEngine; // drop/engine.js: shapes, lines, stages, bot
 const { COLS, ROWS, HID, H, SHAPES, BAG, COLOR_BAG, KICKS, LINE_PTS, SOROI_PTS } = DE;
-const LOCK_MS = 500, LOCK_RESETS = 10, DAS = 160, ARR = 45;
+const LOCK_MS = 500, LOCK_RESETS = 15, DAS = 160, ARR = 45;
 const DAILY_MS = 180000;
 const COLORS = [
   { name: 'いちご', base: '#ff5d8f', light: '#ffc6d9', dark: '#b3124b' },
@@ -420,7 +470,7 @@ const fmtN = n => (Number(n) || 0).toLocaleString('ja-JP');
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
 const hScore = $('hScore'), hBest = $('hBest'), hLevel = $('hLevel'), hLines = $('hLines');
-const ovStart = $('ovStart'), ovOver = $('ovOver'), ovDaily = $('ovDaily'), ovHow = $('ovHow'), ovStages = $('ovStages');
+const ovStart = $('ovStart'), ovOver = $('ovOver'), ovDaily = $('ovDaily'), ovHow = $('ovHow'), ovStages = $('ovStages'), ovCpu = $('ovCpu');
 
 // ---------- audio (common/audio.js: shared volume and mute) ----------
 function ensureAudio() { if (A) A.resume(); }
@@ -471,8 +521,10 @@ function seeded(seed, skip) {
   return () => { rngN++; return base(); };
 }
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const four = () => !!sx && (sx.kind === 'four' || sx.kind === 'cpu') && !vs; // the well of four-cell pieces
+let spinLast = false, b2b = 0;                                          // the last move was a rotation; big moves in a row
 function nextFromBag() {
-  if (!bag.length) bag = shuffle(BAG.slice());
+  if (!bag.length) bag = shuffle((four() ? DE.BAG4 : BAG).slice());
   if (!cbag.length) cbag = shuffle(COLOR_BAG.slice());
   return { t: bag.pop(), c: cbag.pop() };
 }
@@ -498,7 +550,7 @@ const resetsOnFull = () => !!vs || playMode === 'daily';
 function spawn(spec) {
   const p = makePiece(spec);
   if (collides(p.cells, p.x, p.y)) { p.y -= 1; if (collides(p.cells, p.x, p.y)) { if (resetsOnFull()) { vsReset(); p.y += 1; } else { cur = null; gameOver(); return false; } } }
-  cur = p; gravAcc = 0; lockT = 0; lockResets = 0; lowestY = p.y;
+  cur = p; spinLast = false; gravAcc = 0; lockT = 0; lockResets = 0; lowestY = p.y;
   return true;
 }
 function spawnNext() {
@@ -511,7 +563,7 @@ function afterMove() { if (grounded() && lockResets < LOCK_RESETS) { lockT = 0; 
 function move(dx) {
   if (!cur || clearing) return false;
   if (collides(cur.cells, cur.x + dx, cur.y)) return false;
-  cur.x += dx; afterMove(); sfx.move(); tutEvent('move'); return true;
+  cur.x += dx; spinLast = false; afterMove(); sfx.move(); tutEvent('move'); return true;
 }
 function rotCells(cells, n, dir) { return cells.map(([x, y]) => dir > 0 ? [n - 1 - y, x] : [y, n - 1 - x]); }
 function rotate(dir) {
@@ -520,7 +572,7 @@ function rotate(dir) {
   for (const [kx, ky] of KICKS) {
     if (!collides(nc, cur.x + kx, cur.y + ky)) {
       cur.cells = nc; cur.x += kx; cur.y += ky;
-      afterMove(); sfx.rot(); tutEvent('rot'); return true;
+      spinLast = true; afterMove(); sfx.rot(); tutEvent('rot'); return true;
     }
   }
   return false;
@@ -528,14 +580,14 @@ function rotate(dir) {
 function softStep() {
   if (!cur || clearing) return false;
   if (collides(cur.cells, cur.x, cur.y + 1)) return false;
-  cur.y++; score += 1; gravAcc = 0; noteLowest(); return true;
+  cur.y++; spinLast = false; score += 1; gravAcc = 0; noteLowest(); return true;
 }
 function noteLowest() { if (cur.y > lowestY) { lowestY = cur.y; lockResets = 0; } }
 function hardDrop() {
   if (!cur || clearing) return;
   let d = 0;
   while (!collides(cur.cells, cur.x, cur.y + 1)) { cur.y++; d++; }
-  score += d * 2;
+  score += d * 2; if (d) spinLast = false;
   if (!reduced()) { shake = Math.min(6, 2 + d * 0.3); if (d > 1) trails.push({ cells: cur.cells.map(p => p.slice()), x: cur.x, y1: cur.y, y0: cur.y - d, c: cur.c, t: 0, life: 280 }); }
   sfx.drop();
   tutEvent('drop');
@@ -557,18 +609,23 @@ function ghostY() {
 }
 
 function lockPiece() {
-  const p = cur; cur = null;
+  const p = cur, spin = spinLast && DE.spun(board, p); cur = null; spinLast = false;
   for (const [cx, cy] of p.cells) board[p.y + cy][p.x + cx] = p.c;
   if (sx) sx.placed++;
   sparkle(p);
   sfx.lock();
-  if (resolveLines()) return;
+  if (resolveLines(spin)) return;
   combo = 0;
+  if (spin) { score += DE.bonusPts({ lines: 0, spin: true }, level); addPopup(T('すべりこみ！'), '+' + fmtN(100 * level), '#9ff5d0', 0.85); sfx.combo(2); }
+  if (sx && sx.kind === 'cpu') { // junk that was on its way comes up now
+    const n = DE.takePush(sx.queue);
+    if (n) { board = DE.pushUp(board, n, Math.floor(Math.random() * COLS)); sx.got += n; sfx.over(); vibrate(40); if (!reduced()) shake = 3 + n * 1.5; }
+  }
   if (board.slice(0, HID).some(row => row.some(v => v >= 0))) { if (resetsOnFull()) vsReset(); else { gameOver(); return; } }
   spawnNext();
 }
 // full rows → start the clear animation (true), or nothing to clear (false)
-function resolveLines() {
+function resolveLines(spin) {
   const full = [];
   for (let r = 0; r < H; r++) if (board[r].every(v => v >= 0)) full.push(r);
   if (!full.length) return false;
@@ -577,22 +634,27 @@ function resolveLines() {
   for (const r of soroi) { const b = r + 1; if (b < H && !full.includes(b) && !extra.includes(b)) extra.push(b); }
   const remove = new Set(full.concat(extra));
   const pts = LINE_PTS[Math.min(4, full.length)] * level + soroi.length * SOROI_PTS * level;
-  score += pts;
   soroiCount += soroi.length;
   combo++;
+  let left = 0; for (let r = 0; r < H && !left; r++) if (!remove.has(r) && board[r].some(v => v >= 0)) left = 1;
+  const big = { lines: full.length, soroi: soroi.length, spin: !!spin, combo, b2b, empty: !left }, bonus = DE.bonusPts(big, level), keep = b2b > 0 && DE.isBig(big);
+  score += pts + bonus; b2b = DE.isBig(big) ? b2b + 1 : 0;
+  if (sx && sx.kind === 'cpu') strike(big);
   const rm = reduced();
   clearing = { remove, full, soroi, extra, t: 0, dur: soroi.length ? 560 : 300 };
   for (const r of remove) for (let c = 0; c < COLS; c++) if (board[r][c] >= 0) burst(c, r, board[r][c], rm ? 1 : soroi.length ? 3 : 1);
   const label = full.length >= 4 ? T('4ライン！') : T(full.length === 1 ? '1ライン' : '{n}ライン', { n: full.length });
   const comboTxt = combo >= 2 ? '  ' + T('コンボ ×{n}', { n: combo }) : '';
   if (soroi.length) {
-    addPopup(T('そろい消し！'), '+' + fmtN(pts) + comboTxt, '#ffe36e', 1.25);
+    addPopup(T('そろい消し！'), '+' + fmtN(pts + bonus) + comboTxt, '#ffe36e', 1.25);
     sfx.soroi(); vibrate([30, 40, 70]); if (!rm) { shake = 8; flash = 1; }
   } else {
-    addPopup(label, '+' + fmtN(pts) + comboTxt, '#ffffff', full.length >= 3 ? 1.1 : 0.9);
+    addPopup(label, '+' + fmtN(pts + bonus) + comboTxt, '#ffffff', full.length >= 3 ? 1.1 : 0.9);
     sfx.clear(full.length); vibrate(full.length >= 3 ? [20, 30, 40] : 25);
     if (full.length >= 3 && !rm) flash = 0.6;
   }
+  if (spin) addPopup(T('すべりこみ！'), keep ? T('大技つづき ×1.5') : '', '#9ff5d0', 1); else if (keep) addPopup(T('大技つづき ×1.5'), '', '#9ff5d0', 0.8);
+  if (!left) { addPopup(T('からっぽ！'), '', '#ffe36e', 1.15); sfx.win(); if (!rm) confetti(); }
   if (combo >= 2) sfx.combo(combo);
   if (!rm && (soroi.length || combo >= 2)) addWave(soroi.length ? '#ffe36e' : '#ffffff', soroi.length ? 1 : 0.7, full.length ? full[full.length - 1] : H - 1);
   checkBestPass();
@@ -610,7 +672,7 @@ function finishClear() {
   board = kept;
   const oldLevel = level;
   lines += rm.size;
-  if (!(sx && sx.kind === 'stage')) level = 1 + Math.floor(lines / 10); // a stage keeps its own speed
+  if (!(sx && sx.kind === 'stage')) level = 1 + (sx && sx.kind === 'cpu' ? sx.idx : 0) + Math.floor(lines / 10); // a stage keeps its own speed
   clearing = null;
   if (level > oldLevel) { addPopup(T('レベル {n}！', { n: level }), T('スピードアップ'), '#9ff5d0', 1); sfx.level(); if (!reduced()) addWave('#9ff5d0', 0.8, H - 1 - ROWS / 2); }
   if (board.slice(0, HID).some(row => row.some(v => v >= 0))) { if (resetsOnFull()) vsReset(); else { gameOver(); return; } }
@@ -629,9 +691,9 @@ function resetRun() {
   holdP = null; canHold = true; score = 0; lines = 0; level = 1; soroiCount = 0;
   clearing = null; popups = []; particles = []; trails = []; waves = []; paused = false; shake = 0; flash = 0; dangerK = 0;
   softKey = softBtn = false; dirHeld['-1'] = dirHeld['1'] = false; heldDir = 0; gesture = null;
-  playMs = 0; combo = 0; bestPassed = false; startBest = best;
+  playMs = 0; combo = 0; b2b = 0; spinLast = false; bestPassed = false; startBest = best;
 }
-function hideOverlays() { ovStart.hidden = true; ovOver.hidden = true; ovDaily.hidden = true; ovStages.hidden = true; }
+function hideOverlays() { ovStart.hidden = true; ovOver.hidden = true; ovDaily.hidden = true; ovStages.hidden = true; ovCpu.hidden = true; }
 // opts.mode: 'normal' | 'daily' (opts.dateKey) | 'versus' | 'practice' (rnd is set by the versus onStart)
 function startGame(opts) {
   opts = opts || {};
@@ -647,12 +709,20 @@ function startGame(opts) {
     sx = { kind: 'stage', idx: opts.idx, stage: st, placed: 0 };
     rnd = seeded(st.seed, 0); board = DE.cloneBoard(st.board); level = st.level;
   } else if (opts.sub === 'sprint') { sx = { kind: 'sprint', placed: 0 }; rnd = Math.random; }
+  else if (opts.sub === 'four') { sx = { kind: 'four', placed: 0 }; rnd = Math.random; }
+  else if (opts.sub === 'cpu' && DE.RIVALS[opts.idx]) {
+    rnd = Math.random;
+    sx = { kind: 'cpu', idx: opts.idx, placed: 0, queue: [], sent: 0, got: 0, wait: 1500, hit: 0, R: new DE.Rival(opts.idx, opts.seed || (Math.random() * 4294967296) >>> 0) };
+    level = 1 + opts.idx;
+  }
   phase = 'play';
   hideOverlays();
   if (m === 'normal' || m === 'daily') dropSlot(m);
   tut.active = m === 'normal' && !tutDone; tut.step = 0;
   spawnNext();
   if (sx && sx.kind === 'stage') addPopup(T('ステージ {id}', { id: sx.stage.id }), goalText(sx.stage), '#9ff5d0', 1);
+  if (sx && sx.kind === 'four') addPopup(T('4つぶタワー'), '', '#9ff5d0', 1);
+  if (sx && sx.kind === 'cpu') addPopup(T(CPU_NAME[sx.idx]), T('おじゃまの送り合い'), '#9ff5d0', 1);
   if (sx && sx.kind === 'sprint') addPopup(T('スプリント'), T('{n}ライン消す', { n: DE.SPRINT.lines }), '#9ff5d0', 1);
   renderCoach();
   emit('play_start', { mode: m, dateKey: m === 'daily' ? dailyKey : undefined, seed: m === 'daily' ? dailySeed : undefined });
@@ -665,7 +735,7 @@ function endPayload(reason) {
 // normal mode: the tower is full
 function gameOver() {
   if (phase === 'over') return;
-  if (sx) { if (sx.kind === 'stage') endStage(false, 'full'); else endSprint(false); return; }
+  if (sx) { if (sx.kind === 'stage') endStage(false, 'full'); else if (sx.kind === 'cpu') endCpu(false); else if (sx.kind === 'four') endFour(); else endSprint(false); return; }
   phase = 'over'; cur = null; tut.active = false; renderCoach();
   const isNew = playMode === 'normal' && score > best && score > 0;
   if (isNew) { best = score; store.set(K_BEST, String(best)); emit('best', { score, mode: 'normal' }); }
@@ -709,7 +779,7 @@ function showOver(o) {
   $('againBtn').textContent = o.again.label; overAct.again = o.again.fn;
   const alt = $('goAlt'); alt.hidden = !o.alt; overAct.alt = o.alt ? o.alt.fn : null;
   if (o.alt) { alt.textContent = o.alt.label; alt.className = 'btn ' + (o.alt.cls || 'sub'); }
-  $('goStages').hidden = !(sx && sx.kind === 'stage');
+  $('goStages').hidden = !(sx && (sx.kind === 'stage' || sx.kind === 'cpu')); $('goStages').textContent = T(sx && sx.kind === 'cpu' ? '相手をえらびなおす' : 'ステージ一覧');
   updateMenuBtn();
   setTimeout(() => {
     if (phase !== 'over') return;
@@ -730,7 +800,7 @@ function subCheck() {
   if (sx.kind === 'stage') {
     if (stageProg().done) { endStage(true); return false; }
     if (sx.placed >= sx.stage.limit) { endStage(false, 'limit'); return false; }
-  } else if (lines >= DE.SPRINT.lines) { endSprint(true); return false; }
+  } else if (sx.kind === 'sprint' && lines >= DE.SPRINT.lines) { endSprint(true); return false; }
   return true;
 }
 function endStage(won, why) {
@@ -769,6 +839,90 @@ function endSprint(won) {
     sfx.over(); vibrate([60, 60, 120]);
     showOver({ title: T('タワーがいっぱい！'), lbl: T('ライン'), big: lines + '/' + DE.SPRINT.lines, stats: T('{a}ライン ・ レベル{v} ・ そろい消し{s}回', { a: lines, v: level, s: soroiCount }), again });
   }
+}
+// ---- four-drop tower (four-cell pieces, endless) and the battle with the CPU (drop/engine.js: Rival, attackOf) ----
+function endFour() {
+  if (phase === 'over') return;
+  phase = 'over'; cur = null; clearing = null;
+  const isNew = score > prog.f; if (isNew) { prog.f = score; saveProg(); }
+  emit('play_end', Object.assign(endPayload('over'), { score }));
+  sfx.over(); vibrate([60, 60, 120]);
+  showOver({ title: T('タワーがいっぱい！'), bestLbl: T('ベスト'), best: fmtN(prog.f), isNew, again: { label: T('もう一度'), fn: () => startGame({ mode: 'practice', sub: 'four' }) } });
+  if (isNew) setTimeout(() => { sfx.win(); confetti(); }, 500);
+}
+const CPU_NAME = ['ぷるみ', 'もちお', 'ぐみた', 'ざらめ博士', 'ジャム王'];
+function strike(c) { // your clear: it first cancels the junk on its way to you, the rest goes to the rival
+  const n = DE.attackOf(c); if (!n) return;
+  const out = DE.cancel(sx.queue, n);
+  if (out) { sx.R.queue.push(out); sx.sent += out; sx.hit = 500; addPopup(T('こうげき {n}列', { n: out }), '', '#ff9fc0', 0.8); }
+  else addPopup(T('ふせいだ！'), '', '#8fd8ff', 0.8);
+}
+function rivalTurn(dt) { // false = the battle has just ended
+  if (sx.wait > 0) { sx.wait -= dt; return true; }
+  sx.hit = Math.max(0, sx.hit - dt); sx.away = Math.max(0, (sx.away || 0) - dt);
+  const n = sx.R.tick(dt);
+  if (n > 0) { sx.queue.push(n); sx.away = 500; sfx.combo(3); }
+  if (sx.R.dead) { endCpu(true); return false; }
+  return true;
+}
+function endCpu(won) {
+  if (phase === 'over' || !sx) return;
+  phase = 'over'; cur = null; clearing = null; clearInputs();
+  const i = sx.idx, more = won && i + 1 < DE.RIVALS.length, first = won && prog.cp < i + 1;
+  if (first) { prog.cp = i + 1; saveProg(); }
+  emit('play_end', Object.assign(endPayload(won ? 'clear' : 'over'), { score }));
+  const retry = { label: T('もう一度'), fn: () => startGame({ mode: 'practice', sub: 'cpu', idx: i }) };
+  if (won) { sfx.win(); vibrate([30, 40, 70]); confetti(); } else { sfx.over(); vibrate([60, 60, 120]); }
+  showOver({ title: won ? T('あなたの勝ち！') : T('{w}の勝ち…', { w: T(CPU_NAME[i]) }), stats: T('送った列 {a} ・ 受けた列 {b} ・ {l}ライン', { a: sx.sent, b: sx.got, l: lines }),
+    again: more ? { label: T('つぎの相手'), fn: () => startGame({ mode: 'practice', sub: 'cpu', idx: i + 1 }) } : retry, alt: more ? Object.assign({ cls: 'sub' }, retry) : null });
+}
+// the rivals are jelly people: one body, five characters. mood: 0 calm, 1 pleased, 2 hurt
+function drawRival(c, i, x, y, s, mood) {
+  const col = [COLORS[2], { base: '#f6ead8', light: '#ffffff', dark: '#c9a984' }, COLORS[0], COLORS[1], COLORS[3]][i], u = s / 48;
+  c.save(); c.translate(x, y); c.scale(u, u); c.lineJoin = c.lineCap = 'round';
+  c.fillStyle = 'rgba(0,0,0,.16)'; c.beginPath(); c.ellipse(24, 44, 17, 3, 0, 0, 7); c.fill();
+  const g = c.createLinearGradient(12, 8, 34, 46); g.addColorStop(0, col.light); g.addColorStop(0.45, col.base); g.addColorStop(1, col.dark);
+  c.fillStyle = g; c.strokeStyle = 'rgba(60,10,50,.35)'; c.lineWidth = 1.4; c.beginPath();
+  if (i === 1) c.ellipse(24, 31, 20, 13, 0, 0, 7); else if (i === 2) { c.moveTo(24, 7); c.bezierCurveTo(46, 9, 46, 44, 24, 44); c.bezierCurveTo(2, 44, 2, 9, 24, 7); } else { c.moveTo(6, 40); c.bezierCurveTo(4, 14, 14, 9, 24, 9); c.bezierCurveTo(34, 9, 44, 14, 42, 40); c.bezierCurveTo(38, 45, 34, 40, 30, 43); c.bezierCurveTo(26, 46, 22, 46, 18, 43); c.bezierCurveTo(14, 40, 10, 45, 6, 40); }
+  c.fill(); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(15, i === 1 ? 23 : 18, 4.5, 2.4, -0.7, 0, 7); c.fill();
+  const ey = i === 1 ? 30 : 27; c.fillStyle = c.strokeStyle = '#3a1030'; c.lineWidth = 2;
+  for (const ex of [17, 31]) { c.beginPath(); if (mood === 1) { c.moveTo(ex - 3, ey + 1); c.quadraticCurveTo(ex, ey - 4, ex + 3, ey + 1); c.stroke(); } else if (mood === 2) { c.moveTo(ex - 2.5, ey - 2.5); c.lineTo(ex + 2.5, ey + 2.5); c.moveTo(ex + 2.5, ey - 2.5); c.lineTo(ex - 2.5, ey + 2.5); c.stroke(); } else { c.ellipse(ex, ey, 2.3, 3.2, 0, 0, 7); c.fill(); } }
+  c.beginPath(); if (mood === 2) c.ellipse(24, ey + 8, 2.5, 3, 0, 0, 7); else { c.moveTo(20, ey + 6); c.quadraticCurveTo(24, ey + 10, 28, ey + 6); } c.stroke();
+  c.fillStyle = 'rgba(255,90,130,.4)'; for (const bx of [11.5, 36.5]) { c.beginPath(); c.ellipse(bx, ey + 5, 3, 2, 0, 0, 7); c.fill(); }
+  c.lineWidth = 1.4; c.strokeStyle = 'rgba(60,10,50,.55)';
+  if (i === 0) { c.fillStyle = '#59b36a'; c.beginPath(); c.moveTo(24, 10); c.quadraticCurveTo(14, 8, 15, 1); c.quadraticCurveTo(23, 1, 24, 10); c.quadraticCurveTo(27, 2, 34, 3); c.quadraticCurveTo(33, 10, 24, 10); c.fill(); c.stroke(); }
+  if (i === 1) { c.fillStyle = '#e88a3c'; c.beginPath(); c.arc(24, 13, 6.5, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#5aa852'; c.beginPath(); c.ellipse(28, 6, 5, 2.2, -0.4, 0, 7); c.fill(); }
+  if (i === 2) { c.fillStyle = '#ff9ab8'; for (const ex of [11, 37]) { c.beginPath(); c.arc(ex, 11, 5.5, 0, 7); c.fill(); c.stroke(); } }
+  if (i === 3) { c.strokeStyle = '#4a3a2a'; c.lineWidth = 1.8; for (const ex of [17, 31]) { c.beginPath(); c.arc(ex, ey, 6, 0, 7); c.stroke(); } c.beginPath(); c.moveTo(23, ey); c.lineTo(25, ey); c.stroke(); c.fillStyle = '#3d4a7a'; c.beginPath(); c.moveTo(24, 1); c.lineTo(41, 7); c.lineTo(24, 13); c.lineTo(7, 7); c.closePath(); c.fill(); }
+  if (i === 4) { c.fillStyle = '#ffd44a'; c.beginPath(); c.moveTo(11, 13); c.lineTo(9, 1); c.lineTo(17, 7); c.lineTo(24, -1); c.lineTo(31, 7); c.lineTo(39, 1); c.lineTo(37, 13); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#ff5d8f'; c.beginPath(); c.arc(24, 8, 2.4, 0, 7); c.fill(); }
+  c.restore();
+}
+function showCpu() {
+  phase = 'title'; cur = null; sx = null; hideOverlays(); updateMenuBtn();
+  const box = $('cpuList'); box.replaceChildren();
+  DE.RIVALS.forEach((r, i) => {
+    const open = i <= prog.cp, b = document.createElement('button'), c = document.createElement('canvas'), t = document.createElement('span'), sm = document.createElement('small');
+    b.type = 'button'; b.className = 'cpu-row' + (open ? '' : ' locked'); b.dataset.i = i; if (!open) b.setAttribute('aria-disabled', 'true');
+    c.width = c.height = 144; drawRival(c.getContext('2d'), i, 6, 8, 132, i < prog.cp ? 2 : 0);
+    t.append(T(CPU_NAME[i])); sm.textContent = '★'.repeat(i + 1) + (i < prog.cp ? '　' + T('勝った！') : open ? '' : '　' + T('前の相手に勝つと たたかえるよ')); t.append(sm); b.append(c, t);
+    b.addEventListener('click', () => { if (open && !KoboVersus.active()) startGame({ mode: 'practice', sub: 'cpu', idx: i }); });
+    box.append(b);
+  });
+  ovCpu.hidden = false;
+  try { box.children[Math.min(prog.cp, DE.RIVALS.length - 1)].focus({ preventScroll: true }); } catch (e) {}
+}
+$('cpuBtn').addEventListener('click', () => { if (!KoboVersus.active()) showCpu(); });
+$('fourBtn').addEventListener('click', () => { if (!KoboVersus.active()) startGame({ mode: 'practice', sub: 'four' }); });
+$('cpuBack').addEventListener('click', () => showStart());
+// the rival's well under the next pieces, and the junk on its way beside your own well
+function drawBattle(y) {
+  const m = sideW / COLS, h = m * ROWS, face = Math.min(cell * 1.5, oy + cell * ROWS - y - h - 2);
+  if (face > 14) { drawRival(ctx, sx.idx, sideX, y, face, sx.R.dead || sx.hit > 0 ? 2 : sx.away > 0 ? 1 : 0); ctx.textBaseline = 'middle'; const lb = Math.max(9, Math.round(cell * 0.42)); ctx.font = '800 ' + lb + 'px "M PLUS Rounded 1c", sans-serif'; ctx.fillStyle = PAL.ink; const nm = T(CPU_NAME[sx.idx]), room = sideW - face - 5, w = ctx.measureText(nm).width; if (w > room) ctx.font = '800 ' + Math.max(7, Math.floor(lb * room / w)) + 'px "M PLUS Rounded 1c", sans-serif'; ctx.fillText(nm, sideX + face + 4, y + face / 2); ctx.textBaseline = 'top'; y += face + 2; }
+  rr(ctx, sideX - 2, y - 2, sideW + 4, h + 4, 5); ctx.fillStyle = PAL.wellB; ctx.fill(); ctx.strokeStyle = sx.hit > 0 ? '#ff5d8f' : PAL.boxLine; ctx.lineWidth = sx.hit > 0 ? 3 : 1.5; ctx.stroke();
+  for (let r = HID; r < H; r++) for (let c = 0; c < COLS; c++) { const v = sx.R.board[r][c]; if (v >= 0) { ctx.fillStyle = COLORS[v].base; ctx.fillRect(sideX + c * m + 0.3, y + (r - HID) * m + 0.3, m - 0.6, m - 0.6); } }
+  const on = sx.queue.reduce((a, b) => a + b, 0);
+  if (on) { const hh = Math.min(ROWS, on) * cell, w = Math.max(5, cell * 0.22); ctx.fillStyle = '#ff3d5e'; rr(ctx, ox, oy + cell * ROWS - hh, w, hh, w / 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke(); }
 }
 function classicOver(o) {
   const daily = playMode === 'daily';
@@ -937,6 +1091,7 @@ function update(dt) {
   playMs += dt;
   if (playMode === 'daily') { dailyLeft -= dt; if (dailyLeft <= 0) { dailyLeft = 0; finishDaily(); return; } }
   if (wantSave && performance.now() - lastSave > 1500) saveState();
+  if (sx && sx.kind === 'cpu' && !vs && !rivalTurn(dt)) return;
   if (clearing) { clearing.t += dt; if (clearing.t >= clearing.dur) finishClear(); return; }
   if (!cur) return;
   // auto-repeat for held left/right
@@ -950,7 +1105,7 @@ function update(dt) {
   gravAcc += dt;
   while (gravAcc >= eff) {
     gravAcc -= eff;
-    if (!collides(cur.cells, cur.x, cur.y + 1)) { cur.y++; if (soft) score += 1; noteLowest(); }
+    if (!collides(cur.cells, cur.x, cur.y + 1)) { cur.y++; spinLast = false; if (soft) score += 1; noteLowest(); }
     else { gravAcc = 0; break; }
   }
   if (grounded()) { lockT += dt; if (lockT >= LOCK_MS) lockPiece(); }
@@ -1161,7 +1316,7 @@ function drawSide() {
   ctx.font = '800 ' + label + 'px "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif';
   ctx.textBaseline = 'top'; ctx.textAlign = 'left';
   let y = oy;
-  const boxH = Math.round(cell * 2.9);
+  const duel = !!(sx && sx.kind === 'cpu' && !vs), boxH = Math.round(cell * (duel ? 2 : 2.9));
   // hold
   ctx.fillStyle = PAL.label; sideText(T('ため'), y, label);
   y += label + 4;
@@ -1172,16 +1327,17 @@ function drawSide() {
   // next
   ctx.fillStyle = PAL.label; sideText(T('つぎ'), y, label);
   y += label + 4;
-  const n1 = boxH, n2 = Math.round(cell * 2.3);
-  const nh = n1 + n2 * 2 + 12;
+  const n1 = boxH, n2 = Math.round(cell * (duel ? 1.7 : 2.3));
+  const nh = duel ? n1 + n2 + 6 : n1 + n2 * 2 + 12;
   rr(ctx, sideX, y, sideW, nh, 12); ctx.fillStyle = PAL.box; ctx.fill(); ctx.stroke();
   if (queue) {
     drawMini(queue[0], sideX, y, sideW, n1, false);
     drawMini(queue[1], sideX + sideW * 0.1, y + n1 + 4, sideW * 0.8, n2, false);
-    drawMini(queue[2], sideX + sideW * 0.1, y + n1 + n2 + 8, sideW * 0.8, n2, false);
+    if (!duel) drawMini(queue[2], sideX + sideW * 0.1, y + n1 + n2 + 8, sideW * 0.8, n2, false);
   }
   y += nh + Math.round(cell * 0.5);
-  if (sx && y + cell * 1.9 < oy + cell * ROWS) { // the goal and how far along it is
+  if (duel) { drawBattle(y); return; }
+  if (sx && sx.kind !== 'four' && y + cell * 1.9 < oy + cell * ROWS) { // the goal and how far along it is
     ctx.fillStyle = PAL.label; sideText(T('ねらい'), y, label);
     y += label + 3;
     let txt, have, need;
@@ -1196,7 +1352,7 @@ function drawSide() {
     if (k > 0) { const bg = ctx.createLinearGradient(sideX, 0, sideX + sideW, 0); bg.addColorStop(0, '#ff8db4'); bg.addColorStop(1, '#ffd84d'); rr(ctx, sideX, y, Math.max(bh, sideW * k), bh, bh / 2); ctx.fillStyle = bg; ctx.fill(); }
     y += bh + 4; ctx.fillStyle = PAL.label;
     sideText(sx.kind === 'stage' && sx.stage.goal.t === 'score' ? fmtN(have) : have + '/' + need, y, label);
-  } else if (!sx && y + cell * 1.8 < oy + cell * ROWS) { // colour legend: reminds the soroi rule
+  } else if ((!sx || sx.kind === 'four') && y + cell * 1.8 < oy + cell * ROWS) { // colour legend: reminds the soroi rule
     ctx.fillStyle = PAL.label; sideText(T('同じ色で'), y, label);
     y += label + 2; sideText(T('そろい消し'), y, label);
     y += label + 6;
@@ -1260,7 +1416,15 @@ function updateHUD() {
     $('sLevel').classList.toggle('warn', sub.stage.limit - sub.placed <= 3 && phase === 'play');
     return;
   }
-  if (sub) { // sprint
+  if (sub && sub.kind === 'cpu') {
+    let top = 0; while (top < H && sub.R.board[top].every(v => v < 0)) top++;
+    setText($('lBest'), 'lb', T(CPU_NAME[sub.idx])); setText(hBest, 'b', T('相手 {n}段', { n: H - top }));
+    setText($('lLevel'), 'll', T('おじゃま')); setText(hLevel, 'l', String(sub.queue.reduce((a, b) => a + b, 0)));
+    setText($('lLines'), 'ln', T('ライン')); setText(hLines, 'n', String(lines));
+    $('sLevel').classList.toggle('warn', sub.queue.length > 0 && phase === 'play');
+    return;
+  }
+  if (sub && sub.kind === 'sprint') { // sprint
     setText($('lBest'), 'lb', T('ベスト')); setText(hBest, 'b', prog.sp ? fmtTime(prog.sp) : '--');
     setText($('lLevel'), 'll', T('タイム')); setText(hLevel, 'l', fmtTime(playMs));
     setText($('lLines'), 'ln', T('あとライン')); setText(hLines, 'n', String(Math.max(0, DE.SPRINT.lines - lines)));
@@ -1268,7 +1432,7 @@ function updateHUD() {
     return;
   }
   setText($('lBest'), 'lb', daily ? T('今日のベスト') : T('ベスト'));
-  setText(hBest, 'b', fmtN(daily ? Math.max(dailyBest(dailyKey), phase === 'play' ? sc : 0) : (vs || playMode !== 'normal') ? best : Math.max(best, sc)));
+  setText(hBest, 'b', fmtN(sub ? Math.max(prog.f, sc) : daily ? Math.max(dailyBest(dailyKey), phase === 'play' ? sc : 0) : (vs || playMode !== 'normal') ? best : Math.max(best, sc)));
   setText($('lLevel'), 'll', daily ? T('のこり') : T('レベル'));
   setText(hLevel, 'l', daily ? clock(dailyLeft) : String(level || 1));
   $('sLevel').classList.toggle('warn', daily && phase === 'play' && dailyLeft < 30000);
@@ -1348,6 +1512,11 @@ window.addEventListener('keydown', e => {
   if (!ovHow.hidden) { if (k === 'Escape') { e.preventDefault(); closeHow(); } return; }
   const typing = e.target && e.target.closest && e.target.closest('input, select, textarea');
   if (k === 'KeyM' && !typing && !e.repeat && A) { A.toggleMute(); return; }
+  if (!ovCpu.hidden) { // the list of rivals
+    const l = [...$('cpuList').children], at = l.indexOf(document.activeElement);
+    if (k === 'Escape') { e.preventDefault(); showStart(); } else if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); l[Math.max(0, Math.min(l.length - 1, at + (k === 'ArrowDown' ? 1 : -1)))].focus(); }
+    return;
+  }
   if (!ovStages.hidden) {
     if (k === 'Escape') { e.preventDefault(); showStart(); return; }
     const dm = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 }[k];
@@ -1527,6 +1696,8 @@ function renderStart() {
   $('dailyBtn').hidden = !P;
   $('stagesSub').textContent = T('ステージの星 {n} / {m}', { n: totalStars(), m: DE.STAGE_N * 3 });
   $('sprintSub').textContent = prog.sp ? T('ベスト {t}', { t: fmtTime(prog.sp) }) : T('{n}ラインを最短で', { n: DE.SPRINT.lines });
+  $('cpuSub').textContent = prog.cp ? T('{n}人に勝利', { n: prog.cp }) : T('おじゃまの送り合い');
+  $('fourSub').textContent = prog.f ? T('4マスの形だけ・ベスト {n}', { n: fmtN(prog.f) }) : T('4マスの形だけで どこまでも');
   $('dailySub').textContent = saved.daily ? T('途中のゲームがあります') : db > 0 ? T('3分 ・ 今日のベスト {n}', { n: fmtN(db) }) : T('3分のスコア勝負');
 }
 function showStart() { try { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); } catch (e) {} phase = 'title'; cur = null; sx = null; hideOverlays(); renderStart(); ovStart.hidden = false; tut.active = false; renderCoach(); updateMenuBtn(); }
@@ -1613,7 +1784,7 @@ $('againBtn').addEventListener('click', () => {
 });
 $('goAlt').addEventListener('click', () => { if (KoboVersus.active() || !overAct.alt) return; overAct.alt(); });
 $('goMenu').addEventListener('click', () => { if (!KoboVersus.active()) showStart(); });
-$('goStages').addEventListener('click', () => { if (!KoboVersus.active()) showStages(sx ? sx.idx : -1); });
+$('goStages').addEventListener('click', () => { if (KoboVersus.active()) return; if (sx && sx.kind === 'cpu') showCpu(); else showStages(sx ? sx.idx : -1); });
 
 // how to play: shown once on the first visit (kusoge.drop.seen), and from the start card
 let howFirst = false;
@@ -1634,7 +1805,7 @@ KoboVersus.init({
   },
   onStart({ seed, practice }) {
     if (!vs) vs = { snap: { board, cur, holdP, canHold, queue, bag, cbag, score, lines, level, soroiCount, phase, paused, playMode, dailyKey, dailySeed, dailyLeft, playMs, rnd, rngN, sx, tut: { active: tut.active, step: tut.step },
-      ov: { start: !ovStart.hidden, over: !ovOver.hidden, daily: !ovDaily.hidden, stages: !ovStages.hidden } } };
+      ov: { start: !ovStart.hidden, over: !ovOver.hidden, daily: !ovDaily.hidden, stages: !ovStages.hidden, cpu: !ovCpu.hidden } } };
     else if (!vsEnded) emit('play_end', endPayload('quit')); // a rematch started before the previous one ended
     rnd = KoboVersus.rng(seed);
     gesture = null; vsEnded = false;
@@ -1650,8 +1821,8 @@ KoboVersus.init({
     tut.active = s.tut.active; tut.step = s.tut.step;
     clearing = null; popups = []; particles = []; trails = []; waves = []; shake = 0; flash = 0; dangerK = 0; clearInputs();
     if (!board) board = emptyBoard();
-    ovStart.hidden = !s.ov.start; ovOver.hidden = !s.ov.over; ovDaily.hidden = !s.ov.daily; ovStages.hidden = !s.ov.stages;
-    if (phase === 'title' && !s.ov.start && !s.ov.over && !s.ov.daily && !s.ov.stages) ovStart.hidden = false;
+    ovStart.hidden = !s.ov.start; ovOver.hidden = !s.ov.over; ovDaily.hidden = !s.ov.daily; ovStages.hidden = !s.ov.stages; ovCpu.hidden = !s.ov.cpu;
+    if (phase === 'title' && !s.ov.start && !s.ov.over && !s.ov.daily && !s.ov.stages && !s.ov.cpu) ovStart.hidden = false;
     if (phase === 'play') { // come back to the paused single-player game
       emit('play_start', { mode: playMode, dateKey: playMode === 'daily' ? dailyKey : undefined, resumed: true });
       doPause('versus');
@@ -1722,7 +1893,7 @@ if (location.protocol === 'file:' || /[?&]debug\b/.test(location.search)) {
     }),
     win() { // normal: a Match Clear on the bottom row right now; daily: end the 3 minutes
       if (phase !== 'play') return false;
-      if (sx) { clearing = null; if (sx.kind === 'stage') endStage(true); else endSprint(true); return true; }
+      if (sx) { clearing = null; if (sx.kind === 'stage') endStage(true); else if (sx.kind === 'cpu') endCpu(true); else if (sx.kind === 'four') endFour(); else endSprint(true); return true; }
       if (playMode === 'daily') { dailyLeft = 0; finishDaily(); return true; }
       if (clearing) finishClear();
       cur = null; board[H - 1] = new Array(COLS).fill(0); resolveLines(); return true;
@@ -1753,6 +1924,9 @@ if (location.protocol === 'file:' || /[?&]debug\b/.test(location.search)) {
     setNext(list) { queue = list.map(o => ({ t: o.t, c: o.c })).concat(queue || []); clearing = null; spawnNext(); },
     start: () => startGame({ mode: 'normal' }),
     startStage: i => startGame({ mode: 'practice', sub: 'stage', idx: i }),
+    startFour: () => startGame({ mode: 'practice', sub: 'four' }), startCpu: (i, seed) => startGame({ mode: 'practice', sub: 'cpu', idx: i, seed }), showCpu,
+    duel: () => (sx && sx.kind === 'cpu' ? { queue: sx.queue.slice(), sent: sx.sent, got: sx.got, R: { placed: sx.R.placed, dead: sx.R.dead, queue: sx.R.queue.slice(), sent: sx.R.sent } } : null), rival: () => sx && sx.R, junk(n) { sx.queue.push(n); },
+    act: { move, rotate, soft: softStep, hard: hardDrop, tick: ms => { for (let t = 0; t < ms; t += 40) update(40); } },
     startSprint: () => startGame({ mode: 'practice', sub: 'sprint' }),
     progress: () => JSON.parse(JSON.stringify(prog)),
     setProgress(o) { prog = DE.readProgress(o); saveProg(); },

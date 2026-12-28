@@ -349,13 +349,73 @@ async function layouts(env) {
   }
 }
 
+async function moves(env) {
+  console.log('9. big moves, the four-drop tower, the battle');
+  const s = await open(env), p = s.page;
+  await p.click('#fourBtn'); let x = await st(p);
+  check('four-drop tower: only four-cell pieces', x.sub === 'four' && x.phase === 'play' && x.cur.cells.length === 4, x.cur);
+  const four = await p.evaluate(() => { const a = new Set(); for (let i = 0; i < 40; i++) { const q = __kb.state(); a.add(q.cur ? q.cur.cells.length : 4); __kb.step(1); if (__kb.state().over) break; } return [...a]; });
+  check('… for the whole run', four.join() === '4', four);
+  // a slip-in: turn the T under the overhang, by the real rotation and its kicks
+  const spin = await p.evaluate(() => {
+    __kb.startFour(); __kb.setBoard(['33.......', '3...33333', '33.333333']); __kb.setNext([{ t: 'T4', c: 1 }]);
+    const a = __kb.act, b = __kb.state(); let ok = false;
+    for (const plan of [[1, 0], [1, 1], [-1, 0], [-1, 1], [1, -1], [-1, -1], [1, 2], [-1, 2]]) { // turn, walk, let it sink, turn again
+      __kb.startFour(); __kb.setBoard(['33.......', '3...33333', '33.333333']); __kb.setNext([{ t: 'T4', c: 1 }]);
+      a.rotate(plan[0]); for (let i = 0; i < 9 && __kb.state().cur.x > plan[1]; i++) if (!a.move(-1)) break;
+      while (a.soft()); for (let k = 0; k < 2 && !ok; k++) { a.rotate(plan[0]); const before = __kb.state().score; if (!a.soft()) { const q = __kb.state(); a.hard(); const r = __kb.state(); if (r.clearing && r.score - before >= 1200) ok = { plan, got: r.score - before, y: q.cur.y }; else if (!r.cur || r.placed) break; } }
+      if (ok) break;
+    }
+    return ok;
+  });
+  check('a slip-in by rotation scores as one', !!spin, spin);
+  await p.waitForTimeout(150); await shot(p, '9-slipin');
+  const b2b = await p.evaluate(() => {
+    const out = []; __kb.startFour();
+    for (let i = 0; i < 2; i++) { __kb.setBoard(['.1230123.', '.12301230', '.12301230', '.12301230', '.12301230']); __kb.setNext([{ t: 'I4', c: 2 }]); __kb.act.rotate(1); while (__kb.act.move(-1)); const a = __kb.state().score; __kb.act.hard(); const q = __kb.state(); out.push([q.clearing, q.score - a]); __kb.act.tick(700); }
+    return out;
+  });
+  check('four rows at once twice in a row: the second counts more', b2b[0][0] && b2b[1][0] && b2b[1][1] > b2b[0][1] + 300, b2b);
+  // the battle
+  await p.evaluate(() => { localStorage.removeItem('kusoge.drop.x'); __kb.setProgress(null); }); await p.reload(); await p.waitForFunction(() => window.__kb && __kb.ready());
+  await p.click('#cpuBtn');
+  check('five rivals, the first is open', await p.$$eval('.cpu-row', a => a.length === 5 && a.filter(b => !b.classList.contains('locked')).length === 1)); await shot(p, '9-rivals');
+  await p.click('.cpu-row[data-i="2"]', { force: true }); check('a locked rival does not start', (await st(p)).phase === 'title');
+  await p.click('.cpu-row[data-i="0"]'); x = await st(p); check('the battle starts', x.sub === 'cpu' && x.phase === 'play', x);
+  const junk = await p.evaluate(() => { __kb.startCpu(0, 5); __kb.setBoard(['012......']); __kb.setNext([{ t: 'O4', c: 1 }]); __kb.junk(3); __kb.act.hard(); const q = __kb.state(); return { rows: q.board.slice(-3), d: __kb.duel() }; });
+  check('junk comes up after a piece that clears nothing', junk.rows.every(r => r.split('.').length === 2 && /4/.test(r)) && junk.d.got === 3 && !junk.d.queue.length, junk);
+  const hit = await p.evaluate(() => { __kb.startCpu(0, 5); __kb.setBoard(['.1230123.', '.12301230', '.12301230', '.12301230', '.12301230']); __kb.junk(2); __kb.setNext([{ t: 'I4', c: 2 }]); __kb.act.rotate(1); while (__kb.act.move(-1)); const y = __kb.state().cur.y; __kb.act.hard(); return { d: __kb.duel(), clearing: __kb.state().clearing, y }; });
+  check('an attack cancels the junk on its way, the rest is sent', hit.clearing && !hit.d.queue.length && hit.d.sent === 2 && hit.d.R.queue.length === 1, hit);
+  await p.evaluate(() => { __kb.startCpu(3, 5); for (let i = 0; i < 14; i++) { __kb.step(1); __kb.act.tick(900); } __kb.junk(3); }); await p.waitForTimeout(400); await shot(p, '9-battle');
+  // a fair fight to the end against each rival: the simple bot plays at a brisk pace
+  const wins = await p.evaluate(() => {
+    const out = [];
+    for (let i = 0; i < 5; i++) { let r = null; for (let t = 1; t <= 12 && !r; t++) { __kb.startCpu(i, t * 31); for (let n = 0; n < 900 && !__kb.state().over; n++) { __kb.step(1); __kb.act.tick(480); } const d = __kb.duel(); if (d.R.dead) r = t; else if (!__kb.state().over) r = 'no end'; } out.push(r); }
+    return { out, cp: __kb.progress().cp };
+  });
+  check('every rival can be beaten; the ladder is saved', wins.out.every(v => typeof v === 'number') && wins.cp === 5, wins);
+  await waitOver(p); await shot(p, '9-won');
+  check('the result offers another opponent', await vis(p, '#goStages'));
+  await p.click('#goStages'); check('back to the rivals, all open', await p.$$eval('.cpu-row.locked', a => a.length) === 0);
+  await p.keyboard.press('Escape'); check('Escape returns to the title', await vis(p, '#ovStart'));
+  check('no page errors', !s.log.pageErrors.length, s.log.pageErrors.slice(0, 3)); await s.close();
+  for (const [vp, lang] of [['se1', 'ja'], ['ip12', 'en'], ['land', 'en']]) {
+    const s = await open(env, { vp, lang }), p = s.page;
+    let r = await p.evaluate(`(${layoutProbe})()`); check(`${vp}/${lang}: title fits with the new buttons`, r.hscroll <= 1 && r.primary.every(q => q.problems.length === 0), r.primary.filter(q => q.problems.length).slice(0, 2)); await shot(p, '9-title-' + vp);
+    await p.evaluate(() => __kb.showCpu()); r = await p.evaluate(`(${layoutProbe})()`); check(`${vp}/${lang}: rivals fit`, r.hscroll <= 1 && r.primary.every(q => q.problems.length === 0), r.primary.filter(q => q.problems.length).slice(0, 2));
+    if (lang === 'en') { const jp = await p.evaluate(`(${jpScan})(true)`); check(`${vp}: no Japanese`, jp.length === 0, jp.slice(0, 4)); }
+    await p.evaluate(() => { __kb.startCpu(4, 3); for (let i = 0; i < 10; i++) { __kb.step(1); __kb.act.tick(500); } }); await p.waitForTimeout(300); await shot(p, '9-battle-' + vp);
+    check(`${vp}: no page errors`, !s.log.pageErrors.length, s.log.pageErrors.slice(0, 3)); await s.close();
+  }
+}
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const srv = await server.start(); const browser = await B.launch();
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now();
   const only = process.argv[2] ? process.argv[2].split(',') : null;
-  for (const f of [classic, keyboard, touch, stages, sprint, compat, english, layouts]) {
+  for (const f of [classic, keyboard, touch, stages, sprint, compat, english, layouts, moves]) {
     if (only && !only.includes(f.name)) continue;
     try { await f(env); } catch (e) { check(f.name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }
   }

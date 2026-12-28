@@ -6,7 +6,7 @@ const { ROOT, fresh, test, eq, ok, deep, run } = require('./_kobo-env');
 const E = require(path.join(ROOT, 'drop/engine.js'));
 
 test('shapes, bags and kicks are unchanged (saved games and daily sequences stay valid)', () => {
-  eq(Object.keys(E.SHAPES).length, 11); eq(E.BAG.length, 13); eq(E.COLOR_BAG.join(''), '00112233'); eq(E.KICKS.length, 9);
+  eq(Object.keys(E.SHAPES).length, 13); ok(!E.BAG.includes('J4') && !E.BAG.includes('Z4'), 'the two new shapes stay in the four-cell bag'); eq(E.BAG.length, 13); eq(E.COLOR_BAG.join(''), '00112233'); deep(E.KICKS.slice(0, 9), [[0,0],[-1,0],[1,0],[0,-1],[-1,-1],[1,-1],[-2,0],[2,0],[0,1]]);
   deep(E.LINE_PTS, [0, 100, 300, 500, 800]); eq(E.SOROI_PTS, 1000); eq(E.COLS, 9); eq(E.H, 18);
   // the first pieces of a fixed seed: if these change every saved daily challenge changes
   const f = E.mulberry32(12345), st = { bag: [], cbag: [] }, a = [];
@@ -87,6 +87,39 @@ test('saved progress: reading is forgiving, writing is compact, unlocking follow
   eq(E.readProgress({ v: 1, s: [], sp: 5 }).sp, 0, 'implausibly fast times are dropped');
   eq(JSON.parse(E.writeProgress({ s: p.s, sp: 0 })).sp, undefined); eq(JSON.parse(E.writeProgress(p)).sp, 61234);
   ok(E.unlocked(p, 0) && E.unlocked(p, 4) && !E.unlocked(p, 5));
+});
+
+const row = str => Array.from(str, c => (c === '.' ? -1 : +c));
+const well = rows => { const b = E.emptyBoard(); rows.forEach((r, i) => { b[E.H - rows.length + i] = row(r); }); return b; };
+test('four-cell bag: every seven pieces hold each shape once', () => {
+  const f = E.mulberry32(4), st = { bag: [], cbag: [], four: true };
+  for (let k = 0; k < 6; k++) { const a = []; for (let i = 0; i < 7; i++) a.push(E.nextSpec(st, f).t); deep(a.sort(), E.BAG4.slice().sort()); }
+});
+test('slip-in: only when the piece is boxed in on the left, the right and above', () => {
+  const b = well(['11.......', '1...11111', '11.111111']);   // a T turned into the notch under the overhang
+  const t = { t: 'T4', cells: [[0, 1], [1, 1], [2, 1], [1, 2]], x: 1, y: E.H - 3 };
+  ok(!E.collidesOn(b, t.cells, t.x, t.y)); ok(E.spun(b, t)); ok(!E.spun(well(['1...11111', '11.111111']), t), 'open above'); ok(!E.spun(b, Object.assign({}, t, { t: 'X5' })));
+});
+test('points and attack for big moves', () => {
+  const c = o => Object.assign({ lines: 0, soroi: 0, spin: false, combo: 1, b2b: 0, empty: false }, o);
+  eq(E.bonusPts(c({ lines: 1 }), 3), 0); eq(E.bonusPts(c({ lines: 2, spin: true }), 1), 900); eq(E.bonusPts(c({ lines: 4, b2b: 1 }), 2), 800); eq(E.bonusPts(c({ lines: 1, combo: 3 }), 1), 100); eq(E.bonusPts(c({ lines: 1, empty: true }), 1), 2000);
+  eq(E.bonusPts(c({ lines: 1, b2b: 2 }), 1), 0, 'a small clear earns no big-move bonus');
+  deep([1, 2, 3, 4].map(n => E.attackOf(c({ lines: n }))), [0, 1, 2, 4]); eq(E.attackOf(c({ lines: 2, spin: true })), 4); eq(E.attackOf(c({ lines: 4, b2b: 1 })), 5); eq(E.attackOf(c({ lines: 1, soroi: 1 })), 3); eq(E.attackOf(c({ lines: 1, combo: 4 })), 1);
+});
+test('junk: cancelled first, at most four rows at a time, one hole, the stack moves up', () => {
+  const q = [2, 3]; eq(E.cancel(q, 4), 0); deep(q, [1]); eq(E.cancel(q, 3), 2); deep(q, []);
+  const p = [3, 3]; eq(E.takePush(p), 4); deep(p, [2]); eq(E.takePush(p), 2); eq(E.takePush(p), 0);
+  const b = E.pushUp(well(['012......']), 2, 5); eq(b.length, E.H); deep(b[E.H - 3], row('012......')); eq(E.analyze(b, 1).full.length, 0); eq(b[E.H - 1].filter(v => v < 0).length, 1); eq(b[E.H - 1][5], -1);
+});
+test('rivals: get stronger one by one and are knocked out by junk', () => {
+  const rate = E.RIVALS.map((d, l) => { let sent = 0, n = 0; for (let s = 1; s <= 4; s++) { const R = new E.Rival(l, s * 9); while (!R.dead && R.placed < 120) sent += Math.max(0, R.place()); n += R.placed; } return sent / n * 60000 / d.ms; });
+  for (let i = 1; i < rate.length; i++) ok(rate[i] > rate[i - 1], 'attack per minute ' + rate.map(v => v.toFixed(1)).join(' '));
+  ok(rate[0] < 4 && rate[4] > 8);
+  E.RIVALS.forEach((d, l) => { const R = new E.Rival(l, 5); let n = 0; while (!R.dead && n++ < 300) { R.queue.push(3); R.place(); } ok(R.dead, d.id); });
+  const a = new E.Rival(2, 8), b = new E.Rival(2, 8); for (let i = 0; i < 40; i++) { a.tick(700); b.tick(700); } deep(a.board, b.board);
+});
+test('progress keeps the tower best and the beaten rivals', () => {
+  const p = E.readProgress(null); p.f = 1234; p.cp = 3; const q = E.readProgress(E.writeProgress(p)); eq(q.f, 1234); eq(q.cp, 3); eq(E.readProgress({ v: 1, f: -4, cp: 77 }).cp, 0);
 });
 
 run('drop-engine');

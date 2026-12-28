@@ -144,7 +144,7 @@
         'kusoge.drop.state': '途中の盤 { v:1, normal: snap|null, daily: snap|null }（snap = mode, board, cur, hold, canHold, queue, bag, cbag, score, lines, level, soroi, playMs。daily のときは dateKey/seed/rn/left）。終わると消す',
         'kusoge.drop.seen': '遊び方を見たか（"1"）。端末だけ',
         'kusoge.drop.tut': 'チュートリアルを終えたか（"1"）。端末だけ',
-        'kusoge.drop.x': 'ステージの星とスプリントのベスト { v:1, s:[12ステージの星0〜3], sp: ミリ秒（小さいほど良い） }（端末内だけ。同期しない・ランキングに入らない）',
+        'kusoge.drop.x': 'ステージの星とスプリントのベスト { v:1, s:[12ステージの星0〜3], sp: ミリ秒（小さいほど良い）, f: 4つぶタワーのベスト点, cp: 勝ったCPUの数 }（端末内だけ。同期しない・ランキングに入らない）',
       },
       sync: { 'kusoge.drop.best': 'max', 'kusoge.drop.state': 'newest' },
     },
