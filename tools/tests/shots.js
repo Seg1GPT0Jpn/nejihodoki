@@ -38,6 +38,7 @@ const RECIPES = {
   hop: [{ query: '?debug', eval: 'window.__hop && __hop.thumbScene()' }],
   maze: [{ query: '?debug', eval: 'window.__maze && __maze.thumbScene()' }],
   shmup: [{ query: '?debug', eval: 'window.__shmup && __shmup.thumbScene()' }],
+  hole: [{ query: '?debug', eval: 'window.__kb && __kb.thumbScene && __kb.thumbScene()' }],
   fishing: [{ query: '?debug', eval: 'window.__fishing && __fishing.thumbScene()' }],
   mahjong: [{ query: '?debug', eval: 'window.__mahjong && __mahjong.thumbScene()' }],
   akin: [{ query: '?debug', eval: 'window.__akin && __akin.thumbScene()' }],

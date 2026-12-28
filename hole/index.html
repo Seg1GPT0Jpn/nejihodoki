@@ -3463,6 +3463,7 @@ if (DEBUG) {
     tutorial: () => ({ step: tut.step, done: tut.on ? false : (tut.done || !!SV.tut), id: tut.on ? TUT[tut.step].id : null, total: TUT.length, active: tut.on, skipped: tut.skipped }),
     skipTutorial() { if (tut.on) tutFinish(true); },
     start(kind, stage, opt) { startRound(kind || 'match', stage == null ? 0 : stage, null, opt); return kbState(); },
+    thumbScene() { feastStart(1); FV.sim(16, true); FV.botOn = false; G.paused = true; const c = document.createElement('style'); c.textContent = 'header,#fsGoals,#fsBoost,#fsMsg,#ovHow,.tr-over{display:none!important}'; document.head.appendChild(c); resize(); FV.frame(0, false); return true; },
     feast: i => { feastStart(i); return kbState(); }, openFeast, FV: () => FV, feastBot(b) { feastView(); FV.botOn = b; },
     startMission(i) { startRound('mis', 0, null, { mis: i }); return kbState(); },
     openMis, openMisCard, HE: () => HE, X: () => XV, combo: () => ({ n: HE.comboLive(G.cmb, G.played), max: G.cmb.max }),
