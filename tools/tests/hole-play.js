@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // あなぼこシティの通しプレイ（Playwright、?debug の window.__kb / __hole。3D の街）
-//   node tools/tests/hole-play.js [normal,keys,combo,missions,rules,touch,compat,english,layouts]   … 全部で約3〜4分
+//   node tools/tests/hole-play.js [normal,keys,combo,missions,rules,touch,compat,english,layouts,feast]   … 全部で約3〜4分
 // 1. ふつう：まちめぐり・CPUとたいせんが今までどおり（保存・結果・practice にならない）。コンボは出るが点数は変わらない
-// 2. キーボード：タイトルの 1〜6・S、Esc で一つ戻る、結果の Enter / R / N / T、WASD・矢印で動く
+// 2. キーボード：タイトルの 1〜7・S、Esc で一つ戻る、結果の Enter / R / N / T、WASD・矢印で動く
 // 3. コンボ：ボットでのみこむとコンボが伸びる・チップが出る・最大コンボが kusoge.hole.x に残る
 // 4. ミッション：一覧と鍵・カード・ボットで目的の種類ごとに★・★の保存（kusoge.hole.x）・次が開く・practice 報告・ランキングの値が変わらない・全12ミッションをクリア
 // 5. ルール：ミッション中はショップの強化が効かない・早く着く（fast）で終わる・ライバルを のみこむ（kills）
@@ -10,6 +10,7 @@
 // 7. 古い保存：x がこわれていても開く・今までの保存がそのまま読める
 // 8. 英語：日本語が残らない
 // 9. 画面サイズ × ja/en × 明るい/暗い：横スクロールなし・ボタンが画面内
+// 10. ごちそうステージ：一覧・カード・キーとタッチで動く・道具・一時停止・クリアと★とコイン・時間ぎれ・町へもどっても絵がこわれない・英語・画面サイズ
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -392,12 +393,45 @@ async function layouts(env) {
   }
 }
 
+async function feast(env) {
+  console.log('10. feast stages');
+  const FK = 'kusoge.hole.feast', pl = () => __kb.state().playing, fs = p => p.evaluate(() => { const F = __kb.FV(), S = F.S; return S && { x: S.x, z: S.z, left: S.left, t: S.t, over: S.over, won: S.won, eaten: S.eaten, cur: F.cur, b: F.save.b, mag: S.mag, big: S.big, hud: document.getElementById('hTime').textContent, goals: [...document.querySelectorAll('#fsGoals div')].map(e => e.innerText.trim()) }; });
+  const s = await open(env), p = s.page; await hook(p);
+  await key(p, 'Digit7'); check('7 opens the stage list', await vis(p, '#ovFeast'), {});
+  let g = await p.evaluate(() => ({ tabs: document.querySelectorAll('#fsTabs button').length, open: document.querySelectorAll('#fsGrid button:not(:disabled)').length, all: document.querySelectorAll('#fsGrid button').length, pics: [...document.querySelectorAll('#ovFeast img')].every(i => i.naturalWidth === 128) }));
+  check('8 worlds, 10 stages, only the first is open, pictures drawn', g.tabs === 8 && g.all === 10 && g.open === 1 && g.pics, g); await shot(p, '10-list');
+  await key(p, 'Enter'); check('Enter opens the card', await vis(p, '#ovFeastCard'), {}); await shot(p, '10-card');
+  await key(p, 'Escape'); check('Esc goes back to the list', await vis(p, '#ovFeast'), {}); await key(p, 'Enter'); await key(p, 'Enter'); await waitFor(p, pl);
+  let a = await fs(p); await p.keyboard.down('KeyD'); await p.waitForTimeout(900); await p.keyboard.up('KeyD'); let b = await fs(p); check('keys move the hole, the clock runs', b.x > a.x + .3 && b.left < a.left, { a, b });
+  await key(p, 'Digit1'); await key(p, 'Digit2'); a = await fs(p); await key(p, 'Digit3'); b = await fs(p); check('1, 2, 3 use the boosters', b.mag > 0 && b.big > 0 && b.left > a.left + 8 && b.b.mag === 1 && b.b.big === 1 && b.b.clock === 1, b); await shot(p, '10-play');
+  await key(p, 'Escape'); await p.waitForTimeout(150); a = await fs(p); await p.waitForTimeout(500); b = await fs(p); check('Esc pauses and time stops', (await st(p)).paused && a.t === b.t, { a, b }); await key(p, 'Escape'); await p.waitForTimeout(400); check('resumes', (await fs(p)).t > b.t, {});
+  const c0 = (await storedJ(p, SAVE)).coins; await p.evaluate(() => __kb.FV().sim(200, true)); await waitFor(p, () => !document.getElementById('ovFeastRes').hidden); b = await fs(p); const sv = await storedJ(p, FK), c1 = (await storedJ(p, SAVE)).coins;
+  check('the bot clears it: stars, coins, next stage open', b.won && sv.s[0] >= 2 && c1 > c0 && await vis(p, '#ovFeastRes [data-a=next]') && b.goals.every(t => t === '✓'), { b, s: sv.s.slice(0, 3), c0, c1 }); await p.waitForTimeout(700); await shot(p, '10-result');
+  const ev = await events(p); check('reported as practice with one start and one end', ev.filter(e => e[0] === 'play_start').length === 1 && ev.filter(e => e[0] === 'play_end' && e[1] === 'practice' && e[2] === 'clear' && e[3] === 'feast').length === 1, ev);
+  await key(p, 'KeyN'); check('N shows the next card', await vis(p, '#ovFeastCard') && /1-2/.test(await p.textContent('#ovFeastCard')), {}); await key(p, 'Enter'); await waitFor(p, pl);
+  await p.evaluate(() => { __kb.FV().S.left = .3; }); await waitFor(p, () => !document.getElementById('ovFeastRes').hidden); check('time up: no star, what is missing is shown', (await storedJ(p, FK)).s[1] === 0 && await p.locator('#ovFeastRes .fsneed div').count() > 0 && !(await vis(p, '#ovFeastRes [data-a=next]')), {}); await shot(p, '10-lose');
+  await key(p, 'KeyR'); await waitFor(p, pl); check('R plays it again', (await fs(p)).cur === 1 && (await st(p)).playing, {});
+  await p.evaluate(() => { for (const k of ['mag', 'big', 'clock']) __kb.FV().save.b[k] = 0; }); const c2 = (await storedJ(p, SAVE)).coins; await key(p, 'Digit1'); check('an empty booster is bought with coins', (await storedJ(p, SAVE)).coins === c2 - 60 && (await fs(p)).mag > 0, {});
+  await p.evaluate(() => __kb.start('camp', 0)); await ready(p); await p.evaluate(() => __kb.step(3)); check('the city still plays after a feast stage', !(await vis(p, '#fsGoals')) && !(await vis(p, '#fsBoost')) && (await st(p)).kind === 'camp', await st(p)); await p.waitForTimeout(400); await shot(p, '10-city-after');
+  pageOk(s); await s.close();
+  const T = await open(env, { touch: true }), q = T.page; await q.locator('#btnFeast').tap(); await q.locator('#fsGrid button').first().tap(); await q.locator('#ovFeastCard [data-a=go]').tap(); await waitFor(q, pl); a = await fs(q);
+  const cdp = await q.context().newCDPSession(q), tp = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }); await tp('touchStart', 150, 500); for (let i = 1; i <= 8; i++) await tp('touchMove', 150 + i * 8, 500 - i * 4); await q.waitForTimeout(800); await tp('touchEnd'); b = await fs(q); check('dragging moves the hole', b.x > a.x + .3 && b.z < a.z, { a, b });
+  await q.locator('#fsBoost button').nth(1).tap(); check('a booster works by touch', (await fs(q)).big > 0, {}); pageOk(T); await T.close();
+  const all = JSON.stringify({ v: 1, s: Array(80).fill(2), b: { mag: 3, big: 0, clock: 12 } });
+  for (const [vp, lang, i] of [['se1', 'en', 4], ['land', 'en', 25], ['p8', 'ja', 57], ['xr', 'en', 79]]) {
+    let u; try { u = await open(env, { vp, lang, seed: Object.assign({ [FK]: all }, SEED) }); } catch (e) { check(vp + ' opens', false, String(e).slice(0, 200)); continue; } const w = u.page, tag = vp + ' ' + lang, jp = async n => { if (lang === 'en') { const j = await w.evaluate(`(${jpScan})(true)`); check(`${tag} ${n}: no Japanese`, j.length === 0, j.slice(0, 4)); } }, fit = async n => { const r = await w.evaluate(`(${layoutProbe})()`); check(`${tag} ${n}: fits`, r.hscroll <= 1 && r.primary.every(x => x.problems.length === 0), r.primary.filter(x => x.problems.length).slice(0, 2)); };
+    await w.evaluate(i => __kb.openFeast(Math.floor(i / 10)), i); await fit('list'); await jp('list'); await shot(w, `10-${vp}-list`); await w.evaluate(i => __kb.FV().openCard(i), i); await fit('card'); await jp('card');
+    await w.evaluate(i => __kb.feast(i), i); await w.evaluate(() => __kb.FV().sim(6, true)); await w.waitForTimeout(700); await jp('play'); const o = await w.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(), a = r('#fsGoals'), b = r('#fsBoost'), c = r('#stage'); return a.left >= c.left && a.right <= c.right + 1 && b.bottom <= c.bottom && b.top >= c.top && (a.bottom <= b.top || a.right <= b.left || [...document.querySelectorAll('#fsGoals div')].every(e => { const q = e.getBoundingClientRect(); return q.right <= b.left || q.bottom <= b.top; })); }); check(`${tag} play: goals and boosters inside, not overlapping`, o, o); await shot(w, `10-${vp}-play`);
+    await w.evaluate(() => __kb.FV().sim(300, true)); await w.waitForTimeout(300); await fit('result'); await jp('result'); pageOk(u, tag + ' no page errors'); await u.close();
+  }
+}
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const srv = await server.start();
   const t0 = Date.now();
   const only = process.argv[2] ? process.argv[2].split(',') : null;
-  for (const f of [normal, keys, combo, missions, rules, touch, compat, english, layouts]) {
+  for (const f of [normal, keys, combo, missions, rules, touch, compat, english, layouts, feast]) {
     if (only && !only.includes(f.name)) continue;
     // a fresh browser per part: one long-lived software-GL browser slows down a lot after many 3D cities
     const browser = await B.launch(), env = { server: srv, browser: () => browser };

@@ -294,7 +294,7 @@
       id: 'hole', order: 9, path: 'hole/', added: '2026-11-03',
       title: { ja: 'あなぼこシティ', en: 'Hole City' },
       short: { ja: 'あなぼこシティ', en: 'Hole City' },
-      desc: { ja: '穴を動かして街の物を吸い込み、大きくなる。ライバルの穴に食べられるな。', en: 'Move a hole to swallow the city and grow bigger. Don\'t get eaten by rival holes.' },
+      desc: { ja: '穴を動かして何でものみこみ、大きくなる。ごちそう80ステージと、街での対戦。', en: 'Move a hole, swallow everything and grow. 80 feast stages plus city battles.' },
       label: { ja: '3Dアクション', en: '3D action' },
       genres: ['action'], tags: ['3d', 'realtime', 'stages', 'shop', 'versus'],
       keywords: { ja: ['穴', 'あな', '街', 'シティ', '吸い込み'], en: ['hole', 'city', 'swallow', 'io', 'action'] },
@@ -312,6 +312,7 @@
       keys: {
         'kusoge.hole.save': '{ best:{ matchRank, matchPts, maxPts?, soloPct, soloStars, maxSize }, coins, skins:{ owned:[…], sel }, perks:{ size, speed }, wins, camp:{ open, stars:[14], best:[14] }, online:{ plays, wins, best }, city, seen, tut }',
         'kusoge.hole.x': 'ミッションの星・ベストと最大コンボ { v:1, s:[12ミッションの星0〜3], b:[12ミッションのベスト], c: 最大コンボ }（端末内だけ。同期しない・ランキングに入らない）',
+        'kusoge.hole.feast': 'ごちそうステージの星と道具 { v:1, s:[80ステージの星0〜3], b:{ mag, big, clock } }（端末内だけ。同期しない・ランキングに入らない）',
         'kusoge.hole.rooms': 'この端末で最近入ったオンライン部屋（最大8件の { r, t }。同期しない）',
       },
       // R4：コイン（使うと減る）・選んだスキン・選んだ街は newest。持っているスキンは和集合、強化・記録・まちめぐりは大きい方。

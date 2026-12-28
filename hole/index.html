@@ -381,6 +381,8 @@ h1 {
             <p data-i18n-html>たくさん のみこむと <b>あなが大きくなる</b><small>大きいあなは 小さいあなも のみこむ。のまれたら3秒で復活</small></p></li>
           <li><svg viewBox="0 0 52 40"><rect width="52" height="40" fill="#5c6670"/><text x="26" y="25" font-size="13" font-weight="900" text-anchor="middle" fill="#ffd84d" font-family="sans-serif">★★★</text></svg>
             <p data-i18n-html><b>まちめぐり</b>は 時間内に 目標の量を のみこむと クリア<small>コインで スキンや パワーアップが買える</small></p></li>
+          <li><svg viewBox="0 0 52 40"><rect width="52" height="40" fill="#fff6ea"/><path d="M0 0h13v40H0zM26 0h13v40H26z" fill="#f4a3a6"/><ellipse cx="18" cy="26" rx="12" ry="7" fill="#16131c"/><circle cx="19" cy="19" r="6" fill="#e5383b"/><path d="M19 13q1-4 5-4" stroke="#3a7d2c" stroke-width="2" fill="none"/><circle cx="40" cy="14" r="6" fill="#3fa34d"/><circle cx="41" cy="30" r="5" fill="#ffb84d"/></svg>
+            <p data-i18n-html><b>ごちそうステージ</b>は 上に出ている品物を 時間内に ぜんぶ のみこむ<small>じしゃく・大きくなる・時間は キーなら 1・2・3</small></p></li>
         </ul>
         <button class="btn" id="howGo" type="button" data-i18n>はじめる</button>
         <button class="btn sub" id="howTut" type="button" data-i18n>チュートリアルをもう一度</button>
@@ -531,6 +533,7 @@ h1 {
 <script src="../common/game.js"></script>
 <script>
 KoboI18n.add({ en: {
+  '<b>ごちそうステージ</b>は 上に出ている品物を 時間内に ぜんぶ のみこむ<small>じしゃく・大きくなる・時間は キーなら 1・2・3</small>': '<b>Feast Stages</b>: swallow everything shown at the top before time runs out<small>Magnet, bigger hole and extra time are also on keys 1, 2, 3</small>',
   'ごちそうステージ（80）': 'Feast Stages (80)', 'ごちそうステージ': 'Feast Stages', 'まだ ひらいていません': 'not open yet', 'あつめるもの': 'Collect', '時間 {t}　のこり時間が 多いほど ★が ふえる': 'Time {t}. More time left means more stars',
   '{n}コイン': '{n} coins', '{n}れんぞく！': '{n} in a row!', 'どかん！ −6秒': 'Boom! −6 s', '大きくなった！': 'Bigger!', 'ぜんぶ あつめた！': 'All collected!', 'じかんぎれ': 'Time is up', 'のこり {t}で ★{n}': '{t} left earns ★{n}', 'のこり時間': 'Time left', 'さいだい れんぞく': 'Best streak', 'つぎの ステージへ': 'Next stage', 'ステージを えらぶ': 'Choose a stage', 'コインが たりません': 'Not enough coins',
   'あなぼこシティ': 'Hole City',
@@ -926,8 +929,8 @@ const scene = new THREE.Scene();
 scene.background = SKY;
 scene.fog = new THREE.Fog(SKY, 60, 200);
 const camera = new THREE.PerspectiveCamera(52, 1, 0.5, 700);
-const hemi = new THREE.HemisphereLight(0xffffff, 0x8796a8, 0.62); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff1dc, 0.5); sun.position.set(-0.5, 1, 0.35); scene.add(sun);
+const hemi = new THREE.HemisphereLight(0xeaf4ff, 0x9a8f86, 0.6); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe6bf, 0.62); sun.position.set(-0.5, 1, 0.35); scene.add(sun);
 
 function resize() {
   const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight);

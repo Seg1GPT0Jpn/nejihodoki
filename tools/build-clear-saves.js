@@ -26,7 +26,7 @@ const B = {
   hole: () => { q('hole/cities.js'); const C = globalThis.HOLE_CITIES.cities, M = q('hole/engine.js').MISSIONS; return {
     save: { best: { matchRank: 1, matchPts: 9999, maxPts: 9999, soloPct: 100, soloStars: 3, maxSize: 40 }, coins: 99999, skins: { owned: ['kuro', 'sakura', 'mint', 'lemon', 'sora', 'kinoko', 'neon', 'niji'], sel: 'kuro' }, perks: { size: 3, speed: 5 }, wins: 100,
       camp: { open: C.filter(c => !c.free).length, stars: fill(C.length, 3), best: fill(C.length, 100) }, online: { plays: 10, wins: 10, best: 1 }, city: -1, seen: 1, tut: 1 },
-    x: { v: 1, s: fill(M.length, 3), b: fill(M.length, 9999), c: 99 } }; },
+    x: { v: 1, s: fill(M.length, 3), b: fill(M.length, 9999), c: 99 }, feast: { v: 1, s: fill(80, 3), b: { mag: 99, big: 99, clock: 99 } } }; },
   hitsumabushi: () => ({ howto: 1, save: { v: 1, day: 101, best: 9999, money: 9999999, stock: 99, rep: 9999, rank: 4, up: { grills: 2, seats: 4, coal: 1, look: 3 }, menu: ['hitsu', 'don', 'kimo', 'shira', 'umaki'], regs: map(['matsu', 'hana', 'kenta', 'chiyo', 'gen'], { visits: 20, known: true }), stats: { served: 999, perfect: 500, remembered: 100, days: 100, angry: 0, score: 99999 }, story: 4, tut: 1 },
     x: { v: 1, s: fill(q('hitsumabushi/engine.js').N, 3), b: fill(q('hitsumabushi/engine.js').N, 99999), c: 99 } }),
   planet: () => { const S = q('planet/sim.js'), L = q('planet/learn.js'), marks = [...fs.readFileSync(path.join(ROOT, 'planet/index.html'), 'utf8').match(/const MARK = \{(.*)\};/)[1].matchAll(/(\w+): \[/g)].map(m => m[1]); return { howto: 1, save: { v: 1, sc: map(S.SC_IDS, { best: 1000, stars: 3 }), total: S.SC_IDS.length * 1000,

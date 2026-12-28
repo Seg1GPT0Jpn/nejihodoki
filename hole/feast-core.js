@@ -129,7 +129,7 @@ function stage(i) {
   const fill = (t, n, o) => { let c = 0; for (let j = 0; j < n * 60 && c < n; j++) { const r = ITEMS[t].r; if (tryPut(t, (q() * 2 - 1) * (X - r), (q() * 2 - 1) * (Z - r), o) >= 0) c++; } return c; };
   const stack = (t, x, z, n, mix) => { if (!free(x, z, ITEMS[t].r)) return; let p = put(t, x, z), y = hOf(t); for (let j = 1; j < n; j++) { const u = mix ? mix[j % mix.length] : t; p = put(u, x + (q() - .5) * .12, z + (q() - .5) * .12, { y, on: p }); y += hOf(u); } };
   const grid = (t, cx, cz, nx, nz, o) => { const d = ITEMS[t].r * 2.12; for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) tryPut(t, cx + (a - (nx - 1) / 2) * d, cz + (b - (nz - 1) / 2) * d, Object.assign({ a: o && o.turn ? (a + b) * .5 : 0 }, o)); };
-  const goal = (t, n) => { const have = its.filter(o => o.t === t).length; n = Math.min(n, have); if (n > 0) goals.push([t, n]); };
+  const goal = (t, n) => { const have = its.filter(o => o.t === t).length; n = Math.min(n, have); const g = goals.find(g => g[0] === t); if (g) g[1] = Math.max(g[1], n); else if (n > 0) goals.push([t, n]); };
   // どのステージも：手もとには 小さいもの、奥に 大きいもの
   const h = (w >> 1); // 世界が 進むほど 多く
   if (kind === 'patch') {
@@ -174,7 +174,7 @@ const _h = {};
 function scaleOf(t) { const P = ITEMS[t]; if (P.sc) return P.sc; let m = 0; P.parts.forEach(p => { const b = p[0] === 'k' || p[0] === 'c' || p[0] === 'f' ? Math.abs(Math.sin(p[10] || 0)) * p[6] / 2 : 0; m = Math.max(m, Math.hypot(p[2], p[4]) * .9 + Math.max(Math.abs(p[5]), p[8] ? 0 : p[7]) / 2 * (b ? .3 : 1) + b * .6); }); P.sc = P.r / m; return P.sc; }
 function hOf(t) { if (_h[t]) return _h[t]; let y = 0; ITEMS[t].parts.forEach(p => { y = Math.max(y, p[3] + p[6] / 2 * Math.abs(Math.cos(p[8] || 0)) * Math.abs(Math.cos(p[10] || 0))); }); return (_h[t] = Math.min(y * scaleOf(t), RAD[ITEMS[t].c] * 1.7)); }
 let TIMES = []; // 秒。tools/hole-feast.js が ボットの 時間から きめる（下の行）
-/*TIMES*/ TIMES = [70, 70, 70, 110, 70, 70, 70, 75, 90, 110, 70, 70, 70, 130, 70, 80, 100, 90, 100, 110, 70, 70, 70, 120, 70, 90, 85, 100, 90, 130, 70, 70, 70, 95, 70, 90, 85, 100, 95, 140, 80, 70, 70, 145, 70, 80, 115, 120, 100, 155, 85, 70, 70, 155, 70, 100, 105, 95, 105, 150, 100, 70, 90, 155, 75, 85, 125, 125, 80, 155, 80, 70, 80, 145, 70, 105, 110, 120, 95, 165];
+/*TIMES*/ TIMES = [70, 70, 70, 110, 70, 70, 70, 90, 90, 110, 70, 70, 70, 130, 70, 80, 100, 110, 100, 110, 70, 70, 70, 120, 70, 90, 85, 135, 90, 130, 70, 70, 70, 95, 70, 90, 85, 125, 95, 170, 80, 70, 70, 145, 70, 80, 115, 170, 100, 185, 85, 70, 75, 155, 70, 100, 105, 120, 105, 180, 100, 70, 90, 155, 75, 85, 125, 195, 80, 190, 80, 70, 80, 145, 70, 105, 110, 160, 95, 195];
 function create(i, opt) {
   const D = stage(i), S = { D, i, t: 0, left: D.time, x: D.start[0], z: D.start[1], vx: 0, vz: 0, lv: 0, xp: 0, R: HOLE[0], Rv: HOLE[0], its: D.its.map(o => Object.assign({ st: 0, vy: 0, wob: 0, ft: 0 }, o)), goals: D.goals.map(g => ({ t: g[0], n: g[1], c: 0 })), ev: [], over: false, won: false, eaten: 0, combo: 0, comboT: 0, best: 0, mag: 0, big: 0, stun: 0, boost: { mag: 0, big: 0, clock: 0 } };
   S.kids = S.its.map(() => []); S.its.forEach((o, j) => { if (o.on != null) S.kids[o.on].push(j); if (o.lid != null) S.kids[o.lid].push(j); if (o.giant) o.giantR = o.r; }); return S;

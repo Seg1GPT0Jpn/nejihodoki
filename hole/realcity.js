@@ -94,6 +94,7 @@ window.HoleRealFactory = function (E) {
   }`);
     };
     m.customProgramCacheKey = () => 'cityMat' + (o.stencil ? 's' : '');
+    if (o.stencil) detail(m);
     return m;
   }
   const bMat = cityMat();                                  // buildings, decks, viaducts
@@ -302,6 +303,24 @@ window.HoleRealFactory = function (E) {
   // ---------------------------------------------------------------- ground canvas
   const AREA_COL = { 1: '#a9d18a', 2: '#9ccb7a', 3: '#b7d99a', 4: '#7fb36a', 5: '#6fb2dc', 6: '#ddd0ae', 7: '#b9babb', 8: '#b4aa9a', 9: '#dcd3c2', 10: '#cfc8ba',
     11: '#c4ccb4', 12: '#c9d79e', 13: '#d9d2c8', 14: '#d6d0c2', 15: '#cdc8be', 16: '#d4c6a8', 17: '#eadbb0', 18: '#80868e' };
+  // 地面の こまかい もよう（近くだけ）：色で 見分けて、石だたみ・アスファルトの つぶ・草・さざ波を 計算で かく（絵の 読みこみは なし）
+  function detail(m) {
+    const before = m.onBeforeCompile;
+    m.onBeforeCompile = (s, rd) => {
+      if (before) before(s, rd);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDw;').replace('#include <project_vertex>', '#include <project_vertex>\nvDw=(modelMatrix*vec4(transformed,1.)).xyz;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vDw;
+float dH(vec2 p){p=fract(p*vec2(.1031,.1130));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.);}
+float dN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(dH(i),dH(i+vec2(1,0)),f.x),mix(dH(i+vec2(0,1)),dH(i+vec2(1,1)),f.x),f.y);}
+vec3 dG(vec3 c){vec2 p=mod(vDw.xz,4096.);float w=length(fwidth(vDw.xz)),n=1.-smoothstep(.1,.5,w),l=dot(c,vec3(.3,.59,.11)),sat=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)),big=dN(p*.11)-.5;
+if(c.g>max(c.r,c.b)+.03){float b=dN(vec2(p.x*7.+p.y*2.,p.y*3.))-.5;c*=1.+big*.34+b*.26*n;c+=vec3(.05,.06,-.03)*step(.86,dH(floor(p*2.2)))*n;c.r*=.9;c.b*=.82;}
+else if(c.b>c.r+.14){float r=sin(p.x*1.3+dN(p*.5)*5.)*sin(p.y*1.7+dN(p*.4+9.)*5.);c*=1.+big*.2;c+=vec3(.1,.13,.14)*smoothstep(.55,.95,r)*(1.-smoothstep(.4,2.,w));}
+else if(l<.52&&sat<.14){c*=1.+big*.16+(dH(floor(p*9.))-.5)*.24*n;}
+else if(l<.9){vec2 g=p/vec2(1.1,.55);g.x+=.5*mod(floor(g.y),2.);vec2 f=fract(g);float e=min(min(f.x,1.-f.x)*2.,min(f.y,1.-f.y)),t=dH(floor(g));c*=1.+big*.14+(t-.5)*.12*n;c*=1.-.13*(1.-smoothstep(.015,.075+w*.5,e))*n;c*=mix(vec3(1.),vec3(1.03,.985,.93),t*n);}
+return c;}`).replace('#include <map_fragment>', '#include <map_fragment>\n#ifndef USE_COLOR\ndiffuseColor.rgb=dG(diffuseColor.rgb);\n#endif').replace('#include <color_fragment>', '#include <color_fragment>\n#ifdef USE_COLOR\ndiffuseColor.rgb=dG(diffuseColor.rgb);\n#endif');
+    };
+  }
   function paintGround(D, tb, N) {
     const c = document.createElement('canvas'); c.width = c.height = N;
     const g = c.getContext('2d'), k = N / (tb[2] - tb[0]), kz = N / (tb[3] - tb[1]); // (a box that is not square: other scale along z)
@@ -352,7 +371,7 @@ window.HoleRealFactory = function (E) {
       const N = full.attributes.normal.array;
       const cv = paintGround(D, tb, opt.groundN || 2048), tex = new THREE.CanvasTexture(cv);
       tex.anisotropy = Math.min(opt.view ? 4 : 2, E.renderer.capabilities.getMaxAnisotropy()); // (sampling cost: the play camera looks down steeply)
-      const mat = new THREE.MeshLambertMaterial(Object.assign({ map: tex, color: 0xd8d8d8 }, E.STENCIL_TEST));
+      const mat = new THREE.MeshLambertMaterial(Object.assign({ map: tex, color: 0xd8d8d8 }, E.STENCIL_TEST)); detail(mat);
       const S = 16;
       for (let j0 = 0; j0 < nz - 1; j0 += S) for (let i0 = 0; i0 < nx - 1; i0 += S) {
         const i1 = Math.min(nx - 1, i0 + S), j1 = Math.min(nz - 1, j0 + S), w = i1 - i0 + 1, h = j1 - j0 + 1;
