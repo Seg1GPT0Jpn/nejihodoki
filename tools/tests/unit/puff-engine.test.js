@@ -391,4 +391,29 @@ test('the mid-boss: beaten it sits dazed, the gate opens, and inhaling it gives 
   eq(e.s, 5, 'dazed'); runN(S, 5, 0); eq(tile(S, 18, 10), T.AIR, 'the gate is open'); const p = P0(S); p.ab = null; p.mv = null; p.x = e.x - 30; p.face = 1; k = 0; while (!p.held && k++ < 200) E.step(S, B.ACT); ok(p.held, 'inhaled'); runN(S, 2, 0); runN(S, 3, B.SW); eq(p.ab, 'bomb');
 });
 
+// ---- puff/more.js: 新しいわざ・食べ物・相棒・ボスラッシュ
+const arena = (bk, o) => { const S = E.newState(E.parse(E.RUN.arenaRoom(bk)), o || {}); return S; };
+test('dash: a quick double tap runs faster, a single press does not; every new ability hurts a boss', () => {
+  const go = (S, m, n) => { for (let i = 0; i < n; i++) E.step(S, m); };
+  const flat = () => E.newState(E.parse(E.RUN.restRoom([], [])), {});
+  const a = flat(), b = flat(); go(a, 0, 20); go(b, 0, 20); go(a, E.B.R, 40); go(b, E.B.R, 3); go(b, 0, 4); go(b, E.B.R, 33); ok(b.ps[0].run === 1 && b.ps[0].vx > a.ps[0].vx * 1.4, b.ps[0].vx + ' ' + a.ps[0].vx);
+  for (const ab of ['hammer', 'whip', 'wheel', 'gale', 'brolly', 'fist', 'sing']) { const S = arena('mush', { ab }), p = S.ps[0]; p.ab = ab; const boss = S.en.find(e => e.k === 'boss'), h = boss.hp; for (let i = 0; i < 400 && boss.hp === h; i++) { p.hp = 6; if (i % 60 === 0) { p.x = boss.x - 14; p.y = boss.y + boss.h - p.h; p.face = 1; p.stun = 0; } E.step(S, i % 60 > 1 && i % 60 < 5 ? E.B.ACT : 0); } ok(boss.hp < h, ab); }
+});
+test('nap heals and ends, the song runs out after three, a giant ability times out, candy makes invincible, food is kept when full', () => {
+  let S = arena('mush'), p = S.ps[0]; S.en = []; p.ab = 'nap'; p.hp = 1; p.zzz = 200; for (let i = 0; i < 210; i++) E.step(S, 0); ok(p.hp >= 5 && p.ab === null, 'nap ' + p.hp);
+  p.ab = 'sing'; for (let i = 0; i < 300; i++) E.step(S, i % 80 === 1 ? E.B.ACT : 0); eq(p.ab, null);
+  p.ab = 'blade'; p.sup = 30; for (let i = 0; i < 40; i++) E.step(S, 0); ok(p.sup === 0 && p.ab === 'blade');
+  S = E.newState(E.parse(E.RUN.restRoom(['lolly', 'cake'], [])), {}); p = S.ps[0]; const it = S.it.find(q => q.k === 'cake'); it.keep = 1; p.x = it.x; p.y = it.y; E.step(S, 0); ok(!it.gone, 'full: kept'); p.hp = 2; p.x = it.x; p.y = it.y; E.step(S, 0); ok(p.hp === 4 && it.gone, 'eaten');
+  const l = S.it.find(q => q.k === 'lolly'); p.x = l.x; p.y = l.y; E.step(S, 0); ok(p.lol > 500 && E.MORE.safe(p));
+});
+test('boss run: eleven different fights, the last is the star; the partner with an ability beats every boss; hard is tougher', () => {
+  for (let k = 1; k < 20; k++) { const q = E.RUN.shuffle(k * 77).list; eq(q.length, 11); eq(new Set(q).size, 11); eq(q[10], 'nova'); }
+  for (const b of E.RUN.ORDER.concat('oni')) { const S = arena(b, { players: 2, pal: 1 }), boss = S.en.find(e => e.k === 'boss' || e.mid); S.ps[1].ab = 'blade'; let n = 0; while (n++ < 5400 && !(boss.dead || boss.mid && boss.s === 5)) { S.ps[0].hp = S.ps[1].hp = 6; E.step(S, 0, E.pal(S)); } ok(boss.dead || boss.s === 5, b); }
+  const a = arena('gum').en[0], h = arena('gum', { hard: 1 }).en[0]; ok(h.hp > a.hp * 1.4);
+});
+test('the road: newcomers, treats and one giant creature are really placed, and all sixteen abilities can be found', () => {
+  const LV = require(path.join(ROOT, 'puff/levels.js')), abs = new Set(), its = new Set(); let sup = 0;
+  for (const id of LV.ids()) { const L = E.parse(LV.get(id)); for (const e of L.ents) { if (E.DEF[e.k] && E.DEF[e.k].ab) abs.add(E.DEF[e.k].ab); if (e.sup) sup++; } for (const q of L.its) its.add(q[0]); } eq(abs.size, 16); ok(sup >= 18, 'giants ' + sup); eq(its.size, 3);
+});
+
 run('puff-engine');

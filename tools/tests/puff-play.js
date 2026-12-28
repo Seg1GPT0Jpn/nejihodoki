@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ふわふわぱふの通しプレイ（Playwright）。キーボードもタッチもゲームパッドも本物の入力。?debug の window.__kb / __puff は状態を読む・
 // 「手動の刻み」（__puff.manual(true) → __puff.stepN(n)：ループは止まり、n フレームだけ今の本物の入力状態で進める）のためだけに使う。
-//   node tools/tests/puff-play.js [first,keys,abilities,proofs,touch,coop,pause,save,gamepad,english,orient,layouts,perf]
+//   node tools/tests/puff-play.js [first,keys,abilities,proofs,touch,coop,pause,save,gamepad,english,orient,layouts,extras,perf]
 // 1. 初回のあそびかた→タイトル→ちず（1-1だけ開いている）  2. 本物のキーで走る・ジャンプの高さ・ふわっと6回  3. すいこむ→のむ→わざ・はく・すてる（本物のキー）
 // 4. 保存した証明の入力を本物のキーで再生して全ステージをメダル3つ＋ゴールまで  5. タッチ（スティック・ボタン、横画面と縦画面）  6. ふたりプレイ
 // 7. 一時停止・つづける・画面を隠す  8. 保存（クリア・メダル・見つけたわざ）と再読み込み  9. ゲームパッド  10. 英語  11. 画面のむき  12. 画面サイズ×ja/en
@@ -166,7 +166,7 @@ async function proofs(env) {
     check(`${id}: reached the goal with real keys, same frame count as the engine (${ref.res.frames}), 3 medals`, a.over && a.result && a.result.frames === ref.res.frames && popc(a.result.med) === 3, { over: a.over, frames: a.result && a.result.frames, med: a.result && a.result.med });
     const sv = await stored(p, SAVE);
     const slot = LV.index(id); check(`${id}: saved as cleared with 3 medals (slot ${slot})`, (sv.lv[slot] & 1) === 1 && ((sv.lv[slot] >> 1) & 7) === 7, sv.lv[slot]);
-    if (i === 0) { await shot(p, '04-result'); check('the result shows three star rows and the time', (await p.$$('#rStars svg')).length === 3 && /\d:\d\d/.test(await p.textContent('#rKv')), await p.textContent('#rKv')); }
+    if (i === 0) { await p.evaluate(() => { __puff.stepN(400); }); await shot(p, '04-result'); check('the result shows three star rows and the time', (await p.$$('#rStars svg')).length === 3 && /\d:\d\d/.test(await p.textContent('#rKv')), await p.textContent('#rKv')); }
     if (id === '1-5') await shot(p, '04-boss-clear');
     if (id === '5-5') await shot(p, '04-final-clear');
     if (id === '10-5') await shot(p, '04-star-queen-clear');
@@ -394,7 +394,7 @@ async function english(env) {
   await p.click('#tMap'); await wait(p, () => __kb.state().mode === 'ow'); await miss('map'); await p.keyboard.press('Enter'); await wait(p, () => __kb.state().playing); await p.waitForTimeout(300); await miss('stage (HUD in the canvas is not scanned)');
   const hud = await p.evaluate(() => { __puff.give('stone'); return __puff.G.def.name.en; }); check('stage name in English', /First Float/.test(hud), hud);
   await p.evaluate(() => __puff.openPause()); await wait(p, () => !!document.querySelector('.kb-pause')); await miss('pause menu'); await p.evaluate(() => { const b = document.querySelector('.kb-layer .kb-btn--primary'); b && b.click(); });
-  await p.evaluate(() => { __puff.manual(true); const S = __puff.S, g = S.L.goal; __puff.setPos((g.x - 3) * 16, g.y * 16 + 2); }); await p.keyboard.down('ArrowRight'); await step(p, 60); await p.keyboard.up('ArrowRight'); await step(p, 140);
+  await p.evaluate(() => { __puff.manual(true); const S = __puff.S, g = S.L.goal; __puff.setPos((g.x - 3) * 16, g.y * 16 + 2); }); await p.keyboard.down('ArrowRight'); await step(p, 60); await p.keyboard.up('ArrowRight'); await step(p, 340);
   await wait(p, () => __kb.state().resultShown); await miss('result');
   await p.evaluate(() => __puff.showSettings()); await miss('settings'); await p.evaluate(() => { document.getElementById('setClose').click(); });
   await p.evaluate(() => __puff.showBook()); await miss('copy book');
@@ -473,7 +473,7 @@ async function layouts(env) {
     const btn = await p.evaluate(() => [...document.querySelectorAll('#stick, #bJ, #bA, #bS')].map(b => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height); })); check(`${tag}: touch controls are at least 40px (${btn.map(Math.round).join(',')})`, btn.every(x => x >= 40), btn);
     const cvr = await p.evaluate(() => { const r = document.getElementById('cv').getBoundingClientRect(); return { w: r.width, h: r.height }; }); check(`${tag}: the picture is big enough (${Math.round(cvr.w)}x${Math.round(cvr.h)})`, cvr.w >= 300 && cvr.h >= 150, cvr);
     await p.evaluate(() => __puff.openPause()); await wait(p, () => !!document.querySelector('.kb-pause')); await probe('pause'); await p.evaluate(() => { const b = document.querySelector('.kb-layer .kb-btn--primary'); b && b.click(); });
-    await p.evaluate(() => { __puff.manual(true); __puff.setPos((__puff.S.L.goal.x - 3) * 16, __puff.S.L.goal.y * 16 + 2); __puff.S.ps[0].inv = 9999; }); await p.keyboard.down('ArrowRight'); await step(p, 60); await p.keyboard.up('ArrowRight'); await step(p, 140); await wait(p, () => __kb.state().resultShown); await probe('result');
+    await p.evaluate(() => { __puff.manual(true); __puff.setPos((__puff.S.L.goal.x - 3) * 16, __puff.S.L.goal.y * 16 + 2); __puff.S.ps[0].inv = 9999; }); await p.keyboard.down('ArrowRight'); await step(p, 60); await p.keyboard.up('ArrowRight'); await step(p, 340); await wait(p, () => __kb.state().resultShown); await probe('result');
     await p.evaluate(() => __puff.showSettings()); await probe('settings');
     await p.evaluate(() => { document.getElementById('setClose').click(); __puff.showBook(); }); await probe('copy book');
     check(`${tag}: no page errors`, s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
@@ -481,6 +481,24 @@ async function layouts(env) {
 }
 
 // ---------- 13 ----------
+async function extras(env) {
+  console.log('extras: boss run, mini games, giant abilities, the goal jump, the computer partner');
+  const s = await open(env), p = s.page; await p.evaluate(() => { __puff.showTitle(); });
+  check('the boss run opens after the first boss', await p.evaluate(() => document.getElementById('tRun').disabled), null);
+  await p.evaluate(() => { __puff.save.lv[4] = 1; __puff.save.bc = 1; __puff.showTitle(); }); await p.click('#tRun'); await p.click('#rnGo');
+  check('it starts in a rest room with five treats and two abilities', await p.evaluate(() => { const S = __puff.S; return __puff.G.run.rest && S.it.filter(i => i.k !== 'ess').length === 5 && S.it.filter(i => i.k === 'ess').length === 2; }), null);
+  const run = await p.evaluate(() => { __puff.manual(true); const go = n => __puff.stepN(n), a = []; const S0 = __puff.S; S0.ps[0].x = S0.it.find(i => i.k === 'ess').x; go(3); a.push(!!S0.ps[0].ab); __puff.setPos(22 * 16, 160); go(60); a.push(__puff.G.run.rest === false); for (let k = 0; k < 11; k++) { const S = __puff.S, b = S.en.find(e => e.k === 'boss' || e.mid); if (!b) { a.push('no boss ' + k); break; } if (b.mid) b.s = 5; else { b.dead = 1; S.bossDead = 1; } go(140); if (k < 10) { a.push(__puff.G.run.i === k + 1 && __puff.G.run.food.length === 5); __puff.setPos(22 * 16, 160); go(60); } } return a; });
+  check('all eleven fights follow, food and ability carry over', run.length === 12 && run.every(x => x === true), run);
+  check('the time is kept', await p.isVisible('#ovPlus') && await p.evaluate(() => JSON.parse(localStorage.getItem('kusoge.puff.save')).rec.run > 0), null);
+  await p.evaluate(() => { __puff.manual(false); __puff.showTitle(); }); await p.click('#tMini'); await p.click('#mnA');
+  await p.waitForFunction(() => { if (!__puff.mini || __puff.mini.st !== 'go') return false; document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })); return true; }, null, { timeout: 15000 }); check('Quick Draw: a press at the flash wins', await p.evaluate(() => __puff.mini.st === 'win'), null); await shot(p, 'extras-flash');
+  await p.keyboard.press('Escape'); await p.click('#mnB'); for (let i = 0; i < 3; i++) { await p.waitForTimeout(350); await p.mouse.click(300, 300); } check('Tile Breaker: three taps make a blow', await p.evaluate(() => __puff.mini.st === 'hit' && __puff.mini.pct > 0), null);
+  await p.waitForSelector('#mnB', { state: 'visible', timeout: 15000 }); check('and the best is kept', await p.evaluate(() => __puff.save.rec.kw > 0), null);
+  await p.evaluate(() => { __puff.save.set.two = 2; __puff.start('1-1'); }); await p.waitForTimeout(400); check('the computer partner walks along', await p.evaluate(() => { __puff.manual(true); const S = __puff.S; __puff.hold(2); __puff.stepN(150); __puff.release(); return S.pal === 1 && S.ps[1].x > 60; }), null);
+  await p.evaluate(() => { const S = __puff.S; S.res = { frames: 100, med: 1, stars: 1, hurts: 0, deaths: 0, kills: 0, copies: 0, ab: 0, hp: [6, 6] }; __puff.stepN(60); }); await shot(p, 'extras-goal'); check('the goal jump waits for a press, then shows the result', await p.evaluate(() => { __puff.G.goal.press(); __puff.stepN(90); return __puff.G.goal.fl >= 1 && __puff.G.resultShown; }), null);
+  await s.close();
+  for (const [vp, lang] of [['se1', 'en'], ['land', 'en'], ['se1', 'ja']]) { const q = await open(env, { vp, lang }); for (const fn of ['showRun', 'showMini']) { await q.page.evaluate(f => __puff[f](), fn); const bad = await q.page.evaluate(() => { const c = document.querySelector('#ovPlus .panel'), r = c.getBoundingClientRect(), jp = /[\u3040-\u30ff]/.test(c.innerText); return [r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && [...c.querySelectorAll('button')].every(b => b.scrollWidth <= b.clientWidth + 1 && b.offsetHeight >= 40), jp]; }); check(fn + ' fits ' + vp + ' ' + lang, bad[0] && (lang === 'ja' || !bad[1]), bad); } await q.close(); }
+}
 async function perf(env) {
   console.log('13. speed: simulation + drawing per frame on a busy stage');
   const s = await open(env, { vp: 'ip12', touch: true }); const p = s.page;
@@ -497,7 +515,7 @@ async function perf(env) {
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now();
   const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, keys, abilities, proofs, touch, coop, pause, stuck, save: saveTest, worlds, gamepad, english, orient, layouts, perf };
+  const all = { first, keys, abilities, proofs, touch, coop, pause, stuck, save: saveTest, worlds, gamepad, english, orient, layouts, extras, perf };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

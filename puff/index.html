@@ -217,6 +217,15 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip 
   </div>
 </div>
 
+<div class="overlay" id="ovPlus" hidden role="dialog" aria-modal="true" aria-labelledby="plTitle">
+  <div class="panel">
+    <h2 id="plTitle"></h2>
+    <p id="plSub"></p>
+    <div class="scroll" id="plBody"></div>
+    <button class="btn sub" id="plClose" type="button" data-i18n>とじる</button>
+  </div>
+</div>
+
 <div class="overlay" id="ovSet" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
   <div class="panel">
     <h2 id="setTitle" data-i18n>せってい</h2>
@@ -235,11 +244,13 @@ body.thumb header, body.thumb #touch, body.thumb #pauseBtn, body.thumb #landTip 
 </div>
 <div class="sr" id="live" role="status" aria-live="polite"></div>
 
+<script src="more.js"></script>
 <script src="engine.js"></script>
 <script src="rooms.js"></script>
 <script src="levels.js"></script>
 <script src="levels2.js"></script>
 <script src="scene.js"></script>
+<script src="more-art.js"></script>
 <script src="art.js"></script>
 <script src="overworld.js"></script>
 <script src="../common/howto.js"></script>
@@ -273,6 +284,14 @@ function emit(type, p) { const g = KG(); if (g) g.emit(type, p); }
 const B = E.B, STEP = 1000 / 60, NLV = LV.NSLOT;
 const popc = n => { let c = 0; while (n) { c += n & 1; n >>>= 1; } return c; };
 const AB = {
+  hammer: { n: L('つち', 'Hammer'), col: '#c98a4a', from: L('とんと', 'Tonto'), mv: L('ふりかぶって ドスン。おそいけれど とても つよい。われたブロックも こわす', 'A slow, mighty swing. Also breaks cracked blocks.') },
+  whip: { n: L('ひかりムチ', 'Light Whip'), col: '#e86ab8', from: L('しゅる', 'Shuru'), mv: L('うえから したへ ひかりの ムチ。ソケットにも とどく', 'A sweeping whip of light. It reaches sockets too.') },
+  wheel: { n: L('くるま', 'Wheel'), col: '#e8483c', from: L('くるま', 'Kuruma'), mv: L('タイヤになって ばくそう。ジャンプも できる。もう一度おすと とまる', 'Turn into a racing wheel. You can jump; press again to stop.') },
+  gale: { n: L('つむじ', 'Whirlwind'), col: '#4fb898', from: L('かぜ', 'Kaze'), mv: L('つむじ風になって すきな方へ。むてきで、ジャンプを おすと まいあがる', 'Become a whirlwind: steer anywhere, untouchable; hold jump to rise.') },
+  brolly: { n: L('かさ', 'Umbrella'), col: '#e8588f', from: L('かさこ', 'Kasako'), mv: L('ふわりと ゆっくり おりる。あたまの 上の たまも ふせぐ', 'Float down slowly. It also shelters you from above.') },
+  fist: { n: L('こぶし', 'Fists'), col: '#e0502f', from: L('ぽんち', 'Ponchi'), mv: L('れんだで れんぞくパンチ。4つめは キック', 'Tap for a flurry of punches; the fourth is a kick.') },
+  sing: { n: L('うた', 'Song'), col: '#8f68e0', from: L('うたこ', 'Utako'), mv: L('がめんじゅうの 敵に ひびく。3かいで なくなり、だんだん 大きな声に', 'Hits everything on screen. Three songs, each louder.') },
+  nap: { n: L('ひるね', 'Nap'), col: '#6f88e0', from: L('ねむ', 'Nemu'), mv: L('のむと ぐっすり。むぼうびだけど、ハートが かいふくする', 'You fall asleep: defenceless, but your hearts come back.') },
   fire: { n: L('ほのお', 'Fire'), col: '#ff7a2a', from: L('ぼうぼう', 'Bobo'), mv: L('Aを押しっぱなしで ほのおのいき。ロープのあみ・ツタ・雪や灰の山をもやす', 'Hold action to breathe fire. Burns rope nets, vines and snow or ash heaps.') },
   spark: { n: L('でんき', 'Spark'), col: '#ffd800', from: L('ぴりぴり・くらげ', 'Piri, Kurage'), mv: L('まわりにビリビリ。ソケットにふれると、とびらがひらく', 'A ring of sparks. Zap a socket to open the electric door.') },
   ice: { n: L('こおり', 'Ice'), col: '#7fd8ff', from: L('こごり・おばけ', 'Kogori, Obake'), mv: L('こおりのいき。みずや溶岩をこおらせて、わたれる足場にする', 'Frosty breath. Freezes water and lava into a path.') },
@@ -286,7 +305,7 @@ const ABKEYS = E.ABS;
 
 // ---------- save ----------
 // lv[i] (i = LV.index(id): 1-1..5-5 are slots 0-24 as always, then 1-6..5-7 = 25-34 and worlds 6-10 = 35-69): bit 0 cleared, bits 1-3 the three medals, bit 4 cleared without a hit. All bit sets only grow (merged by OR).
-function newSave() { return { v: 1, pts: 0, lv: new Array(NLV).fill(0), stars: 0, stats: {}, ab: 0, abn: 0, cl: 0, md: 0, all3: 0, nh: 0, bc: 0, dj: 0, sc: 0, wc: {}, set: { hearts: 0, two: 0, tc: 'auto' }, tut: 0 }; }
+function newSave() { return { v: 1, pts: 0, lv: new Array(NLV).fill(0), stars: 0, stats: {}, ab: 0, abn: 0, cl: 0, md: 0, all3: 0, nh: 0, bc: 0, dj: 0, sc: 0, wc: {}, set: { hearts: 0, two: 0, tc: 'auto' }, tut: 0, bt: new Array(NLV).fill(0), rec: { run: 0, hard: 0, mk: 0, kw: 0 } }; }
 function recompute(s) {
   let pts = 0, cl = 0, md = 0, all3 = 0, nh = 0, bc = 0, dj = 0, sc = 0; const wc = {};
   for (let i = 0; i < NLV; i++) {
@@ -294,16 +313,17 @@ function recompute(s) {
     cl++; const m = popc((b >> 1) & 7); md += m; if (m === 3) all3++; if (b & 16) nh++;
     pts += 1 + m + (b & 16 ? 1 : 0); const id = LV.idOf(i), w = LV.worldOfSlot(i); wc[w] = (wc[w] || 0) + 1; if (/-5$/.test(id)) bc++; else if (/-6$/.test(id)) dj++; else if (/-7$/.test(id)) sc++;
   }
-  s.pts = pts; s.cl = cl; s.md = md; s.all3 = all3; s.nh = nh; s.bc = bc; s.dj = dj; s.sc = sc; s.wc = wc; s.abn = popc(s.ab & 255);
+  s.pts = pts; s.cl = cl; s.md = md; s.all3 = all3; s.nh = nh; s.bc = bc; s.dj = dj; s.sc = sc; s.wc = wc; s.abn = popc(s.ab & 65535);
 }
 function readSave() {
   let o = null; try { o = JSON.parse(store.get(SAVE_KEY) || 'null'); } catch (e) {}
   const s = newSave(); if (!o || typeof o !== 'object') return s;
   if (Array.isArray(o.lv)) for (let i = 0; i < NLV; i++) s.lv[i] = (o.lv[i] | 0) & 31;
-  s.stars = Math.max(0, Math.min(1e9, o.stars | 0)); s.ab = (o.ab | 0) & 255;
+  s.stars = Math.max(0, Math.min(1e9, o.stars | 0)); s.ab = (o.ab | 0) & 65535;
   if (o.stats && typeof o.stats === 'object') for (const k in o.stats) { const v = Number(o.stats[k]); if (isFinite(v) && v >= 0 && /^[a-z0-9_]{1,16}$/.test(k)) s.stats[k] = Math.min(1e9, v | 0); }
-  if (o.set && typeof o.set === 'object') { s.set.hearts = o.set.hearts ? 1 : 0; s.set.two = o.set.two ? 1 : 0; s.set.tc = ['auto', 'on', 'off'].indexOf(o.set.tc) >= 0 ? o.set.tc : 'auto'; }
-  s.tut = o.tut ? 1 : 0;
+  if (o.set && typeof o.set === 'object') { s.set.hearts = o.set.hearts ? 1 : 0; s.set.two = [0, 1, 2].indexOf(o.set.two) >= 0 ? o.set.two : 0; s.set.tc = ['auto', 'on', 'off'].indexOf(o.set.tc) >= 0 ? o.set.tc : 'auto'; }
+  s.tut = o.tut ? 1 : 0; const num = v => { v = Number(v); return isFinite(v) && v > 0 ? Math.min(1e7, v | 0) : 0; };
+  if (Array.isArray(o.bt)) for (let i = 0; i < NLV; i++) s.bt[i] = num(o.bt[i]); if (o.rec && typeof o.rec === 'object') for (const k in s.rec) s.rec[k] = num(o.rec[k]);
   recompute(s); return s;
 }
 let save = readSave();
@@ -329,6 +349,10 @@ const SND = {
   ice: () => tone(1500, 0.1, { type: 'sine', vol: 0.04, slide: 2200 }),
   zap: () => { tone(900, 0.12, { type: 'sawtooth', vol: 0.04, slide: 300 }); noise(0.08, { vol: 0.05, freq: 3000 }); },
   fuse: () => noise(0.09, { vol: 0.05, freq: 4200 }), shaky: () => noise(0.05, { vol: 0.05, freq: 500 }), enter: () => { [523, 659, 784].forEach((f, i) => tone(f, 0.1, { type: 'sine', vol: 0.06, delay: i * 0.06 })); },
+  dash: () => noise(0.1, { vol: 0.05, freq: 2000 }), swing: () => tone(320, 0.16, { type: 'triangle', vol: 0.07, slide: 130 }), thud: () => { tone(110, 0.16, { type: 'square', vol: 0.09, slide: 55 }); noise(0.1, { vol: 0.12, freq: 500 }); }, whip: () => tone(1500, 0.12, { type: 'sine', vol: 0.06, slide: 700 }), punch: () => { noise(0.05, { vol: 0.09, freq: 1500 }); tone(240, 0.06, { type: 'square', vol: 0.05, slide: 130 }); },
+  roll: () => tone(140, 0.4, { type: 'sawtooth', vol: 0.05, slide: 420 }), gale: () => noise(0.7, { vol: 0.09, freq: 1100 }), chirp: () => { tone(1568, 0.07, { type: 'triangle', vol: 0.08 }); tone(2093, 0.12, { type: 'triangle', vol: 0.08, delay: 0.06 }); },
+  sing: () => { [523, 659, 784, 1047, 784, 1319].forEach((f, i) => tone(f, 0.2, { type: 'triangle', vol: 0.1, delay: i * 0.07 })); noise(0.3, { vol: 0.08, freq: 2600 }); }, lolly: () => { [784, 988, 1175, 1568, 1976].forEach((f, i) => tone(f, 0.12, { type: 'square', vol: 0.045, delay: i * 0.05 })); },
+  super: () => { [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.24, { type: 'triangle', vol: 0.1, delay: i * 0.055 })); noise(0.4, { vol: 0.06, freq: 3500 }); }, super2: () => { tone(160, 0.35, { type: 'sawtooth', vol: 0.08, slide: 900 }); }, supwin: () => { tone(1800, 0.08, { type: 'square', vol: 0.06, slide: 500 }); [784, 1047, 1319].forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.08, delay: 0.16 + i * 0.07 })); },
   slide: () => noise(0.16, { vol: 0.06, freq: 1400 }), guard: () => { tone(520, 0.07, { type: 'triangle', vol: 0.07 }); tone(780, 0.09, { type: 'triangle', vol: 0.05, delay: 0.04 }); },
   dive: () => tone(900, 0.2, { type: 'sine', vol: 0.05, slide: 420 }), charged: () => { tone(880, 0.07, { type: 'square', vol: 0.035 }); tone(1320, 0.12, { type: 'square', vol: 0.035, delay: 0.06 }); }, inhale2: () => noise(0.3, { vol: 0.09, freq: 700 }),
   slash: () => tone(1100, 0.08, { type: 'sawtooth', vol: 0.04, slide: 300 }),
@@ -390,18 +414,19 @@ function startLevel(id, o) { const def = LV.get(id); return def ? startDef(def, 
 function startDef(def, o) {
   o = o || {};
   const np = save.set.two ? 2 : 1, L0 = E.parse(def);
-  const S = E.newState(L0, { players: np, vw: cw / sc, assist: { hearts: !!save.set.hearts } });
-  G = { id: def.id, def, L: L0, S, rec: [], intro: 150, doneT: 0, live: true, result: null, resultShown: false, np, counts: { burn: 0, cut: 0, crack: 0, ice: 0, sock: 0, swim: 0 }, absSeen: 0, hinted: {}, hintT: 0 };
+  const S = E.newState(L0, { players: o.run ? 1 : np, pal: save.set.two === 2, vw: cw / sc, assist: { hearts: !!save.set.hearts && !o.run }, hard: o.run && o.run.hard });
+  G = { id: def.id, def, L: L0, S, rec: [], intro: o.run ? 60 : 150, doneT: 0, live: true, result: null, resultShown: false, np: o.run ? 1 : np, run: o.run || null, counts: { burn: 0, cut: 0, crack: 0, ice: 0, sock: 0, swim: 0 }, absSeen: 0, hinted: {}, hintT: 0 };
   S.cam.x = E.camTarget(S); fx = new ART.Fx(); acc = 0; paused = false; mode = 'play';
   hideOverlays(); document.body.classList.add('playing'); showTouch();
+  if (o.run) { runEnter(); return true; }
   emit('play_start', { mode: 'normal', stage: def.id }); stat('plays', 1);
   dirty = true; kick(); landTip(); return true;
 }
 function endRun(reason) {
-  if (!G || !G.live) return; G.live = false;
+  if (!G || !G.live) return; G.live = false; if (G.run) return;
   const S = G.S; stat('deaths', S.deaths); stat('kills', S.kills); stat('inhaled', S.inhaled); stat('copies', S.copies); stat('drops', S.drops);
   for (const k in G.counts) stat(k, G.counts[k]);
-  save.stars = Math.min(1e9, save.stars + S.stars); save.ab = (save.ab | S.abGot) & 255;
+  save.stars = Math.min(1e9, save.stars + S.stars); save.ab = (save.ab | S.abGot) & 65535;
   writeSave();
   emit('play_end', { mode: 'normal', score: save.pts, durationMs: Math.round(S.f * STEP), reason: reason === 'clear' ? 'clear' : 'quit', stage: G.id });
 }
@@ -409,16 +434,17 @@ function onClear() {
   const S = G.S, r = S.res, i = LV.index(G.id), old = save.lv[i] | 0;
   const b = old | 1 | (r.med << 1) | (r.hurts === 0 ? 16 : 0);
   const newBits = b & ~old; save.lv[i] = b;
-  stat('clears', 1); if (r.hurts === 0) stat('nohurt', 1); if (G.np === 2) stat('coop', 1);
+  stat('clears', 1); if (r.hurts === 0) stat('nohurt', 1); if (two()) stat('coop', 1);
   if (G.def.boss) stat('boss', 1); if (/-6$/.test(G.id)) stat('dojo', 1); if (/-7$/.test(G.id)) stat('secret', 1);
   const newAb = r.ab & ~save.ab;
   endRun('clear');
+  { const f = save.bt[i]; G.best = !f || r.frames < f ? 1 : 0; if (G.best) save.bt[i] = r.frames; }
   G.result = { id: G.id, frames: r.frames, med: r.med, stars: r.stars, hurts: r.hurts, deaths: r.deaths, copies: r.copies, kills: r.kills, newBits, newAb, np: G.np, first: !(old & 1) };
   writeSave();
   emit('stage_clear', { stage: G.id, stars: 1 + (popc(r.med) === 3 ? 1 : 0) + (r.hurts === 0 ? 1 : 0) });
   emit('progress', { stage: G.id });
 }
-function restartLevel() { if (!G) return; const def = G.def; endRun('quit'); startDef(def); }
+function restartLevel() { if (!G) return; if (G.run) { startRun(G.run.hard); return; } const def = G.def; endRun('quit'); startDef(def); }
 const fmtT = f => { const s = f / 60, m = Math.floor(s / 60); return m + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
 
 // ---------- input ----------
@@ -427,7 +453,7 @@ const KEYS1 = { ArrowLeft: B.L, KeyA: B.L, ArrowRight: B.R, KeyD: B.R, ArrowUp: 
 const KEYSP1 = { KeyA: B.L, KeyD: B.R, KeyS: B.D, KeyW: B.J, Space: B.J, KeyF: B.ACT, KeyG: B.SW, KeyE: B.U };
 const KEYSP2 = { ArrowLeft: B.L, ArrowRight: B.R, ArrowDown: B.D, ArrowUp: B.J, Comma: B.ACT, Period: B.SW, KeyM: B.ACT, Slash: B.SW };
 const down = new Set(); let tmask = 0; const dbgHold = { m: 0, m2: 0 };
-const two = () => !!(G && G.np === 2);
+const two = () => !!(G && G.np === 2 && !G.S.pal);
 function kmask(n) { let m = 0; const map = two() ? (n ? KEYSP2 : KEYSP1) : (n ? {} : KEYS1); down.forEach(c => { m |= map[c] || 0; }); return m; }
 const keyBit = c => (two() ? (KEYSP1[c] || KEYSP2[c]) : KEYS1[c]) || 0;
 function pads() { try { return Array.from((navigator.getGamepads && navigator.getGamepads()) || []).filter(g => g && g.connected); } catch (e) { return []; } }
@@ -465,11 +491,11 @@ window.addEventListener('blur', () => { down.clear(); padOff(); });
 const stick = $('stick'), knob = $('knob'); let stickId = null;
 function stickSet(e) {
   const r = stick.getBoundingClientRect(), R = r.width / 2, dx = (e.clientX - (r.left + R)) / R, dy = (e.clientY - (r.top + R)) / R; let m = 0;
-  if (dx < -0.28) m |= B.L; else if (dx > 0.28) m |= B.R; if (dy < -0.55) m |= B.U; else if (dy > 0.5 && dy > Math.abs(dx) * 0.9) m |= B.D; // a thumb that only drifts down while running must not crouch
-  tmask = (tmask & ~(B.L | B.R | B.U | B.D)) | m;
+  if (Math.abs(dx) > 1.02 && Math.abs(dy) < 0.7) m |= B.RUN; if (dx < -0.28) m |= B.L; else if (dx > 0.28) m |= B.R; if (dy < -0.55) m |= B.U; else if (dy > 0.5 && dy > Math.abs(dx) * 0.9) m |= B.D; // a thumb that only drifts down while running must not crouch
+  tmask = (tmask & ~(B.L | B.R | B.U | B.D | B.RUN)) | m;
   const len = Math.hypot(dx, dy) || 1, k = Math.min(1, len) * R * 0.5; knob.style.transform = 'translate(' + (dx / len * k).toFixed(1) + 'px,' + (dy / len * k).toFixed(1) + 'px)';
 }
-function stickOff() { tmask &= ~(B.L | B.R | B.U | B.D); stickId = null; knob.style.transform = ''; }
+function stickOff() { tmask &= ~(B.L | B.R | B.U | B.D | B.RUN); stickId = null; knob.style.transform = ''; }
 function padOff() { tmask = 0; stickOff(); btnIds.clear(); ['bJ', 'bA', 'bS'].forEach(id => $(id).classList.remove('on')); }
 stick.addEventListener('pointerdown', e => { e.preventDefault(); stickId = e.pointerId; try { stick.setPointerCapture(e.pointerId); } catch (x) {} stickSet(e); touchMode(); });
 stick.addEventListener('pointermove', e => { if (e.pointerId === stickId) stickSet(e); });
@@ -525,29 +551,34 @@ function frame(ts) {
     while (acc >= STEP && n < 5) { stepOnce(); acc -= STEP; n++; if (mode !== 'play') break; }
     if (n === 5) acc = 0; dirty = true; labels();
   } else if (G && mode === 'result') { fx.update(); dirty = true; }
+  else if (mode === 'mini' && mini && !MANUAL) { acc += dt; let n = 0; while (acc >= STEP && n < 5) { miniStep(); acc -= STEP; n++; if (mode !== 'mini') break; } dirty = true; }
   else if (mode === 'ow' && OW) { owPad(); OW.update(); owSync(); dirty = true; }
   if (dirty) { render(); dirty = false; }
   if (G && (mode === 'play' || mode === 'result') && (!paused || MANUAL)) raf = requestAnimationFrame(frame);
-  else if (mode === 'ow') raf = requestAnimationFrame(frame);
+  else if (mode === 'ow' || mode === 'mini') raf = requestAnimationFrame(frame);
 }
 function stepOnce() {
   const S = G.S;
-  if (S.res) { G.doneT++; fx.update(); S.f++; for (const p of S.ps) p.vx = 0; if (G.doneT > 80 && !G.resultShown) { G.resultShown = true; showResult(); } return; }
-  const m0 = inputMask(0), m1 = G.np === 2 ? inputMask(1) : 0;
+  if (S.res && !G.run && !G.goal) { G.goal = MA.goal(); G.doneT = 0; }
+  if (G.goal && !G.resultShown) { G.doneT++; fx.update(); S.f++; for (const p of S.ps) p.vx = 0; if (G.doneT < 40) return; const m = inputMask(0) & (B.J | B.ACT); if (m && !G.gp) G.goal.press(); G.gp = m; const was = G.goal.st; if (G.goal.step()) { save.stars = Math.min(1e9, save.stars + MA.PRIZE[G.goal.fl]); writeSave(); G.resultShown = true; showResult(); } if (G.goal.st && !G.gsnd) { G.gsnd = 1; snd(G.goal.fl === 7 ? 'super' : 'jump'); } void was; return; }
+  if (S.res && !G.run) { G.doneT++; fx.update(); S.f++; for (const p of S.ps) p.vx = 0; if (G.doneT > 80 && !G.resultShown) { G.resultShown = true; showResult(); } return; }
+  if (G.run && runStep(S)) return;
+  const m0 = inputMask(0), m1 = S.pal ? E.pal(S) : G.np === 2 ? inputMask(1) : 0;
   G.rec.push(m0); E.step(S, m0, m1);
   if (G.intro > 0) G.intro--;
   if (S.L.multi) roomTip(S);
   if (S.ev.length) { ART.feed(fx, S, snd); for (const e of S.ev) { const k = e[0]; if (k === 'burn') G.counts.burn++; else if (k === 'cut') G.counts.cut++; else if (k === 'crack') G.counts.crack++; else if (k === 'freeze' && e[3] === T_WATER) G.counts.ice++; else if (k === 'sock') G.counts.sock++; else if (k === 'swim') G.counts.swim++; } }
   fx.update();
-  if (S.res && !G.result) onClear();
+  if (S.res && !G.result && !G.run) onClear();
 }
 const T_WATER = E.T.WATER;
 function render() {
+  if (mini) { MA.draw(ART.H, ctx, cw, ch, dpr, mini, L); return; }
   if (!G && mode === 'ow' && OW) { OW.draw(ctx, dpr); return; }
   if (!G) { const th = ART.THEMES.meadow, k = ch / 208, SC = window.PuffScene; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); SC.skyLayer(ctx, th, 'meadow', cw, ch, 0, 0); ctx.scale(k, k); SC.backdrop(ctx, th, 'meadow', 60, 0, cw / k, 208, k * dpr); for (let x = 0; x < cw / k; x += 16) for (let y = 0; y < 2; y++) SC.ground(ctx, th, 'meadow', x, 180 + y * 16, y ? 0 : 1, y * 2, (x / 16 * 7 + y * 3) % 4, k * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return; }
   const S = G.S;
   ART.draw(ctx, S, { w: cw, h: ch, sc, dpr, t: S.f, theme: G.def.theme, fx });
-  drawHud();
+  if (G.goal && G.doneT > 40) MA.draw(ART.H, ctx, cw, ch, dpr, G.goal, L); else drawHud();
 }
 function drawHud() {
   const S = G.S, c = ctx, u = clamp(cw / 34, 11, 17), pad0 = Math.max(8, u * 0.6);
@@ -558,17 +589,17 @@ function drawHud() {
   let y = Math.max(pad0, oy * 0.3 + pad0) + u * 0.6;
   S.ps.forEach((p, i) => {
     const hs = i ? 0.8 : 1, r = u * 0.62 * hs, x0 = pad0 + (i ? u * 0.2 : 0);
-    if (i) txt('2P', x0, y, 'left'); else if (S.np === 2) txt('1P', x0, y, 'left');
-    const off = S.np === 2 ? u * 1.9 : 0;
+    if (i) txt(S.pal ? 'CPU' : '2P', x0, y, 'left'); else if (S.np === 2) txt('1P', x0, y, 'left');
+    const off = S.np === 2 ? u * (S.pal ? 2.5 : 1.9) : 0;
     for (let k = 0; k < 3; k++) { const v = clamp(p.hp - k * 2, 0, 2); ART.heart(c, x0 + off + k * r * 2.4 + r, y, r, v >= 2 ? '#ff5f82' : v === 1 ? '#ffb0c0' : 'rgba(255,255,255,.28)'); if (v === 1) { c.save(); c.beginPath(); c.rect(x0 + off + k * r * 2.4 + r, y - r * 1.5, r * 2, r * 3); c.clip(); ART.heart(c, x0 + off + k * r * 2.4 + r, y, r, 'rgba(255,255,255,.3)'); c.restore(); } }
     if (S.assist.hearts) txt('∞', x0 + off + r * 7.8 + 2, y, 'left');
     const ax = x0 + off + r * 10.5;
-    if (p.ab) { c.fillStyle = AB[p.ab].col; c.strokeStyle = 'rgba(30,20,45,.8)'; c.lineWidth = 2; c.beginPath(); c.arc(ax + r, y, r * 1.05, 0, 6.3); c.fill(); c.stroke(); txt(AB[p.ab].n, ax + r * 2.4, y, 'left'); }
+    if (p.ab) { c.fillStyle = AB[p.ab].col; c.strokeStyle = 'rgba(30,20,45,.8)'; c.lineWidth = 2; c.beginPath(); c.arc(ax + r, y, r * 1.05, 0, 6.3); c.fill(); c.stroke(); txt(AB[p.ab].n + (p.ab === 'sing' ? ' ' + Math.max(1, E.SONGS - (p.sng | 0)) : ''), ax + r * 2.4, y, 'left'); if (p.sup > 0) { c.fillStyle = 'rgba(30,20,45,.6)'; c.fillRect(ax, y + u * 0.75, u * 6, u * 0.34); c.fillStyle = '#ffd23f'; c.fillRect(ax, y + u * 0.75, u * 6 * p.sup / E.SUP_T, u * 0.34); } }
     else if (p.held) { txt(L('もぐもぐ…', 'Mouth full'), ax, y, 'left'); }
     y += u * 1.7 * hs;
   });
-  txt('★ ' + S.stars + (S.keys ? L('　かぎ ', '  Key ') + S.keys : ''), pad0 + u * 0.2, y, 'left');
-  for (let i = 0; i < 3; i++) { const x = pad0 + u * 0.4 + i * u * 1.45 + u * 4.4; ART.starPath(c, x, y, u * 0.62, u * 0.3, 5); c.fillStyle = (S.med >> i) & 1 ? '#ffd23f' : 'rgba(255,255,255,.3)'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = 'rgba(30,20,45,.7)'; c.stroke(); }
+  if (G.run) txt(L('ボス ', 'Boss ') + Math.min(11, G.run.i + 1) + '/11　' + fmtT(G.run.f + (G.run.rest ? 0 : S.f)), pad0 + u * 0.2, y, 'left'); else txt('★ ' + S.stars + (S.keys ? L('　かぎ ', '  Key ') + S.keys : ''), pad0 + u * 0.2, y, 'left');
+  if (!G.run) for (let i = 0; i < 3; i++) { const x = pad0 + u * 0.4 + i * u * 1.45 + u * 4.4; ART.starPath(c, x, y, u * 0.62, u * 0.3, 5); c.fillStyle = (S.med >> i) & 1 ? '#ffd23f' : 'rgba(255,255,255,.3)'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = 'rgba(30,20,45,.7)'; c.stroke(); }
   const b = G.room > 0 ? S.en.find(e => e.mid) : S.en.find(e => e.k === 'boss');
   if (b && !b.dead && !(G.room > 0 && S.L.meta.subs[G.room - 1] !== 'drum')) {
     const w = Math.min(cw * 0.5, 260), x = (cw - w) / 2, by = ch - Math.max(18, oy * 0.5 + 14) - u;
@@ -578,8 +609,8 @@ function drawHud() {
   { const L0 = S.L, vw0 = cw / sc, camx0 = Math.max(0, Math.min(L0.W * 16 - vw0, S.cam.x)); if (G.intro <= 0) drawHints(c, S, L0.multi ? S.cam.x : camx0, oy - (S.cam.y || 0) * sc, vw0, oy); }
   if (G.intro > 0) {
     const a = Math.min(1, G.intro / 40, (150 - G.intro) / 20); c.globalAlpha = Math.max(0, a); c.font = '800 ' + Math.round(u * 1.9) + 'px sans-serif';
-    txt(G.id + '  ' + lvName(G.id), cw / 2, ch * 0.3, 'center'); c.font = '800 ' + Math.round(u * 1.0) + 'px sans-serif';
-    const g = G.def.gimmick; txt(L(g.ja, g.en), cw / 2, ch * 0.3 + u * 2.3, 'center'); c.globalAlpha = 1;
+    txt(G.run ? (G.run.rest ? L('きゅうけいしつ', 'Rest room') : L('ボス ', 'Boss ') + (G.run.i + 1)) : G.id + '  ' + lvName(G.id), cw / 2, ch * 0.3, 'center'); c.font = '800 ' + Math.round(u * 1.0) + 'px sans-serif';
+    const g = G.run ? (G.run.rest ? { ja: '右の とびらで つぎの ボスへ', en: 'The door on the right leads on' } : { ja: '', en: '' }) : G.def.gimmick; txt(L(g.ja, g.en), cw / 2, ch * 0.3 + u * 2.3, 'center'); c.globalAlpha = 1;
   }
   if (S.ps.every(p => p.dead)) { c.globalAlpha = Math.min(0.6, S.wipe / 60); c.fillStyle = '#000'; c.fillRect(0, 0, cw, ch); c.globalAlpha = 1; }
   c.restore();
@@ -640,7 +671,7 @@ function drawHints(c, S, camx, oy, vw, oy0) {
 }
 
 // ---------- screens ----------
-const OVL = ['ovTitle', 'ovBook', 'ovResult', 'ovSet', 'howto'];
+const OVL = ['ovTitle', 'ovPlus', 'ovBook', 'ovResult', 'ovSet', 'howto'];
 const anyOverlay = () => OVL.some(id => !$(id).hidden);
 function hideOverlays() { OVL.forEach(id => { $(id).hidden = true; }); document.body.classList.remove('ow'); }
 function live(s) { $('live').textContent = s; }
@@ -659,7 +690,7 @@ function roomTip(S) {
 }
 function toast(msg, ms) { const t = $('toastbar'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, ms || 1800); }
 function starSvg(on, pop) { return '<svg viewBox="0 0 24 24" class="' + (on ? 'on' : 'off') + (pop ? ' pop' : '') + '" aria-hidden="true"' + (pop ? ' style="animation-delay:' + pop + 'ms"' : '') + '><path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 17.5l-5.9 3.2 1.3-6.6L2.5 9.5l6.6-.8z"/></svg>'; }
-function leaveToTitle() { if (G) endRun('quit'); G = null; mode = 'title'; document.body.classList.remove('playing'); showTitle(); }
+function leaveToTitle() { if (G) endRun('quit'); G = null; mode = 'title'; mini = null; document.body.classList.remove('playing'); showTitle(); }
 function nextUnplayed() { const po = LV.playOrder(); for (const id of po) if (!(save.lv[LV.index(id)] & 1) && unlocked(LV.index(id))) return id; for (const id of po) if (!(save.lv[LV.index(id)] & 1)) return id; return po[po.length - 1]; }
 function showTitle() {
   hideOverlays(); mode = 'title'; document.body.classList.remove('playing'); if (G && G.live) endRun('quit'); G = null; paused = false;
@@ -667,8 +698,10 @@ function showTitle() {
   const rows = [];
   rows.push('<button class="qm" id="tGo" type="button"><span><b>' + esc(started ? L('つづきから', 'Continue') : L('ぼうけんをはじめる', 'Start the adventure')) + '</b><small>' + esc(nid + ' ' + lvName(nid)) + '</small></span><span class="go" aria-hidden="true">▶</span></button>');
   rows.push('<button class="qm plain" id="tMap" type="button"><span><b>' + esc(L('ちずを ひらく', 'Open the map')) + '</b><small>' + esc(L('クリア ', 'Cleared ') + save.cl + '/' + NLV + '　' + L('メダル ', 'Medals ') + save.md + '/' + NLV * 3) + '</small></span></button>');
-  rows.push('<button class="qm plain" id="tBook" type="button"><span><b>' + esc(L('コピーずかん', 'Copy book')) + '</b><small>' + esc(L('みつけたわざ ', 'Found ') + save.abn + '/8') + '</small></span></button>');
-  $('tList').innerHTML = rows.join('');
+  rows.push('<button class="qm plain" id="tBook" type="button"><span><b>' + esc(L('コピーずかん', 'Copy book')) + '</b><small>' + esc(L('みつけたわざ ', 'Found ') + save.abn + '/16') + '</small></span></button>');
+  rows.push('<button class="qm plain" id="tRun" type="button"><span><b>' + esc(L('かちぬき ボスラッシュ', 'Boss run')) + '</b><small>' + esc(save.bc ? L('ベスト ', 'Best ') + (save.rec.run ? fmtT(save.rec.run) : '—') : L('1-5 の ボスを たおすと あそべます', 'Beat the boss of 1-5 to open')) + '</small></span></button>');
+  rows.push('<button class="qm plain" id="tMini" type="button"><span><b>' + esc(L('ミニゲーム', 'Mini games')) + '</b><small>' + esc(L('みきり・かわらわり', 'Quick Draw, Tile Breaker')) + '</small></span></button>');
+  $('tList').innerHTML = rows.join(''); $('tRun').disabled = !save.bc && !DBG_UNLOCK; $('tRun').onclick = () => showRun(); $('tMini').onclick = () => showMini();
   $('tGo').onclick = () => showOverworld(nid); $('tMap').onclick = () => showOverworld(); $('tBook').onclick = () => showBook();
   $('ovTitle').hidden = false; try { $('tGo').focus({ preventScroll: true }); } catch (e) {}
   dirty = true; kick();
@@ -682,6 +715,53 @@ function owSync() {
   if (h.dataset.sig !== sig) { h.dataset.sig = sig; h.innerHTML = '<b>' + esc(f.id + '  ' + f.name) + (f.boss ? ' ★BOSS' : f.kind === 'dojo' ? L(' ◆どうじょう', ' ◆DOJO') : f.kind === 'secret' ? L(' ◆ひみつ', ' ◆SECRET') : '') + '</b><small>' + esc(f.un ? f.gimmick : L('まえのステージをクリアすると あそべます', 'Clear the previous stage to unlock')) + '　' + (f.cleared ? '✓ ' : '') + L('メダル ', 'Medals ') + f.medals + '/3' + (f.nohurt ? ' ♥' : '') + '</small>'; }
   $('owGo').disabled = !f.un; $('owBack').textContent = L('もどる', 'Back');
 }
+// ---------- the boss run: rest room, boss, rest room ... the hearts and the ability carry over; the food in the rest rooms never comes back ----------
+const MA = window.PuffMoreArt; let mini = null;
+const isBtn = c => ['Space', 'Enter', 'KeyF', 'KeyG', 'KeyZ', 'KeyX', 'KeyK', 'KeyJ', 'KeyL', 'ArrowUp'].includes(c);
+function plus(title, sub, html, back) { hideOverlays(); mode = 'plus'; mini = null; document.body.classList.remove('playing'); padOff(); if (G && G.live) endRun('quit'); G = null; $('plTitle').textContent = title; $('plSub').textContent = sub; $('plBody').innerHTML = html; $('plClose').onclick = back || (() => showTitle()); $('ovPlus').hidden = false; dirty = true; kick(); const b = $('plBody').querySelector('button:not([disabled])'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {} }
+const rowBtn = (id, a, b, off) => '<button class="qm plain" type="button" id="' + id + '"' + (off ? ' disabled' : '') + '><span><b>' + esc(a) + '</b><small>' + esc(b) + '</small></span></button>';
+const bestT = f => L('ベスト ', 'Best ') + (f ? fmtT(f) : '—');
+function showRun(msg) {
+  plus(L('かちぬき ボスラッシュ', 'Boss run'), msg || L('11たいの ボスに つづけて いどむ。体力は ひきつぎ、たべものは ぜんぶで 5つだけ。', 'Eleven bosses in a row. Hearts carry over, and there are only five treats in all.'),
+    rowBtn('rnGo', L('ふつう', 'Normal'), bestT(save.rec.run)) + rowBtn('rnHard', L('しんの ボスラッシュ', 'True boss run'), save.rec.run || DBG_UNLOCK ? L('ボスが つよく はやい　', 'Tougher, faster bosses  ') + bestT(save.rec.hard) : L('ふつうを クリアすると あそべます', 'Clear Normal to open'), !save.rec.run && !DBG_UNLOCK));
+  $('rnGo').onclick = () => startRun(false); $('rnHard').onclick = () => startRun(true);
+}
+function startRun(hard) { const q = E.RUN.shuffle((Math.random() * 4e9) >>> 0), run = { hard: !!hard, list: q.list, rnd: q.rnd, i: 0, rest: true, f: 0, food: ['cake', 'cake', 'cake', 'melon', 'melon'], hp: E.MAXHP, ab: null, end: 0 }; stat('runs', 1); emit('play_start', { mode: hard ? 'run_hard' : 'run' }); runRoom(run); }
+function runRoom(run) {
+  if (run.rest) { const pool = ['fire', 'spark', 'ice', 'blade', 'stone', 'leaf', 'bomb', 'hammer', 'whip', 'gale', 'brolly', 'fist'], a = run.rnd(pool.length), b = (a + 1 + run.rnd(pool.length - 1)) % pool.length; startDef(E.RUN.restRoom(run.food, [pool[a], pool[b]], E.RUN.THEME[run.list[run.i]]), { run }); }
+  else startDef(E.RUN.arenaRoom(run.list[run.i]), { run });
+}
+function runEnter() { const p = G.S.ps[0], run = G.run; p.hp = run.hp; p.ab = run.ab; p.sng = run.sng | 0; run.end = 0; for (const it of G.S.it) it.keep = 1; }
+function runStep(S) {
+  const run = G.run, p = S.ps[0];
+  if (p.dead) { if (++run.end > 90) { emit('play_end', { mode: 'run', score: run.i, durationMs: Math.round((run.f + S.f) * STEP), reason: 'gameover' }); const n = run.i; G.live = false; showRun(L(n + 'たい たおした！ もう一度 ちょうせん！', 'You beat ' + n + '. Try again!')); return true; } S.wipe = 0; return false; }
+  const over = run.rest ? S.res : (S.L.boss ? S.bossDead : !S.en.some(e => e.mid && !e.dead && e.s !== 5));
+  if (!over) return false; if (++run.end < (run.rest ? 24 : 110)) { if (S.res) { fx.update(); return true; } return false; }
+  run.hp = p.hp; run.ab = p.ab; run.sng = p.sng;
+  if (run.rest) { run.food = S.it.filter(i => i.k !== 'ess' && !i.gone).map(i => i.k); run.rest = false; runRoom(run); return true; }
+  run.f += S.f; run.i++; run.rest = true;
+  if (run.i >= run.list.length) { const k = run.hard ? 'hard' : 'run', nw = !save.rec[k] || run.f < save.rec[k]; if (nw) save.rec[k] = run.f; stat('runclear', 1); writeSave(); G.live = false; emit('play_end', { mode: 'run', score: run.i, durationMs: Math.round(run.f * STEP), reason: 'clear' }); snd('goal'); showRun(L('ぜんぶ たおした！ タイム ', 'All eleven beaten! Time ') + fmtT(run.f) + (nw ? L('　しんきろく！', '  New record!') : '')); return true; }
+  runRoom(run); return true;
+}
+// ---------- the one-screen games ----------
+function showMini(msg) {
+  plus(L('ミニゲーム', 'Mini games'), msg || L('ボタン ひとつで あそべます（がめんの どこでも OK）。', 'One button is all you need (tap anywhere).'),
+    rowBtn('mnA', L('みきり', 'Quick Draw'), L('「！」が でた しゅんかんに おす　', 'Press the moment “!” appears  ') + L('ベスト ', 'Best ') + (save.rec.mk ? save.rec.mk + ' ms' : '—')) + rowBtn('mnB', L('かわらわり', 'Tile Breaker'), L('3つの タイミングで いちげき　', 'Three timings, one blow  ') + L('ベスト ', 'Best ') + (save.rec.kw || '—')));
+  $('mnA').onclick = () => startMini('flash'); $('mnB').onclick = () => startMini('chop');
+}
+function startMini(k) { hideOverlays(); mini = k === 'flash' ? MA.flash(Math.random) : MA.chop(); mode = 'mini'; acc = 0; down.clear(); stat('minis', 1); emit('play_start', { mode: k }); snd('cp'); dirty = true; kick(); }
+function miniPress() { if (!mini) return; const m = mini, a = m.st, i = m.i; m.press(); if (m.k === 'chop') snd(m.i !== i ? 'charged' : ''); else if (m.st !== a) snd(m.st === 'win' ? 'supwin' : m.st === 'foul' ? 'clang' : m.st === 'lose' ? 'hurt' : ''); }
+let miniPad = 0;
+function miniStep() {
+  let pm0 = 0; for (const g of pads()) pm0 |= padMask(g); if ((pm0 & (B.J | B.ACT | B.SW)) && !miniPad) miniPress(); miniPad = pm0 & (B.J | B.ACT | B.SW);
+  const e = mini.step(); if (e === 'go') snd('chirp'); else if (e === 'lose') snd('hurt'); else if (e === 'boom') { snd('boom'); snd('crack'); }
+  if (e !== 'over') return; const m = mini; let msg;
+  if (m.k === 'flash') { const av = m.won ? Math.round(m.sum / m.won * 1000 / 60) : 0, all = m.won >= 5, nw = all && (!save.rec.mk || av < save.rec.mk); if (nw) save.rec.mk = av; msg = all ? L('5にん ぬき たっせい！ へいきん ', 'All five beaten! Average ') + av + ' ms' + (nw ? L('　しんきろく！', '  New record!') : '') : L(m.won + 'にん ぬき。もう一度！', 'You beat ' + m.won + '. Again!'); }
+  else { const nw = m.pct > save.rec.kw; if (nw) save.rec.kw = m.pct; msg = L('いりょく ', 'Power ') + m.pct + (nw ? L('　しんきろく！', '  New record!') : ''); }
+  emit('play_end', { mode: m.k, score: m.k === 'flash' ? m.won : m.pct, reason: 'clear' }); writeSave(); mini = null; showMini(msg);
+}
+cv.addEventListener('pointerdown', e => { if (mode === 'mini') { e.preventDefault(); miniPress(); } else if (mode === 'play' && G && G.goal && G.doneT > 40) G.goal.press(); });
+document.addEventListener('keydown', e => { if (mode !== 'mini' || e.repeat) return; if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); showMini(); } else if (isBtn(e.code)) { e.preventDefault(); miniPress(); } });
 function showBook() {
   hideOverlays(); mode = 'book';
   $('bkSub').textContent = L('敵をすいこんで「のむ」と、そのわざをコピーできます。Dのボタン（すてる）で手ばなすと ごほうびのキャンディ。', 'Inhale an enemy and swallow it to copy its ability. Drop it to get a candy.');
@@ -698,7 +778,7 @@ function showResult() {
   $('rStars').innerHTML = [true, med === 3, R.hurts === 0].map((s, k) => starSvg(s, s ? 200 + k * 260 : 0)).join('');
   $('rBig').textContent = L('クリア！', 'Cleared!');
   const nw = $('rNew'); nw.hidden = !R.newAb; nw.textContent = R.newAb ? L('あたらしいわざを おぼえた！', 'New ability found!') : '';
-  $('rKv').innerHTML = '<span>' + esc(L('タイム', 'Time')) + '</span><span>' + fmtT(R.frames) + '</span><span>' + esc(L('メダル', 'Medals')) + '</span><span>' + med + '/3</span><span>' + esc(L('ほし', 'Stars')) + '</span><span>' + R.stars + '</span><span>' + esc(L('コピーした回数', 'Copies')) + '</span><span>' + R.copies + '</span><span>' + esc(L('やられた回数', 'Hits taken')) + '</span><span>' + R.hurts + '</span>';
+  $('rKv').innerHTML = '<span>' + esc(L('タイム', 'Time')) + '</span><span>' + fmtT(R.frames) + (G.best ? L('　じこベスト！', '  New best!') : L('　ベスト ', '  Best ') + fmtT(save.bt[i])) + '</span><span>' + esc(L('メダル', 'Medals')) + '</span><span>' + med + '/3</span><span>' + esc(L('ほし', 'Stars')) + '</span><span>' + R.stars + '</span><span>' + esc(L('コピーした回数', 'Copies')) + '</span><span>' + R.copies + '</span><span>' + esc(L('やられた回数', 'Hits taken')) + '</span><span>' + R.hurts + '</span>';
   $('rNote').textContent = med < 3 ? L('メダルは各ステージに3こ。しかけをとくと、かくれた部屋にあります。', 'Each stage hides 3 medals. Solve the puzzles to reach the hidden rooms.') : R.hurts ? L('一度もやられずにクリアすると ♥ のごほうび。', 'Clear without a hit for a heart star.') : L('かんぺき！', 'Perfect!');
   const nx = LV.next(G.id), hasNext = !!(nx && LV.get(nx)); void i;
   $('rNext').textContent = hasNext ? L('つぎのステージへ', 'Next stage') : L('ちずへ', 'To the map');
@@ -727,7 +807,7 @@ function showSettings() {
   const seg = (key, opts) => '<div class="seg" role="group" data-k="' + key + '">' + opts.map(o => '<button class="opt" type="button" data-v="' + o[0] + '" aria-pressed="' + (String(save.set[key]) === String(o[0])) + '">' + esc(o[1]) + '</button>').join('') + '</div>';
   $('setBody').innerHTML =
     '<div class="og"><div class="ol">' + esc(L('ミスしたとき', 'When you get hit')) + '</div>' + seg('hearts', [[0, L('ふつう', 'Normal')], [1, L('やられない', 'Never lose')]]) + '</div>' +
-    '<div class="og"><div class="ol">' + esc(L('ふたりプレイ（ともだちの「もこ」）', '2 players (helper “Moko”)')) + '</div>' + seg('two', [[0, L('ひとり', 'Solo')], [1, L('ふたり', 'Two')]]) + '</div>' +
+    '<div class="og"><div class="ol">' + esc(L('ふたりプレイ（ともだちの「もこ」）', '2 players (helper “Moko”)')) + '</div>' + seg('two', [[0, L('ひとり', 'Solo')], [1, L('ふたり', 'Two')], [2, L('コンピューターと', 'With the computer')]]) + '<p>' + esc(L('「コンピューターと」：すてた キャンディを もこに わたすと、そのわざを つかってくれます。', 'With the computer: drop an ability near Moko and it will use it.')) + '</p></div>' +
     '<div class="og"><div class="ol">' + esc(L('タッチ操作ボタン', 'Touch buttons')) + '</div>' + seg('tc', [['auto', L('じどう', 'Auto')], ['on', L('出す', 'Show')], ['off', L('出さない', 'Hide')]]) + '</div>' +
     (window.KoboOrient ? '<div class="og"><div class="ol">' + esc(L('画面のむき', 'Screen orientation')) + '</div><div class="seg" id="oOri" role="group"></div><p>' + esc(L('スマホが回らないときは「よこ きょうせい」で、画面ごと回して出します。', 'If your phone will not rotate, “Landscape” turns the whole game for you.')) + '</p></div>' : '') +
     '<p>' + esc(L('「やられない」では、ダメージを受けても体力が減りません（穴や水に落ちてももどされるだけ）。', 'With “Never lose”, hits never reduce your hearts (falling just puts you back).')) + '</p>';
@@ -744,17 +824,24 @@ $('tSet').onclick = () => showSettings(); $('setClose').onclick = () => { $('ovS
 // ---------- pause menu, sound, theme ----------
 // the move list (pause menu): the basic moves, then every ability with all its moves; the one you hold comes first
 const MOVE_TX = {
-  fire: [['', 'ほのおの いき', 'Flame breath'], ['u', 'ふんすい', 'Fire fountain'], ['d', 'ひのたま つっこみ', 'Fireball dash']],
+  hammer: [['', 'ドスン', 'Big swing'], ['r', 'ぶんまわし', 'Whirling run'], ['u', 'かちあげ', 'Rising swing'], ['d', 'ぐるぐる おとし', 'Spinning drop'], ['c', 'ほのおの つち', 'Blazing hammer']],
+  whip: [['', 'ひかりの ムチ', 'Light whip'], ['u', 'まっすぐ うえ', 'Straight up'], ['d', 'あしもとばらい', 'Sweep below'], ['c', 'ひかりだま', 'Ball of light']],
+  wheel: [['', 'ばくそう', 'Race']], gale: [['', 'つむじかぜ', 'Whirlwind']],
+  brolly: [['', 'かさ ふりまわし', 'Umbrella swing'], ['r', 'かさ とっしん', 'Umbrella charge'], ['u', 'かさ のぼり', 'Rising umbrella'], ['d', 'かさ おとし', 'Umbrella drop']],
+  fist: [['', 'れんぞく パンチ', 'Punch flurry'], ['r', 'とびひざげり', 'Flying knee'], ['u', 'のぼり アッパー', 'Rising uppercut'], ['d', 'きゅうこうか キック', 'Diving kick'], ['c', 'きあい だん', 'Spirit shot']],
+  sing: [['', 'うた（3かい）', 'Song (3 times)']], nap: [['', 'おやすみ（じどう）', 'Good night (automatic)']],
+  fire: [['', 'ほのおの いき', 'Flame breath'], ['r', 'ほのおの とっしん', 'Fire charge'], ['u', 'ふんすい', 'Fire fountain'], ['d', 'ひのたま つっこみ', 'Fireball dash']],
   spark: [['', 'ビリビリ バリア', 'Static shield'], ['u', 'かみなり ばしら', 'Thunder pillar'], ['d', 'いなずま おとし', 'Lightning drop'], ['c', 'ビリビリだま', 'Static ball']],
   ice: [['', 'こおりの いき', 'Frost breath'], ['u', 'ふぶき', 'Blizzard'], ['d', 'こおりの あめ', 'Ice shower']],
-  blade: [['', 'きりさき', 'Slash'], ['u', 'きりあげ', 'Rising cut'], ['d', 'くるくる ぎり', 'Spin cut'], ['c', 'かぜの やいば', 'Wind blade']],
+  blade: [['', 'きりさき', 'Slash'], ['r', 'とつげき', 'Lunge'], ['u', 'きりあげ', 'Rising cut'], ['d', 'くるくる ぎり', 'Spin cut'], ['c', 'かぜの やいば', 'Wind blade']],
   stone: [['', 'おもい いし', 'Heavy stone'], ['u', 'いわの アッパー', 'Rock uppercut']],
   leaf: [['', 'はっぱ ブーメラン', 'Leaf boomerang'], ['u', 'このは がくれ（むてき）', 'Leaf veil (invincible)'], ['d', 'はばたき（ゆっくり おりる）', 'Flutter (slow fall)']],
   bubble: [['', 'あわだま', 'Bubble'], ['u', 'みつご あわ', 'Triple bubble'], ['d', 'みずの ふんしゃ（うかぶ）', 'Water jet (rise)']],
   bomb: [['', 'ばくだん なげ', 'Throw'], ['u', 'たかなげ', 'High throw'], ['d', 'ましたに おとす', 'Drop']],
 };
-const MOVE_KEY = { '': ['こうげき', 'Attack'], u: ['↑ ＋ こうげき', '↑ + Attack'], d: ['くうちゅうで ↓ ＋ こうげき', '↓ + Attack in the air'], c: ['ためて はなす', 'Hold, then let go'] };
+const MOVE_KEY = { r: ['ダッシュ ＋ こうげき', 'Dash + Attack'], '': ['こうげき', 'Attack'], u: ['↑ ＋ こうげき', '↑ + Attack'], d: ['くうちゅうで ↓ ＋ こうげき', '↓ + Attack in the air'], c: ['ためて はなす', 'Hold, then let go'] };
 const BASIC_TX = [
+  ['→→ / ←←', 'ダッシュ（スティックは いっぱいに たおす）', 'Dash (or push the stick all the way)'], ['ひかる 敵を のむ', 'でっかい わざ（20びょう）', 'Swallow a glowing enemy: a giant ability for 20 seconds'], ['もようの キャンディ', 'むてき（10びょう）', 'Rainbow candy: invincible for 10 seconds'],
   ['↓', 'ガード（てきと たまを ふせぐ）', 'Guard: blocks enemies and shots'], ['↓ ＋ ジャンプ', 'スライディング', 'Slide'], ['うかんで こうげき', 'くうきだん', 'Float, then attack: air shot'],
   ['すいこみ つづける', 'つよい すいこみ（とおく・トゲも）', 'Keep inhaling: a stronger pull, even spiky foes'], ['2ひき いっしょに', 'おおきな ほし（つきぬける）', 'Two at once: a big star that goes through'], ['たかい ところから', 'まっさかさま アタック', 'A long fall: dive attack'],
   ['とびらの まえで ↑', 'とびらに はいる', '↑ at a door: go in'], ['はしごで ↑ ↓', 'のぼる・おりる', '↑ ↓ on a ladder: climb'], ['ほしブロック・スイッチ', 'こうげきや スライディングで たたく', 'Star blocks and switches: hit them or slide into them']];
@@ -822,7 +909,7 @@ if (DEBUG) {
   };
   window.__kb = Object.assign(window.__kb || {}, api);
   window.__puff = {
-    api, E, ART, LV, get G() { return G; }, get S() { return G && G.S; }, get save() { return save; }, get ow() { return OW; }, start: startLevel, showOverworld, showTitle, showBook, showSettings, openPause, startDef,
+    api, E, ART, LV, get G() { return G; }, get S() { return G && G.S; }, get save() { return save; }, get ow() { return OW; }, start: startLevel, showOverworld, showTitle, showBook, showSettings, openPause, startDef, showRun, startRun, showMini, startMini, runRoom, get mini() { return mini; },
     resetSave() { store.del(SAVE_KEY); save = readSave(); }, unlockAll() { DBG_UNLOCK = true; },
     hold(m, m2) { dbgHold.m = m | 0; dbgHold.m2 = m2 | 0; }, release() { dbgHold.m = 0; dbgHold.m2 = 0; },
     manual(on) { MANUAL = !!on; acc = 0; kick(); }, stepN(n) { for (let i = 0; i < n && G && mode === 'play' && !paused; i++) stepOnce(); dirty = true; render(); return G ? G.S.f : 0; },

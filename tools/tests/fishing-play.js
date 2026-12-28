@@ -59,7 +59,7 @@ async function catchOne(s, how, fi, speed) {
   await press(false);
   const t1 = Date.now(); while (Date.now() - t1 < 15000) { const a3 = await st(p); if (a3.st !== 'net') break; const n = a3.fight && a3.fight.net; if (n && Math.abs(n.pos - n.c) < n.zw / 2 * 0.55) { if (how === 'keys') await p.keyboard.press('Space'); else if (how === 'mouse') { await p.mouse.move(cx, box.y + box.height * 0.5); await p.mouse.down(); await p.mouse.up(); } else await p.touchscreen.tap(cx, box.y + box.height * 0.5); await sleep(p, 100); } else await sleep(p, 20); }
   const a4 = await st(p); if (a4.st !== 'fight') break; }
-  await wait(p, () => __kb.state().ov === 'catch', null, 15000);
+  try { await wait(p, () => __kb.state().ov === 'catch', null, 15000); } catch (e) { throw new Error('no catch card; state: ' + JSON.stringify(await st(p)).slice(0, 500)); }
   await p.evaluate(() => __fishing.speed(1));
   return st(p);
 }

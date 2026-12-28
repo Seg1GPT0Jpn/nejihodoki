@@ -10,7 +10,8 @@
 (function (root) {
   'use strict';
   const TS = 16;
-  const B = { L: 1, R: 2, U: 4, D: 8, J: 16, ACT: 32, SW: 64 };
+  const B = { L: 1, R: 2, U: 4, D: 8, J: 16, ACT: 32, SW: 64, RUN: 128 };
+  const MORE = root.PuffMore || require('./more.js'); let MO = null; // the second set of rules (more.js), connected at the end of this file
   const T = { AIR: 0, GROUND: 1, ONEWAY: 2, CRACK: 3, ROPE: 4, VINE: 5, SNOW: 6, WATER: 7, SPIKE: 8, SOCKET: 9, SOCKON: 10, DOOR: 11, ICEB: 12, COIN: 13, MEDAL: 14, HEART: 15, GOAL: 16, CP: 17, BRICK: 18, SLIP: 19, BELTR: 20, BELTL: 21,
     STARB: 22, BOMBB: 23, CRUMB: 24, FUSE: 25, CANNON: 26, LADDER: 27, KEY: 28, LOCK: 29, SWITCH: 30, RED: 31, BLUE: 32, REDX: 33, BLUEX: 34, WARP: 35, GATE: 36 };
   const CH = { '#': T.GROUND, '=': T.ONEWAY, k: T.CRACK, r: T.ROPE, v: T.VINE, n: T.SNOW, '~': T.WATER, '^': T.SPIKE, o: T.SOCKET, D: T.DOOR, i: T.ICEB, c: T.COIN, m: T.MEDAL, h: T.HEART, G: T.GOAL, K: T.CP, b: T.BRICK, _: T.SLIP, '>': T.BELTR, '<': T.BELTL,
@@ -75,13 +76,14 @@
     if (L.multi) { const rm = (x, y) => L.rooms.findIndex(r => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]), at = m => { const r = rm(m.x, m.y); if (!r) return m.x; const w = (lv.warps || []).find(q => rm(q[0], q[1]) === 0 && rm(q[2], q[3]) === r); return w ? w[0] : m.x; }; L.medals.sort((a, b) => at(a) - at(b)); L.medals.forEach((m, i) => { L.medalAt[m.y * W + m.x] = i; }); }
     L.can = {}; for (const c of lv.cannons || []) { const i = c[1] * W + c[0]; L.can[i] = { v: [c[2], c[3], c[4]], fuse: [i - 1, i + 1, i - W, i + W].some(j => L.t[j] === T.FUSE) }; }
     for (const e of L.ents) if (e.k === 'taiho') L.t[e.y * W + e.x] = T.BRICK;
+    L.its = (lv.its || []).slice(); MO.dress(L); if (lv.startAt) L.start = { x: lv.startAt[0], y: lv.startAt[1] };
     return L;
   }
 
   // ---- state
   function newPlayer(x, y, id) {
     return { id, x, y, w: PW, h: PH, vx: 0, vy: 0, face: 1, on: false, coy: 0, jh: false, flaps: 0, puff: 0, hp: MAXHP, inv: 0, stun: 0, ab: null, held: null, inh: 0, pm: 0, cd: 0, act: 0, zap: 0,
-      slash: 0, stone: 0, dead: 0, swim: false, sx: x, sy: y, gulp: 0, leaf: 0, fire: 0, flash: 0, ci: 0, slide: 0, guard: 0, fallT: 0, dive: 0, mv: null, mt: 0, chg: 0 };
+      slash: 0, stone: 0, dead: 0, swim: false, sx: x, sy: y, gulp: 0, leaf: 0, fire: 0, flash: 0, ci: 0, slide: 0, guard: 0, fallT: 0, dive: 0, mv: null, mt: 0, chg: 0, run: 0, tapT: -99, tapD: 0, sup: 0, lol: 0, roll: 0, gal: 0, sng: 0, zzz: 0, cmb: 0 };
   }
   function newState(L, opts) {
     opts = opts || {};
@@ -90,8 +92,8 @@
       cpIdx: -1, bossDead: 0, res: null, sockOn: 0, sg: [], wipe: 0, ev: [], assist: { hearts: !!as.hearts }, snap: null, np, shake: 0, doorOpen: 0, abUse: {}, ch: null, chd: 0, tm: [], keys: 0, sw: 0, swT: 0, cpm: 0 };
     const st = L.start || { x: 2, y: L.H - 4 };
     for (let i = 0; i < np; i++) S.ps.push(newPlayer(st.x * TS + 3 + i * 12, st.y * TS + 4, i));
-    if (opts.ab) S.ps[0].ab = opts.ab;
-    spawn(S);
+    if (opts.ab) S.ps[0].ab = opts.ab; if (opts.pal && np === 2) S.pal = 1;
+    spawn(S); MO.start(S); if (opts.hard) { S.hard = 1; for (const e of S.en) if (e.k === 'boss' || e.mid) e.hp = e.max = Math.round((e.max || e.hp) * 1.6); }
     S.cam.x = camTarget(S); S.cam.y = camY(S);
     S.snap = snapOf(S);
     return S;
@@ -110,7 +112,7 @@
         const bk = L.boss || 'mush', df = DEF[bk];
         const b = { k: 'boss', bk, x: d.x * TS + 8 - df.w / 2, y: d.y * TS + 16 - df.h, w: df.w, h: df.h, vx: 0, vy: 0, dir: -1, s: 0, t: 0, hp: BOSS_HP[bk], max: BOSS_HP[bk], inv: 0, dead: 0, ph: 1, hit: 0, on: false, n: 0, tx: 0, ty: 0, ox: 0, oy: 0, rt: 0, fr: 0, pull: -9 };
         b.ox = b.x; b.oy = b.y; S.en.push(b);
-      } else S.en.push(mkEnemy(d.k, d.x, d.y));
+      } else { const e = mkEnemy(d.k, d.x, d.y); if (d.sup) { e.sup = 1; e.hp = 1; } S.en.push(e); }
     }
   }
   // the room around a point, and the camera's height inside it (only stages taller than one screen scroll up and down)
@@ -120,12 +122,13 @@
     const L = S.L, vw = S.vw; let sx = 0, n = 0;
     for (const p of S.ps) if (!p.dead) { sx += p.x + p.w / 2 + p.face * vw * 0.06; n++; }
     if (!n) for (const p of S.ps) { sx += p.x; n++; }
+    if (S.pal && !S.ps[0].dead) { n = 1; sx = S.ps[0].x + S.ps[0].w / 2 + S.ps[0].face * vw * 0.06; }
     if (L.multi) { const p = S.ps.find(q => !q.dead) || S.ps[0], r = roomAt(S, p.x + p.w / 2, p.y + p.h / 2), a = r[0] * TS, b = (r[2] + 1) * TS; return b - a <= vw ? (a + b - vw) / 2 : Math.max(a, Math.min(b - vw, sx / n - vw * 0.5)); }
     return Math.max(0, Math.min(L.W * TS - vw, sx / n - vw * 0.5));
   }
 
   // ---- cloning (the core is plain data; the static level is shared)
-  const cl1 = o => { const r = {}; for (const k in o) r[k] = o[k]; if (o.mv) r.mv = Object.assign({}, o.mv); if (o.held) r.held = { n: o.held.n, k: o.held.k, ab: o.held.ab }; return r; };
+  const cl1 = o => { const r = {}; for (const k in o) r[k] = o[k]; if (o.mv) r.mv = Object.assign({}, o.mv); if (o.held) r.held = { n: o.held.n, k: o.held.k, ab: o.held.ab, sup: o.held.sup | 0 }; return r; };
   const clArr = a => a.map(cl1);
   function snapOf(S) { return { ps: clArr(S.ps), en: clArr(S.en), pr: [], it: clArr(S.it), mod: Object.assign({}, S.mod), stars: S.stars, med: S.med, rng: S.rng, sockOn: S.sockOn, sg: S.sg.slice(), bossDead: S.bossDead, cpIdx: S.cpIdx, doorOpen: S.doorOpen, ch: S.ch && { i: S.ch.i, x: S.ch.x }, chd: S.chd, tm: clArr(S.tm), keys: S.keys, sw: S.sw, cpm: S.cpm }; }
   function clone(S) {
@@ -136,7 +139,7 @@
   function restore(S) {
     const s = S.snap;
     S.ps = clArr(s.ps); S.en = clArr(s.en); S.it = clArr(s.it); S.pr = []; S.mod = Object.assign({}, s.mod); S.stars = s.stars; S.med = s.med; S.rng = s.rng; S.sockOn = s.sockOn; S.sg = s.sg.slice(); S.bossDead = s.bossDead; S.doorOpen = s.doorOpen; S.ch = s.ch && { i: s.ch.i, x: s.ch.x }; S.chd = s.chd; S.tm = clArr(s.tm); S.keys = s.keys; S.sw = s.sw; S.swT = 0; S.cpm = s.cpm;
-    for (const p of S.ps) { p.can = 0; p.fly = 0; p.climb = 0; p.mv = null; p.mt = 0; p.slide = 0; p.dive = 0; p.guard = 0; p.chg = 0; p.hp = MAXHP; p.inv = 90; p.dead = 0; p.vx = 0; p.vy = 0; p.stone = 0; p.zap = 0; p.slash = 0; p.inh = 0; p.held = null; p.puff = 0; p.stun = 0; p.pm = 0; }
+    for (const p of S.ps) { p.can = 0; p.fly = 0; p.climb = 0; p.mv = null; p.mt = 0; p.slide = 0; p.dive = 0; p.guard = 0; p.chg = 0; p.hp = MAXHP; p.inv = 90; p.dead = 0; p.vx = 0; p.vy = 0; p.stone = 0; p.zap = 0; p.slash = 0; p.inh = 0; p.held = null; p.puff = 0; p.stun = 0; p.pm = 0; p.run = 0; p.roll = 0; p.gal = 0; p.zzz = 0; p.lol = 0; }
     S.wipe = 0; S.cam.x = camTarget(S); S.cam.y = camY(S);
   }
 
@@ -225,7 +228,8 @@
   const near = (S, o, r) => S.ps.some(p => !p.dead && Math.abs(cx(p) - cx(o)) < r);
   // guard (crouching): blocks creatures and their shots, only a little push; spikes, water and falls (raw) go through
   function hurtP(S, p, src, dmg, raw) {
-    if (p.inv > 0 || p.dead || p.stone > 0 || S.res) return false;
+    if (p.inv > 0 || p.dead || p.stone > 0 || S.res || (!raw && MO.safe(p))) return false;
+    p.zzz = 0; p.run = 0; p.roll = 0; p.gal = 0;
     if (!raw && p.guard > 0 && p.on) { p.inv = 16; p.vx = cx(p) < src ? -1.1 : 1.1; ev(S, 'guard', cx(p), cy(p)); return false; }
     if (!raw && (p.slide > 6 || p.dive > 0)) return false;
     S.hurts++; p.inv = 90; p.stun = 12; p.vy = -2.2; p.vx = (cx(p) < src ? -1.5 : 1.5); p.puff = 0; p.inh = 0; p.zap = 0; p.slash = 0; p.slide = 0; p.guard = 0; p.dive = 0; p.mv = null; p.chg = 0;
@@ -305,7 +309,11 @@
     }
     p.swim = p.ab === 'bubble' && (tl(S, Math.floor(cxp / TS), Math.floor(cyp / TS)) === T.WATER || tl(S, Math.floor(cxp / TS), Math.floor((p.y + p.h - 3) / TS)) === T.WATER);
     const dx = ((m & B.R) ? 1 : 0) - ((m & B.L) ? 1 : 0);
-    const busy = p.stone > 0 || p.mt > 0 && p.mv.lock > 0;
+    const busy = p.stone > 0 || p.mt > 0 && p.mv && p.mv.lock > 0 || p.zzz > 0 || p.roll > 0 || p.gal > 0;
+    // a quick double tap (or the stick pushed all the way) runs; letting go, turning or a wall ends it
+    if (dx && (edge(dx > 0 ? B.R : B.L))) { if (S.f - p.tapT < 15 && p.tapD === dx && p.on) { p.run = dx; ev(S, 'dash', cxp, p.y + p.h); } p.tapT = S.f; p.tapD = dx; }
+    if (dx && (m & B.RUN) && p.on && !p.run && !p.held) { p.run = dx; ev(S, 'dash', cxp, p.y + p.h); }
+    if (p.run && (dx !== p.run || p.stun || p.puff || p.held || p.guard || p.swim || p.inh)) p.run = 0;
     // crouch = guard; crouch + jump = slide (on a thin floor it still drops through)
     p.guard = (m & B.D) && p.on && !busy && !p.stun && !p.held && !p.slide && !(m & B.ACT) && !p.zap && !p.slash ? Math.min(99, p.guard + 1) : 0;
     if (p.slide > 0) { p.slide--; if (!p.on) p.slide = 0; }
@@ -315,7 +323,7 @@
     else if (p.guard > 0) { p.vx *= slip ? 0.98 : 0.78; if (Math.abs(p.vx) < 0.05) p.vx = 0; if (dx) p.face = dx; }
     else if (!p.stun && !busy) {
       const slow = p.held ? 0.7 : p.inh > 0 || p.zap > 0 || p.slash > 0 ? 0.5 : 1;
-      const mx = (p.puff ? 1.15 : 1.4) * slow, acc = p.on ? (slip ? 0.05 : 0.22) : 0.12;
+      const mx = (p.puff ? 1.15 : p.run ? 2.15 : 1.4) * slow, acc = p.on ? (slip ? 0.05 : 0.22) : 0.12;
       if (dx) { p.vx += dx * acc; if (Math.abs(p.vx) > mx) p.vx -= Math.sign(p.vx) * Math.min(Math.abs(p.vx) - mx, 0.3); if (!p.inh && !p.slash) p.face = dx; }
       else { const fr = p.on ? (slip ? 0.022 : 0.2) : 0.05; if (Math.abs(p.vx) <= fr) p.vx = 0; else p.vx -= Math.sign(p.vx) * fr; }
     } else if (busy) p.vx *= 0.8;
@@ -341,13 +349,14 @@
     if (p.slide > 0) strike(S, p.x - 3, p.y + 2, p.x + p.w + 3, p.y + p.h - 1); else if (p.dive > 0) strike(S, p.x + 1, p.y + p.h, p.x + p.w - 1, p.y + p.h + 4);
     // ---- inhale / attack / spit
     if (!p.stun) useAction(S, p, m, edge);
+    MO.pre(S, p, m, edge);
     // ---- swallow / drop
     if (edge(B.SW) && !p.stun) {
       if (p.held) {
         const h = p.held; p.held = null; p.gulp = 14;
-        if (h.ab) { p.ab = h.ab; S.copies++; S.abGot |= 1 << ABS.indexOf(h.ab); p.flash = 24; ev(S, 'copy', cxp, cyp, h.ab); } else ev(S, 'gulp', cxp, cyp);
+        if (h.ab) { p.ab = h.ab; p.sup = h.sup ? MO.SUP_T : 0; p.sng = 0; if (h.ab === 'nap') p.zzz = 200; if (h.sup) { ev(S, 'super', cxp, cyp, h.ab); S.supers = (S.supers | 0) + 1; } S.copies++; S.abGot |= 1 << ABS.indexOf(h.ab); p.flash = 24; ev(S, 'copy', cxp, cyp, h.ab); } else ev(S, 'gulp', cxp, cyp);
       } else if (p.ab) {
-        const a = p.ab; p.ab = null; p.zap = 0; p.slash = 0; p.stone = 0; S.drops++; spawnIt(S, 'candy', cxp - 5 + p.face * 10, p.y - 6, { ab: a, wait: 26, vx: p.face * 0.8 }); ev(S, 'drop', cxp, cyp, a);
+        const a = p.ab; p.ab = null; p.sup = 0; p.roll = 0; p.gal = 0; p.zzz = 0; p.sng = 0; p.zap = 0; p.slash = 0; p.stone = 0; S.drops++; spawnIt(S, 'candy', cxp - 5 + p.face * 10, p.y - 6, { ab: a, wait: 26, vx: p.face * 0.8 }); ev(S, 'drop', cxp, cyp, a);
       }
     }
     // ---- move
@@ -416,7 +425,7 @@
         o.pull = S.f;
         const mx = mo.x - p.face * 2 - ox, my2 = my - oy, len = Math.hypot(mx, my2) || 1, sp = Math.min(len, 1.6 + (R - d) / 40);
         o.x += mx / len * sp; o.y += my2 / len * sp;
-        if (len < 9) { if (p.held) { p.held.n = 2; if (inh && DEF[o.k] && DEF[o.k].ab) p.held.ab = DEF[o.k].ab; } else p.held = { n: strong && inh && !DEF[o.k].inh ? 2 : 1, k: o.k, ab: inh ? (o.mid ? S.L.meta.midAb || 'stone' : DEF[o.k] && DEF[o.k].ab) || null : null }; if (o.mid) o.rt = -1e9; S.inhaled++; ev(S, 'gulp', ox, oy, o.k); return true; }
+        if (len < 9) { if (p.held) { p.held.n = 2; if (inh && DEF[o.k] && DEF[o.k].ab) p.held.ab = DEF[o.k].ab; } else p.held = { n: strong && inh && !DEF[o.k].inh ? 2 : 1, k: o.k, ab: inh ? (o.mid ? S.L.meta.midAb || 'stone' : DEF[o.k] && DEF[o.k].ab) || null : null }; if (o.sup) p.held.sup = 1; if (o.mid) o.rt = -1e9; S.inhaled++; ev(S, 'gulp', ox, oy, o.k); return true; }
         return false;
       };
       let got = false;
@@ -434,13 +443,14 @@
     bubble: { up: { n: 'uBubble', t: 14 }, air: { n: 'aBubble', t: 30 } }, bomb: { up: { n: 'uBomb', t: 10 }, air: { n: 'aBomb', t: 10 } },
   };
   const CHARGE = 42;
-  function startMove(S, p, mv) { p.mv = { n: mv.n, lock: mv.lock | 0, t: mv.t }; p.mt = mv.t; p.chg = 0; p.zap = 0; p.slash = 0; p.fire = 0; p.puff = 0; p.cd = mv.t + 6; S.moves = (S.moves | 0) | (1 << MOVE_IDS.indexOf(mv.n)); ev(S, 'move', cx(p), cy(p), mv.n); }
+  function startMove(S, p, mv) { p.mv = { n: mv.n, lock: mv.lock | 0, t: mv.t }; p.mt = mv.t; p.chg = 0; p.zap = 0; p.slash = 0; p.fire = 0; p.puff = 0; p.cd = mv.t + 6; { const mi = MOVE_IDS.indexOf(mv.n); if (mi >= 0 && mi < 31) S.moves = (S.moves | 0) | (1 << mi); } ev(S, 'move', cx(p), cy(p), mv.n); }
   const MOVE_IDS = []; for (const a in MOVES) for (const k in MOVES[a]) MOVE_IDS.push(MOVES[a][k].n);
   const area = (S, p, x, y, w, h, dmg, ab, tiles, evn) => { const b = { x, y, w, h }; for (const e of S.en) if (!e.dead && ov(b, e)) hurtEnemy(S, e, dmg, ab, 'move'); if (tiles) affect(S, x, y, x + w, y + h, tiles, evn); strike(S, x, y, x + w, y + h, ab === 'fire'); for (const q of S.pr) if (q.own === 1 && q.inh && ov(b, q)) q.t = 0; collectBox(S, p, b); };
   const sockets = (S, rx, ry, r) => eachTile(S, rx - r, ry - r, rx + r, ry + r, (tx, ty, t) => { if (t === T.SOCKET && Math.hypot(tx * TS + 8 - rx, ty * TS + 8 - ry) < r + 2) { setTl(S, tx, ty, T.SOCKON); S.sockOn++; const g = S.L.sockG[ty * S.L.W + tx]; S.sg[g] = (S.sg[g] | 0) + 1; ev(S, 'sock', tx * TS + 8, ty * TS + 8); checkDoor(S, g); } });
   function stepMove(S, p) {
     const n = p.mv.n, t = p.mv.t - p.mt, x = cx(p), y = cy(p), f = p.face, last = p.mt === 1, hit3 = t % 8 === 2; p.mt--;
-    if (n === 'uFire') { if (t % 3 === 0) addPr(S, 'flame', { x: x - 5 + f * 2, y: p.y - 8, w: 10, h: 10, vx: f * 0.35 + sn(t * 0.5) * 0.4, vy: -2.4, t: 20, who: p.id, ab: 'fire' }); }
+    if (MO.move(S, p, n, t, x, y, f)) { /* more.js */ }
+    else if (n === 'uFire') { if (t % 3 === 0) addPr(S, 'flame', { x: x - 5 + f * 2, y: p.y - 8, w: 10, h: 10, vx: f * 0.35 + sn(t * 0.5) * 0.4, vy: -2.4, t: 20, who: p.id, ab: 'fire' }); }
     else if (n === 'aFire') { p.vx = f * 1.9; p.vy = Math.min(3, 0.4 + t * 0.14); if (hit3 || t === 0) area(S, p, x - 13, y - 13, 26, 26, 2, 'fire', K_FIRE, 'burn'); if (p.on && t > 2) { p.vy = -2; p.mt = 0; } }
     else if (n === 'uIce') { p.vx *= 0.7; if (hit3) area(S, p, x - 30, y - 22, 60, 34, 1, 'ice', K_ICE, 'freeze'); }
     else if (n === 'aIce') { p.vy = Math.min(p.vy, 0.5); if (t % 9 === 1) addPr(S, 'icebr', { x: x - 6 + ((t / 9 | 0) - 1) * 5, y: p.y + p.h, w: 12, h: 12, vx: ((t / 9 | 0) - 1) * 0.5, vy: 2.6, t: 26, who: p.id, ab: 'ice' }); }
@@ -463,11 +473,13 @@
     const a = p.ab, f = p.face, mvs = MOVES[a] || {};
     S.abUse[a] = (S.abUse[a] || 0) + (ae ? 1 : 0);
     if (p.mv) { stepMove(S, p); return; }
+    if (MO.use(S, p, held, ae, mo)) return;
     if (ae && p.cd <= 0 && !p.zap && !p.slash) {
       const bombs = a === 'bomb' ? S.pr.filter(q => q.k === 'bomb' && q.who === p.id).length : 0;
       if (bombs < 2) { if ((p.in & B.U) && mvs.up) { startMove(S, p, mvs.up); return; } if ((p.in & B.D) && !p.on && mvs.air) { startMove(S, p, mvs.air); return; } }
     }
     if (mvs.chg) { if (held) { if (++p.chg === CHARGE) ev(S, 'charged', cx(p), cy(p)); } else { if (p.chg >= CHARGE && p.cd <= 0 && !p.zap && !p.slash) { startMove(S, p, mvs.chg); return; } p.chg = 0; } }
+    if (MO.use2(S, p, held, ae, mo)) return;
     if (a === 'fire') {
       if (held && p.cd <= 0) {
         if (p.fire === 0) ev(S, 'fire', mo.x, mo.y);
@@ -580,6 +592,7 @@
     else if (t === T.HEART) { if (p.hp < MAXHP) { S.mod[i] = T.AIR; p.hp = Math.min(MAXHP, p.hp + 2); ev(S, 'heart', tx * TS + 8, ty * TS + 8); } }
   }
   function pickItem(S, p, it) {
+    if (MO.pick(S, p, it)) return;
     if (it.k === 'candy') { it.gone = 1; S.stars += 1; p.hp = Math.min(MAXHP, p.hp + 1); ev(S, 'candy', it.x, it.y); }
     else if (it.k === 'heart') { it.gone = 1; for (const q of S.ps) if (!q.dead) q.hp = Math.min(MAXHP, q.hp + 2); ev(S, 'heart', it.x, it.y); }
   }
@@ -619,6 +632,7 @@
       if (moveX(S, e)) e.lx = 0; moveY(S, e);
       if (e.s === 3 && e.on && ++e.n > 3) { e.s = 0; e.n = 0; ev(S, 'quake', cx(e), e.y + e.h); S.shake = 9; for (const q of S.ps) if (!q.dead && q.on && Math.abs(cx(q) - cx(e)) < 46) hurtP(S, q, cx(e), 1); }
     }
+    else if (MO.enemy(S, e, p, t)) { /* more.js */ }
     else if (k === 'mogu') walker(S, e, 0.38, true);
     else if (k === 'bobo') { if (e.s === 0) { walker(S, e, 0.3, true); if (t % 130 === 129 && Math.abs(cx(p) - cx(e)) < 130) { e.s = 1; e.n = 0; } } else { e.n++; e.vy = Math.min(e.vy + 0.22, 3.4); moveY(S, e); e.dir = cx(p) < cx(e) ? -1 : 1; if (e.n === 24) addPr(S, 'fb', { own: 1, x: cx(e) - 3 + e.dir * 6, y: cy(e) - 3, w: 7, h: 7, vx: e.dir * 1.3, vy: -0.4, g: 0.025, t: 90 }); if (e.n > 40) e.s = 0; } }
     else if (k === 'kogori') walker(S, e, 0.3, true);
@@ -785,7 +799,8 @@
     const out = [];
     for (const it of S.it) {
       if (it.gone) continue;
-      it.t++; it.vy = Math.min(it.vy + 0.14, 2.6); it.vx *= 0.96;
+      it.t++; if (it.fix) { for (const p of S.ps) if (!p.dead && it.t >= (it.wait | 0) && ov(p, it)) { pickItem(S, p, it); break; } if (!it.gone) out.push(it); continue; }
+      it.vy = Math.min(it.vy + 0.14, 2.6); it.vx *= 0.96;
       it.x += it.vx; const oy = it.y; it.y += it.vy; it.on = false;
       if (it.vy > 0 && solid(S, Math.floor((it.x + 5) / TS), Math.floor((it.y + it.h) / TS))) { it.y = Math.floor((it.y + it.h) / TS) * TS - it.h; it.vy = 0; it.on = true; }
       if (it.y > S.L.H * TS) continue;
@@ -807,12 +822,13 @@
       const a = S.ps[0], b = S.ps[1];
       if (a.dead && !b.dead) { /* revive when the partner is near */ }
       for (const [x, y] of [[a, b], [b, a]]) if (!x.dead && !y.dead && Math.abs(x.x - y.x) > COOP_SPAN) { const lead = x.x > y.x ? x : y, tail = lead === x ? y : x; tail.x = lead.x + (lead.face > 0 ? -14 : 14); tail.y = lead.y - 4; tail.vx = 0; tail.vy = 0; tail.inv = Math.max(tail.inv, 40); ev(S, 'warp', tail.x, tail.y); break; }
-      for (const [x, y] of [[a, b], [b, a]]) if (x.dead > 60 && !y.dead && Math.abs(cx(x) - cx(y)) < 36 && Math.abs(cy(x) - cy(y)) < 60) { x.dead = 0; x.hp = 3; x.inv = 100; x.vy = -2; x.pm = 0; ev(S, 'revive', cx(x), cy(x)); }
+      for (const [x, y] of [[a, b], [b, a]]) if (S.pal && S.ps[1].dead > 300 && !S.ps[0].dead && S.ps[0].on) { const q = S.ps[1], h = S.ps[0]; q.dead = 0; q.hp = MAXHP; q.inv = 100; q.x = h.x; q.y = h.y - 14; q.vy = -2; q.pm = 0; ev(S, 'revive', cx(q), cy(q)); } else if (x.dead > 60 && !y.dead && Math.abs(cx(x) - cx(y)) < 36 && Math.abs(cy(x) - cy(y)) < 60) { x.dead = 0; x.hp = 3; x.inv = 100; x.vy = -2; x.pm = 0; ev(S, 'revive', cx(x), cy(x)); }
     }
     if (S.L.meta.chase) stepChase(S, S.L.meta.chase);
     stepProjectiles(S); stepTimers(S);
     for (const e of S.en) stepEnemy(S, e);
     if (S.en.length > 40) S.en = S.en.filter(e => !(e.s === 7 && e.dead));
+    if (S.hard && S.f % 4 === 0) for (const e of S.en) if (e.k === 'boss' && !e.dead) stepEnemy(S, e);
     stepItems(S);
     // tiles under the heroes
     for (const p of S.ps) {
@@ -828,6 +844,7 @@
       for (const it of S.it) if (!it.gone && it.t >= (it.wait | 0) && ov(p, it)) pickItem(S, p, it);
     }
     // everyone down: back to the checkpoint
+    if (S.pal && S.ps[0].dead > 260 && !S.ps[1].dead) { S.ps[1].dead = 1; S.ps[1].hp = 0; }
     if (S.ps.every(p => p.dead)) { S.wipe++; if (S.wipe > 50) { S.deaths++; restore(S); ev(S, 'restore', 0, 0); } } else S.wipe = 0;
     S.cam.x += (camTarget(S) - S.cam.x) * 0.12; if (S.L.H > 13) S.cam.y += (camY(S) - S.cam.y) * 0.12;
   }
@@ -858,7 +875,8 @@
   }
 
   function toCheckpoint(S) { if (S.res) return; restore(S); ev(S, 'restore', 0, 0); }
-  const PE = { toCheckpoint, TS, B, T, CH, SOLID, DEF, ABS, BOSSES, BOSS_FLY, BOSS_HP, BOSS_WEAK, ENEMY_CH, MAXHP, MAXFLAP, PW, PH, ACT_R, COOP_SPAN, parse, newState, step, clone, restore, hash, sig, rle, unrle, runReplay, camTarget, camY, roomAt, tl, solid, cx, cy, ov, sn };
+  MO = MORE.install({ TS, B, T, DEF, ABS, MOVES, SOLID, tl, cx, cy, ov, ev, area, strike, affect, sockets, addPr, spawnIt, hurtEnemy, hurtP, solid, K_FIRE, K_CUT, K_STONE, K_ICE, moveX, moveY, sn, startMove, MAXHP });
+  const PE = { MORE: MO, pal: MO.pal, RUN: MO.RUN, SONGS: 3, SUP_T: MO.SUP_T, LOLLY_T: MO.LOLLY_T, MOVES, toCheckpoint, TS, B, T, CH, SOLID, DEF, ABS, BOSSES, BOSS_FLY, BOSS_HP, BOSS_WEAK, ENEMY_CH, MAXHP, MAXFLAP, PW, PH, ACT_R, COOP_SPAN, parse, newState, step, clone, restore, hash, sig, rle, unrle, runReplay, camTarget, camY, roomAt, tl, solid, cx, cy, ov, sn };
   if (typeof module === 'object' && module && module.exports) module.exports = PE;
   root.PuffEngine = PE;
 })(typeof window !== 'undefined' ? window : globalThis);
