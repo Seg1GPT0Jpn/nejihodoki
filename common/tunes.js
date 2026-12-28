@@ -66,7 +66,9 @@
     };
     tick(); return setInterval(tick, 250);
   }
+  // KoboTunes.scene('boss night', () => 名まえ) ：場面で 曲を 替える（'' なら いつもの 曲、null なら 静か）。はじめの 引数は 使う 曲の 一覧（テストが 読む）
+  let pick = null; const scene = (names, fn) => { pick = fn; };
   const tag = here && document.currentScript.getAttribute('data-tune'); // さわるまで 読みこまない（見ただけの 人の 通信を 使わない）
-  if (tag && TUNES[tag]) { let on = false; const go = () => { if (on) return; on = true; EV.forEach(e => root.removeEventListener(e, go, true)); follow(() => document.body && document.body.classList.contains('thumb') ? null : { k: tag }); }, EV = ['pointerdown', 'keydown', 'touchstart']; EV.forEach(e => root.addEventListener(e, go, { capture: true, passive: true })); if (root.KoboAudio && root.KoboAudio.bgm) root.KoboAudio.bgm.use(); }
-  const api = { TUNES, url, follow }; root.KoboTunes = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (tag && TUNES[tag]) { let on = false; const go = () => { if (on) return; on = true; EV.forEach(e => root.removeEventListener(e, go, true)); follow(() => { if (document.body && document.body.classList.contains('thumb')) return null; let k = tag; if (pick) { try { k = pick(); } catch (e) {} if (k === null) return null; if (!TUNES[k]) k = tag; } return { k }; }); }, EV = ['pointerdown', 'keydown', 'touchstart']; EV.forEach(e => root.addEventListener(e, go, { capture: true, passive: true })); if (root.KoboAudio && root.KoboAudio.bgm) root.KoboAudio.bgm.use(); }
+  const api = { TUNES, url, follow, scene }; root.KoboTunes = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

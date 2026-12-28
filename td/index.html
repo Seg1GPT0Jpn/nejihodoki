@@ -1107,6 +1107,7 @@ raf = requestAnimationFrame(loop);
 booted = true;
 
 // ---------- test hooks (?debug) ----------
+if (window.KoboTunes) KoboTunes.scene('siege', () => { if (!G || !run || !run.started || G.over) return ''; for (let i = 0; i < G.ne; i++) if (G.en[i] && G.en[i].E.boss) return 'siege'; return ''; });
 if (DEBUG) {
   const api = {
     ready: () => booted,

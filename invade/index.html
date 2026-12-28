@@ -738,6 +738,7 @@ KG() && KG().register({
 last = performance.now(); raf = requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- test hooks (?debug)
+if (window.KoboTunes) KoboTunes.scene('mother', () => { const q = curS(); return q && q.boss && !q.boss.dead && q !== (demo && demo.S) ? 'mother' : ''; });
 if (DEBUG) {
   const state = () => { const S = curS(); const p = S ? S.pl[0] : null; return {
     ready: true, screen: ovName || (run ? run.kind : 'none'), ov: ovOpen(), playing: isLive(), paused: !!(run && run.paused), finished: !!(run && run.finished), mode: S ? S.mode : '', mp: SE ? SE.mp : '', cur: SE ? SE.cur : 0,

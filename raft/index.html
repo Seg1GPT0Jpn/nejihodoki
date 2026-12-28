@@ -3376,6 +3376,7 @@ KoboVersus.init({ sameText: '2〜4人で {t} のスコア勝負。全員が同�
 });
 KoboVersus.button($('#vsSlot'), { compact: true });
 
+if (window.KoboTunes) KoboTunes.scene('storm', () => S && gameState !== 'over' && S.weather && S.weather.storm > 0.3 ? 'storm' : '');
 if (DEBUG) {
   window.__raft = { ART,
     get S() { return S; }, get B() { return B; }, get vs() { return vs && { got: vs.got, built: vs.built, over: vs.over, score: vs.over ? vs.overScore : vsScore(), log: vs.log.slice() }; }, get debris() { return debris; }, get sharks() { return sharks; }, get hook() { return hook; },

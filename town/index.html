@@ -1303,6 +1303,7 @@ raf = requestAnimationFrame(loop);
 setInterval(() => { readColors(); }, 4000);
 
 // ---------- test hooks (?debug) ----------
+if (window.KoboTunes) KoboTunes.scene('lamplight', () => night ? 'lamplight' : '');
 if (DEBUG) {
   const page = (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + x, y: r.top + y }; };
   const api = {

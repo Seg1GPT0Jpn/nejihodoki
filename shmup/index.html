@@ -601,6 +601,7 @@ KG() && KG().register({
 raf = requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- test hooks (?debug)
+if (window.KoboTunes) KoboTunes.scene('dogfight', () => S && S.boss && !S.over ? 'dogfight' : '');
 if (DEBUG) {
   const state = () => ({
     ready: true, screen: ovName || (run ? run.kind : 'none'), ov: ovOpen(), playing: !!(run && run.kind === 'live' && !run.paused), paused: !!(run && run.paused), kind: run ? run.kind : '', mode: S ? S.mode : '', frame: S ? S.frame : 0,

@@ -67,6 +67,8 @@
   const DEEP = ['tide', 'queen', 'levi', 'puppeteer', 'eel', 'moth'], HUGE = ['magma', 'golem', 'gale', 'cat', 'horse'];
   const bossOf = (gid, look) => gid === 'g8' || gid === 'g23' ? ['final', 'final'] : DEEP.indexOf(look) >= 0 ? ['boss3', 'boss3b'] : HUGE.indexOf(look) >= 0 || gid === 'g3' ? ['boss4', 'boss4b'] : ['boss1', 'boss2'];
   // しごとの 種類の 曲：すいせい・かくれルミ・ひみつの 星・へんしん
+  // 同じ 銀河でも、2つめと 4つめの しごとでは 別の 曲（さんぽ・きかい・まいご・おいかけっこ）
+  const ALT = { g1: 'skylark', g9: 'skylark', g14: 'skylark', g21: 'dashlight', g2: 'dashlight', g10: 'dashlight', g18: 'dashlight', g13: 'engine', g20: 'engine', g6: 'engine', g11: 'drift', g12: 'drift', g15: 'drift', g19: 'drift' };
   const KIND = { comet: 'trial', hunt: 'hunt', secret: 'cave', variant: 'race' };
   // お話の 曲。とちゅうで かわる 所は story.js の ['music', 曲]
   const STORY = { prologue: 'fest', first: 'wish', shadow: '', ending: 'home', epilogue: 'voyage', road: 'wish' };
@@ -82,6 +84,7 @@
     if (q.gid === 'hub') return { k: deckOf(q.saved | 0), g: 0.8 };
     if (q.boss) return { k: bossOf(q.gid, q.look)[q.boss > 1 ? 1 : 0], g: 1 }; // 2 = おこった（のこりの たいりょくが 半分）：半音 上がって 速くなる
     if (KIND[q.kind]) return { k: KIND[q.kind], g: 1 };
+    if (ALT[q.gid] && /m[24]$/.test(q.mid || '')) return { k: ALT[q.gid], g: 1 };
     return GAL_TUNE[q.gid] ? { k: GAL_TUNE[q.gid], g: 1 } : null;
   }
 
