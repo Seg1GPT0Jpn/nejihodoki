@@ -52,7 +52,7 @@
   // ---------- スタンプ帳 ----------
   // ならび順＝ほぞんの bit（fl.ph）。まえの ならびを かえない：さいしょの 11種目 → 名所 5つ → あとから 足した 種目
   const PHOTO_IDS = C.SPORT_IDS.slice(0, 11).concat(['town', 'lighthouse', 'harbor', 'airstrip', 'volcano'], C.SPORT_IDS.slice(11));
-  const W0 = (typeof require === 'function' && typeof module === 'object') ? require('./world.js') : root.SportsWorld, SIGHTS = (W0 && W0.SIGHTS) || [];
+  const W0 = (typeof require === 'function' && typeof module === 'object') ? require('./world.js') : root.SportsWorld, SIGHTS = W0.SIGHTS; // world.js を 先に 読む こと
   const VKEYS = Object.keys(C.VARIANTS);
   function stampList(save) {
     const out = [], fl = save.fl || { ph: 0 }, bk = save.bk || { n: 0, w: 0 };

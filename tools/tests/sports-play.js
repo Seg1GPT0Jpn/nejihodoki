@@ -32,6 +32,13 @@ const box = async p => p.locator('#cv').boundingBox();
 const play = (p, id, o = {}) => p.evaluate(([id, o]) => { __sports.closeOv(); __sports.startSport(Object.assign({ id, diff: 1, players: 1, practice: true }, o)); }, [id, o]);
 const hud = async p => (await st(p)).hud;
 // 本物のマウスで、ゆっくり／はやくなぞる
+// 絵を かかずに ゲームの 時間だけ 進める（この PC の 描画は 毎秒 数コマ）。操作は 本物、判定も ゲームの もの。cond は ページで 動く 式
+const ff = (p, cond, sec = 60) => p.evaluate(async ([c, sec]) => { const ok = new Function('return (' + c + ')'); for (let i = 0; i < sec * 30; i++) { if (ok()) return true; if (__kb.state().mode === 'play' && !__kb.state().paused) __sports.venue.update(1 / 30); if (i % 30 === 29) await new Promise(r => setTimeout(r)); } return !!ok(); }, [cond, sec]);
+// 指で さっと はらう。おそい PC でも 本物の 指の 速さに なるよう、時刻を つけて まとめて 送る（ms = かかる 時間）
+async function flick(p, pts, ms = 160) {
+  const c = p.__cdp || (p.__cdp = await p.context().newCDPSession(p)), t0 = Date.now() / 1000, all = [], ev = (type, q, t) => all.push(c.send('Input.dispatchMouseEvent', { type, x: q[0], y: q[1], button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, timestamp: t0 + t / 1000 })), n = (pts.length - 1) * 4;
+  ev('mousePressed', pts[0], 0); for (let i = 1; i <= n; i++) { const k = Math.ceil(i / 4), f = (i - (k - 1) * 4) / 4, a = pts[k - 1], b = pts[k]; ev('mouseMoved', [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], ms * i / n); } ev('mouseReleased', pts[pts.length - 1], ms); await Promise.all(all);
+}
 async function drag(p, pts, o = {}) { await p.mouse.move(pts[0][0], pts[0][1]); await p.mouse.down(); for (const q of pts.slice(1)) { await p.mouse.move(q[0], q[1], { steps: o.steps || 6 }); if (o.delay) await sleep(p, o.delay); } if (o.hold) await sleep(p, o.hold); await p.mouse.up(); }
 
 async function hubTest(env) {
@@ -53,13 +60,13 @@ async function sportsTest(env) {
   const s = await open(env, { vp: 'ip12' }); const p = s.page; const b = await box(p); const cx = b.x + b.width / 2, W = b.width, H = b.height, top = b.y;
   const X = f => b.x + W * f, Y = f => top + H * f;
   // archery
-  await play(p, 'archery'); await sleep(p, 300); await drag(p, [[X(0.5), Y(0.5)], [X(0.55), Y(0.45)], [X(0.52), Y(0.47)]], { hold: 900 }); await wait(p, () => /2\/12/.test(__kb.state().hud), 20000).catch(() => {}); check('archery: an arrow is shot', /2\/12/.test(await hud(p)), await hud(p));
+  await play(p, 'archery'); await sleep(p, 300); await drag(p, [[X(0.5), Y(0.5)], [X(0.55), Y(0.45)], [X(0.52), Y(0.47)]], { hold: 900 }); await sleep(p, 600); await ff(p, '/2\\/12/.test(__kb.state().hud)'); check('archery: an arrow is shot', /2\/12/.test(await hud(p)), await hud(p));
   // disc: flick up
-  await play(p, 'disc'); await sleep(p, 300); await drag(p, [[X(0.5), Y(0.85)], [X(0.52), Y(0.6)], [X(0.55), Y(0.35)]], { steps: 4 }); await wait(p, () => /2\/8/.test(__kb.state().hud), 40000).catch(() => {}); check('disc: a throw is made', /2\/8/.test(await hud(p)), await hud(p));
+  await play(p, 'disc'); await sleep(p, 300); await flick(p, [[X(0.5), Y(0.85)], [X(0.52), Y(0.6)], [X(0.55), Y(0.35)]]); await sleep(p, 600); await ff(p, '/2\\/8/.test(__kb.state().hud)'); check('disc: a throw is made', /2\/8/.test(await hud(p)), await hud(p));
   // hoops
-  await play(p, 'hoops'); await sleep(p, 300); await drag(p, [[X(0.5), Y(0.85)], [X(0.5), Y(0.65)], [X(0.5), Y(0.5)]]); await wait(p, () => /2\/10/.test(__kb.state().hud), 40000).catch(() => {}); check('hoops: a shot is taken', /2\/10/.test(await hud(p)), await hud(p));
+  await play(p, 'hoops'); await sleep(p, 300); await flick(p, [[X(0.5), Y(0.85)], [X(0.5), Y(0.65)], [X(0.5), Y(0.5)]]); await sleep(p, 600); await ff(p, '/2\\/10/.test(__kb.state().hud)'); check('hoops: a shot is taken', /2\/10/.test(await hud(p)), await hud(p));
   // bowling: slide then flick
-  await play(p, 'bowling'); await sleep(p, 300); const s0 = (await st(p)).status; await drag(p, [[X(0.5), Y(0.75)], [X(0.52), Y(0.65)], [X(0.52), Y(0.45)], [X(0.52), Y(0.3)]], { steps: 3 }); await wait(p, s => __kb.state().status !== s, s0, 40000).catch(() => {}); const s1 = (await st(p)).status; check('bowling: a ball is rolled', s1 !== s0 && /本|ストライク|スペア|ガター|もういちど|つぎ/.test(s1), [s0, s1]);
+  await play(p, 'bowling'); await sleep(p, 300); const s0 = (await st(p)).status; await flick(p, [[X(0.5), Y(0.75)], [X(0.52), Y(0.65)], [X(0.52), Y(0.45)], [X(0.52), Y(0.3)]]); await sleep(p, 600); await ff(p, '__kb.state().status !== ' + JSON.stringify(s0)); const s1 = (await st(p)).status; check('bowling: a ball is rolled', s1 !== s0 && /本|ストライク|スペア|ガター|もういちど|つぎ/.test(s1), [s0, s1]);
   // golf: pull back
   await play(p, 'golf'); await sleep(p, 800); await p.mouse.click(X(0.5), Y(0.5)); await sleep(p, 900); await drag(p, [[X(0.5), Y(0.62)], [X(0.5), Y(0.78)], [X(0.5), Y(0.9)]], { hold: 200 }); await sleep(p, 9000); check('golf: a stroke is counted', /2打め/.test(await hud(p)), await hud(p));
   // jump: tap at the flag, then balance with arrow keys
@@ -68,13 +75,13 @@ async function sportsTest(env) {
   // kendo: arrows
   await play(p, 'kendo'); await sleep(p, 300); for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) { await p.keyboard.press(k); await sleep(p, 250); } await drag(p, [[X(0.6), Y(0.5)], [X(0.2), Y(0.5)]], { steps: 3 }); check('kendo: swipes and keys run', /3/.test(await hud(p)), await hud(p));
   { // 右を なぞる = なぞった向きに 切る、左を おさえる = 受ける（まわすと 刀も まわる）、はなすと やめる
-    await play(p, 'kendo'); await wait(p, () => __sports.venue.run && __sports.venue.run.phase === 'fight', 30000); await p.evaluate(() => { __sports.venue.run.ai.t = 999; window.__sw = []; const r = __sports.venue.run, e = r.ev.push; r.ev.push = function (x) { if (x.e === 'swing' && x.who === 0) __sw.push(x.k); return e.apply(this, arguments); }; });
-    const swipe = async (x0, y0, x1, y1) => { await drag(p, [[X(x0), Y(y0)], [X(x1), Y(y1)]], { steps: 3 }); await wait(p, () => __sports.venue.run.f[0].st === 'idle', 20000); };
+    await play(p, 'kendo'); await sleep(p, 300); await ff(p, "__sports.venue.run && __sports.venue.run.phase === 'fight'"); await p.evaluate(() => { __sports.venue.run.ai.t = 999; window.__sw = []; const r = __sports.venue.run, e = r.ev.push; r.ev.push = function (x) { if (x.e === 'swing' && x.who === 0) __sw.push(x.k); return e.apply(this, arguments); }; });
+    const swipe = async (x0, y0, x1, y1) => { const n = await p.evaluate(() => __sw.length); await flick(p, [[X(x0), Y(y0)], [X(x1), Y(y1)]]); await wait(p, n => __sw.length > n && __sports.venue.run.f[0].st === 'idle', n, 20000).catch(() => {}); };
     await swipe(0.55, 0.5, 0.9, 0.5); await swipe(0.7, 0.35, 0.7, 0.65); await swipe(0.9, 0.5, 0.55, 0.5); const ks = await p.evaluate(() => __sw.join()); check('kendo: a swipe cuts the way it was drawn (right, down, left)', ks === '0,6,4', ks);
     await p.mouse.move(X(0.15), Y(0.6)); await p.mouse.down(); await p.mouse.move(X(0.15), Y(0.45), { steps: 4 }); await sleep(p, 200); const g = await p.evaluate(() => ({ st: __sports.venue.run.f[0].st, up: Math.abs(Math.sin(__sports.venue.run.f[0].g)) })); await p.mouse.up(); await sleep(p, 200); check('kendo: holding the left guards and turning the finger turns the blade', g.st === 'guard' && g.up > 0.9, g); check('kendo: letting go lowers the guard', (await p.evaluate(() => __sports.venue.run.f[0].st)) !== 'guard');
   }
   // canoe: alternate keys after the countdown
-  await play(p, 'canoe'); await sleep(p, 1800); for (let i = 0; i < 10; i++) { await p.keyboard.press(i % 2 ? 'KeyD' : 'KeyA'); await sleep(p, 600); } const m = /(\d+)\//.exec(await hud(p)); check('canoe: rowing moves the boat', m && +m[1] > 5, await hud(p));
+  await play(p, 'canoe'); await ff(p, 'false', 4); for (let i = 0; i < 10; i++) { await p.keyboard.press(i % 2 ? 'KeyD' : 'KeyA'); await ff(p, 'false', 0.6); } const m = /(\d+)\//.exec(await hud(p)); check('canoe: rowing moves the boat', m && +m[1] > 5, await hud(p));
   // table tennis and tennis: swipe to serve
   for (const id of ['pingpong', 'tennis']) { await play(p, id); await sleep(p, 400); await drag(p, [[X(0.5), Y(0.85)], [X(0.55), Y(0.55)], [X(0.6), Y(0.3)]], { steps: 3 }); await sleep(p, 2500); for (let i = 0; i < 6; i++) { await drag(p, [[X(0.5), Y(0.85)], [X(0.52), Y(0.6)], [X(0.55), Y(0.4)]], { steps: 3 }); await sleep(p, 500); } check(id + ': a rally is played without errors', (await st(p)).mode === 'play', await hud(p)); }
   // cycling: steer
@@ -181,7 +188,7 @@ async function variantsTest(env) {
     if (lang === 'en') { const jp = await p.evaluate(`(${jpScan})(true)`); check('English bowling card has no Japanese', jp.length === 0, jp.slice(0, 5)); }
     await p.locator('#segB .opt[data-b="pins100"]').click(); await p.locator('#segLn .opt[data-n="dry"]').click(); await p.click('#goBtn'); await sleep(p, 300); let a = await st(p); if (a.ov === 'tut') await p.click('#tNext'); await sleep(p, 500); a = await st(p);
     check(lang + ': 100-pin challenge starts on a dry lane', a.mode === 'play' && /1\/10/.test(a.hud), a.hud);
-    const b = await box(p); await drag(p, [[b.x + b.width * 0.5, b.y + b.height * 0.75], [b.x + b.width * 0.5, b.y + b.height * 0.5], [b.x + b.width * 0.5, b.y + b.height * 0.3]], { steps: 3 }); await sleep(p, 6500); const s2 = (await st(p)).status; check(lang + ': a ball is rolled in the variant', /本|pins|ストライク|STRIKE|ガター|Gutter|スペア|SPARE|つぎの1投|Next ball/.test(s2), s2);
+    const b = await box(p); await flick(p, [[b.x + b.width * 0.5, b.y + b.height * 0.75], [b.x + b.width * 0.5, b.y + b.height * 0.5], [b.x + b.width * 0.5, b.y + b.height * 0.3]]); await sleep(p, 600); await ff(p, '/本|pins|ストライク|STRIKE|ガター|Gutter|スペア|SPARE|つぎの1投|Next ball/.test(__kb.state().status)'); const s2 = (await st(p)).status; check(lang + ': a ball is rolled in the variant', /本|pins|ストライク|STRIKE|ガター|Gutter|スペア|SPARE|つぎの1投|Next ball/.test(s2), s2);
     await p.evaluate(() => __sports.showCard('tennis')); check(lang + ': tennis card shows opponent style and doubles', (await p.locator('#segO .opt').count()) === 4 && (await p.locator('#segDb .opt').count()) === 2);
     if (lang === 'en') { const jp = await p.evaluate(`(${jpScan})(true)`); check('English tennis card has no Japanese', jp.length === 0, jp.slice(0, 5)); }
     await p.locator('#segO .opt[data-o="power"]').click(); await p.locator('#segDb .opt[data-db="1"]').click(); await p.click('#goBtn'); await sleep(p, 300); a = await st(p); if (a.ov === 'tut') await p.click('#tNext'); await sleep(p, 600);
@@ -197,9 +204,9 @@ async function variants2Test(env) {
       await p.evaluate(i => __sports.showCard(i), id); check(lang + ': ' + id + ' card has format options', (await p.locator('#segB .opt').count()) === 3);
       if (lang === 'en') { const jp = await p.evaluate(`(${jpScan})(true)`); check('English ' + id + ' card has no Japanese', jp.length === 0, jp.slice(0, 5)); }
       await p.locator('#segB .opt[data-b="' + v + '"]').click(); await p.click('#goBtn'); await sleep(p, 300); let a = await st(p); if (a.ov === 'tut') await p.click('#tNext'); await sleep(p, 700); a = await st(p); check(lang + ': ' + id + ' ' + v + ' starts', a.mode === 'play' && hudRe.test(a.hud), a.hud);
-      const b = await b0(); if (id === 'archery') { await drag(p, [[b.x + b.width * 0.5, b.y + b.height * 0.5], [b.x + b.width * 0.55, b.y + b.height * 0.45]], { hold: 900 }); await wait(p, () => /2\/12/.test(__kb.state().hud), 20000).catch(() => {}); check(lang + ': a moving-target arrow is shot', /2\/12/.test(await hud(p)), await hud(p)); }
+      const b = await b0(); if (id === 'archery') { await drag(p, [[b.x + b.width * 0.5, b.y + b.height * 0.5], [b.x + b.width * 0.55, b.y + b.height * 0.45]], { hold: 900 }); await sleep(p, 600); await ff(p, '/2\\/12/.test(__kb.state().hud)'); check(lang + ': a moving-target arrow is shot', /2\/12/.test(await hud(p)), await hud(p)); }
       else if (id === 'kendo') { for (let i = 0; i < 12; i++) { await p.keyboard.press(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'][i % 4]); await sleep(p, 250); } check(lang + ': cut-through runs', (await st(p)).mode === 'play'); }
-      else { await drag(p, [[b.x + b.width * 0.2, b.y + b.height * 0.7], [b.x + b.width * 0.4, b.y + b.height * 0.5], [b.x + b.width * 0.5, b.y + b.height * 0.42]]); await sleep(p, 2500); check(lang + ': a contest shot is taken', /2\/25/.test(await hud(p)), await hud(p)); }
+      else { await flick(p, [[b.x + b.width * 0.2, b.y + b.height * 0.7], [b.x + b.width * 0.4, b.y + b.height * 0.5], [b.x + b.width * 0.5, b.y + b.height * 0.42]]); await sleep(p, 600); await ff(p, '/2\\/25/.test(__kb.state().hud)'); check(lang + ': a contest shot is taken', /2\/25/.test(await hud(p)), await hud(p)); }
     }
     check(lang + ': no page errors', !s.log.pageErrors.length, s.log.pageErrors.slice(0, 3)); await s.close();
   }
@@ -283,7 +290,7 @@ async function flightTest(env) {
   await p.click('#ctl [data-id="fly"]'); let a = await st(p); check('flight card opens', a.ov === 'flight', a); await p.click('#goBtn'); await sleep(p, 600); a = await st(p); check('flight starts', a.mode === 'play' && /リング/.test(a.hud), a);
   const b = await box(p); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.down(); await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2 - 60, { steps: 5 }); await sleep(p, 4500); await p.mouse.up();
   const f = await p.evaluate(() => __sports.venue.flight()); check('the plane takes off and flies', f && !f.ground && f.v > 20, f && { v: f.v, g: f.ground }); await shot(p, 'flight');
-  await p.evaluate(() => { const f = __sports.venue.flight(), q = f.world.sights[1]; Object.assign(f, { ground: false, state: 'air', x: q.x, z: q.z, y: 70, v: 40, mode: 'free', relaxed: true }); }); check('flying over a sight adds it to the stamp book', await p.waitForFunction(() => __kb.state().save.bk.s === 2, null, { timeout: 25000 }).then(() => true, () => false)); await shot(p, 'flight-sight');
+  await p.evaluate(() => { const f = __sports.venue.flight(), q = f.world.sights[1]; Object.assign(f, { ground: false, state: 'air', x: q.x, z: q.z, y: 70, v: 40, mode: 'free', relaxed: true }); }); check('flying over a sight adds it to the stamp book', await p.waitForFunction(() => __kb.state().save.bk.s & 2, null, { timeout: 25000 }).then(() => true, () => false)); await shot(p, 'flight-sight');
   await p.click('#ctl [data-id="photo"]'); await sleep(p, 500); await p.keyboard.down('ArrowLeft'); await sleep(p, 600); await p.keyboard.up('ArrowLeft'); await p.click('#ctl [data-id="quit"]'); await sleep(p, 600); a = await st(p); check('quitting shows a result', a.ov === 'result', a);
   check('no page errors', !s.log.pageErrors.length, s.log.pageErrors.slice(0, 3)); await s.close();
 }
