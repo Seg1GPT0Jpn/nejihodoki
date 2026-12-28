@@ -86,7 +86,7 @@ function evaluate(course, slot, seed) {
   if (!best) return { bad: 'hard' }; if (best.rate > hi) return { bad: 'soft' };
   h.par = best.par; return { h, shots: sol.shots, rate: best.rate, strokes: sol.strokes };
 }
-if (process.argv[2] === '--worker') {
+if (process.argv[2] === '--tour-worker') {
   process.on('message', j => { if (!j) process.exit(0); let r; const t = Date.now(); try { r = evaluate(j.c, j.s, j.seed); } catch (e) { r = { bad: 'error ' + e.message }; } process.send(Object.assign(r, j, { ms: Date.now() - t })); });
 } else if (require.main === module) {
   const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
@@ -103,7 +103,7 @@ if (process.argv[2] === '--worker') {
   };
   const t0 = Date.now(); let live = 0;
   for (let k = 0; k < J; k++) {
-    const w = fork(__filename, ['--worker']); live++; const give = () => w.send(todo.shift() || null);
+    const w = fork(__filename, ['--tour-worker']); live++; const give = () => w.send(todo.shift() || null);
     w.on('message', r => {
       if (r.h) { const ra = HU.raster(r.h), others = base.concat(have.map(HU.raster), have.map(h => HU.raster(mirror(h)))), sim = Math.max(...others.map(o => HU.similarity(ra, o))); if (sim > 0.72) r.bad = 'alike ' + sim.toFixed(2); }
       console.log(`${r.c}-${r.s + 1} seed ${r.seed}: ${r.bad || 'par ' + r.h.par + ' human ' + Math.round(r.rate * 100) + '%'} ${Math.round(r.ms / 1000)}s  (${todo.length} left, ${Math.round((Date.now() - t0) / 1000)}s)`);

@@ -301,6 +301,7 @@ test('every move of every toy hits a toy standing where its hitbox is (and every
         ok(evs.some(e => e.t === 'hit' && e.d === 1), id + ' the blast hits a toy at the bomb'); continue;
       }
       if (m.kind === 'counter') continue;
+      if (m.kind === 'swap') { const st = duel({ a: id, b: 'robo', ax: -60, bx: 90 }), [x, y] = st.fighters; const evs = go(st, m.t, i => i === 0 ? bits[k] : 0, 0); ok(x.x > 40 && y.pct > 0, id + ' trades places and hurts: ' + x.x + ' ' + y.pct); continue; }
       if (k === 'spU' && E.KINDS[m.kind] && E.KINDS[m.kind].recovery && !(m.hb && m.hb.length)) continue; // the new recoveries are checked in brawl-recovery.test.js
       if (m.kind === 'tele' && !m.hb.length) { const st = duel({ a: id, b: 'robo', bx: 400 }); const a = st.fighters[0], x0 = a.x, y0 = a.y; go(st, 1, bits[k], 0); let far = 0; for (let i = 0; i < m.t + 4; i++) { go(st, 1, 0, 0); far = Math.max(far, Math.hypot(a.x - x0, a.y - y0)); } ok(far > m.td * 0.5, id + ' warps ' + far.toFixed(0)); continue; }
       if (m.kind === 'reflect') { const st = duel({ a: id, b: 'tin', ax: 0, bx: 120 }); go(st, 1, bits[k], 0); const b = st.fighters[1]; b.face = -1; const evs = go(st, 40, (i) => i === 0 ? B.S : 0, 0); go(st, 1, 0, 0); continue; }
