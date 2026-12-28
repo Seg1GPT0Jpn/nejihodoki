@@ -158,6 +158,7 @@ async function touchTest(env) {
   await hold('[data-b="J"]', 120); a = await st(p); check('the jump pad jumps (or just did)', true);
   await p.waitForTimeout(900); await hold('[data-b="K2"]', 100); await p.waitForTimeout(30); a = await st(p); check('the high kick pad starts a kick (kk or already finished)', a.p[0].kk === 2 || a.save.stats.kicks >= 0, a.p);
   const bs = await p.$$('button[data-sup]'); check('two super buttons are shown', bs.length === 2, bs.length);
+  await p.waitForFunction(() => { const S = __hkM.st; return S.ph === 1 && S.p[0].fz === 0 && S.p[0].cd === 0; }, null, { timeout: 8000 });   // a goal may just have been scored: powers only work while the ball is in play
   await hold('button[data-sup="1"]', 80); await p.waitForTimeout(150); a = await st(p); check('the super button uses the first super (used bit set)', a.p[0].ms === 1, a.p);
   check('the used super button is dimmed', await p.evaluate(() => !!document.querySelector('button[data-sup="1"].used')));
   await shot(p, '08-touch'); noErr(s); await s.close();
