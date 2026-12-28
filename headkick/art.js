@@ -156,6 +156,8 @@
     c.globalCompositeOperation = 'source-over';
     heads.set(key, cv); return cv;
   }
+  // しあいの前に よく使う顔を作っておく（とちゅうで重くならない）
+  function warm(id, cos, d) { const ch = charOf(id), cs = cos || []; for (const gx of [-1, 0, 1]) for (const gy of [-1, 0]) headSprite(ch, cs, 0, d, gx, gy); for (const ex of [1, 2, 3, 4, 5]) headSprite(ch, cs, ex, d, d, 0); }
   function drawHead(c, ch, cs, ex, d, gx, gy, k) { const R = C.PL.HEAD_R * k, sp = headSprite(ch, cs, ex, d, gx, gy), w = R * HS * 2; c.drawImage(sp, -w / 2, -w / 2 - R * 0.45, w, w); }
 
   function boot(c, x, y, r, d, col, rot) {
@@ -166,9 +168,27 @@
     c.strokeStyle = '#fff'; c.lineWidth = r * 0.16; c.beginPath(); c.moveTo(r * 0.25, -r * 0.55); c.lineTo(r * 0.62, -r * 0.2); c.moveTo(-r * 0.05, -r * 0.45); c.lineTo(r * 0.3, 0); c.stroke();
     c.restore();
   }
+  let shCv = null;
+  function shadow(c, x, y, rx, ry, a) { if (!shCv) { shCv = document.createElement('canvas'); shCv.width = 96; shCv.height = 32; const q = shCv.getContext('2d'); q.scale(48, 16); q.translate(1, 1); const g = q.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, '#0a0a1e'); g.addColorStop(0.55, 'rgba(10,10,30,.75)'); g.addColorStop(1, 'rgba(10,10,30,0)'); circ(q, 0, 0, 1, g, 0); } const o = c.globalAlpha; c.globalAlpha = o * a; c.drawImage(shCv, x - rx, y - ry, rx * 2, ry * 2); c.globalAlpha = o; }
   function limb(c, x0, y0, qx, qy, x1, y1, w, col) {
     c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(qx, qy, x1, y1);
     c.strokeStyle = INK; c.lineWidth = w + 4.4; c.stroke(); c.strokeStyle = shade(col, -0.16); c.lineWidth = w; c.stroke(); c.strokeStyle = col; c.lineWidth = w * 0.62; c.stroke();
+  }
+  // どう（ユニフォーム・パンツ・番号）も 1枚の絵にしておく。s=1・足もと y=72 で描く
+  const torsos = new Map();
+  function torso(ch, ja, jb, d) {
+    const key = ch.id + ja + jb + d; let cv = torsos.get(key); if (cv) return cv; if (torsos.size > 24) torsos.clear();
+    cv = document.createElement('canvas'); cv.width = Math.ceil(62 * HK); cv.height = Math.ceil(60 * HK); const c = cv.getContext('2d'); c.scale(HK, HK);
+    const x = 31, yG = 72, s = 1, bw = 42, top = yG - 64, idx = C.CHARS.indexOf(ch);
+    // パンツとユニフォーム
+    c.beginPath(); c.moveTo(x - bw * 0.46, yG - 34 * s); c.lineTo(x + bw * 0.46, yG - 34 * s); c.lineTo(x + bw * 0.5, yG - 17 * s); c.lineTo(x + 2 * s, yG - 17 * s); c.lineTo(x, yG - 22 * s); c.lineTo(x - 2 * s, yG - 17 * s); c.lineTo(x - bw * 0.5, yG - 17 * s); c.closePath(); fs(c, jb, 2.4);
+    const jersey = () => { c.beginPath(); c.moveTo(x - bw * 0.42, top + 4 * s); c.quadraticCurveTo(x, top - 3 * s, x + bw * 0.42, top + 4 * s); c.quadraticCurveTo(x + bw * 0.56, top + 20 * s, x + bw * 0.47, yG - 29 * s); c.lineTo(x - bw * 0.47, yG - 29 * s); c.quadraticCurveTo(x - bw * 0.56, top + 20 * s, x - bw * 0.42, top + 4 * s); c.closePath(); };
+    jersey(); c.fillStyle = ja; c.fill(); c.save(); jersey(); c.clip(); c.fillStyle = jb;
+    const pat = idx % 5; if (pat === 1) for (let i = -2; i <= 2; i++) c.fillRect(x + i * 12 * s - 2.6 * s, top - 4 * s, 5.2 * s, 50 * s); else if (pat === 2) { c.beginPath(); c.moveTo(x - bw * 0.6, top + 4 * s); c.lineTo(x - bw * 0.3, top - 2 * s); c.lineTo(x + bw * 0.6, yG - 38 * s); c.lineTo(x + bw * 0.6, yG - 26 * s); c.closePath(); c.fill(); } else if (pat === 3) for (let i = 0; i < 3; i++) c.fillRect(x - bw, top + (6 + i * 12) * s, bw * 2, 5 * s); else if (pat === 4) c.fillRect(x - bw, top - 4 * s, bw * 2, 12 * s);
+    const g = c.createLinearGradient(x - bw * 0.5, 0, x + bw * 0.5, 0); g.addColorStop(0, 'rgba(255,255,255,.3)'); g.addColorStop(0.35, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(40,10,50,.34)'); c.fillStyle = g; c.fillRect(x - bw, top - 6 * s, bw * 2, 60 * s); c.restore();
+    jersey(); fs(c, null, 2.4);
+    c.font = '900 ' + Math.round(16 * s) + 'px "M PLUS Rounded 1c", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3.4 * s; c.strokeStyle = 'rgba(30,18,26,.75)'; const no = String(1 + (idx % 23)); c.strokeText(no, x + d * 2 * s, top + 21 * s); c.fillStyle = '#fff'; c.fillText(no, x + d * 2 * s, top + 21 * s);
+    torsos.set(key, cv); return cv;
   }
   // 1人を描く。x, groundY＝足もとの y（画面）。o: { h, sc, d, vx, ex, t, alpha, p（engine のプレイヤー。あれば足の位置をそこから）, kk, sq（つぶれ -1〜1）, gx, gy }
   function drawChar(c, id, x, groundY, o) {
@@ -176,7 +196,7 @@
     const cs = o.cos || [], skin = SKIN[L[0] & 3], ja = cs[0] >= 0 ? CSET[cs[0]] : OUT[L[5] % OUT.length], jb = OUT[L[6] % OUT.length], bootC = cs[1] >= 0 ? CSET[cs[1]] : jb;
     const yG = groundY - h, vx = o.vx || 0;
     c.save(); if (o.alpha != null) c.globalAlpha = o.alpha;
-    if (!o.noShadow) { c.save(); c.globalAlpha = (o.alpha == null ? 1 : o.alpha) * clamp(0.42 - h / 420, 0.1, 0.42); const k = 1 - h / 700; c.translate(x, groundY + 3); c.scale(44 * s * k, 11 * s * k); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(10,10,30,1)'); g.addColorStop(0.55, 'rgba(10,10,30,.75)'); g.addColorStop(1, 'rgba(10,10,30,0)'); circ(c, 0, 0, 1, g, 0); c.restore(); }
+    if (!o.noShadow) { const k = 1 - h / 700; shadow(c, x, groundY + 3, 44 * s * k, 11 * s * k, clamp(0.42 - h / 420, 0.1, 0.42)); }
     const moving = Math.abs(vx) > 40 && h <= 0, ph = t * 0.42 * (vx * d < 0 ? -1 : 1), run = moving ? Math.sin(ph) : 0, air = h > 2, lean = clamp(vx / 330, -1.4, 1.4) * 0.09 + (o.kk ? -d * 0.1 : 0);
     const hipY = yG - 24 * s, breathe = moving || air ? 0 : Math.sin(t * 0.08) * 0.8 * s, sock = jb;
     if (cs[4] >= 0) cosTail(c, cs[4], x, yG - 26 * s, d, s);
@@ -200,14 +220,7 @@
       c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo(ax + k * 5 * s, ay + (cheer ? 0 : 5) * s, (ax + hx) / 2 + k * 2 * s, (ay + hy) / 2); c.strokeStyle = INK; c.lineWidth = 13.4 * s; c.stroke(); c.strokeStyle = shade(ja, -0.08); c.lineWidth = 9.4 * s; c.stroke();
     };
     arm(-d);
-    // パンツとユニフォーム
-    c.beginPath(); c.moveTo(x - bw * 0.46, yG - 34 * s); c.lineTo(x + bw * 0.46, yG - 34 * s); c.lineTo(x + bw * 0.5, yG - 17 * s); c.lineTo(x + 2 * s, yG - 17 * s); c.lineTo(x, yG - 22 * s); c.lineTo(x - 2 * s, yG - 17 * s); c.lineTo(x - bw * 0.5, yG - 17 * s); c.closePath(); fs(c, jb, 2.4);
-    const jersey = () => { c.beginPath(); c.moveTo(x - bw * 0.42, top + 4 * s); c.quadraticCurveTo(x, top - 3 * s, x + bw * 0.42, top + 4 * s); c.quadraticCurveTo(x + bw * 0.56, top + 20 * s, x + bw * 0.47, yG - 29 * s); c.lineTo(x - bw * 0.47, yG - 29 * s); c.quadraticCurveTo(x - bw * 0.56, top + 20 * s, x - bw * 0.42, top + 4 * s); c.closePath(); };
-    jersey(); c.fillStyle = ja; c.fill(); c.save(); jersey(); c.clip(); c.fillStyle = jb;
-    const pat = idx % 5; if (pat === 1) for (let i = -2; i <= 2; i++) c.fillRect(x + i * 12 * s - 2.6 * s, top - 4 * s, 5.2 * s, 50 * s); else if (pat === 2) { c.beginPath(); c.moveTo(x - bw * 0.6, top + 4 * s); c.lineTo(x - bw * 0.3, top - 2 * s); c.lineTo(x + bw * 0.6, yG - 38 * s); c.lineTo(x + bw * 0.6, yG - 26 * s); c.closePath(); c.fill(); } else if (pat === 3) for (let i = 0; i < 3; i++) c.fillRect(x - bw, top + (6 + i * 12) * s, bw * 2, 5 * s); else if (pat === 4) c.fillRect(x - bw, top - 4 * s, bw * 2, 12 * s);
-    const g = c.createLinearGradient(x - bw * 0.5, 0, x + bw * 0.5, 0); g.addColorStop(0, 'rgba(255,255,255,.3)'); g.addColorStop(0.35, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(40,10,50,.34)'); c.fillStyle = g; c.fillRect(x - bw, top - 6 * s, bw * 2, 60 * s); c.restore();
-    jersey(); fs(c, null, 2.4);
-    c.font = '900 ' + Math.round(16 * s) + 'px "M PLUS Rounded 1c", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3.4 * s; c.strokeStyle = 'rgba(30,18,26,.75)'; const no = String(1 + (idx % 23)); c.strokeText(no, x + d * 2 * s, top + 21 * s); c.fillStyle = '#fff'; c.fillText(no, x + d * 2 * s, top + 21 * s);
+    { const q = torso(ch, ja, jb, d), k = s / HK; c.drawImage(q, x - q.width / 2 * k, yG - 72 * s + breathe, q.width * k, q.height * k); }
     c.restore();
     // まえの足（キックはここ）
     if (o.p) {
@@ -221,7 +234,7 @@
     const sq = clamp(o.sq || 0, -1, 1), hy = yG - C.PL.HEAD_Y * s + breathe * 1.4 + (moving ? Math.abs(Math.sin(ph)) * -2 * s : 0) + sq * 5 * s;
     c.save(); c.translate(x + lean * 40 * s, hy); c.rotate(lean * 0.9); c.scale(1 + sq * 0.09, 1 - sq * 0.1);
     let ex = o.ex || 0; if (!ex && o.kk) ex = 4; if (!ex && (t + idx * 37) % 190 < 7) ex = 5;
-    drawHead(c, ch, cs, ex, d, o.gx == null ? d : o.gx, o.gy || 0, s);
+    drawHead(c, ch, cs, ex, d, ex || o.gx == null ? d : o.gx, ex ? 0 : Math.min(0, o.gy || 0), s);
     c.restore();
     c.restore();
   }
@@ -263,7 +276,7 @@
     }
     c.restore();
   }
-  function ballShadow(c, x, by) { const G = C.GROUND, k = clamp(1 - (G - by) / 620, 0.25, 1); c.save(); c.globalAlpha = 0.45 * k; c.translate(x, G + 4); c.scale(24 * (1.35 - k * 0.35), 6.5); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, '#0a0a1e'); g.addColorStop(0.6, 'rgba(10,10,30,.7)'); g.addColorStop(1, 'rgba(10,10,30,0)'); circ(c, 0, 0, 1, g, 0); c.restore(); }
+  function ballShadow(c, x, by) { const k = clamp(1 - (C.GROUND - by) / 620, 0.25, 1); shadow(c, x, C.GROUND + 4, 24 * (1.35 - k * 0.35), 6.5, 0.45 * k); }
 
   // ---------------------------------------------------------------- スタジアム（動かないところは1枚の絵。お客さんは2組に分けて、交互にはねる）
   const bgCache = {};
@@ -363,24 +376,32 @@
     const names = ['HIMATSUBUSHI', '★ KOBO ★', 'PONTA CUP', 'HEADER!!', 'GO! GO!', 'PON COLA']; for (let i = 0; i < 8; i++) { const x = i * 120, col = [S.crowd[i % S.crowd.length], '#fff', shade(near, -0.42)][i % 3]; const g = b.createLinearGradient(0, 2, 0, 36); g.addColorStop(0, shade(col, 0.2)); g.addColorStop(1, col === '#fff' ? '#dfe4f2' : col); rr(b, x + 1.5, 3, 117, 32, 3); b.fillStyle = g; b.fill(); b.strokeStyle = 'rgba(20,15,40,.55)'; b.lineWidth = 2; b.stroke(); b.fillStyle = i % 3 === 2 ? '#fff' : '#2b2140'; b.font = '900 17px "M PLUS Rounded 1c", sans-serif'; b.textAlign = 'center'; b.textBaseline = 'middle'; b.fillText(names[(i + idx) % names.length], x + 60, 20, 106); b.fillStyle = 'rgba(255,255,255,.2)'; b.fillRect(x + 4, 5, 112, 8); }
     // まわりを少し暗く
     const over = layer(Math.ceil(w / 4), Math.ceil(h / 4)), o = over.getContext('2d'); o.scale(k / 4, k / 4); const vg = o.createRadialGradient(W / 2, H * 0.5, 260, W / 2, H * 0.5, 640); vg.addColorStop(0, 'rgba(10,5,40,0)'); vg.addColorStop(1, 'rgba(10,5,40,.42)'); o.fillStyle = vg; o.fillRect(0, 0, W, H);
-    return (bgCache[key] = { bg: cv, crowd, boards: bd, over, y0, ch });
+    c.drawImage(over, 0, 0, W, H); for (const q of cc) { q.globalCompositeOperation = 'source-atop'; q.drawImage(over, 0, 0, W, H); } b.globalCompositeOperation = 'source-atop'; b.drawImage(over, 0, -(yBoard - 3), W, H);
+    return (bgCache[key] = { bg: cv, crowd, boards: bd, y0, ch });
   }
   function stageBg(idx, w, h) { return stageLayers(idx, w, h).bg; }
   // fever 0〜1：ゴールのあとの もりあがり
-  function drawStage(c, idx, w, h, t, fever) {
-    const L = stageLayers(idx, w, h), W = C.W, f = fever || 0; c.drawImage(L.bg, 0, 0, W, C.H);
+  function drawStage(c, idx, w, h, t, fever, ext) {
+    const L = stageLayers(idx, w, h), W = C.W, f = fever || 0; c.drawImage(L.bg, 0, 0, W, C.H); if (ext) c.drawImage(L.bg, 0, h - 3, w, 3, 0, C.H - 1, W, ext + 2);
     for (let i = 0; i < 2; i++) { const u = Math.abs(Math.sin(t * (0.05 + f * 0.13) + i * 1.57)) * (1.6 + f * 11); c.drawImage(L.crowd[i], 0, L.y0 - u, W, L.ch); }
     c.drawImage(L.boards, 0, yBoard - 3, W, 38);
     if (f > 0 || (t % 90) < 12) for (let i = 0; i < (f ? 5 : 1); i++) { const s = Math.sin((t >> 3) * 12.9898 + i * 78.2) * 43758.5, q = s - Math.floor(s), r = 12 + 10 * f, x = q * W, y = yStand + 14 + ((q * 977) % 1) * 84, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)'); circ(c, x, y, r, g, 0); }
   }
-  function drawVignette(c, idx, w, h) { c.drawImage(stageLayers(idx, w, h).over, 0, 0, C.W, C.H); }
 
   // ---------------------------------------------------------------- ゴール（奥の柱・屋根・あみ／手前のあみは ボールのあとに描く）。pull＝{ y, k } ボールが入ったところが ふくらむ
   function net(c, P, nu, nv, pull) { c.beginPath(); for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const p = P(i / nu, j / nv); j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); } for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const p = P(i / nu, j / nv); i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); } c.stroke(); }
   const post = (c, x0, y0, x1, y1, w) => { c.lineCap = 'round'; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.strokeStyle = INK; c.lineWidth = w + 3.6; c.stroke(); c.strokeStyle = '#c9cfe0'; c.lineWidth = w; c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = w * 0.55; c.stroke(); };
   function goalGeo(side) { const W = C.W, D = C.GOAL.DEPTH, m = x => (side === 0 ? x : W - x); return { m, D, G: C.GROUND }; }
   const bulge = (pull, u, y) => (pull && pull.k > 0 ? pull.k * 26 * Math.exp(-Math.pow((y - pull.y) / 46, 2)) * u : 0);
-  function drawGoal(c, side, by, t, glow, pull) {
+  const gcv = {};   // うごいていない あみは 1枚の絵にして使いまわす
+  function baked(c, fn, tag, side, by, t, glow, pull) {
+    if (glow || (pull && pull.k > 0.02)) return fn(c, side, by, t, glow, pull);
+    const k = c.getTransform().a, key = tag + side + '|' + Math.round(by) + '|' + k.toFixed(3), x0 = side ? C.W - C.GOAL.DEPTH - 10 : -4, y0 = by - 30, w = C.GOAL.DEPTH + 14, h = C.GROUND + 30 - y0; let q = gcv[key];
+    if (!q) { for (const o of Object.keys(gcv)) if (Object.keys(gcv).length > 12) delete gcv[o]; q = gcv[key] = layer(Math.ceil(w * k), Math.ceil(h * k)); const g = q.getContext('2d'); g.scale(k, k); g.translate(-x0, -y0); fn(g, side, by, 0, false, null); }
+    c.drawImage(q, x0, y0, q.width / k, q.height / k);
+  }
+  const drawGoal = (c, ...a) => baked(c, goalBack, 'b', ...a), drawGoalFront = (c, ...a) => baked(c, goalFrontRaw, 'f', ...a);
+  function goalBack(c, side, by, t, glow, pull) {
     const { m, D, G } = goalGeo(side), yb = G - 20, dy = 15;
     c.save(); c.fillStyle = 'rgba(14,16,40,.24)'; c.beginPath(); c.moveTo(m(0), by - dy); c.lineTo(m(D - 9), by - dy); c.lineTo(m(D - 9), yb); c.lineTo(m(0), yb + 6); c.closePath(); c.fill();
     if (glow) { const g = c.createLinearGradient(m(0), 0, m(D), 0); g.addColorStop(0, 'rgba(255,225,110,.1)'); g.addColorStop(1, 'rgba(255,225,110,' + (0.42 + 0.18 * Math.sin(t * 0.3)) + ')'); c.fillStyle = g; c.fillRect(Math.min(m(0), m(D)), by - dy, D, G - by + dy); }
@@ -390,7 +411,7 @@
     post(c, m(D - 9), yb, m(D - 9), by - dy, 5);
     c.restore();
   }
-  function drawGoalFront(c, side, by, t, glow, pull) {
+  function goalFrontRaw(c, side, by, t, glow, pull) {
     const { m, D, G } = goalGeo(side), yn = G + 13;
     c.save(); c.strokeStyle = 'rgba(255,255,255,.62)'; c.lineWidth = 1.25;
     net(c, (u, v) => { const y = by + (yn - by) * v; return [m(D * u - bulge(pull, 1 - u * u, y)), y + Math.sin(u * Math.PI) * 2]; }, 6, 13);
@@ -471,5 +492,5 @@
   const urls = {};
   function supURL(id) { if (urls[id]) return urls[id]; const cv = layer(112, 112); supIcon(cv.getContext('2d'), id, 56, 56, 52); return (urls[id] = cv.toDataURL()); }
 
-  root.HeadkickArt = { CSET, cosHat, cosEye, cosTail, drawChar, portrait, drawBall, ballShadow, stageBg, drawStage, drawVignette, drawGoal, drawGoalFront, drawKeeper, drawWall, auraBack, auraFront, ballAura, supIcon, supURL, star, SKIN, HAIR, OUT, shade, rr, circ, ell, poly, fs };
+  root.HeadkickArt = { CSET, cosHat, cosEye, cosTail, drawChar, portrait, drawBall, ballShadow, stageBg, drawStage, warm, drawGoal, drawGoalFront, drawKeeper, drawWall, auraBack, auraFront, ballAura, supIcon, supURL, star, SKIN, HAIR, OUT, shade, rr, circ, ell, poly, fs };
 })(typeof window !== 'undefined' ? window : globalThis);

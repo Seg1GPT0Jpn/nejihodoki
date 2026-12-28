@@ -148,6 +148,11 @@ async function goalFlow(env) {
 async function touchTest(env) {
   console.log('8. touch: real taps on the pads move, jump and kick; the super button works');
   const s = await open(env, { vp: 'land', touch: true }); const p = s.page;
+  await p.evaluate(() => __headkick.startMatch({ kind: 'cpu', lv: 1, side: 0 })); await p.waitForTimeout(400);
+  const v = await p.evaluate(() => [__headkick.M.vs, __headkick.M.st.f]); check('a match opens with the two players, clock not running', v[0] > 0 && v[1] === 0, v);
+  { const r = await p.evaluate(() => { const b = document.querySelector('[data-b="J"]').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }); await p.touchscreen.tap(r[0], r[1]); }
+  await p.waitForFunction(() => __headkick.M.vs === 0 && __headkick.M.st.f > 0, null, { timeout: 4000 }); check('and starts soon', true);
+  const ov = await p.evaluate(() => { const c = document.querySelector('canvas').getBoundingClientRect(), b = document.querySelector('[data-b="K2"]').getBoundingClientRect(); return { feet: c.top + c.height * (470 - 74) / 540, top: b.top }; }); check('the buttons do not cover the feet', ov.feet <= ov.top + 8, ov);
   await start(p, { kind: 'cpu', lv: 1, sup: true, slots: 2, load: ['giant', 'frost'], side: 0 }); await live(p);
   check('touch pads are shown on a touch device', (await st(p)).touch);
   const pos = async sel => { const r = await p.evaluate(sel => { const e = document.querySelector(sel); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.width]; }, sel); return r; };

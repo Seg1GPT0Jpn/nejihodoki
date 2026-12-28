@@ -112,6 +112,13 @@ body.touch.playing #ctl { display: flex; }
 .tb.mv { width: var(--tbm); height: var(--tbm); font-size: calc(var(--tbm) * .38); }
 .tb.sm { width: var(--tbs); height: var(--tbs); font-size: calc(var(--tbs) * .44); border-radius: 14px; }
 .tb.sm.used { opacity: .3; }
+.tb svg { width: calc(var(--tb) * .5); height: calc(var(--tb) * .5); fill: #fff; stroke: rgba(30,18,50,.55); stroke-width: .8; stroke-linejoin: round; display: block; margin: 0 auto; pointer-events: none; }
+.tb.mv svg { width: calc(var(--tbm) * .6); height: calc(var(--tbm) * .6); } .tb.big svg { width: calc(var(--tbb) * .52); height: calc(var(--tbb) * .52); } .tb > span { display: grid; place-items: center; width: 100%; height: 100%; align-content: center; pointer-events: none; }
+#ctl .tb:not(.sm) { color: #fff; border: 2.5px solid rgba(255,255,255,.85); text-shadow: 0 1px 2px rgba(20,10,40,.8); box-shadow: 0 3px 0 rgba(20,10,40,.35), inset 0 6px 10px rgba(255,255,255,.28); background: linear-gradient(#5b78d8, #2f3f96); }
+#ctl .tb[data-b="K1"] { background: linear-gradient(#ffb04a, #e0641f); } #ctl .tb[data-b="K2"] { background: linear-gradient(#ff7f8c, #d02a58); } #ctl .tb[data-b="J"] { background: linear-gradient(#63d79a, #1f9560); }
+#ctl .tb.on { transform: translateY(2px) scale(.96); box-shadow: 0 0 0 4px rgba(255,226,122,.75); }
+#ctl .tb.sm { background: none; border: 0; padding: 0; } .tb.sm .si { width: 100%; height: 100%; display: block; pointer-events: none; }
+.sic { width: 30px; height: 30px; vertical-align: middle; }
 .tb.on { border-color: var(--kb-accent); box-shadow: 0 0 0 3px var(--kb-accent-soft); transform: scale(.94); }
 .tb small { display: block; font-weight: 500; font-size: 9.5px; opacity: .8; }
 body.two { --tb: clamp(40px, calc(var(--cs) * 50px), min(10.5vw, 20vh)); --tbb: clamp(44px, calc(var(--cs) * 56px), min(11.5vw, 22vh)); --tbm: clamp(44px, calc(var(--cs) * 54px), min(11vw, 21vh)); --tbs: clamp(40px, calc(var(--cs) * 40px), min(9vw, 16vh)); }
@@ -122,7 +129,7 @@ body.two .tb { font-size: 11px; } body.two .pad .grp { gap: 4px; } body.two .pad
 @media (orientation: landscape) and (max-height: 520px) {
   body.playing header { display: none; } body.playing #pauseFab { display: grid; } body.playing #stage { padding: 0; }
   body.touch.playing #ctl { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 calc(10px + var(--kb-sar)) calc(8px + var(--kb-sab)) calc(10px + var(--kb-sal)); pointer-events: none; z-index: 15; }
-  body.touch #ctl .tb { pointer-events: auto; background: color-mix(in srgb, var(--kb-surface) 55%, transparent); }
+  body.touch #ctl .tb { pointer-events: auto; } body.touch #ctl .tb:not(.sm) { opacity: .82; }
   /* ひとりのとき：◀▶（ひだり）・ひっさつ（まんなか）・キック/ジャンプ（みぎ）を 1 本の列にして、かさならないようにする */
   body.touch:not(.two) #ctl .pad, body.touch:not(.two) #ctl .padrow { display: contents; }
   body.touch:not(.two) #ctl .pads { gap: 8px; align-items: flex-end; }
@@ -306,6 +313,7 @@ function clearTaps() { latch.clear(); blatch[0] = {}; blatch[1] = {}; }
 const cv = $('cv'), ctx = cv.getContext('2d');
 let KS = 1;        // canvas のピクセル ÷ 論理の幅
 function fit() {
+  LF = document.body.classList.contains('touch') && document.body.classList.contains('playing') && innerWidth > innerHeight && innerHeight <= 520 ? 74 : 0;
   const st = $('stage'), r = st.getBoundingClientRect(), cs = getComputedStyle(st);
   const aw = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   let w = aw, h = w * H / W; if (h > ah) { h = ah; w = h * W / H; }
@@ -348,7 +356,8 @@ function startMatch(o) {
   M.names = [0, 1].map(i => (kind === '2p' ? (i === 0 ? '1P' : '2P') : i === side ? L('あなた', 'You') : kind === 'cpu' ? L('CPU', 'CPU') + ' Lv' + lv : L('あいて', 'Dummy')));
   document.body.classList.add('playing'); document.body.classList.toggle('two', mode2p);
   if ((kind === 'cpu' || kind === '2p') && o.vs !== 0) M.vs = VS_F;
-  buildPads(); showTouch(); fit();
+  for (const i of [0, 1]) { ART.warm(chIds[i], cosv[i], i ? -1 : 1); }
+  buildPads(); showTouch(); fit(); ART.stageBg(stageIdx, cv.width, cv.height);
   if (kind === 'tutorial') startTutorial();
   emit('play_start', { mode: kind === '2p' ? 'versus' : kind === 'practice' || kind === 'tutorial' ? 'practice' : 'normal' });
   if (DEBUG) window.__hkM = M;
@@ -484,13 +493,13 @@ function hint(txt, ms) { const h = $('hint'); if (!txt) { h.hidden = true; retur
 
 // ---------------------------------------------------------------- 描く
 // 画面が 120Hz でも なめらかに見えるように、前の1コマと いまの1コマの あいだを描く（al＝0〜1。計算には使わない）
-let al = 1;
+let al = 1, LF = 0;   // LF＝よこ画面で ボタンが足もとに かさならないように、しばふを ひろげて 画面を持ち上げる量
 const mix = (a, b) => (Math.abs(b - a) > 60 ? b : a + (b - a) * al);
 function snap() { const s = M.st; M.pv = { x: [s.p[0].x, s.p[1].x], h: [s.p[0].h, s.p[1].h], b: [s.b.x, s.b.y], r: s.b.rot || 0 }; }
 function drawScene(c, st) {
   const t = st.f | 0, idx = M.stageIdx, live = M.kind !== 'demo' && M.kind !== undefined, pv = al < 1 ? M.pv : null;
   const fever = st.ph === 2 ? clamp(st.pt / 30, 0, 1) : st.over ? 0.7 : M.near || 0;
-  ART.drawStage(c, idx, cv.width, cv.height, t, save.set.shake === false ? fever * 0.3 : fever);
+  ART.drawStage(c, idx, cv.width, cv.height, t, save.set.shake === false ? fever * 0.3 : fever, LF);
   const pull = M.pull, wide = st.wide, by = [E.barY(st, 0), E.barY(st, 1)];
   for (const s of [0, 1]) ART.drawGoal(c, s, by[s], t, wide[s] > 0, pull && pull.s === s ? pull : null);
   for (let s = 0; s < 2; s++) { if (st.wall[s] > 0) ART.drawWall(c, s === 0 ? C.GOAL.DEPTH + 170 : W - C.GOAL.DEPTH - 170, G); if (st.kp[s] > 0) ART.drawKeeper(c, st.kx[s], G, t); }
@@ -515,9 +524,8 @@ function drawScene(c, st) {
   const stretch = clamp((sp - 700) / 3200, 0, 0.16);
   ART.drawBall(c, bx, yy, pv ? pv.r + (st.b.rot - pv.r) * al : st.b.rot, { bomb: st.bomb[0] > 0, glow: hot, t, sx: stretch, sa: Math.atan2(st.b.vy, st.b.vx) });
   for (const s of [0, 1]) ART.drawGoalFront(c, s, by[s], t, wide[s] > 0, pull && pull.s === s ? pull : null);
-  ART.drawVignette(c, idx, cv.width, cv.height);
-  if (yy < -C.BALL.R) { // ボールが上にでたとき：矢印
-    c.save(); c.globalAlpha = 0.9; const ax = clamp(bx, 24, W - 24), kk = [1, 1.45, 1.9][save.set.cur] || 1; c.fillStyle = '#fff'; c.beginPath(); c.moveTo(ax, 8); c.lineTo(ax - 12 * kk, 8 + 22 * kk); c.lineTo(ax + 12 * kk, 8 + 22 * kk); c.closePath(); c.fill(); c.strokeStyle = '#2a1d17'; c.lineWidth = 2; c.stroke(); c.restore();
+  if (yy < LF - C.BALL.R) { // ボールが上にでたとき：矢印
+    c.save(); c.globalAlpha = 0.9; const ax = clamp(bx, 24, W - 24), kk = [1, 1.45, 1.9][save.set.cur] || 1; c.fillStyle = '#fff'; c.translate(0, LF + 90); c.beginPath(); c.moveTo(ax, 8); c.lineTo(ax - 12 * kk, 8 + 22 * kk); c.lineTo(ax + 12 * kk, 8 + 22 * kk); c.closePath(); c.fill(); c.strokeStyle = '#2a1d17'; c.lineWidth = 2; c.stroke(); c.restore();
   }
 }
 const chOf = i => (M.chIds ? M.chIds[i] : 'ponta');
@@ -529,7 +537,14 @@ const faces = {};
 function faceCv(id, cos, d) { const k = id + '|' + (cos || []).join() + '|' + d; if (!faces[k]) { const q = document.createElement('canvas'); q.width = q.height = 128; ART.portrait(q, id, { cos: cos || [], d }); faces[k] = q; } return faces[k]; }
 const SIDE = [['#ff6f6f', '#c22f55'], ['#5fa8ff', '#2b52c8']];
 function outText(c, tx, x, y, fill, lw) { c.lineJoin = 'round'; c.lineWidth = lw; c.strokeStyle = '#2a1d3a'; c.strokeText(tx, x, y); c.fillStyle = fill; c.fillText(tx, x, y); }
-function drawHud(c, st) {
+let hudCv = null, hudKey = '';
+function drawHud(c, st) {   // 点・時間が かわったときだけ 描きなおす
+  const pop = st.ph === 2 && st.pt > C.GOAL_FRAMES - 24, s = Math.ceil(st.t / 60), live = pop || s <= 10 && !st.over; if (live) { hudKey = ''; return hudRaw(c, st); }
+  const key = [st.sc, s, KS, M.names, M.chIds, M.cos, st.p[0].ms, st.p[1].ms, st.p[0].sl, st.p[1].sl, st.over, st.sup, M.kind].join('|');
+  if (key !== hudKey) { hudKey = key; hudCv = hudCv || document.createElement('canvas'); hudCv.width = cv.width; hudCv.height = Math.ceil(96 * KS); const h = hudCv.getContext('2d'); h.setTransform(KS, 0, 0, KS, 0, 0); hudRaw(h, st); }
+  c.drawImage(hudCv, 0, 0, W, hudCv.height / KS);
+}
+function hudRaw(c, st) {
   const f = '"Dela Gothic One", "M PLUS Rounded 1c", sans-serif', m = W / 2;
   c.save(); c.textBaseline = 'middle';
   for (const s of [0, 1]) {
@@ -595,7 +610,7 @@ function render() {
   const st = M.st;
   c.save();
   if (M.shake > 0 && save.set.shake) c.translate((rnd01() - 0.5) * M.shake, (rnd01() - 0.5) * M.shake);
-  drawScene(c, st); if (!M.vs) drawMarkers(c, st); drawFx(c);
+  c.translate(0, -LF); drawScene(c, st); if (!M.vs) drawMarkers(c, st); drawFx(c); c.translate(0, LF);
   if (M.flash > 0) { c.fillStyle = 'rgba(255,230,160,' + (M.flash / 12) + ')'; c.fillRect(0, 0, W, H); }
   c.restore();
   drawGoalBand(c, st); drawHud(c, st); if (M.vs) { drawVs(c); return; }
@@ -637,7 +652,7 @@ function renderDemo() {
   const c = ctx, D = DEMO; if (!D) return; c.setTransform(KS, 0, 0, KS, 0, 0);
   const fake = { stageIdx: 0, o: {}, names: [], trail: [], particles: [], texts: [] };
   const keep = M; M = Object.assign({ st: D.st, chIds: D.ids, goalSide: -1 }, fake); M.o = {};
-  al = 1; drawScene(c, D.st); M = keep;
+  al = 1; const lf = LF; LF = 0; drawScene(c, D.st); LF = lf; M = keep;
   c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, 0, W, H);
 }
 
@@ -646,14 +661,17 @@ function showTouch() {
   const pref = save.set.tc, on = pref === 'on' || (pref === 'auto' && coarse);
   document.body.classList.toggle('touch', on && !!M && M.kind !== 'demo');
 }
+const bsv = p => '<svg viewBox="0 0 24 24" aria-hidden="true">' + p + '</svg>';
+const BOOT = '<path d="M5 4.5h5.2l1 4.2c1.6 1.4 4.4 1.7 6.6 2.3 1.6.5 2.2 1.6 2 3.3H5z"/><rect x="4.6" y="15" width="15.4" height="1.9" rx=".9"/>';
+const BIC = { L: bsv('<path d="M15.5 4.6v14.8L5 12z"/>'), R: bsv('<path d="M8.5 4.6v14.8L19 12z"/>'), J: bsv('<path d="M12 3l7.6 8.6h-4.3V20H8.7v-8.4H4.4z"/>'), K1: bsv('<g transform="translate(0 -1.5) scale(.86)">' + BOOT + '</g><path d="M3 20.4h13.4v-2.2l5 3.2-5 3.2" transform="translate(0 -1.6)"/>'), K2: bsv('<g transform="translate(-1.6 6.6) scale(.86)">' + BOOT + '</g><path d="M12.4 9.6c3.6-.2 5.6-1.9 6.2-4.8l-2.4.2 3.8-4.4 3 5-2.2-.4c-.7 4.200-3.8 6.900-8.400 6.900z"/>') };
 const BTN_LABEL = { L: '◀', R: '▶', J: ['⤒', L('ジャンプ', 'Jump')], K1: [L('ひくい', 'Low'), 'Z'], K2: [L('たかい', 'High'), 'X'] };
 function buildPads() {
   const ctl = $('ctl'); ctl.innerHTML = '';
   const seats = mode2p ? [0, 1] : [0], wrap = document.createElement('div'); wrap.className = 'pads'; ctl.appendChild(wrap);
   for (const s of seats) {
     const pad = document.createElement('div'); pad.className = 'pad'; pad.dataset.s = s;
-    const mv = '<div class="grp mv"><button class="tb mv" data-b="L" type="button" aria-label="' + esc(L('ひだり', 'Left')) + '">◀</button><button class="tb mv" data-b="R" type="button" aria-label="' + esc(L('みぎ', 'Right')) + '">▶</button></div>';
-    const act = '<div class="grp acts"><button class="tb" data-b="K1" type="button"><span>' + esc(BTN_LABEL.K1[0]) + '</span></button><button class="tb big" data-b="K2" type="button"><span>' + esc(BTN_LABEL.K2[0]) + '</span></button><button class="tb" data-b="J" type="button" aria-label="' + esc(L('ジャンプ', 'Jump')) + '"><span>⤒<small>' + esc(L('ジャンプ', 'Jump')) + '</small></span></button></div>';
+    const mv = '<div class="grp mv"><button class="tb mv" data-b="L" type="button" aria-label="' + esc(L('ひだり', 'Left')) + '">' + BIC.L + '</button><button class="tb mv" data-b="R" type="button" aria-label="' + esc(L('みぎ', 'Right')) + '">' + BIC.R + '</button></div>';
+    const act = '<div class="grp acts"><button class="tb" data-b="K1" type="button"><span>' + BIC.K1 + '<small>' + esc(BTN_LABEL.K1[0]) + '</small></span></button><button class="tb big" data-b="K2" type="button"><span>' + BIC.K2 + '<small>' + esc(BTN_LABEL.K2[0]) + '</small></span></button><button class="tb" data-b="J" type="button" aria-label="' + esc(L('ジャンプ', 'Jump')) + '"><span>' + BIC.J + '<small>' + esc(L('ジャンプ', 'Jump')) + '</small></span></button></div>';
     pad.innerHTML = '<div class="sups2" data-sup="' + s + '"></div><div class="padrow">' + (mode2p && s === 1 ? act + mv : mv + act) + '</div>';
     wrap.appendChild(pad);
   }
@@ -731,7 +749,7 @@ function statHtml(id) {
 }
 function supGridHtml() {
   const set = save.set, n = set.slots;
-  return '<div class="sups">' + SUPERS.map(s => { const on = set.load.indexOf(s.id) >= 0; return '<button class="opt" type="button" data-act="sup:' + s.id + '" aria-pressed="' + on + '" title="' + esc(EN ? s.en2 : s.ja2) + '">' + s.ic + ' ' + esc(nm(s)) + '<small>' + esc(EN ? s.en2 : s.ja2) + '</small></button>'; }).join('') + '</div><p>' + esc(L('えらんだ数が スロット数（' + n + '）をこえると ふるいほうから はずれます。ひっさつは 1しあいに 1かいずつ。', 'Picks beyond the slot count (' + n + ') drop the oldest. Each power: one use per match.')) + '</p>';
+  return '<div class="sups">' + SUPERS.map(s => { const on = set.load.indexOf(s.id) >= 0; return '<button class="opt" type="button" data-act="sup:' + s.id + '" aria-pressed="' + on + '" title="' + esc(EN ? s.en2 : s.ja2) + '">' + supImg(s.id) + ' ' + esc(nm(s)) + '<small>' + esc(EN ? s.en2 : s.ja2) + '</small></button>'; }).join('') + '</div><p>' + esc(L('えらんだ数が スロット数（' + n + '）をこえると ふるいほうから はずれます。ひっさつは 1しあいに 1かいずつ。', 'Picks beyond the slot count (' + n + ') drop the oldest. Each power: one use per match.')) + '</p>';
 }
 function setupHtml(kind) {
   const s = save.set, cpu = kind === 'cpu', two = kind === '2p', pr = kind === 'practice';
@@ -955,7 +973,7 @@ const HUB = {
     return `<h2 id="ovTitle">${esc(L('リーグ戦', 'League match'))}</h2>${curBar()}<p><b>${esc(leagueLine())}</b></p>${msg ? '<p class="err">' + esc(msg) + '</p>' : ''}
     <div class="scroll"><div class="og"><div class="ol">${esc(L('キャラ（げんき ' + MC.ENERGY.cost + ' つかう）', 'Character (uses ' + MC.ENERGY.cost + ' pep)'))}</div><div class="chars">${Object.keys(m.own).map(id => { const en = HM.energyNow(m, id, now); return `<button class="ch r${CH[chIdx(id)].rar}" type="button" data-act="hub:lpick:${id}" aria-pressed="${id === mine}" aria-label="${esc(nm(CH[chIdx(id)]))}"><i></i><canvas width="92" height="92" data-c="${id}"></canvas>${chipBadge(en)}</button>`; }).join('')}</div>
     <p>${esc(nm(CH[chIdx(mine)]))} Lv${m.own[mine].lv} · ${cur('eng').ic} ${e}/${MC.ENERGY.max}${e < MC.ENERGY.max ? ' (' + esc(fmtT(HM.energyIn(m, mine, now))) + ')' : ''} · ${cs.join(' / ')}</p></div>
-    <div class="og"><div class="ol">${esc(L('ひっさつ（スロット ' + slots + '）', 'Super powers (' + slots + ' slots)'))}</div><div class="sups">${owned.map(id => { const sp = E.SUPERS[E.SUP_IDX[id]]; return '<button class="opt" type="button" data-act="hub:lsup:' + id + '" aria-pressed="' + (load.includes(id)) + '">' + sp.ic + ' ' + esc(nm(sp)) + '<small>Lv' + HM.supLv(m, id, mine) + '</small></button>'; }).join('')}</div></div></div>
+    <div class="og"><div class="ol">${esc(L('ひっさつ（スロット ' + slots + '）', 'Super powers (' + slots + ' slots)'))}</div><div class="sups">${owned.map(id => { const sp = E.SUPERS[E.SUP_IDX[id]]; return '<button class="opt" type="button" data-act="hub:lsup:' + id + '" aria-pressed="' + (load.includes(id)) + '">' + supImg(id) + ' ' + esc(nm(sp)) + '<small>Lv' + HM.supLv(m, id, mine) + '</small></button>'; }).join('')}</div></div></div>
     ${e >= MC.ENERGY.cost ? bt('hub:lgo', L('はじめる', 'Start'), '', 'data-focus') : hbtn('lrefill', L('キラ石でげんきまんたん（' + MC.ENERGY.gemRefill + '）', 'Refill pep with gems (' + MC.ENERGY.gemRefill + ')'), '', 'data-focus')}${back()}`;
   },
   chars() {
