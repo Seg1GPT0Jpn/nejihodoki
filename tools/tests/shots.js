@@ -16,7 +16,7 @@ const pagesLib = require('./lib/pages');
 const RECIPES = {
   neji: ['#helpClose'],
   drop: ['#ovStart'],
-  raft: ['#ovGo'],
+  raft: [{ query: '?debug', eval: 'window.__raft && __raft.thumbScene()' }],
   // { query, eval }: open the page with this query and run this (the ?debug hook draws a busy grill without the UI chrome)
   hitsumabushi: [{ query: '?debug', eval: 'window.__hitsu && __hitsu.thumbScene()' }],
   planet: [{ query: '?debug', eval: 'window.__planet && __planet.thumbScene()' }],
