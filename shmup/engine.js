@@ -33,6 +33,9 @@
   const mk = (n, f) => { const a = []; for (let i = 0; i < n; i++) a.push(f()); return a; };
   const dist2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 
+  // assist bits: 1 slow motion, 2 auto-bomb, 4 magnet; 16 = steered by a finger: the plane keeps up with it (not an assist, saved with the replay)
+  const speedOf = (S, foc) => (2.3 + 0.38 * S.spd) * (foc ? 0.45 : 1) * (S.assist & 16 ? 1.8 : 1);
+
   // ---------------------------------------------------------------- setup
   function newGame(o) {
     o = o || {};
@@ -381,8 +384,8 @@
     if (S.phase !== 'clear' || S.ct < 100) {
       const foc = (input & IN.FOCUS) && !S.mods.nofocus;
       let dx = ((input & IN.R) ? 1 : 0) - ((input & IN.L) ? 1 : 0), dy = ((input & IN.D) ? 1 : 0) - ((input & IN.U) ? 1 : 0);
-      if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
-      const sp = (2.3 + 0.38 * S.spd) * (foc ? 0.45 : 1);
+      if (dx && dy && !(S.assist & 16)) { dx *= 0.7071; dy *= 0.7071; }
+      const sp = speedOf(S, foc);
       p.x = Math.max(10, Math.min(W - 10, p.x + dx * sp)); p.y = Math.max(10, Math.min(H - 10, p.y + dy * sp));
     } else { p.x += 3; }
     p.hi = (p.hi + 1) & 63; p.hx[p.hi] = p.x; p.hy[p.hi] = p.y;
@@ -596,7 +599,7 @@
   function b64(by) { let s = ''; for (let i = 0; i < by.length; i += 3) { const a = by[i], b = by[i + 1], c = by[i + 2], n = (a << 16) | ((b || 0) << 8) | (c || 0); s += B64[n >> 18 & 63] + B64[n >> 12 & 63] + (b === undefined ? '' : B64[n >> 6 & 63]) + (c === undefined ? '' : B64[n & 63]); } return s; }
   function unb64(s) { const out = []; for (let i = 0; i < s.length; i += 4) { const v = [0, 1, 2, 3].map(k => (i + k < s.length ? B64.indexOf(s[i + k]) : -2)); if (v.some(x => x === -1)) throw new Error('bad replay'); const n = (v[0] << 18) | ((v[1] < 0 ? 0 : v[1]) << 12) | ((v[2] < 0 ? 0 : v[2]) << 6) | (v[3] < 0 ? 0 : v[3]); out.push(n >> 16 & 255); if (v[2] >= 0) out.push(n >> 8 & 255); if (v[3] >= 0) out.push(n & 255); } return out; }
 
-  const api = { W, H, IN, SCORE_CAP, EXT, newGame, step, hash, PAT, replay, dailyFor, sin, cos, mkRng, count, optPos, spawnEnemy, addBullet, addLaser, startStage, cancelBullets, D };
+  const api = { W, H, IN, speedOf, SCORE_CAP, EXT, newGame, step, hash, PAT, replay, dailyFor, sin, cos, mkRng, count, optPos, spawnEnemy, addBullet, addLaser, startStage, cancelBullets, D };
   root.ShmupEngine = api;
   if (typeof module === 'object' && module && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : typeof self !== 'undefined' ? self : this);

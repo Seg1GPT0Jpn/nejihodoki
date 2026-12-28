@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ペーパーウイングの通しプレイ（Playwright。キーボード・タッチ・ゲームパッドは本物の入力。?debug の window.__shmup / __kb は状態を読む・ステージを飛ばす・弾を足すためだけ）
-//   node tools/tests/shmup-play.js [first,keys,damage,pause,over,clear,replay,modes,touch,gamepad,english,themes,layouts,perf]
+//   node tools/tests/shmup-play.js [first,keys,damage,pause,over,clear,replay,modes,touch,gamepad,english,themes,layouts,perf,tall]
 // 1. 初回のあそびかた→タイトル  2. キーで動く・撃つ・ボム  3. 当たる（シールド・残機・無敵）  4. ポーズ（止まる・つづける・隠れたら止まる）
 // 5. ゲームオーバー→コンティニュー→おわる→記録・ランキング  6. ステージクリアの流れ（ボスを倒す→次のステージ・到達の保存）
 // 7. リプレイ（同じ入力で同じ結果・コードの書き出しと読み込み・見る位置）  8. 練習・ボスラッシュ・きょうのチャレンジ
@@ -66,13 +66,13 @@ async function first(env) {
   check('replays, records and rules are on the title', !!(await p.$('[data-act="replays"]')) && !!(await p.$('[data-act="records"]')) && !!(await p.$('[data-act="howto"]')));
   check('the title plays an attract demo behind the panel (the bot is flying)', await p.evaluate(() => __shmup.S && __shmup.S.frame > 0 && !__shmup.run), null);
   await shot(p, '01-title');
-  check('the sound was never started with BGM (KoboAudio has no bgm)', await p.evaluate(() => !KoboAudio.bgm.available));
+  check('the page has its theme music', await p.evaluate(() => KoboAudio.bgm.available === true));
   check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
 }
 
 async function keysTest(env) {
   console.log('2. real keys: set up, launch, move, shoot, slow mode, bomb');
-  const s = await open(env); const p = s.page;
+  const s = await open(env, { vp: 'land' }); const p = s.page;
   await p.evaluate(() => __shmup.showTitle()); await clickAct(p, 'setup:arcade'); await wait(p, () => __kb.state().screen === 'setup:arcade');
   await shot(p, '02-setup');
   await clickAct(p, 'ship:1'); await clickAct(p, 'diff:0'); await p.check('[data-as="4"]');
@@ -211,9 +211,9 @@ async function touchTest(env) {
   const touchSeq = async (pts) => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pts[0][0], y: pts[0][1] }] }); for (const q of pts.slice(1)) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: q[0], y: q[1] }] }); await p.waitForTimeout(40); } };
   let a = await st(p); const y0 = a.py, x0 = a.px;
   await touchSeq([[200, 560], [200, 540], [200, 520], [200, 500], [200, 480], [200, 460]]); await p.waitForTimeout(600); a = await st(p);
-  check('dragging up anywhere on the screen moves the ship up (relative, not to the finger)', a.py < y0 - 15, { y0, py: a.py }); check('touch mode auto-fires without a button', a.touch && a.last.every(m => m & IN.SHOOT), a.last);
-  const yMid = a.py; await touchSeq([[200, 460], [200, 480], [200, 500], [200, 520]]); await p.waitForTimeout(500); a = await st(p);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); check('dragging back down moves it back', a.py > yMid + 8, { yMid, py: a.py });
+  check('dragging up anywhere on the screen moves the ship up (relative, not to the finger)', a.px > x0 + 15 && a.tall, { x0, px: a.px }); check('touch mode auto-fires without a button', a.touch && a.last.every(m => m & IN.SHOOT), a.last);
+  const xMid = a.px; await touchSeq([[200, 460], [200, 480], [200, 500], [200, 520]]); await p.waitForTimeout(500); a = await st(p);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); check('dragging back down moves it back', a.px < xMid - 8, { xMid, px: a.px });
   const b0 = (await st(p)).bombs; await p.tap('#bBomb'); await wait(p, () => __kb.state().bomb > 0); check('the Bomb button fires a bomb', (await st(p)).bombs === b0 - 1);
   await p.tap('#bFocus'); check('the Slow button toggles on', (await p.getAttribute('#bFocus', 'aria-pressed')) === 'true'); await p.waitForTimeout(200); check('and the pressed state reaches the sim (focus bit)', (await st(p)).last.every(m => m & IN.FOCUS)); await p.tap('#bFocus'); check('and toggles off', (await p.getAttribute('#bFocus', 'aria-pressed')) === 'false');
   await p.tap('#pauseFab').catch(() => {}); await p.evaluate(() => __shmup.openPause()); await wait(p, () => !!document.querySelector('.kb-pause')); check('pause works with touch', (await st(p)).paused);
@@ -227,7 +227,7 @@ async function touchTest(env) {
 async function gamepadTest(env) {
   console.log('10. gamepad (a fake pad through navigator.getGamepads)');
   const init = `window.__pad = { axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })), connected: true, id: 'fake' }; navigator.getGamepads = () => [window.__pad];`;
-  const s = await open(env, { initScripts: [init] }); const p = s.page;
+  const s = await open(env, { vp: 'land', initScripts: [init] }); const p = s.page;
   await start(p, { mode: 'practice', stage: 0, diff: 1 }); await wait(p, () => __kb.state().playing);
   let a = await st(p); const y0 = a.py; await p.evaluate(() => { __pad.axes[1] = -1; }); await p.waitForTimeout(400); await p.evaluate(() => { __pad.axes[1] = 0; }); a = await st(p); check('the stick moves the ship', a.py < y0 - 10, { y0, py: a.py });
   const x0 = a.px; await p.evaluate(() => { __pad.buttons[15].pressed = true; }); await p.waitForTimeout(300); await p.evaluate(() => { __pad.buttons[15].pressed = false; }); a = await st(p); check('the d-pad moves it too', a.px > x0 + 8, a);
@@ -275,7 +275,8 @@ async function layouts(env) {
     await clickAct(p, 'setup:practice'); await probe('setup'); if (lang === 'ja') await shot(p, `13-${vp}-setup`); await clickAct(p, 'title');
     await start(p, { mode: 'practice', stage: 0, diff: 1 }); await wait(p, () => __kb.state().playing); await p.waitForTimeout(300);
     const g = await p.evaluate(() => { const c = document.getElementById('cv').getBoundingClientRect(); const bs = ['bBomb', 'bFocus'].map(i => document.getElementById(i).getBoundingClientRect()); return { w: c.width, h: c.height, vw: innerWidth, vh: innerHeight, l: c.left, t: c.top, r: c.right, b: c.bottom, bs: bs.map(r => [r.width, r.height, r.left, r.right, r.top, r.bottom]), hs: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - document.documentElement.clientWidth }; });
-    check(`${tag} game: the canvas is 16:9 and inside the screen`, Math.abs(g.w / g.h - 16 / 9) < 0.03 && g.l >= -1 && g.r <= g.vw + 1 && g.t >= -1 && g.b <= g.vh + 1 && g.hs <= 1, g);
+    const ra = g.vh > g.vw ? 9 / 16 : 16 / 9;
+    check(`${tag} game: the canvas is 16:9 (9:16 held upright), fills the width or height and is inside the screen`, Math.abs(g.w / g.h - ra) < 0.03 && (g.w > g.vw * 0.75 || g.h > g.vh * 0.84) && g.l >= -1 && g.r <= g.vw + 1 && g.t >= -1 && g.b <= g.vh + 1 && g.hs <= 1, g);
     check(`${tag} game: the touch buttons are 44px+ and on screen`, g.bs.every(b => b[0] >= 44 && b[1] >= 44 && b[2] >= 0 && b[3] <= g.vw && b[4] >= 0 && b[5] <= g.vh), g.bs);
     if (lang === 'ja') await shot(p, `13-${vp}-game`);
     await p.keyboard.press('Escape').catch(() => {}); await p.evaluate(() => __shmup.openPause()); await wait(p, () => !!document.querySelector('.kb-pause')); await probe('pause'); await p.click('.kb-layer .kb-btn--primary');
@@ -295,13 +296,35 @@ async function perf(env) {
   check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
 }
 
+async function tall(env) {
+  console.log('15. held upright: the plane flies up the screen; it keeps up with the finger; turning the phone goes on with the same run');
+  const s = await open(env, { vp: 'ip12' }), p = s.page;
+  await start(p, { mode: 'practice', stage: 0, diff: 0, ship: 0 }); await wait(p, () => __kb.state().playing); await p.evaluate(() => { __shmup.S.p.inv = 1e9; });
+  let a = await st(p); check('the view is tall', a.tall && !(a.assist & 16), a);
+  const x0 = a.px; await p.keyboard.down('ArrowUp'); await p.waitForTimeout(350); await p.keyboard.up('ArrowUp'); a = await st(p); check('the up arrow flies forward (up the page)', a.px > x0 + 20, { x0, px: a.px });
+  const y0 = a.py; await p.keyboard.down('ArrowRight'); await p.waitForTimeout(350); await p.keyboard.up('ArrowRight'); a = await st(p); check('the right arrow moves right on the page', a.py > y0 + 20, { y0, py: a.py });
+  const f0 = a.frame; await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(400); a = await st(p); check('turning the phone: the same run goes on in the side view', !a.tall && a.playing && a.frame > f0, a); await shot(p, '15-turned');
+  await p.setViewportSize({ width: 390, height: 780 }); await p.waitForTimeout(400); check('and back', (await st(p)).tall);
+  check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
+  const t = await open(env, { vp: 'ip12', touch: true }), q = t.page, cdp = await q.context().newCDPSession(q);
+  await start(q, { mode: 'practice', stage: 0, diff: 0, ship: 0 }); await wait(q, () => __kb.state().playing);
+  const g = await q.evaluate(() => ({ k: 270 / document.getElementById('cv').getBoundingClientRect().width, gain: JSON.parse(localStorage.getItem('kusoge.shmup.save') || '{}').set.gain / 10 })), b = await st(q);
+  check('a finger-steered run is marked for its replay', b.assist & 16, b.assist);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y: 560 }] }); for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 195 + i * 7, y: 560 - i * 14 }] }); await q.waitForTimeout(16); }
+  await q.waitForTimeout(500); const e = await st(q), wx = b.px + 112 * g.k * g.gain, wy = b.py + 56 * g.k * g.gain; check('the plane goes where the finger went, within a few units', Math.abs(e.px - wx) < 4 && Math.abs(e.py - wy) < 4, { want: [wx, wy], got: [e.px, e.py] });
+  await q.waitForTimeout(300); const h = await st(q); check('and rests there without trembling', Math.abs(h.px - e.px) < 0.01 && Math.abs(h.py - e.py) < 0.01, [e.px, h.px, e.py, h.py]);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  check('the replay of a finger-steered run ends in the same state', await q.evaluate(() => { const { S, E, run } = __shmup, r = E.replay.decode(E.replay.encode(E.replay.make(run.opts, run.inputs))), n = run.inputs.length, z = E.replay.run(r, n); return E.hash(z) === E.hash(S); }));
+  check('no page errors', t.log.pageErrors.length === 0, t.log.pageErrors.slice(0, 3)); await t.close();
+}
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const { root, staged } = stageRoot(); if (staged) console.log('(games.js has no shmup entry yet: using the staged root with shmup/assets/*.txt spliced in)');
   const srv = await server.start(root); const browser = await B.launch();
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now(); const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, keys: keysTest, damage: damageTest, pause: pauseTest, over: overTest, clear: clearTest, replay: replayTest, modes: modesTest, touch: touchTest, gamepad: gamepadTest, english, themes, layouts, perf };
+  const all = { first, keys: keysTest, damage: damageTest, pause: pauseTest, over: overTest, clear: clearTest, replay: replayTest, modes: modesTest, touch: touchTest, gamepad: gamepadTest, english, themes, layouts, perf, tall };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

@@ -43,6 +43,7 @@ h1 { flex: 1 1 auto; min-width: 0; margin: 0; font: 400 17px var(--kb-font-displ
 #cv { display: block; touch-action: none; border-radius: 8px; box-shadow: 0 4px 18px rgba(0, 0, 0, .35); background: #000; }
 #tbtn { position: absolute; left: 0; right: 0; bottom: 0; display: none; justify-content: space-between; align-items: flex-end; padding: 0 12px calc(12px + var(--kb-sab)); pointer-events: none; z-index: 20; }
 body.touch.playing #tbtn { display: flex; position: fixed; }
+@media (orientation: portrait) { .tb { opacity: .72; } }
 .tb { pointer-events: auto; width: 72px; height: 72px; border-radius: 50%; border: 2px solid var(--kb-line); background: color-mix(in srgb, var(--kb-surface) 70%, transparent); color: var(--kb-ink); font: 800 13px var(--kb-font-body); display: grid; place-items: center; touch-action: none; padding: 0; backdrop-filter: blur(3px); }
 .tb[aria-pressed="true"] { border-color: var(--kb-accent); box-shadow: 0 0 0 3px var(--kb-accent-soft); }
 .tb:active { transform: scale(.94); }
@@ -187,12 +188,16 @@ let S = null, run = null, raf = 0, last = 0, acc = 0, demo = null;
 const view = { t: 0, shake: 0, flash: 0, en: EN, bg: null, showCore: false, hud: true };
 let K = 2, perfN = 0, perfSum = 0;
 const cv = $('cv'), cx = cv.getContext('2d', { alpha: false });
-function sizeCanvas() { cv.width = W * K; cv.height = H * K; }
+let lowStage = 0;
+function sizeCanvas() { cv.width = (ART.tall ? H : W) * K; cv.height = (ART.tall ? W : H) * K; }
 function fit() {
   const st = $('stage'), r = st.getBoundingClientRect(), cs = getComputedStyle(st);
   const aw = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  let w = aw, h = w * 9 / 16; if (h > ah) { h = ah; w = h * 16 / 9; }
+  const tall = ah > aw * 1.2 && !document.body.classList.contains('thumb'), ra = tall ? H / W : W / H; // held upright: the planes fly up a tall page
+  let w = aw, h = w / ra; if (h > ah) { h = ah; w = h * ra; }
   cv.style.width = Math.max(10, Math.floor(w)) + 'px'; cv.style.height = Math.max(10, Math.floor(h)) + 'px';
+  const k = lowStage > 1 ? 1 : lowStage ? 2 : clamp(Math.ceil(w / (tall ? H : W) * (window.devicePixelRatio || 1)), 2, 3);
+  if (tall !== ART.tall || k !== K) { K = k; ART.init(K, tall); sizeCanvas(); }
 }
 ART.init(K); sizeCanvas();
 
@@ -254,12 +259,13 @@ function readInput() {
   let m = 0;
   for (const c of keys) m |= KB[c] || 0;
   const pm = padMask(); if (pm & 512) { openPause(); return 0; } m |= pm & 255;
+  if (ART.tall) m = (m & ~15) | (m & IN.U ? IN.R : 0) | (m & IN.D ? IN.L : 0) | (m & IN.L ? IN.U : 0) | (m & IN.R ? IN.D : 0); // up on the screen is forward
   if (touchMode) {
     if (S.ship !== 1 || tp) m |= IN.SHOOT;
     if (tp) {
-      const sc = W / cv.getBoundingClientRect().width, g = save.set.gain / 10;
-      const tx = clamp(tp.px + (tp.cx - tp.sx) * sc * g, 10, W - 10), ty = clamp(tp.py + (tp.cy - tp.sy) * sc * g, 10, H - 10);
-      const dx = tx - S.p.x, dy = ty - S.p.y, dz = (S.in & IN.FOCUS) ? 0.8 : 1.4;
+      const tall = ART.tall, sc = (tall ? H : W) / cv.getBoundingClientRect().width, g = save.set.gain / 10, mx = (tp.cx - tp.sx) * sc * g, my = (tp.cy - tp.sy) * sc * g;
+      const tx = clamp(tp.px + (tall ? -my : mx), 10, W - 10), ty = clamp(tp.py + (tall ? mx : my), 10, H - 10);
+      const dx = tx - S.p.x, dy = ty - S.p.y, dz = E.speedOf(S, btnFocus && !S.mods.nofocus) * 0.52; // half a step: it settles instead of trembling
       if (dx > dz) m |= IN.R; else if (dx < -dz) m |= IN.L; if (dy > dz) m |= IN.D; else if (dy < -dz) m |= IN.U;
     }
     if (btnFocus) m |= IN.FOCUS;
@@ -296,11 +302,10 @@ function frame(ts) {
   if (S) { view.t = S.frame + acc; view.showCore = !!save.set.core || (S.in & IN.FOCUS); ART.draw(cx, S, view, T); }
   if (run && run.kind === 'replay') updateRp();
 }
-let lowStage = 0;
 function perfCheck(avg) {
   if (avg < 22) return;
   if (lowStage === 0) { lowStage = 1; ART.setLow(true); }
-  else if (lowStage === 1 && K > 1) { lowStage = 2; K = 1; ART.init(K); sizeCanvas(); }
+  else if (lowStage === 1 && K > 1) { lowStage = 2; fit(); }
 }
 function tick(r) {
   if (r.kind === 'live') {
@@ -343,6 +348,7 @@ function newOpts(mode, o) {
 function startRun(opts) {
   hideOv(); demo = null; if (pm && pm.isOpen) pm.close();
   S = E.newGame(opts); ART.reset(); view.shake = 0; view.flash = 0; acc = 0; keys.clear(); tp = null; btnFocus = false; $('bFocus').setAttribute('aria-pressed', 'false');
+  if (touchMode) { opts.assist |= 16; S.assist |= 16; }
   run = { kind: 'live', opts, inputs: [], paused: false, t0: Date.now(), assisted: (opts.assist & 7) !== 0, overShown: false };
   document.body.classList.add('playing'); fit();
   save.ships |= 1 << opts.ship; save.stats.shipn = popc(save.ships); save.stats.plays++; writeSave();
@@ -490,7 +496,7 @@ function showRecords() {
 function showHowto(first) {
   showOv('howto', `<h2 id="ovTitle" class="howtoH">${L('あそびかた', 'How to play')}</h2><div class="scroll howto">
    <h3>${L('キーボード', 'Keyboard')}</h3><ul><li>${L('矢印キー か WASD：うごく', 'Arrow keys or WASD: move')}</li><li>${L('Z（おしっぱなし）：撃つ', 'Z (hold): shoot')}</li><li>${L('X：ボム　Shift：ゆっくり（当たり判定の芯が見える）', 'X: bomb · Shift: slow mode (shows your hitbox core)')}</li><li>${L('Esc か P：ポーズ', 'Esc or P: pause')}</li></ul>
-   <h3>${L('タッチ・ゲームパッド', 'Touch & gamepad')}</h3><ul><li>${L('画面のどこでもなぞると、指と同じだけ動きます。弾は自動で出ます。', 'Drag anywhere: the ship moves by the same amount as your finger. Shooting is automatic.')}</li><li>${L('右下「ボム」、左下「ゆっくり」（タップで入／切）', 'Bottom right: Bomb. Bottom left: Slow (tap to toggle).')}</li><li>${L('ゲームパッド：スティック／十字、A 撃つ、B ボム、LB RB LT RT ゆっくり、Start ポーズ', 'Gamepad: stick / d-pad, A shoot, B bomb, bumpers or triggers slow, Start pause')}</li></ul>
+   <h3>${L('タッチ・ゲームパッド', 'Touch & gamepad')}</h3><ul><li>${L('スマホは縦でも横でも。縦に持つと、紙ひこうきが上へ飛ぶ大きな画面になります。', 'Hold the phone either way: upright, the planes fly up a big tall page.')}</li><li>${L('画面のどこでもなぞると、指と同じだけ動きます。弾は自動で出ます。', 'Drag anywhere: the ship moves by the same amount as your finger. Shooting is automatic.')}</li><li>${L('右下「ボム」、左下「ゆっくり」（タップで入／切）', 'Bottom right: Bomb. Bottom left: Slow (tap to toggle).')}</li><li>${L('ゲームパッド：スティック／十字、A 撃つ、B ボム、LB RB LT RT ゆっくり、Start ポーズ', 'Gamepad: stick / d-pad, A shoot, B bomb, bumpers or triggers slow, Start pause')}</li></ul>
    <h3>${L('ルール', 'Rules')}</h3><ul><li>${L('当たるのは、機体の真ん中の小さな芯だけ。機体が弾に触れても大丈夫です。', 'Only the tiny core at the heart of your ship can be hit. Touching bullets with the wings is fine.')}</li><li>${L('弾すれすれ（グレイズ）で点と連鎖。敵を続けて倒すと倍率が上がります（最大 x5）。', 'Skim bullets (graze) for points and chain time. Keep defeating enemies to raise the multiplier (up to x5).')}</li><li>${L('当たった直後のわずかな間なら、ボムで助かります。', 'A bomb pressed in the instant after a hit still saves you.')}</li><li>${L('アイテム：赤 P ぶき／青 S スピード／黄 O おとも／緑 H シールド／紫 B ボム', 'Items: red P weapon · blue S speed · yellow O option · green H shield · purple B bomb')}</li><li>${L('スコアが 20万・60万・150万…で残機が増えます。', 'Extra ships at 200k, 600k, 1.5M and more.')}</li></ul>
    <h3>${L('はじめての人へ', 'New to shooters?')}</h3><ul><li>${L('「やさしい」から。ゆっくり動く・端っこにいる・弾の間をぬう、の3つだけ。', 'Start on Easy. Stay near the left, move slowly, and weave between bullets.')}</li><li>${L('それでも大変なら、アシスト（スローモーション・オートボム）を使えます。', 'Still tough? Turn on assists (slow motion, auto-bomb).')}</li></ul></div>
    <div class="langrow"><label for="langSel">${L('言語 / Language', 'Language')}</label><span id="langPick"></span></div>${btn('howtoGo', first ? L('はじめる', 'Start') : L('とじる', 'Close'), '', 'data-focus')}`);
@@ -599,7 +605,7 @@ if (DEBUG) {
   const state = () => ({
     ready: true, screen: ovName || (run ? run.kind : 'none'), ov: ovOpen(), playing: !!(run && run.kind === 'live' && !run.paused), paused: !!(run && run.paused), kind: run ? run.kind : '', mode: S ? S.mode : '', frame: S ? S.frame : 0,
     score: S ? S.score : 0, lives: S ? S.lives : 0, bombs: S ? S.bombs : 0, shield: S ? S.shield : 0, power: S ? S.power : 0, opt: S ? S.opt : 0, spd: S ? S.spd : 0, chain: S ? S.chain : 0,
-    stage: S ? S.stage : -1, phase: S ? S.phase : '', over: !!(S && S.over), boss: !!(S && S.boss), conts: S ? S.conts : 0, ship: S ? S.ship : 0, diff: S ? S.di : 0, assist: S ? S.assist : 0,
+    stage: S ? S.stage : -1, phase: S ? S.phase : '', over: !!(S && S.over), boss: !!(S && S.boss), conts: S ? S.conts : 0, ship: S ? S.ship : 0, diff: S ? S.di : 0, assist: S ? S.assist : 0, tall: !!ART.tall,
     bullets: S ? E.count(S.bul) : 0, enemies: S ? E.count(S.ene) : 0, px: S ? S.p.x : 0, py: S ? S.p.y : 0, inv: S ? S.p.inv : 0, dying: S ? S.p.dying : 0, graze: S ? S.st.graze : 0, kills: S ? S.st.kills : 0,
     inputs: run && run.inputs ? run.inputs.length : 0, by: S && S.boss ? S.boss.y : -1, bhp: S && S.boss ? S.boss.hp : -1, bp: S && S.boss ? S.boss.bp : -1, bomb: S ? S.bomb.t : 0, last: run && run.inputs ? run.inputs.slice(-6) : [], result: !!(run && run.result), hash: S ? E.hash(S) : 0, save: JSON.parse(JSON.stringify(save)), touch: touchMode, K, low: lowStage, replay: !!(run && run.kind === 'replay'), rpFrames: run && run.inputs && run.kind === 'replay' ? run.inputs.length : 0, rpEnded: !!(run && run.ended), speed: run ? run.speed || 1 : 1,
   });
