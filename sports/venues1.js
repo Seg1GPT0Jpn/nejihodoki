@@ -118,6 +118,7 @@
       st = 'result'; rest = 1.4; hud(); env.status(r.score ? L('+' + r.score + '点', '+' + r.score + ' pts') : L('ざんねん！', 'Missed!'));
     }
     return {
+      view: () => ({ run, st, th, ft, pops, kt, pre, dogT, gest }),
       start, resize(a, b) { w = a; h = b; },
       down(x, y, id, e) { if (st !== 'ready' || y < h * 0.12) return; ptr = id; gest = new Gesture(); gest.add(x, y, nowMs(e)); },
       move(x, y, id, e) { if (ptr !== id || !gest) return; gest.add(x, y, nowMs(e)); const v = gest.vec(220); if (env.diff < 2 && v.len > 30) { const p = params(v); pre = Sim.fly(p).pts; } else pre = null; },
@@ -174,6 +175,7 @@
       hud();
     }
     return {
+      view: () => ({ run, st, th, ft, pops, kt, pre, gest, golf: true }),
       start, resize(a, b) { w = a; h = b; },
       down(x, y, id, e) { if (st !== 'ready' || y < h * 0.12) return; ptr = id; gest = new Gesture(); gest.add(x, y, nowMs(e)); },
       move(x, y, id, e) { if (ptr !== id || !gest) return; gest.add(x, y, nowMs(e)); const v = gest.vec(220); if (env.diff < 2 && v.len > 30) pre = Sim.fly(params(v)).pts; else pre = null; },

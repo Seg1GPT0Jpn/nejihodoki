@@ -28,6 +28,7 @@
     }
     function curU() { const tl = env.tilt(); return clamp(du + keyU + btnU + (tl.on ? -tl.y * 1.6 : 0), -1, 1); }
     return {
+      view: () => ({ run, st, t, kt, pops, launchT, takeoffQ, splash, rest }),
       start, resize(a, b) { w = a; h = b; },
       button(id, down) { if (id === 'go') { if (down && st === 'ready') { st = 'gauge'; t = 0; } else if (down && st === 'gauge') takeoff(); } else if (id === 'up') btnU = down ? 1 : (btnU === 1 ? 0 : btnU); else if (id === 'down') btnU = down ? -1 : (btnU === -1 ? 0 : btnU); else if (id === 'land' && down) { if (st === 'air') landReq = true; } },
       down(x, y, id, e) { if (st === 'ready') { st = 'gauge'; t = 0; return; } if (st === 'gauge') { takeoff(); return; } if (st === 'done') { rest = Math.min(rest, 0.2); return; } if (st === 'air') { ptr = id; y0 = y; tapAt = nowMs(e); du = 0; } },

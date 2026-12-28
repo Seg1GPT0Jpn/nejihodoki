@@ -23,6 +23,7 @@
     function pad(x, y) { for (const p of pads) if (x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h) return p; return null; }
     function layout() { pads = []; const n = hum; for (let i = 0; i < n; i++) { const vx = i * w / n, vw = w / n, ph = Math.min(h * 0.26, 150); pads.push({ i, side: -1, x: vx + 4, y: h - ph - 4, w: vw / 2 - 6, h: ph }); pads.push({ i, side: 1, x: vx + vw / 2 + 2, y: h - ph - 4, w: vw / 2 - 6, h: ph }); } }
     return {
+      view: () => { layout(); return { m, st, kt, pops, pads, pressed, hum }; },
       start, resize(a, b) { w = a; h = b; layout(); },
       down(x, y, id) { if (!m) return; layout(); const p = pad(x, y) || (y < h - 10 ? { i: hum === 2 ? (x < w / 2 ? 0 : 1) : 0, side: (hum === 2 ? (x % (w / 2)) : x) < (hum === 2 ? w / 4 : w / 2) ? -1 : 1 } : null); if (p) tap(p.i, p.side); },
       move() {}, up() {},
@@ -167,6 +168,7 @@
     function hud() { env.hud(place() + L('位  ', 'th  ') + Math.round(m.riders[0].v * 3.6) + 'km/h  ' + Math.max(0, Math.round(m.cfg.len - m.riders[0].s)) + 'm'); }
     function curU() { const tl = env.tilt(); return clamp(du + keyU + btnU + (tl.on ? tl.x * 1.8 : 0), -1, 1); }
     return {
+      view: () => ({ m, st, kt, pops, lean, jet, place: m ? place() : 1, boost: boostH || keyBoost }),
       start, resize(a, b) { w = a; h = b; },
       button(id, down) { if (id === 'left') btnU = down ? -1 : (btnU === -1 ? 0 : btnU); else if (id === 'right') btnU = down ? 1 : (btnU === 1 ? 0 : btnU); else if (id === 'boost') boostH = down; },
       down(x, y, id) { ptr = id; x0 = x; du = 0; }, move(x, y, id) { if (ptr === id) du = clamp((x - x0) / (w * 0.16), -1, 1); }, up(x, y, id) { if (ptr === id) { ptr = null; du = 0; } },

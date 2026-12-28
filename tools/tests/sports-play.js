@@ -39,7 +39,7 @@ async function hubTest(env) {
   const s = await open(env); const p = s.page; await sleep(p, 600);
   let a = await st(p); check('starts on the island', a.mode === 'hub' && !a.ov, a);
   const kinds = await p.evaluate(() => document.body.classList.contains('g3d') ? '3d' : '2d'); console.log('     hub renderer: ' + kinds);
-  await p.click('#ctl [data-id="list"]'); a = await st(p); check('the sports list opens', a.ov === 'list', a); check('13 sports are listed', (await p.locator('#ovPanel .row').count()) === 13);
+  await p.click('#ctl [data-id="list"]'); a = await st(p); check('the sports list opens', a.ov === 'list', a); check('14 sports are listed', (await p.locator('#ovPanel .row').count()) === 14);
   await p.locator('#ovPanel .row[data-id="archery"]').click(); await wait(p, () => __kb.state().ov === 'card', 9000); a = await st(p); check('card opens after walking/flying there', a.ov === 'card', a);
   check('three levels and two player modes', (await p.locator('#segD .opt').count()) === 3 && (await p.locator('#segP .opt').count()) === 2);
   await p.click('#howBtn'); a = await st(p); check('how to play opens', a.ov === 'tut', a); await shot(p, 'tutorial'); await p.click('#tNext'); a = await st(p); check('back to the card', a.ov === 'card', a);
@@ -264,7 +264,7 @@ async function englishTest(env) {
   console.log('5. English: no Japanese left');
   const s = await open(env, { lang: 'en' }); const p = s.page; await sleep(p, 500); let jp = await p.evaluate(`(${jpScan})(true)`); check('hub has no Japanese', jp.length === 0, jp.slice(0, 5));
   for (const open2 of ['list', 'card', 'rec', 'set']) { await p.evaluate(o => { __sports.closeOv(); if (o === 'list') __sports.showList(); else if (o === 'card') __sports.showCard('golf'); else if (o === 'rec') __sports.showRecords(); else __sports.showSettings(); }, open2); jp = await p.evaluate(`(${jpScan})(true)`); check('English ' + open2 + ' panel', jp.length === 0, jp.slice(0, 5)); }
-  for (const id of ['archery', 'bowling', 'golf', 'kendo', 'canoe', 'pingpong', 'cycling', 'jump', 'disc', 'hoops', 'tennis', 'thumb', 'skate']) { await play(p, id); await sleep(p, 500); jp = await p.evaluate(`(${jpScan})(true)`); check('English ' + id, jp.length === 0, jp.slice(0, 5)); }
+  for (const id of ['archery', 'bowling', 'golf', 'kendo', 'canoe', 'pingpong', 'cycling', 'jump', 'disc', 'hoops', 'tennis', 'thumb', 'skate', 'box']) { await play(p, id); await sleep(p, 500); jp = await p.evaluate(`(${jpScan})(true)`); check('English ' + id, jp.length === 0, jp.slice(0, 5)); }
   await s.close();
 }
 
