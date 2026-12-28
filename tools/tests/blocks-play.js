@@ -90,10 +90,11 @@ async function keyboard(env) {
   for (let i = 0; i < 12; i++) await p.keyboard.press('ArrowUp');
   x = await st(p);
   check('the cursor stays on the board', x.kbd.r === 0 && x.kbd.c === 0, x.kbd);
-  const before = x.moves;
+  const before = x.moves, cells = await p.evaluate(i => { const t = __blocksTest; return t.pieces[t.state.tray[i]].cells; }, x.kbd.i), b0 = x.board;
   await p.keyboard.press('Enter');
   x = await st(p);
-  check('Enter places it at the cursor', x.moves === before + 1 && x.board[0] >= 0, x);
+  // left-top corner may be a hole of the piece (S and T shapes), so look at the piece's own squares
+  check('Enter places it at the cursor', x.moves === before + 1 && cells.every(([r, c]) => x.board[r * 8 + c] >= 0) && x.board.filter(v => v >= 0).length === b0.filter(v => v >= 0).length + cells.length, x);
   check('the next block is picked for you', x.kbd && x.tray[x.kbd.i] !== null, x.kbd);
   const live = await p.textContent('#live');
   check('the screen-reader line says something', typeof live === 'string', live);
