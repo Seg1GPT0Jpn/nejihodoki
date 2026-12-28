@@ -7,7 +7,7 @@
 <script src="../common/orient.js"></script>
 <script>window.KoboOrient && KoboOrient.boot({ key: 'kusoge.brawl.ori' });</script>
 <meta name="theme-color" content="#1b1830">
-<meta name="description" content="工房のおもちゃたちが、ステージの外へふっとばし合う大乱闘。ダメージがたまるほど遠くへ飛ぶ。50人のおもちゃ、10のステージ、アイテムと大わざ、はじき・ジャストガード・うけ身までそろった本格的な操作、CPU・ふたりで・ラダー・れんしゅう。">
+<meta name="description" content="工房のおもちゃたちが、ステージの外へふっとばし合う大乱闘。ダメージがたまるほど遠くへ飛ぶ。58人のおもちゃ、10のステージ、アイテムと大わざ、はじき・ジャストガード・うけ身までそろった本格的な操作、CPU・ふたりで・ラダー・れんしゅう。">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="icon" href="../favicon-32.png">
@@ -833,13 +833,15 @@ const anyOverlay = () => !!document.querySelector('.overlay:not([hidden])');
 const inMatch = () => !!(G && G.mode !== 'demo' && !G.over);
 const playing = () => !!(G && G.mode !== 'demo' && !G.over && !G.st.over);
 // 曲は ぜんぶ 同じ 主題の 編曲：メニュー・おはなし・たたかい・けっせん（ボスと サドンデス）・けいこ・結果
+const GUEST_TUNE = { galaxy: 'starhop', hop: 'hop', puff: 'dream', orchestra: 'regal', invade: 'invade', hitsumabushi: 'unagi', fishing: 'fishing', train: 'train' }; // ゲストが いる たたかいは、その 子の ゲームの 曲
+function guestTune() { const f = G && G.st && G.st.fighters.find(f => E.CH[f.ch] && E.CH[f.ch].from); return f ? GUEST_TUNE[E.CH[f.ch].from] : ''; }
 function sceneTune() {
   if (document.body.classList.contains('thumb')) return null;
   const g = paused || menuOpen ? 0.5 : 1, o = G && G.o;
   if (playing()) {
     if (G.mode === 'train') return { k: 'drill', g };
     const boss = G.st.sudden || (o.ladder && LADDER[o.ladder.idx].boss) || (o.story && (ST.BATTLES.find(b => b.id === o.story.id) || {}).boss);
-    return { k: boss ? 'showdown' : 'rumble', g };
+    return { k: boss ? 'showdown' : guestTune() || 'rumble', g };
   }
   if (!$('ovResult').hidden) return { k: 'after' };
   if (!$('ovStory').hidden) return { k: 'anthem' };

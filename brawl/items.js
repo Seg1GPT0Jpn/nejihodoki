@@ -36,6 +36,8 @@
     door: ['vortex', 'どこにも出ないドア', 'Door to Nowhere'], pinball: ['rush', 'マルチボール', 'Multiball'], bomb: ['quake', '大玉ひとつ', 'The Big One'], ghost: ['vortex', '百物語のおわり', 'Last Ghost Story'],
     thunder: ['rain', 'かみなりさまの宴', 'Feast of Thunder'], cham: ['rush', '七色かくれんぼ', 'Seven-Color Ambush'], magnet: ['vortex', 'N極もS極も', 'Both Poles'], stamp: ['quake', '特大「たいへんよくできました」', 'Giant "Well Done"'],
     plaster: ['giant', 'ぐるぐるまき巨人', 'Bandage Titan'], prism: ['beam', '虹のいっせん', 'Rainbow Line'],
+    pip: ['rain', '星くずの大シャワー', 'Great Stardust Shower'], usapip: ['rush', '千のぬい目', 'A Thousand Stitches'], pafu: ['giant', 'もくもく入道雲', 'Towering Thundercloud'], takt: ['quake', 'フォルテッシッシモ', 'Fortissississimo'],
+    dott: ['beam', '総いん いっせい発射', 'Whole Wave, Fire'], unana: ['vortex', 'かばやき大うず', 'Sizzling Whirlpool'], kinta: ['rain', '大漁びより', 'A Fine Day for a Haul'], gatan: ['rush', '終点まで とまりません', 'Non-Stop Express'],
   };
   const TYPES = ['rush', 'beam', 'rain', 'giant', 'quake', 'vortex'];
   // まとあて：ステージと、10個のまとの場所（mv＝[よこ幅, たて幅, 周期]）

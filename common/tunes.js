@@ -6,6 +6,7 @@
   'use strict';
   const TUNES = {
     hop: { f: 'hop-march.mp3', b: 1, loop: [6.1, 114.1], g: 0.5, ja: 'ピップの ぴょんぴょん こうしん', en: 'Pip\'s Hop Hop March' },
+    starhop: { dir: 'galaxy/bgm/', f: 'meadow.mp3', b: 1, loop: [9.623684, 135.939474], g: 0.42, ja: 'はじまりの そうげん', en: 'Meadow of Beginnings' },
     // pack（tools/bgm/songs.py の 曲）
     cozy: { f: 'cozy.mp3', b: 1, loop: [10.150000, 110.150000], g: 0.42, ja: 'のんびり ひより', en: 'Easy Afternoon' },
     puzzle: { f: 'puzzle.mp3', b: 1, loop: [9.038889, 97.927778], g: 0.36, ja: 'つみきの じかん', en: 'Block Time' },
