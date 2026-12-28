@@ -72,9 +72,11 @@ function rich(src, o) {
   }
   return box;
 }
+// the picture's label: the lessons are Japanese, but in English the label says at least what kind of picture it is
+function figAlt(a) { a = a || ''; return !EN ? a : /時計/.test(a) ? 'A clock' : /お金/.test(a) ? 'Coins and notes' : /棒グラフ|ぼうグラフ/.test(a) ? 'A bar chart' : /グラフ/.test(a) ? 'A graph' : /[\u3040-\u30ff\u4e00-\u9fff]/.test(a) ? 'A figure' : a; }
 function svgImg(f) {
   return h('figure', { class: 'fig' }, [
-    h('span', { class: 'pic' }, h('img', { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(f.s), alt: f.a || '' })),
+    h('span', { class: 'pic' }, h('img', { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(f.s), alt: figAlt(f.a) })),
     f.c ? h('figcaption', null, rich(f.c)) : null,
   ]);
 }
@@ -1207,7 +1209,7 @@ function answerArea(ui) {
     drawOrder();
   } else if (q.t === 'nu' || q.t === 'sa') {
     const inp = h('input', { class: 'ans', id: 'ansInput', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': T('答えを入力'), placeholder: q.t === 'nu' ? T('数やことばを入力') : T('答えを入力'), oninput: () => drawDock() });
-    if (q.un && q.t === 'nu') inp.setAttribute('placeholder', T('数やことばを入力') + '（' + q.un + '）');
+    if (q.un && q.t === 'nu') inp.setAttribute('placeholder', T('数やことばを入力') + (EN && /[^\x00-\x7f]/.test(q.un) ? '' : '（' + q.un + '）'));
     box.append(inp);
     if (/\$|\\/.test(q.a) || /\$/.test(q.q)) box.append(h('div', { class: 'hint', text: T('分数は 3/5、べき乗は x^2 のように書けます') }));
     ui.input = inp;

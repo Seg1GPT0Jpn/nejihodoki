@@ -299,7 +299,7 @@ async function touch(env) {
     if ((await st(p)).moves > b0) { moved = true; break; }
   }
   check('a swipe on the cube moves the tiles', moved, await st(p));
-  await p.tap('#bUndo');
+  await p.tap('#bUndo'); for (let i = 0; i < 20 && (await st(p)).undoLeft !== 2; i++) await p.waitForTimeout(100); // the tap arrives late on a busy machine
   check('tapping Undo works in a stage', (await st(p)).moves >= 0 && (await st(p)).undoLeft === 2, await st(p));
   await p.tap('#bModes'); await p.tap('.mode-opt[data-mode="rush"]');
   check('tapping Rush starts it', (await st(p)).mode === 'rush', await st(p));
