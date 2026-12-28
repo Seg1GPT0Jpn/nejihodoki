@@ -39,7 +39,7 @@ test('hot spring: the frost boots freeze a path on hot water while moving; stand
   const S2 = E.create(L, 'm'); S2.h.pw = { k: 'frost', t: 24 }; const e2 = evs(S2, 150, i => ({ sy: 1, sx: Math.sin(i / 20) })); ok(!e2.includes('hurt') && S2.ice.length >= 3, 'ice under the feet: ' + (S2.ice || []).length); evs(S2, 20 * 1); const e3 = evs(S2, 150, {}); ok(e3.includes('hurt') || !S2.h.pw, 'standing still melts it');
 });
 test('doll house: an arrow plate turns which way is down for the whole room, and foes that cannot be hit fall with it', () => {
-  const L = LV.compile(E, 'g17'), S = E.create(L, 'g17m3'), i = S.act.find(q => L.ents[q].k === 'garrow'), e = L.ents[i]; const before = E.roomDir(S, e.grp).join(); S.h.x = S.ep[i].slice(); S.h.up = V.mul(E.roomDir(S, e.grp), -1); evs(S, 30); ok(E.roomDir(S, e.grp).join() !== before && V.dot(E.roomDir(S, e.grp), e.to3) > 0.99, 'down is now ' + E.roomDir(S, e.grp));
+  const L = LV.compile(E, 'g17'), S = E.create(L, 'g17m1'), i = S.act.find(q => L.ents[q].k === 'garrow' && /Wy-$/.test(L.ents[q].b)), e = L.ents[i]; const before = E.roomDir(S, e.grp).join(); S.h.x = S.ep[i].slice(); S.h.up = V.mul(E.roomDir(S, e.grp), -1); evs(S, 30); ok(E.roomDir(S, e.grp).join() !== before && V.dot(E.roomDir(S, e.grp), e.to3) > 0.99, 'down is now ' + E.roomDir(S, e.grp));
   const r = Bot.run(L, 'g17m1', { max: 60000 }); ok(r.ok); ok(r.S.act.filter(q => L.ents[q].look === 'daruma').every(q => r.S.e[q] === 1), 'every daruma was dropped');
   const L2 = mk([slab()], [foe('daruma', 'drop', [0, 1.7, -1.8])], [downZ]), S2 = E.create(L2, 'm'); const ev = evs(S2, 10, i2 => ({ b: i2 === 1 ? B.S : 0 })); ok(ev.includes('clang') && !S2.e[0], 'a spin does nothing');
 });
