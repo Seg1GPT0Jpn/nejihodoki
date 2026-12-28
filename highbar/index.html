@@ -52,6 +52,7 @@ h1 { flex: 1 1 auto; min-width: 0; margin: 0; font: 400 17px var(--kb-font-displ
 .tb.big { min-width: 132px; height: 84px; border-color: var(--kb-accent); background: var(--kb-accent-soft); font-size: 18px; border-radius: 28px; }
 .tb.sm { min-width: 52px; height: 52px; font-size: 18px; border-radius: 16px; }
 .tb.on, .tb[aria-pressed="true"], .tb.down { border-color: var(--kb-accent); box-shadow: 0 0 0 4px var(--kb-accent-soft); transform: scale(.97); }
+#bHold, #bGo { color: #fff; border: 3px solid rgba(255, 255, 255, .9); text-shadow: 0 1px 3px rgba(20, 10, 50, .7); } #bHold { background: linear-gradient(#2f86d8, #1c5aa6); } #bGo { background: linear-gradient(#d9642a, #a8400f); }
 .tb small { display: block; font-weight: 500; font-size: 10px; opacity: .8; }
 .overlay { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; height: var(--kb-vh); background: var(--kb-scrim); box-sizing: border-box; overscroll-behavior: contain; padding: max(10px, var(--kb-sat)) max(10px, var(--kb-sar)) max(10px, var(--kb-sab)) max(10px, var(--kb-sal)); animation: fade .18s ease-out; }
 .panel { width: 100%; max-width: 480px; max-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; background: var(--kb-surface); border: 1px solid var(--kb-line); border-radius: 22px; padding: 14px 14px 10px; text-align: center; color: var(--kb-ink); box-shadow: 0 10px 40px rgba(0, 0, 0, .4); animation: rise .22s ease-out; }
@@ -102,7 +103,12 @@ h1 { flex: 1 1 auto; min-width: 0; margin: 0; font: 400 17px var(--kb-font-displ
   body.playing #ctl .tb { pointer-events: auto; opacity: .9; } body.playing #ctl .tb.big { height: 74px; }
   body.playing #hint { display: none; }
 }
-#pauseFab { position: fixed; right: calc(8px + var(--kb-sar)); top: calc(8px + var(--kb-sat)); z-index: 20; display: none; width: 44px; height: 44px; opacity: .75; }
+#pauseFab { position: fixed; right: calc(8px + var(--kb-sar)); top: calc(8px + var(--kb-sat)); z-index: 20; display: none; width: 44px; height: 44px; opacity: .92; background: var(--kb-surface); }
+#rep { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 8px calc(10px + var(--kb-sar)) calc(8px + var(--kb-sab)) calc(10px + var(--kb-sal)); background: linear-gradient(transparent, rgba(14, 10, 40, .6)); } #rep[hidden] { display: none; } #rep input { flex: 1; min-width: 60px; height: 44px; accent-color: #ffb648; } #rep .tb { height: 46px; min-width: 50px; padding: 0 8px; border-radius: 16px; } body.rep #pauseFab { display: none !important; }
+/* タイトル：景色を見せて、メニューは 横なら 右、たてなら 下 */
+.overlay[data-n=title] { background: none; } .overlay[data-n=title] .panel { background: color-mix(in srgb, var(--kb-surface) 88%, transparent); }
+@media (orientation: landscape) { .overlay[data-n=title] { justify-content: flex-end; background: linear-gradient(90deg, transparent 35%, rgba(14, 10, 40, .4)); } .overlay[data-n=title] .panel { max-width: min(400px, 52vw); } }
+@media (orientation: portrait) { .overlay[data-n=title] { align-items: flex-end; } .overlay[data-n=title] .panel { max-height: 62%; } }
 body.thumb header, body.thumb #ctl, body.thumb #pauseFab, body.thumb #hint { display: none !important; } body.thumb #stage { padding: 0; } body.thumb #cv { border-radius: 0; box-shadow: none; }
 #dbg { position: fixed; right: 6px; top: 60px; z-index: 90; width: 210px; max-height: 70%; overflow: auto; padding: 8px; border-radius: 12px; background: rgba(10, 8, 30, .88); color: #dff; font: 11px/1.4 ui-monospace, monospace; }
 #dbg label { display: block; margin: 3px 0; } #dbg input[type=range] { width: 100%; }
@@ -124,11 +130,13 @@ body.thumb header, body.thumb #ctl, body.thumb #pauseFab, body.thumb #hint { dis
 <button class="icon" id="pauseFab" type="button" aria-label="ポーズ" data-i18n-attr="aria-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
 <div class="overlay" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="ovTitle"><div class="panel" id="panel"></div></div>
 <div class="sr" id="live" role="status" aria-live="polite"></div>
+<div id="rep" hidden></div>
 <div id="dbg" hidden></div>
 
 <script src="config.js"></script>
 <script src="engine.js"></script>
 <script src="meta.js"></script>
+<script src="venues.js"></script>
 <script src="art.js"></script>
 <script src="../common/howto.js"></script>
 <script src="../common/game.js"></script>
@@ -153,7 +161,7 @@ const nm = o => (EN ? o.en : o.ja);
 const coarse = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })();
 function emit(type, p) { const g = KG(); if (g) g.emit(type, p); }
 const dayKey = () => (PF && PF.jstDateKey ? PF.jstDateKey() : (() => { const d = new Date(Date.now() + 9 * 3600000); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); })());
-const TRICKS = CFG.TRICKS, DT = CFG.DT, W_ = CFG.WORLD;
+const TRICKS = CFG.TRICKS, DT = CFG.DT, W_ = CFG.WORLD, G0 = CFG.WORLD.g;
 
 // ---------------------------------------------------------------- 保存
 function newSave() {
@@ -186,12 +194,13 @@ function addXp(n) { const before = save.lv; save.xp += Math.max(0, Math.round(n)
 
 // ---------------------------------------------------------------- キャンバス・絵
 const cv = $('cv');
-let art = ART.create({ canvas: cv, quality: save.set.q });
+let art = ART.create({ canvas: cv, quality: save.set.q }); art.setPlace(meta.eq.place);
 let VW = 960, VH = 540, thumbMode = false;
+function setCos() { art.setPlace(meta.eq.place); }
 function fit() {
   const st = $('stage'), r = st.getBoundingClientRect(), cs = getComputedStyle(st);
   const aw = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  const portrait = aw < ah * 0.95; const ar = thumbMode ? aw / ah : portrait ? 3 / 4 : 16 / 9;
+  const ar = thumbMode ? aw / ah : Math.max(0.62, Math.min(2.3, aw / ah));   // 画面いっぱいに
   let w = aw, h = w / ar; if (h > ah) { h = ah; w = h * ar; }
   w = Math.max(80, Math.floor(w)); h = Math.max(80, Math.floor(h)); VW = w; VH = h;
   art.resize(w, h, window.devicePixelRatio || 1);
@@ -225,21 +234,24 @@ let lastInp = { hold: 0, tap: 0, tw: 0 };
 
 function newRunState(o) { return E.newRun(o); }
 function startRun(mode, o) {
-  o = o || {}; hideOv(); closeAll();
+  o = o || {}; hideOv(); closeAll(); closeReplay();
+  const FR = meta.free; W_.g = mode === 'fr' ? G0 * FR.g : G0; viewObj.soft = mode === 'fr' ? 0.4 + FR.soft * 0.6 : 1;
   let S, trick = null;
   if (mode === 'dr') {
     trick = typeof o.trick === 'string' ? CFG.trick(o.trick) : o.trick; if (!trick) return;
     S = newRunState({ mode: 'dr', speed: trick.speed, dir: trick.dir || 1, assist: save.set.ass ? 1.15 : 1 });
     if (trick.kind === 'grip' && trick.id === 'kip') S = newRunState({ mode: 'dr' });
+  } else if (mode === 'fr') {
+    S = newRunState(FR.st === 'swing' ? { mode: 'fr', speed: 6.6, assist: 1.1 } : FR.st === 'top' ? { mode: 'fr', th: 3.0, assist: 1.1 } : { mode: 'fr', assist: 1.1 }); S.spring = Math.max(0, FR.soft - 1);
   } else {
     const lim = mode === 'ch' ? CFG.MODE.challengeFrames : CFG.MODE.routineFrames;
     S = newRunState({ mode, lim, decl: mode === 'ro' ? (meta.routine || []).slice() : null });
   }
-  run = { S, mode, trick, prev: snap(), cur: snap(), acc: 0, hit: 0, over: false, paused: false, endAt: 0, inputs: [], done: false, t0: performance.now(), res: null, ok: false, why: '', counted: { g: 0 }, countdown: mode === 'dr' ? 0 : 90, evq: [], windT: 0, bannerQ: [], elemSeen: 0, drillT: 0 };
+  run = { S, mode, trick, prev: snap(), cur: snap(), acc: 0, hit: 0, over: false, paused: false, endAt: 0, inputs: [], done: false, t0: performance.now(), res: null, ok: false, why: '', counted: { g: 0 }, rec: [], countdown: mode === 'dr' || mode === 'fr' ? 0 : 90, evq: [], windT: 0, bannerQ: [], elemSeen: 0, drillT: 0 };
   copySnap(run.prev, S); copySnap(run.cur, S);
   art.reset(); ui.banner = null; ui.cue = null; ui.zone = null; ui.path = null; ui.zoneJob = null; ui.zoneAge = 999; ui.relOff = null; tapPending = 0; keys.clear(); holdPtr.clear(); twBtn = 0;
   document.body.classList.add('playing'); buildCtl();
-  if (mode !== 'dr') setBanner(L('よーい…', 'Ready…'), '', '#ffe27a', 80);
+  if (run.countdown) setBanner(L('よーい…', 'Ready…'), '', '#ffe27a', 80);
   emit('play_start', { mode: mode === 'dr' ? 'practice' : 'normal' });
   if (run.mode === 'dr' && trick) say(L('いまはなすマークで「はなす」→ ' + nm(trick) + '（もういちど：R）', 'Release at the green mark → ' + nm(trick) + ' (retry: R)'));
 }
@@ -251,13 +263,13 @@ function stepOnce() {
   run.inputs.push(inp.hold | (inp.tap << 1) | ((inp.tw + 1) << 2));
   copySnap(run.prev, S);
   const ev = E.step(S, inp);
-  copySnap(run.cur, S);
+  copySnap(run.cur, S); { const c = snap(); copySnap(c, S); run.rec.push(c); if (run.rec.length > 6600) run.rec.splice(0, 600); }
   art.tick(S);
   for (const e of ev) onEvent(e);
   if (S.phase === 'air' && (S.t & 7) === 0 && Math.abs(S.thd) > 3) SND.wind(Math.abs(S.thd));
   else if (S.phase === 'hang' && (S.t & 11) === 0 && Math.abs(S.thd) > 4.5) SND.wind(Math.abs(S.thd) * 0.6);
   save.stats.secs += DT;
-  if (S.over && !run.over) { run.over = true; run.endAt = performance.now() + (run.mode === 'dr' ? 900 : 1100); finishRun(); }
+  if (S.over && !run.over) { run.over = true; run.endAt = performance.now() + (run.mode === 'dr' ? 900 : 1300); finishRun(); }
 }
 const trickName = id => { const t = CFG.trick(id); if (t) return nm(t); const o = id === CFG.OTHER.catch.id ? CFG.OTHER.catch : CFG.OTHER.dismount; return nm(o); };
 function popElem(e) { const last = run.S.elems[run.S.elems.length - 1]; if (!last) return; const d = (last.diff * last.w).toFixed(1); art.popup(trickName(last.id), (last.chained ? L('つなぎ！ ', 'Chain! ') : '') + '+' + d + (last.first ? '' : L('（くりかえし）', ' (repeat)')), last.kind === 'dismount' ? '#9fe2ff' : last.kind === 'catch' ? '#ffe27a' : '#fff'); }
@@ -307,6 +319,7 @@ function ART_pop(a, b, c) { art.popup(a, b, c); }
 // ---- 演技のおわり
 function finishRun() {
   const S = run.S;
+  if (run.mode === 'fr') { const n = run.S.elems.length; if (n) { addXp(Math.min(12, n * 2)); writeSave(); } return; }
   if (run.mode === 'dr') { if (!run.ok) { SND.fail(); } return; }
   const res = S.res || E.score(S); run.res = res;
   const st = save.stats; st.runs++; if (run.mode === 'ch') st.ch++; else st.ro++;
@@ -344,7 +357,7 @@ let ovName = '';
 const ovOpen = () => !$('ov').hidden;
 function hideOv() { $('ov').hidden = true; ovName = ''; }
 function showOv(name, html, cls) {
-  ovName = name; $('panel').className = 'panel' + (cls ? ' ' + cls : ''); $('panel').innerHTML = html; $('ov').hidden = false;
+  ovName = name; $('ov').dataset.n = name; $('panel').className = 'panel' + (cls ? ' ' + cls : ''); $('panel').innerHTML = html; $('ov').hidden = false;
   const f = $('panel').querySelector('[data-focus]') || $('panel').querySelector('button, select'); try { if (f) f.focus({ preventScroll: true }); } catch (e) {}
   const sc = $('panel').querySelector('.scroll'); if (sc) sc.scrollTop = 0;
   try { KoboI18n.apply($('panel')); } catch (e) {}
@@ -365,13 +378,14 @@ function showHowto(first) {
   if (window.KoboHow) KoboHow('highbar', document.querySelector('.howto'));
 }
 function showTitle() {
-  run = null; ui.banner = null; document.body.classList.remove('playing'); buildCtl();
+  closeReplay(); W_.g = G0; run = null; ui.banner = null; document.body.classList.remove('playing'); buildCtl();
   const lvl = save.lv, nxt = CFG.LEVELS.xpPer[lvl] || null;
   showOv('title', `<h2 class="logo" id="ovTitle">${L('あけぞらバー', 'Dawn Bar')}</h2><p>${L('夜明けの空で、ふって・はなして・まわって・つかむ', 'Swing, release, spin and regrasp in the dawn sky')}</p>
   <p><span class="badge">Lv ${lvl}</span> <span class="coin">● ${fmt(meta.coins)}</span> ${save.rank ? '· ' + L('ベスト ', 'Best ') + fmt(save.rank) : ''}${nxt ? ' · ' + L('つぎのレベルまで ', 'Next Lv in ') + (nxt - save.xp) + ' XP' : ''}</p>
   <div class="scroll">${bt('practice', L('れんしゅう（おてほん つき）', 'Practice (guided)'), '', 'data-focus')}
+  ${bt('free', L('じゆう練習（重力も 棒も 選べる）', 'Free play (gravity, bar, venue)'), 'sub')}
   <div class="row2">${bt('challenge', L('チャレンジ', 'Challenge'), 'sub')}${bt('routineSet', L('ルーティン', 'Routine'), 'sub')}</div>
-  <div class="row2">${bt('tricks', L('わざリスト', 'Tricks'), 'sub')}${bt('shop', L('きせかえ', 'Shop'), 'sub')}</div>
+  <div class="row2">${bt('tricks', L('わざリスト', 'Tricks'), 'sub')}${bt('shop', L('きせかえ・会場', 'Shop & venues'), 'sub')}</div>
   <div class="row2">${bt('missions', L('ミッション', 'Missions'), 'sub')}${bt('records', L('きろく', 'Records'), 'sub')}</div>
   <div class="row2">${bt('settings', L('せってい', 'Settings'), 'sub')}${bt('howto', L('あそびかた', 'How to play'), 'sub')}</div></div>`);
 }
@@ -393,6 +407,35 @@ function showRoutineSet() {
   const body = avail.map(t => `<button class="tr" type="button" data-act="rsel:${t.id}" aria-pressed="${sel.indexOf(t.id) >= 0}"><span class="nm">${esc(nm(t))}<small>${esc(nm(CFG.DIR[t.dir || 1]))}${t.rot ? ' ×' + t.rot : ''}</small></span><span class="dv">D ${t.diff.toFixed(1)}</span></button>`).join('');
   showOv('routineSet', `<h2 id="ovTitle">${L('ルーティン', 'Routine')}</h2><p>${L('出したい技を ' + 5 + ' つまでえらぶ（申告）。申告した技が決まると 点が1.15倍、申告していない技は0.7倍。制限時間 ' + CFG.MODE.routineFrames / 60 + ' 秒', 'Declare up to 5 tricks: declared tricks score ×1.15, others ×0.7. Time limit ' + CFG.MODE.routineFrames / 60 + 's')}</p><p>${L('えらんだ数：', 'Selected: ')}${sel.length}/5 · ${L('ベスト ', 'Best ')}${fmt(save.best.ro)}</p><div class="scroll"><div class="tl">${body}</div></div>${bt('routineGo', L('えんぎ スタート', 'Start routine'), '', 'data-focus')}${bt('title', L('もどる', 'Back'), 'link')}`, 'wide');
 }
+function showFree() {
+  const f = meta.free, pl = META.COS.place.filter(p => meta.own.place.indexOf(p.id) >= 0);
+  showOv('free', `<h2 id="ovTitle">${L('じゆう練習', 'Free play')}</h2><p>${L('時間も点数も気にせず、すきなだけ。落ちてもすぐ始まります。', 'No clock, no score. Fall and you start again at once.')}</p><div class="scroll">
+  <div class="og"><div class="ol">${L('重力', 'Gravity')}</div>${seg('fg', [[0.3, L('月', 'Moon')], [0.6, L('かるい', 'Light')], [1, L('ふつう', 'Normal')], [1.4, L('おもい', 'Heavy')]], f.g)}</div>
+  <div class="og"><div class="ol">${L('鉄棒の しなり（強いほど、はなしたとき はじかれる）', 'Bar flex (more = a stronger launch)')}</div>${seg('fs', [[0, L('かたい', 'Stiff')], [1, L('ふつう', 'Normal')], [2, L('しなる', 'Bendy')], [3, L('ばねばね', 'Springy')]], f.soft)}</div>
+  <div class="og"><div class="ol">${L('始めかた', 'Start from')}</div>${seg('ft', [['hang', L('ぶら下がり', 'Hang')], ['swing', L('いきおい', 'Fast swing')], ['top', L('さか立ち', 'Handstand')]], f.st)}</div>
+  <div class="og"><div class="ol">${L('会場', 'Venue')}</div>${seg('fp', pl.map(p => [p.id, esc(nm(p))]), meta.eq.place)}</div></div>
+  <div class="row2">${bt('frGo', L('スタート', 'Start'), '', 'data-focus')}${bt('title', L('もどる', 'Back'), 'sub')}</div>`, 'wide');
+}
+// ---- リプレイ：記録した体の動きを そのまま もう一度 描く
+let lastRec = null; const OBS = [[0.45, 0.27], [-0.5, 0.27], [0.12, 0.5], [0.8, 0.16]];
+function openReplay(rec, back) {
+  if (!rec || rec.length < 20) { say(L('まだ 再生できる演技が ありません', 'Nothing to replay yet')); return; }
+  hideOv(); art.reset(); if (run) run.paused = true; ui.rep = { rec, i: 0, sp: 1, play: true, cam: 0, back }; $('ctl').innerHTML = ''; document.body.classList.add('playing', 'rep');
+  const el = $('rep'); el.hidden = false; el.innerHTML = `<button class="tb sm" data-r="play" type="button">❚❚</button><input type="range" id="repPos" min="0" max="${rec.length - 1}" value="0" aria-label="${L('再生の位置', 'Position')}"><button class="tb sm" data-r="sp" type="button">1×</button><button class="tb sm" data-r="cam" type="button">${L('角度', 'Angle')}</button><button class="tb sm" data-r="end" type="button">${L('とじる', 'Close')}</button>`;
+}
+function closeReplay() { if (!ui.rep) return; ui.rep = null; $('rep').hidden = true; document.body.classList.remove('rep'); art.setOb(OBS[0][0], OBS[0][1]); art.reset(); }
+$('rep').addEventListener('click', e => { const b = e.target.closest('[data-r]'), R = ui.rep; if (!b || !R) return; const k = b.dataset.r;
+  if (k === 'play') { if (R.i >= R.rec.length - 1) R.i = 0; R.play = !R.play; b.textContent = R.play ? '❚❚' : '▶'; }
+  else if (k === 'sp') { R.sp = R.sp === 1 ? 0.5 : R.sp === 0.5 ? 0.25 : 1; b.textContent = { 1: '1×', 0.5: '½×', 0.25: '¼×' }[R.sp]; }
+  else if (k === 'cam') { R.cam = (R.cam + 1) % OBS.length; }
+  else { const f = R.back; closeReplay(); f(); } });
+$('rep').addEventListener('input', e => { if (ui.rep && e.target.id === 'repPos') { ui.rep.i = +e.target.value; ui.rep.play = false; $('rep').querySelector('[data-r=play]').textContent = '▶'; art.reset(); } });
+function drawReplay(dt) {
+  const R = ui.rep, n = R.rec.length - 1, i0 = R.i | 0; if (R.play) { R.i = Math.min(n, R.i + dt * 60 * R.sp); if (R.i >= n) { R.play = false; $('rep').querySelector('[data-r=play]').textContent = '▶'; } }
+  const i = R.i | 0; for (let k = i0; k < i; k++) art.tick(R.rec[k]); $('repPos').value = i;
+  const o = OBS[R.cam], c = R.ob || (R.ob = o.slice()), e = 1 - Math.exp(-dt * 7); c[0] += (o[0] - c[0]) * e; c[1] += (o[1] - c[1]) * e; art.setOb(c[0], c[1]);
+  const v = viewObj; v.a = R.rec[i]; v.b = R.rec[Math.min(n, i + 1)]; v.alpha = R.i - i; v.dawn = 0.3 + 0.5 * R.i / n; v.zone = null; v.path = null; v.hud = null; v.com = null; v.camSpeed = 6; art.draw(v);
+}
 function showChallenge() {
   showOv('challenge', `<h2 id="ovTitle">${L('チャレンジ', 'Challenge')}</h2><p>${L('' + CFG.MODE.challengeFrames / 60 + '秒のあいだに ふって・はなして・つかんで、最後はおりる。いちばん高い点が ランキングになります。', 'You have ' + CFG.MODE.challengeFrames / 60 + 's. Swing, release, regrasp and finish with a dismount. Your best score is your ranking.')}</p>
   <div class="kv"><span>${L('ランキングの点', 'Ranking score')}</span><span>${fmt(save.rank)}</span><span>${L('チャレンジのベスト', 'Challenge best')}</span><span>${fmt(save.best.ch)}</span></div>${bt('chGo', L('スタート', 'Start'), '', 'data-focus')}${bt('title', L('もどる', 'Back'), 'link')}`);
@@ -405,7 +448,7 @@ function showResult() {
   showOv('result', `<h2 id="ovTitle">${run.mode === 'ch' ? L('チャレンジ けっか', 'Challenge result') : L('ルーティン けっか', 'Routine result')}</h2><div class="big">${fmt(res.total)}</div>${sm.newBest ? `<p class="coin">${L('ベストこうしん！', 'New best!')}</p>` : ''}
   <p>${L('着地：', 'Landing: ')}<b>${qn}</b> · D ${res.D.toFixed(1)} + E ${res.E.toFixed(1)} + ${L('つなぎ', 'Chain')} ${res.C.toFixed(1)} · <span class="coin">+${sm.coins || 0} ●</span></p>${lvText}
   <div class="scroll"><table style="width:100%;font-size:12.5px;text-align:left;border-collapse:collapse"><tr><th style="color:var(--kb-dim);font-weight:500">${L('技', 'Element')}</th><th style="color:var(--kb-dim);font-weight:500;text-align:right">D</th></tr>${rows || `<tr><td colspan="2">${L('技なし', 'No elements')}</td></tr>`}</table></div>
-  <div class="row2">${bt('again', L('もういちど', 'Again'), '', 'data-focus')}${bt('title', L('タイトルへ', 'Title'), 'sub')}</div>`);
+  <div class="row2">${bt('again', L('もういちど', 'Again'), '', 'data-focus')}${bt('replay', L('リプレイ', 'Replay'), 'sub')}${bt('title', L('タイトルへ', 'Title'), 'sub')}</div>`);
 }
 function showRecords() {
   const st = save.stats, b = save.best;
@@ -432,7 +475,7 @@ function showSettings() {
 }
 function showShop(kind) {
   kind = kind || 'outfit';
-  const tabs = [['outfit', L('ふく', 'Outfit')], ['trail', L('軌跡', 'Trail')], ['bar', L('鉄棒', 'Bar')]];
+  const tabs = [['outfit', L('ふく', 'Outfit')], ['trail', L('軌跡', 'Trail')], ['bar', L('鉄棒', 'Bar')], ['place', L('会場', 'Venue')]];
   const items = META.COS[kind].map(it => { const own = meta.own[kind].indexOf(it.id) >= 0, eq = meta.eq[kind] === it.id; const c = Array.isArray(it.c) ? it.c[0] : it.c;
     return `<button class="tr" type="button" data-act="${own ? 'equip' : 'buy'}:${kind}:${it.id}" ${(!own && meta.coins < it.cost) ? 'disabled' : ''} aria-pressed="${eq}"><span class="sw" style="background:${it.rainbow ? 'conic-gradient(red,orange,yellow,lime,cyan,blue,magenta,red)' : c}"></span><span class="nm">${esc(nm(it))}<small>${eq ? L('そうび中', 'Equipped') : own ? L('もっている', 'Owned') : ''}</small></span><span class="dv coin">${own ? '' : '● ' + it.cost}</span></button>`; }).join('');
   showOv('shop', `<h2 id="ovTitle">${L('きせかえ', 'Shop')}</h2><p class="coin">● ${fmt(meta.coins)} <span style="color:var(--kb-dim);font-weight:500">${L('（あそんで ためたコインだけ。お金はつかいません）', '(earned by playing only — no real money)')}</span></p><div class="row2" style="margin:2px 0">${tabs.map(([k, l]) => `<button class="btn ${k === kind ? '' : 'sub'}" type="button" data-act="shopTab:${k}">${l}</button>`).join('')}</div><div class="scroll"><div class="tl">${items}</div></div>${bt('title', L('もどる', 'Back'), 'link', 'data-focus')}`, 'wide');
@@ -467,6 +510,10 @@ $('panel').addEventListener('click', e => {
   else if (k === 'drill') startRun('dr', { trick: p[1] });
   else if (k === 'challenge') showChallenge();
   else if (k === 'chGo') startRun('ch');
+  else if (k === 'free') showFree();
+  else if (k === 'frGo') startRun('fr');
+  else if (k === 'replay') openReplay(run && run.rec, showResult);
+  else if (k === 'set' && p[1][0] === 'f') { const f = meta.free, v = p[2]; if (p[1] === 'fg') f.g = +v; else if (p[1] === 'fs') f.soft = +v; else if (p[1] === 'ft') f.st = v; else { META.equip(meta, 'place', v); setCos(); } writeMeta(); showFree(); }
   else if (k === 'routineSet') showRoutineSet();
   else if (k === 'rsel') { const s = meta.routine, i = s.indexOf(p[1]); if (i >= 0) s.splice(i, 1); else if (s.length < 5) s.push(p[1]); writeMeta(); const sc = $('panel').querySelector('.scroll'), y = sc ? sc.scrollTop : 0; showRoutineSet(); const n = $('panel').querySelector('.scroll'); if (n) n.scrollTop = y; }
   else if (k === 'routineGo') { if (!meta.routine.length) { say(L('すくなくとも1つ えらんでください', 'Pick at least one trick')); return; } startRun('ro'); }
@@ -474,7 +521,7 @@ $('panel').addEventListener('click', e => {
   else if (k === 'shop') showShop();
   else if (k === 'shopTab') showShop(p[1]);
   else if (k === 'buy') { if (META.buy(meta, p[1], p[2])) { save.stats.shop++; writeMeta(); writeSave(); SND.coin(); } showShop(p[1]); }
-  else if (k === 'equip') { META.equip(meta, p[1], p[2]); writeMeta(); showShop(p[1]); }
+  else if (k === 'equip') { META.equip(meta, p[1], p[2]); setCos(); writeMeta(); showShop(p[1]); }
   else if (k === 'missions') showMissions();
   else if (k === 'claim') { const c = META.claim(meta, dayKey(), p[1]); if (c) { save.stats.msn++; writeMeta(); writeSave(); SND.coin(); } showMissions(); }
   else if (k === 'records') showRecords();
@@ -489,7 +536,7 @@ document.addEventListener('pointerup', () => { if (window.KoboOrient) KoboOrient
 function buildCtl() {
   const c = $('ctl'); if (!run || run.over) { c.innerHTML = ''; return; }
   c.innerHTML = `<div class="grp gh"><button class="tb big" id="bHold" type="button" aria-label="${L('まげる', 'Bend')}">${L('まげる', 'BEND')}<small>${L('おしっぱなし', 'hold')}</small></button></div>
-  <div class="grp gm">${run.mode === 'dr' ? `<button class="tb sm" id="bSlow" type="button" aria-pressed="${ui.slow}" aria-label="${L('スロー', 'Slow')}">🐢</button><button class="tb sm" id="bRetry" type="button" aria-label="${L('もういちど', 'Retry')}">↻</button>` : ''}<button class="tb sm" id="bTwL" type="button" aria-label="${L('ひだりひねり', 'Twist left')}">⟲</button><button class="tb sm" id="bTwR" type="button" aria-label="${L('みぎひねり', 'Twist right')}">⟳</button></div><div class="grp gg"><button class="tb big" id="bGo" type="button" aria-label="${L('はなす／つかむ', 'Release / grab')}">${L('はなす', 'RELEASE')}<small>${L('／つかむ', '/ grab')}</small></button></div>`;
+  <div class="grp gm">${run.mode === 'fr' ? `<button class="tb sm" id="bRep" type="button">${L('再生', 'Replay')}</button>` : ''}${run.mode === 'dr' ? `<button class="tb sm" id="bSlow" type="button" aria-pressed="${ui.slow}" aria-label="${L('スロー', 'Slow')}">🐢</button><button class="tb sm" id="bRetry" type="button" aria-label="${L('もういちど', 'Retry')}">↻</button>` : ''}<button class="tb sm" id="bTwL" type="button" aria-label="${L('ひだりひねり', 'Twist left')}">⟲</button><button class="tb sm" id="bTwR" type="button" aria-label="${L('みぎひねり', 'Twist right')}">⟳</button></div><div class="grp gg"><button class="tb big" id="bGo" type="button" aria-label="${L('はなす／つかむ', 'Release / grab')}">${L('はなす', 'RELEASE')}<small>${L('／つかむ', '/ grab')}</small></button></div>`;
   const hb = $('bHold'), go = $('bGo');
   const hp = new Set();
   hb.addEventListener('pointerdown', e => { e.preventDefault(); try { hb.setPointerCapture(e.pointerId); } catch (x) {} holdPtr.add('b' + e.pointerId); hb.classList.add('down'); });
@@ -499,6 +546,7 @@ function buildCtl() {
   const tw = (id, v) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} twBtn = v; b.classList.add('down'); }); const up = () => { if (twBtn === v) twBtn = 0; b.classList.remove('down'); }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up); };
   tw('bTwL', -1); tw('bTwR', 1);
   if ($('bSlow')) $('bSlow').addEventListener('click', () => toggleSlow());
+  if ($('bRep')) $('bRep').addEventListener('click', () => { if (!run) return; const rec = run.rec.length > 240 || !lastRec ? run.rec : lastRec; openReplay(rec.slice(-1800), () => startRun('fr')); });
   if ($('bRetry')) $('bRetry').addEventListener('click', () => retry());
   void hp;
 }
@@ -549,12 +597,13 @@ function pumpZoneJob(ms) {
 
 // ---------------------------------------------------------------- メインループ（画面の更新ごと。60Hz の物理を補間）
 let last = performance.now(), acc = 0, raf = 0, autoQ = true, ftEma = 0.008, ftN = 0;
+let LAB = null;
 function hud() {
   if (thumbMode) return null;
   const S = run.S, mode = run.mode;
   const h = {};
   const live = E.score(S);
-  h.top = { score: mode === 'dr' ? '' : fmt(live.total), label: mode === 'dr' ? (run.trick ? nm(run.trick) + '  ' + starStr(run.trick) : '') : (mode === 'ch' ? L('チャレンジ', 'Challenge') : L('ルーティン', 'Routine')) + ' · D ' + live.D.toFixed(1) + ' E ' + live.E.toFixed(1), time: S.lim ? 1 - S.t / S.lim : null };
+  h.top = { score: mode === 'dr' || mode === 'fr' ? '' : fmt(live.total), label: mode === 'fr' ? L('じゆう練習', 'Free play') : mode === 'dr' ? (run.trick ? nm(run.trick) + '  ' + starStr(run.trick) : '') : (mode === 'ch' ? L('チャレンジ', 'Challenge') : L('ルーティン', 'Routine')) + ' · D ' + live.D.toFixed(1) + ' E ' + live.E.toFixed(1), time: S.lim ? 1 - S.t / S.lim : null };
   const v = E.bottomSpeed(S);
   h.power = { v, need: run.trick && run.trick.pow ? run.trick.pow : null, G: S.G, soft: CFG.HANG.gripSoft };
   if (S.decl) { h.decl = S.decl.map(id => ({ name: trickName(id), done: S.elems.some(e => e.id === id) })); }
@@ -571,7 +620,7 @@ function hud() {
       else if (fy < 2.6 && S.vy < 0 && S.phi > 0.6) cue = { text: L('のばして！', 'Stretch!'), col: '#9fe2ff' };
     }
   }
-  h.cue = cue; h.banner = ui.banner;
+  h.lab = LAB || (LAB = [L('いきおい', 'Speed'), L('まげ', 'Bend'), L('にぎりが あぶない！', 'Grip is slipping!')]); h.cue = cue; h.banner = ui.banner;
   if (DEBUG) h.dbg = 'fps ' + ui.fps.toFixed(0) + ' t' + S.t + ' ' + S.phase + ' bs ' + v.toFixed(2) + ' G ' + S.G.toFixed(1) + ' part ' + art.particles;
   return h;
 }
@@ -601,7 +650,7 @@ function frame(now) {
       while (acc >= DT && n < 6) { acc -= DT; stepOnce(); n++; if (run.hit > 0) { acc = 0; break; } }
       if (n === 6) acc = 0;
     }
-    if (run.over && performance.now() > run.endAt && !run.done) { run.done = true; if (run.mode === 'dr') { if (run.ok) { startRun('dr', { trick: run.trick }); } else { say(run.why || L('もう一度！（Rでやりなおし）', 'Try again (R)')); startRun('dr', { trick: run.trick }); } } else showResult(); }
+    if (run.over && performance.now() > run.endAt && !run.done) { run.done = true; if (run.mode === 'dr') { if (run.ok) { startRun('dr', { trick: run.trick }); } else { say(run.why || L('もう一度！（Rでやりなおし）', 'Try again (R)')); startRun('dr', { trick: run.trick }); } } else if (run.mode === 'fr') { if (!ui.rep) { lastRec = run.rec; startRun('fr'); } } else showResult(); }
     if (run && run.ok && !run.done && run.mode === 'dr' && performance.now() > run.okAt) { run.done = true; startRun('dr', { trick: run.trick }); }
     // ゾーン
     if (run && run.mode === 'dr' && run.S.phase === 'hang') { ui.zoneAge++; if (!ui.zoneJob && ui.zoneAge > 36 && !run.over) startZoneJob(); pumpZoneJob(1.6); ui.zoneNow = false; if (ui.zone && ui.zone.length && run.S.phase === 'hang') { const th = run.S.th; for (const z of ui.zone) { if (Math.abs(z - th) < 0.14) { ui.zoneNow = true; break; } } } }
@@ -610,6 +659,7 @@ function frame(now) {
   if (ui.banner) { ui.banner.t += dtr; if (ui.banner.t > ui.banner.max) ui.banner = null; }
   art.update(dtr);
   const v = viewObj; v.dt = dtr; v.cos = cosView();
+  if (ui.rep) { drawReplay(dtr); return; }
   if (run) {
     v.a = run.prev; v.b = run.cur; v.alpha = clamp(acc / DT, 0, 1); v.dawn = run.mode === 'dr' ? 0.45 : clamp(0.1 + (run.S.t / (run.S.lim || 3600)) * 0.85, 0, 1) + (run.over && run.S.t ? 0 : 0);
     v.zone = ui.zone; v.path = ui.path; v.hud = hud(); v.com = DEBUG && dbgCom ? comView(run.S) : null; v.title = false; v.camSpeed = 5;
@@ -653,7 +703,7 @@ if (DEBUG) {
   const adv = n => { for (let i = 0; i < n && run && !run.over; i++) { stepOnce(); } };
   window.__highbar = {
     E, ART, META, CFG, art, state, get run() { return run; }, get save() { return save; }, get meta() { return meta; }, get ui() { return ui; },
-    start(mode, o) { hideOv(); startRun(mode, o); }, adv, showTitle, showPractice, showTricks, showShop, showMissions, showRecords, showSettings, showHowto, showResult, showRoutineSet, showChallenge,
+    start(mode, o) { hideOv(); startRun(mode, o); }, adv, showTitle, showFree, showPractice, showTricks, showShop, showMissions, showRecords, showSettings, showHowto, showResult, showRoutineSet, showChallenge,
     press(kind) { run && (run.countdown = 0); press(kind); }, hold(on) { if (on) holdPtr.add('dbg'); else holdPtr.delete('dbg'); }, setTw(v) { twBtn = v; },
     manual(on) { dbgManual = !!on; },
     // 試験用のおまかせ入力：いまの状態から、その技（れんしゅう）を決めるための次の入力（本物のキーで押すために返すだけ）

@@ -133,6 +133,7 @@
     const H = Hbar(S);
     S.L = H - B.M * (c.x * v.y - c.y * v.x);
     S.x = c.x; S.y = W.barY + c.y; S.vx = v.x; S.vy = v.y;
+    if (S.spring && !slip) { const k = 1 + 0.025 * S.spring * Math.min(5, S.G); S.vx *= k; S.vy *= k; }   // じゆう練習だけ：しなる棒に はじかれる
     S.phase = 'air'; S.jump++; S.ell = Lu; S.elld = 0;
     const ll = S.lastCatchT;
     S.rel = { t0: S.t, th0: S.th, thd0: S.thd, x0: S.x, y0: S.y, vx0: v.x, vy0: v.y, phiMax: S.phi, ymax: S.y, tuckF: 0, twMax: 0, hit: 0, ok: 0, closest: 9, slip: !!slip, chained: (S.t - ll) <= SC.chainFrames && S.lastElemKind === 'catch', afterGiant: S.gSince > 0, amp: S.ampMax };

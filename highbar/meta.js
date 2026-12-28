@@ -29,6 +29,14 @@
       { id: 'neon', ja: 'ネオン', en: 'Neon', cost: 220, c: ['#9bfffa', '#14b8c8'] },
       { id: 'pearl', ja: 'しんじゅ', en: 'Pearl', cost: 350, c: ['#fff6fb', '#d7b6e8'] },
     ],
+    place: [                                                            // 会場（絵は venues.js。id は 同じ）
+      { id: 'dawn', ja: '夜明けの浮き島', en: 'Dawn isles', cost: 0, c: '#ff9f8a' },
+      { id: 'park', ja: 'こうえん', en: 'Park', cost: 80, c: '#6fcf6a' },
+      { id: 'arena', ja: 'たいいくかん', en: 'Arena', cost: 120, c: '#3d57c9' },
+      { id: 'sea', ja: 'すなはま', en: 'Beach', cost: 150, c: '#37c2c6' },
+      { id: 'matsuri', ja: 'なつまつり', en: 'Summer festival', cost: 260, c: '#d8405a' },
+      { id: 'moon', ja: '月のひろば', en: 'Moon plaza', cost: 360, c: '#9aa4cc' },
+    ],
   };
   // ミッションのひな形：key は 1回ぶんの記録（summary）の項目
   const TPL = [
@@ -43,8 +51,10 @@
   ];
   const dayNum = d => { const y = Math.floor(d / 10000), m = Math.floor(d / 100) % 100, dd = d % 100; return Math.floor(Date.UTC(y, m - 1, dd) / 86400000); };
   function newMeta(seed) {
-    return { v: 1, seed: seed || 1, coins: 0, earned: 0, own: { outfit: ['sun'], trail: ['white'], bar: ['steel'] }, eq: { outfit: 'sun', trail: 'white', bar: 'steel' }, login: { last: 0, streak: 0, day: 0 }, mis: { day: 0, prog: {}, got: {} }, routine: [] };
+    return { v: 1, seed: seed || 1, coins: 0, earned: 0, own: { outfit: ['sun'], trail: ['white'], bar: ['steel'], place: ['dawn'] }, eq: { outfit: 'sun', trail: 'white', bar: 'steel', place: 'dawn' }, free: { g: 1, soft: 1, st: 'hang' }, login: { last: 0, streak: 0, day: 0 }, mis: { day: 0, prog: {}, got: {} }, routine: [] };
   }
+  // じゆう練習の せってい：重力（倍）・棒の しなり（倍）・始めかた
+  const FREE = { g: [1, 0.6, 0.3, 1.4], soft: [0, 1, 2, 3], st: ['hang', 'swing', 'top'] };
   const item = (kind, id) => (COS[kind] || []).find(x => x.id === id) || null;
   function fix(m) {
     const base = newMeta(1);
@@ -57,6 +67,7 @@
       if (!item(k, m.eq[k]) || m.own[k].indexOf(m.eq[k]) < 0) m.eq[k] = m.own[k][0];
     }
     m.login = m.login || { last: 0, streak: 0, day: 0 }; m.mis = m.mis || { day: 0, prog: {}, got: {} }; if (!Array.isArray(m.routine)) m.routine = [];
+    const fr = m.free && typeof m.free === 'object' ? m.free : {}, pick = (v, l, d) => (l.indexOf(v) >= 0 ? v : d); m.free = { g: pick(+fr.g, FREE.g, 1), soft: pick(+fr.soft, FREE.soft, 1), st: pick(fr.st, FREE.st, 'hang') };
     return m;
   }
   function login(m, day) {
