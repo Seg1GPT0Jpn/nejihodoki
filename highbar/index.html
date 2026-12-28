@@ -106,8 +106,8 @@ h1 { flex: 1 1 auto; min-width: 0; margin: 0; font: 400 17px var(--kb-font-displ
 #pauseFab { position: fixed; right: calc(8px + var(--kb-sar)); top: calc(8px + var(--kb-sat)); z-index: 20; display: none; width: 44px; height: 44px; opacity: .92; background: var(--kb-surface); }
 #rep { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 8px calc(10px + var(--kb-sar)) calc(8px + var(--kb-sab)) calc(10px + var(--kb-sal)); background: linear-gradient(transparent, rgba(14, 10, 40, .6)); } #rep[hidden] { display: none; } #rep input { flex: 1; min-width: 60px; height: 44px; accent-color: #ffb648; } #rep .tb { height: 46px; min-width: 50px; padding: 0 8px; border-radius: 16px; } body.rep #pauseFab { display: none !important; }
 /* タイトル：景色を見せて、メニューは 横なら 右、たてなら 下 */
-.overlay[data-n=title] { background: none; } .overlay[data-n=title] .panel { background: color-mix(in srgb, var(--kb-surface) 88%, transparent); }
-@media (orientation: landscape) { .overlay[data-n=title] { justify-content: flex-end; background: linear-gradient(90deg, transparent 35%, rgba(14, 10, 40, .4)); } .overlay[data-n=title] .panel { max-width: min(400px, 52vw); } }
+.overlay:is([data-n=title], [data-n=result]) { background: none; } .overlay:is([data-n=title], [data-n=result]) .panel { background: color-mix(in srgb, var(--kb-surface) 88%, transparent); }
+@media (orientation: landscape) { .overlay:is([data-n=title], [data-n=result]) { justify-content: flex-end; background: linear-gradient(90deg, transparent 35%, rgba(14, 10, 40, .4)); } .overlay:is([data-n=title], [data-n=result]) .panel { max-width: min(400px, 52vw); } }
 @media (orientation: portrait) { .overlay[data-n=title] { align-items: flex-end; } .overlay[data-n=title] .panel { max-height: 62%; } }
 body.thumb header, body.thumb #ctl, body.thumb #pauseFab, body.thumb #hint { display: none !important; } body.thumb #stage { padding: 0; } body.thumb #cv { border-radius: 0; box-shadow: none; }
 #dbg { position: fixed; right: 6px; top: 60px; z-index: 90; width: 210px; max-height: 70%; overflow: auto; padding: 8px; border-radius: 12px; background: rgba(10, 8, 30, .88); color: #dff; font: 11px/1.4 ui-monospace, monospace; }
@@ -214,6 +214,8 @@ const SND = {
   wind(sp) { if (A) A.noise(0.14, { vol: 0.012 + clamp(sp, 0, 10) * 0.004, freq: 900 + sp * 220 }); },
   land(q) { if (A) { if (q === 'stick') { A.tone(90, 0.16, { type: 'sine', vol: 0.16, slide: 55 }); A.noise(0.08, { vol: 0.1, freq: 700 }); } else { A.tone(70, 0.2, { type: 'sine', vol: 0.18, slide: 40 }); A.noise(0.18, { vol: 0.16, freq: 500 }); } } },
   win() { if (A) A.sfx('win'); }, fail() { if (A) A.sfx('fail'); }, ok() { if (A) A.sfx('ok'); }, coin() { if (A) A.sfx('coin'); }, tap() { if (A) A.sfx('tap'); },
+  // お客さんの どよめき・拍手（人の いる会場だけ）
+  cheer(n) { if (!A || ['arena', 'matsuri'].indexOf(meta.eq.place) < 0) return; A.noise(0.5 + n * 0.45, { vol: 0.018 + n * 0.012, freq: 1100 }); A.noise(0.7 + n * 0.4, { vol: 0.014 + n * 0.008, freq: 2100, delay: 0.08 }); for (let i = 0; i < 5 + n * 7; i++) A.noise(0.03, { vol: 0.02 + n * 0.006, freq: 1500 + (i * 397) % 1300, delay: 0.12 + i * 0.055 + ((i * 7) % 5) * 0.008 }); },
   tick() { if (A) A.tone(660, 0.05, { type: 'square', vol: 0.03 }); },
 };
 const vib = n => { if (A && A.vibrate) try { A.vibrate(n); } catch (e) {} };
@@ -278,7 +280,7 @@ function onEvent(e) {
   art.fx(e, S);
   switch (e.k) {
     case 'release': SND.release(); vib(8); break;
-    case 'catch': SND.catch(); vib([12, 30, 12]); run.hit = 0.055; popElem(); if (run.mode === 'dr') drillCheck(e); break;
+    case 'catch': SND.catch(); vib([12, 30, 12]); run.hit = 0.055; popElem(); { const t = CFG.trick(e.id); if (t && t.diff >= 1.5) SND.cheer(t.diff >= 2.8 ? 2 : 1); } if (run.mode === 'dr') drillCheck(e); break;
     case 'giant': SND.tick(); if (e.n === 1 || e.n % 3 === 0) art.popup(L(e.dir > 0 ? 'うしろ大車輪' : 'まえ大車輪', e.dir > 0 ? 'Back giant' : 'Front giant') + ' ×' + e.n, '', '#ffffff'); if (run.mode === 'dr') drillCheck(e); break;
     case 'kip': SND.catch(); art.popup(nm(CFG.trick('kip')), '+0.5', '#ffe27a'); if (run.mode === 'dr') drillCheck(e); break;
     case 'hit': SND.land('big'); run.hit = 0.07; art.popup(L('ぶつかった！', 'Bar hit!'), '', '#ff9a8a'); vib(40); break;
@@ -301,7 +303,7 @@ function drillCheck(e) {
 }
 function diagnose(e, t) {
   const S = run.S, r = [];
-  if (e.k === 'catch') { if (e.rot !== t.rot) r.push(e.rot < t.rot ? L('回転が足りない（もっと早くかかえる）', 'Not enough rotation (tuck earlier)') : L('回りすぎ（もっとはやくのばす）', 'Too much rotation (extend earlier)')); else if (e.shape !== t.shape && t.rot) r.push(L('かたちがちがう：', 'Wrong shape: ') + nm(CFG.SHAPE[t.shape])); else if ((e.dir !== t.dir) && t.rot) r.push(L('回る向きがちがう', 'Wrong rotation direction')); else if (e.hw !== t.tw) r.push(L('ひねりの数がちがう', 'Wrong twist count')); }
+  if (e.k === 'catch') { if (e.rot !== t.rot) r.push(e.rot < t.rot ? L('回転が足りない（もっと早くかかえる）', 'Not enough rotation (tuck earlier)') : L('回りすぎ（もっとはやくのばす）', 'Too much rotation (extend earlier)')); else if (t.over && !e.over) r.push(L('とびこえていない（さか立ちの手前で はなそう）', 'Not over the bar (let go just before the handstand)')); else if (e.shape !== t.shape && t.rot) r.push(L('かたちがちがう：', 'Wrong shape: ') + nm(CFG.SHAPE[t.shape])); else if ((e.dir !== t.dir) && t.rot) r.push(L('回る向きがちがう', 'Wrong rotation direction')); else if (e.hw !== t.tw) r.push(L('ひねりの数がちがう', 'Wrong twist count')); }
   else if (e.k === 'land') { const l = S.lands; if (l) { if (l.rot !== t.rot) r.push(l.rot < t.rot ? L('回転が足りない', 'Not enough rotation') : L('回りすぎ', 'Too much rotation')); else if (l.hw !== t.tw) r.push(L('ひねりの数がちがう', 'Wrong twist count')); else if (l.g > 2) r.push(L('着地前にのばして、立つ向きをそろえよう', 'Extend before landing and square up')); } }
   return r[0] || L('もういちど！ はなすタイミングを ずらして', 'Try again — shift your release timing');
 }

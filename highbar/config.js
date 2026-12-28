@@ -101,6 +101,9 @@
     ['f2t', 'まえ2回宙返りキャッチ', 'Double front catch', -1, 2, 'tuck', 0, 4.2, 14],
   ];
   for (const r of REL) add({ id: 'c_' + r[0], kind: 'catch', ja: r[1], en: r[2], dir: r[3], rot: r[4], shape: r[5], tw: r[6], diff: r[7], lv: r[8], tip: { ja: 'はなす位置と、かかえるタイミングがカギ', en: 'Release position and tuck timing are the key' } });
+  // バーごえ：鉄棒の 真上近くで はなし、足を開いて とびこえ、むこうがわで つかむ
+  add({ id: 'c_over', kind: 'catch', ja: 'うしろバーごえ', en: 'Back over-the-bar', dir: 1, rot: 0, shape: 'lay', tw: 0, over: 1, diff: 2.8, lv: 6, tip: { ja: 'さか立ちの すこし手前で はなすと、鉄棒の上を とびこえる', en: 'Let go just before the handstand and sail over the bar' } });
+  add({ id: 'c_overf', kind: 'catch', ja: 'まえバーごえ', en: 'Front over-the-bar', dir: -1, rot: 0, shape: 'lay', tw: 0, over: 1, diff: 3.2, lv: 9, tip: { ja: 'まえ大車輪から、さか立ちの手前で はなす', en: 'From a front giant, let go just before the handstand' } });
   const DIS = [
     ['b1t', 'うしろ宙返りおり（かかえこみ）', 'Back flip dismount (tuck)', 1, 1, 'tuck', 0, 1.0, 1],
     ['f1t', 'まえ宙返りおり（かかえこみ）', 'Front flip dismount (tuck)', -1, 1, 'tuck', 0, 1.4, 3],
@@ -117,7 +120,7 @@
   const OTHER = { catch: { id: 'c_other', ja: 'とびなおし', en: 'Release regrasp', diff: 0.3 }, dismount: { id: 'd_other', ja: 'とびおり', en: 'Jump-off', diff: 0.3 } };
 
   // れんしゅう・おてほんで使う「ふりの いきおい」（いちばん下を通るときの角速度 rad/s）。tools の探索（zone）で、はなせる幅が いちばん広かった値
-  const SPEED = { kip: 2.5, giantB: 6.4, giantF: 6.4, c_hop: 6.0, c_b1t: 6.25, c_f1t: 6.25, c_b1p: 6.25, c_f1p: 6.25, c_b1l: 6.5, c_b1t1: 6.5, c_b2t: 7.0, c_f2t: 7.0,
+  const SPEED = { kip: 2.5, giantB: 6.4, giantF: 6.4, c_hop: 6.0, c_over: 6.5, c_overf: 6.5, c_b1t: 6.25, c_f1t: 6.25, c_b1p: 6.25, c_f1p: 6.25, c_b1l: 6.5, c_b1t1: 6.5, c_b2t: 7.0, c_f2t: 7.0,
     d_b1t: 5.25, d_f1t: 6.5, d_b1l: 5.75, d_b2t: 6.5, d_b1t1: 5.75, d_b2p: 7.5, d_b2t1: 8.5, d_f2t: 6.75, d_b3t: 7.75 };
   for (const t of TRICKS) { t.speed = SPEED[t.id] || 6.4; t.pow = [Math.max(2, t.speed - 0.5), t.speed + 0.5]; }
   CFG.SHAPE = SHAPE; CFG.DIR = DIR; CFG.TRICKS = TRICKS; CFG.OTHER = OTHER;

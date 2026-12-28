@@ -186,6 +186,7 @@
     for (const t of CFG.TRICKS) {
       if (t.kind !== kind) continue;
       if (t.rot !== ri.rot || t.tw !== ri.hw) continue;
+      if (kind === 'catch' && ri.rot === 0 && (t.over ? !ri.over || t.dir !== ri.dir : ri.over)) continue;
       if (ri.rot > 0 && t.dir !== ri.dir) continue;
       if (ri.rot > 0 && t.shape !== ri.shape) continue;
       best = t; break;
@@ -194,21 +195,23 @@
   }
   function finishCatch(S, R, r) {
     const ri = rotInfo(S, R);
+    ri.over = R.over && S.x * R.over > 0.35 ? 1 : 0;
     let t = matchTrick('catch', ri);
     let ded = 0;
     ded += clamp(r.dist / CA.radius, 0, 1) * 0.25 + clamp(r.ang / CA.angle, 0, 1) * 0.2;
     if (ri.twErr > 0.35 && ri.hw > 0) ded += 0.25;
     if (R.hit) ded += 0.5;
     const lowH = R.ymax < W.barY + 0.3 && ri.rot > 0; if (lowH) ded += 0.3;
-    const ex = { rot: ri.rot, shape: ri.shape, dir: ri.dir, hw: ri.hw, dist: r.dist, ang: r.ang, ymax: R.ymax, chained: R.chained, ded, hang: S.t - R.t0 };
+    const ex = { rot: ri.rot, shape: ri.shape, dir: ri.dir, hw: ri.hw, dist: r.dist, ang: r.ang, ymax: R.ymax, chained: R.chained, over: ri.over, ded, hang: S.t - R.t0 };
     if (!t) { const o = CFG.OTHER.catch; t = { id: o.id, kind: 'catch', ja: o.ja, en: o.en, diff: o.diff * Math.max(1, ri.rot), rot: ri.rot, shape: ri.shape, dir: ri.dir, tw: ri.hw, lv: 0 }; }
     // 高さのごほうび
     ex.hb = clamp((R.ymax - W.barY) / 2.5, 0, 1) * SC.heightBonus * (ri.rot > 0 ? 1 : 0);
     if (ri.hw % 2 === 1) ex.ded += 0.3, ded += 0.3;
     addElem(S, t, ex);
+    if (ri.over && ri.rot > 0) ex.hb += 0.3;                          // 宙返りで とびこえた
     S.ded += ded; S.bonus += ex.hb;
     S.lastElemKind = 'catch';
-    emit(S, { k: 'catch', id: t.id, rot: ri.rot, dir: ri.dir, shape: ri.shape, hw: ri.hw, dist: r.dist, ded, chained: R.chained, G: S.G });
+    emit(S, { k: 'catch', id: t.id, rot: ri.rot, dir: ri.dir, shape: ri.shape, hw: ri.hw, over: ri.over, dist: r.dist, ded, chained: R.chained, G: S.G });
     S.rel = null; S.twd = 0; S.tw = 0;
   }
   function addElem(S, t, ex) {
@@ -226,7 +229,7 @@
     S.phi = clamp(S.phi + S.phid * DT, -0.5, AR.phiTuck + 0.05);
     S.thd = (S.L - Jcm(S.phi) * S.phid) / Acm(S.phi);
     S.th += S.thd * DT;
-    S.vy -= W.g * DT; S.x += S.vx * DT; S.y += S.vy * DT;
+    S.vy -= W.g * DT; { const x0 = S.x; S.x += S.vx * DT; if (R && x0 * S.x < 0 && S.y > W.barY + 0.3) R.over = S.vx > 0 ? 1 : -1; } S.y += S.vy * DT;
     // ひねり
     S.twIn = inp && inp.tw ? inp.tw : 0;
     if (S.twIn && S.phi <= AR.twistPhiMax) S.twd = clamp(S.twd + S.twIn * AR.twistAccel * DT, -AR.twistMax, AR.twistMax);
@@ -363,7 +366,7 @@
     const prog = (S.th - th0) * plan.dir, target = plan.rot * TAU + (plan.off || 0);
     if (plan.shape !== 'lay' && i >= (plan.d0 || 0) && prog < target - plan.ext) inp.hold = plan.shape === 'pike' ? (S.phi < 1.2 ? 1 : 0) : 1;
     if (plan.hw && S.phi <= AR.twistPhiMax) { const stop = S.twd * S.twd / (2 * AR.twistBrake); if (Math.abs(S.tw) + stop < plan.hw * PI - 0.1) inp.tw = plan.tdir || 1; }
-    if (plan.grab) { const r = catchCheck(airSnap(S), S.assist); if (r.ok && r.dist < CA.radius * S.assist * 0.9) inp.tap = 1; }
+    if (plan.grab && (!plan.over || (S.rel && S.rel.over && S.x * S.rel.over > 0.35))) { const r = catchCheck(airSnap(S), S.assist); if (r.ok && r.dist < CA.radius * S.assist * 0.9) inp.tap = 1; }
     return inp;
   }
   // 1回ぶんの おまかせ飛行：ここ（S は はなした直後の空中の状態）からplanを実行して、どうなるか
@@ -376,7 +379,7 @@
     if (S.over) return { kind: 'land', ev: S.lands, S, frames: S.t - S0.t };
     return { kind: 'none', S };
   }
-  const planFor = (t, ext, off) => ({ rot: t.rot, dir: t.dir || 1, shape: t.shape || 'lay', ext, off: off || 0, hw: t.tw || 0, grab: 1 });
+  const planFor = (t, ext, off) => ({ rot: t.rot, dir: t.dir || 1, shape: t.shape || 'lay', ext, off: off || 0, hw: t.tw || 0, over: t.over || 0, grab: 1 });
   const EXTS = [0.4, 0.9, 1.4, 1.9, 2.4, 2.9, 3.4], OFFS = [0, -0.9];
   // 「ここではなすと そのわざが とどく」フレーム（いまのふりをそのまま続けたとき）。stride 刻みで 先 horizon フレームまで
   function zone(S0, trick, o) {
@@ -436,7 +439,7 @@
 
   // その技が決まるか：いま（S は ぶら下がり）はなしたとき、おまかせの計画のどれかで技になる？ なる計画を返す（なければ null）
   function trickOk(r, trick) {
-    return trick.kind === 'catch' ? (r.kind === 'catch' && r.ev.rot === trick.rot && r.ev.hw === trick.tw && r.ev.shape === (trick.rot ? trick.shape : r.ev.shape) && r.ev.dir === (trick.rot ? trick.dir : r.ev.dir))
+    return trick.kind === 'catch' ? (r.kind === 'catch' && r.ev.rot === trick.rot && r.ev.hw === trick.tw && r.ev.shape === (trick.rot ? trick.shape : r.ev.shape) && r.ev.dir === (trick.rot || trick.over ? trick.dir : r.ev.dir) && (trick.rot > 0 || !!trick.over === !!r.ev.over))
       : (r.kind === 'land' && r.ev && r.ev.rot === trick.rot && r.ev.hw === trick.tw && r.ev.g <= 2 && (trick.rot === 0 || (r.ev.dir === trick.dir && r.ev.shape === trick.shape)));
   }
   function autoPlan(S0, trick, assist) {

@@ -117,6 +117,27 @@ async function runs(env) {
   const u2 = (await st(p)).save; check('the save survives a reload', u2.stats.runs === 1, u2.stats); await s.close();
 }
 
+async function free(env) {
+  console.log('3b. free play (gravity, bar, start, venue) and the replay');
+  const s = await open(env); const p = s.page;
+  await p.evaluate(() => { __highbar.meta.own.place = __highbar.META.COS.place.map(x => x.id); });
+  await act(p, 'free'); check('the free play sheet opens', (await st(p)).screen === 'free');
+  for (const a of ['set:fg:0.3', 'set:fs:3', 'set:ft:swing', 'set:fp:arena']) await act(p, a);
+  const f = await p.evaluate(() => [__highbar.meta.free, __highbar.meta.eq.place, __highbar.art.place]); check('the choices are kept', f[0].g === 0.3 && f[0].soft === 3 && f[0].st === 'swing' && f[1] === 'arena' && f[2] === 'arena', f);
+  await act(p, 'frGo'); const g = await p.evaluate(() => { __highbar.manual(true); __highbar.adv(60); return [__highbar.CFG.WORLD.g, __highbar.run.S.spring, __highbar.run.S.lim]; }); check('moon gravity and a springy bar, no clock', Math.abs(g[0] - 3.45) < 0.01 && g[1] === 2 && g[2] === 0, g);
+  await p.evaluate(() => { __highbar.press('tap'); __highbar.adv(500); __highbar.manual(false); }); await wait(p, () => __kb.state().mode === 'fr' && !__kb.state().over && __kb.state().phase === 'hang', null, 6000); check('after a fall it starts again by itself', true);
+  await p.evaluate(() => { __highbar.manual(true); __highbar.adv(260); __highbar.manual(false); }); await p.click('#bRep'); check('the replay opens', await p.isVisible('#rep'));
+  await p.click('[data-r=cam]'); await p.click('[data-r=sp]'); await p.waitForTimeout(500); const r = await p.evaluate(() => [__highbar.ui.rep.i, __highbar.ui.rep.sp, __highbar.ui.rep.cam]); check('it plays, at half speed, from another angle', r[0] > 3 && r[1] === 0.5 && r[2] === 1, r); await shot(p, '05-replay');
+  await p.click('[data-r=end]'); check('closing goes back to free play', (await st(p)).mode === 'fr' && !(await p.isVisible('#rep')));
+  await p.evaluate(() => __highbar.start('ch')); check('a scored run always uses the normal gravity', await p.evaluate(() => __highbar.CFG.WORLD.g === 11.5 && !__highbar.run.S.spring));
+  check('no page errors', s.log.pageErrors.length === 0 && s.log.consoleErrors.length === 0, [s.log.pageErrors, s.log.consoleErrors]); await s.close();
+}
+async function over(env) {
+  console.log('3c. over the bar: both directions, with real keys');
+  const s = await open(env); const p = s.page; await p.evaluate(() => __highbar.setLevel(16));
+  for (const id of ['c_over', 'c_overf']) { await p.evaluate(id => { __highbar.start('dr', { trick: id }); __highbar.manual(true); }, id); await drive(p, { max: 1200 }); const r = await st(p); check(id + ' succeeds', r.ok, { elems: r.elems }); }
+  await s.close();
+}
 async function pause(env) {
   console.log('5. pause: Escape opens the pause menu, the game stops, resume continues');
   const s = await open(env); const p = s.page;
@@ -220,7 +241,7 @@ async function quality(env) {
   const srv = await server.start(ROOT); const browser = await B.launch();
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now(); const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, drill, giant, run: runs, pause, touch, screens, layouts, english, quality };
+  const all = { first, drill, giant, free, over, run: runs, pause, touch, screens, layouts, english, quality };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }
