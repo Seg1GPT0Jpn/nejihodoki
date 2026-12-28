@@ -669,7 +669,7 @@
   B1('unana', { from: 'hitsumabushi', name: T2('うなぎの ウナ', 'Una the Eel'), short: T2('ウナ', 'Una'), tag: T2('ぬるりと かわす', 'Slips away'),
     desc: T2('「ひつまぶし」から さんせん。下とくぎの「ぬるり」で、攻撃をすりぬけて うしろへ。あまい たれを ゆかに ぬると、相手の足が にぶる。', 'From the eel-bowl game. Down-special slips backward right through attacks, and a sweet sauce puddle slows feet down.'),
     color: '#4a4038', color2: '#c98b4a', w: 26, h: 74, weight: 104, run: 3.9, acc: 0.34, air: 3.3, aacc: 0.27, jump: 10.2, dj: 10.4, grav: 0.38, fall: 8.8, ff: 13.0, jmax: 2, stats: { speed: 3, power: 2, weight: 2, reach: 4, recov: 4 }, arch: 'counter', sig: 'slip-back', ul: { w: 11 },
-    kit: { tpl: 'floaty', pw: 1.36, ov: { ftilt: { hb: [[20, -30, 92, -26, 11]] }, utilt: { hb: [[4, -70, 14, -118, 13]] }, dsmash: { hb: [[-72, -7, 72, -7, 11]] } } },
+    kit: { tpl: 'floaty', pw: 1.36, ov: { ftilt: { hb: [[20, -30, 92, -26, 11]] }, utilt: { hb: [[6, -44, 14, -112, 13]] }, dsmash: { hb: [[-72, -7, 72, -7, 11]] } } },
     sp: {
       N: sp({ kind: 'zone', fx: 'cast', s: 16, a: 1, t: 44, proj: { kind: 'tare', r: 46, rad: 78, life: 260, slow: 40, ox: 66, oy: 4, nohit: 1 } }),
       S: sp({ kind: 'melee', fx: 'spring', s: 12, a: 8, t: 44, dmg: 8, bkb: 18, kbg: 24, ang: 146, hb: [[24, -50, 112, -38, 13]] }),
