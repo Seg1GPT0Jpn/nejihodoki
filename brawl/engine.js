@@ -82,11 +82,39 @@
       solids: [{ x1: -360, y1: -90, x2: -215, y2: 140 }, { x1: -215, y1: -45, x2: -70, y2: 140 }, { x1: -70, y1: 0, x2: 360, y2: 140 }],
       thins: [{ x1: 40, x2: 210, y: -190 }, { x1: -300, x2: -170, y: -220 }],
       ledges: [{ x: -360, y: -90, dir: 1 }, { x: 360, y: 0, dir: -1 }], blast: { l: -820, r: 820, t: -680, b: 430 }, spawn: [60, -330], start: [-290, 250], theme: 'house' },
+    kitchen: { id: 'kitchen', name: { ja: 'おままごとキッチン', en: 'Play Kitchen' }, desc: { ja: 'まん中のコンロが、赤くなったら火をふく', en: 'The burner in the middle glows red, then fires' },
+      solids: [{ x1: -380, y1: 0, x2: 380, y2: 140 }],
+      thins: [{ x1: -290, x2: -170, y: -120 }, { x1: 170, x2: 290, y: -120 }, { x1: -60, x2: 60, y: -190, mv: { x: 0, ax: 150, ay: 0, per: 520, ph: 0 } }],
+      hz: [{ k: 'hot', x1: -75, x2: 75, y: 0, per: 660, warn: 420, on: 110 }],
+      ledges: [{ x: -380, y: 0, dir: 1 }, { x: 380, y: 0, dir: -1 }], blast: { l: -820, r: 820, t: -660, b: 430 }, spawn: [0, -330], start: [-230, 230], theme: 'kitchen' },
+    bath: { id: 'bath', name: { ja: 'おふろの海', en: 'Bathtub Sea' }, desc: { ja: '左右のあわにのると、ふわっと上がる。アヒルの船がゆれる', en: 'Bubbles on both sides lift you up. A duck boat drifts by' },
+      solids: [{ x1: -230, y1: 0, x2: 230, y2: 100 }],
+      thins: [{ x1: -80, x2: 80, y: -130, mv: { x: 0, ax: 40, ay: 22, per: 380, ph: 0 } }, { x1: -70, x2: 70, y: -30, mv: { x: -400, ax: 26, ay: 20, per: 340, ph: 0.2 } }, { x1: -70, x2: 70, y: -30, mv: { x: 400, ax: 26, ay: 20, per: 340, ph: 0.7 } }],
+      hz: [{ k: 'lift', x: -290, r: 46, y1: -300, y2: 260, per: 420, on: 250 }, { k: 'lift', x: 290, r: 46, y1: -300, y2: 260, per: 420, on: 250 }],
+      ledges: [{ x: -230, y: 0, dir: 1 }, { x: 230, y: 0, dir: -1 }], blast: { l: -840, r: 840, t: -680, b: 430 }, spawn: [0, -330], start: [-150, 150], theme: 'bath' },
+    desk: { id: 'desk', name: { ja: '夏休みの机', en: 'Summer Desk' }, desc: { ja: 'せんぷうきの風がふくと、右へ流される', en: 'When the fan blows, everyone drifts right' },
+      solids: [{ x1: -350, y1: 0, x2: 350, y2: 120 }],
+      thins: [{ x1: -210, x2: -60, y: -110 }, { x1: 60, x2: 210, y: -165 }],
+      hz: [{ k: 'wind', x1: -700, x2: 700, y1: -420, y2: 200, ax: 1.7, ay: -0.02, per: 900, on: 300 }],
+      ledges: [{ x: -350, y: 0, dir: 1 }, { x: 350, y: 0, dir: -1 }], blast: { l: -820, r: 820, t: -660, b: 430 }, spawn: [0, -320], start: [-210, 210], theme: 'desk' },
+    arcade: { id: 'arcade', name: { ja: 'ピンボール台', en: 'Pinball Table' }, desc: { ja: 'ひかるバンパーにふれると、はねとばされる', en: 'Glowing bumpers knock you away' },
+      solids: [{ x1: -320, y1: 0, x2: 320, y2: 130 }],
+      thins: [{ x1: -310, x2: -200, y: -140 }, { x1: 200, x2: 310, y: -140 }],
+      hz: [{ k: 'bump', x: -110, y: -250, r: 30, p: 46 }, { k: 'bump', x: 110, y: -250, r: 30, p: 46 }, { k: 'bump', x: 0, y: -165, r: 34, p: 50 }],
+      ledges: [{ x: -320, y: 0, dir: 1 }, { x: 320, y: 0, dir: -1 }], blast: { l: -790, r: 790, t: -680, b: 430 }, spawn: [0, -380], start: [-200, 200], theme: 'arcade' },
+    clock: { id: 'clock', name: { ja: '夜の時計とう', en: 'Midnight Clock Tower' }, desc: { ja: '大時計のまわりを、3まいの歯車台がまわる', en: 'Three gear platforms circle the great clock' },
+      solids: [{ x1: -190, y1: 0, x2: 190, y2: 420 }],
+      thins: [0, 1, 2].map(i => ({ x1: -62, x2: 62, y: -150, mv: { x: 0, ax: 285, ay: 125, per: 900, ph: i / 3, c: 1 } })),
+      ledges: [{ x: -190, y: 0, dir: 1 }, { x: 190, y: 0, dir: -1 }], blast: { l: -820, r: 820, t: -720, b: 440 }, spawn: [0, -360], start: [-120, 120], theme: 'clock' },
   };
-  const STAGE_IDS = ['bench', 'box', 'shelf', 'track', 'house'];
+  const STAGE_IDS = ['bench', 'box', 'shelf', 'track', 'house', 'kitchen', 'bath', 'desk', 'arcade', 'clock'];
+  const STAGE_CORE = STAGE_IDS.slice(0, 5); // オンラインと、むかしからの5つ
+  // 「ひらたい形」：景色はそのまま、足場は1まい（しかけなし）
+  for (const id of STAGE_IDS) STAGES[id + '_f'] = Object.assign({}, STAGES[id], { id: id + '_f', flat: 1, solids: [{ x1: -330, y1: 0, x2: 330, y2: 130 }], thins: [], hz: undefined, ledges: [{ x: -330, y: 0, dir: 1 }, { x: 330, y: 0, dir: -1 }], blast: { l: -780, r: 780, t: -660, b: 430 }, spawn: [0, -320], start: [-190, 190] });
+  STAGES.field = { id: 'field', name: { ja: 'ホームラン広場', en: 'Home Run Field' }, desc: { ja: '', en: '' }, solids: [{ x1: -320, y1: 0, x2: 90000, y2: 400 }], thins: [], ledges: [{ x: -320, y: 0, dir: 1 }], blast: { l: -900, r: 1e6, t: -30000, b: 700 }, spawn: [-150, -200], start: [-150, 40], theme: 'field' };
   // 時刻 t（フレーム）の、うごく板の位置
   function thinAt(sd, t) {
-    if (sd.mv) { const m = sd.mv, p = t / m.per + m.ph; return { x1: sd.x1 + m.x + m.ax * sinT(p), x2: sd.x2 + m.x + m.ax * sinT(p), y: sd.y + m.ay * sinT(p) }; }
+    if (sd.mv) { const m = sd.mv, p = t / m.per + m.ph; if (m.c) { const cx = sinT(p + 0.25); return { x1: sd.x1 + m.x + m.ax * cx, x2: sd.x2 + m.x + m.ax * cx, y: sd.y + m.ay * sinT(p) }; } return { x1: sd.x1 + m.x + m.ax * sinT(p), x2: sd.x2 + m.x + m.ax * sinT(p), y: sd.y + m.ay * sinT(p) }; }
     if (sd.wrap) { const w = sd.wrap, o = (((w.x + t * w.sp + w.span / 2) % w.span) + w.span) % w.span - w.span / 2; return { x1: sd.x1 + o, x2: sd.x2 + o, y: sd.y }; }
     return { x1: sd.x1, x2: sd.x2, y: sd.y };
   }
@@ -155,6 +183,8 @@
   // おもちゃのデータ（技の数値・色・名前）は brawl/kits.js。ここは、それを読んで動かす。
   const K = root.BrawlKits || (typeof require === 'function' ? require('./kits.js') : null);
   if (!K) throw new Error('brawl/kits.js must be loaded before engine.js');
+  const ITM = root.BrawlItems || (typeof require === 'function' ? require('./items.js') : null);
+  if (!ITM) throw new Error('brawl/items.js must be loaded before engine.js');
   const CH = {};
   const CHAR_IDS = [];
   const MOVES = {};
@@ -168,7 +198,7 @@
   function create(o) {
     o = o || {};
     const stage = STAGES[o.stage] || STAGES.bench;
-    const fl = (o.fighters && o.fighters.length ? o.fighters : [{ ch: 'robo' }, { ch: 'duck', lvl: 2 }]).slice(0, 4);
+    const fl = (o.fighters && o.fighters.length ? o.fighters : [{ ch: 'robo' }, { ch: 'duck', lvl: 2 }]).slice(0, o.sp === 'mob' ? 7 : 4);
     const st = {
       v: 1, f: 0, rs: (o.seed >>> 0) || 1, stage: stage.id, over: false, win: -1, mode: o.mode === 'time' ? 'time' : 'stock', training: !!o.training,
       stocks: clamp(o.stocks | 0 || 3, 1, 9), timeMax: Math.round((o.time || 180) * 60), cap: Math.round((o.cap || 600) * 60), sudden: false,
@@ -179,7 +209,7 @@
     const n = fl.length, sx = stage.start;
     for (let i = 0; i < n; i++) {
       const c = CH[fl[i].ch] || CH.robo;
-      const px = n === 2 ? (i === 0 ? sx[0] : sx[1]) : sx[0] + (sx[1] - sx[0]) * (i / (n - 1));
+      const px = n === 1 ? 0 : n === 2 ? (i === 0 ? sx[0] : sx[1]) : sx[0] + (sx[1] - sx[0]) * (i / (n - 1));
       const f = {
         i, ch: c.id, lvl: fl[i].lvl | 0, name: fl[i].name || '', opt: { tj: fl[i].tj === 0 ? 0 : 1, fl: clamp(fl[i].fl | 0 || FLICK_N, 2, 8) }, x: px, y: 0, vx: 0, vy: 0, face: px <= 0 ? 1 : -1, pct: 0, stk: clamp(fl[i].stk | 0 || st.stocks, 1, 9), s: 'free', sf: 0, mv: '', mf: 0, mh: [], hold: 0, gr: -1, jumps: c.jmax || 1,
         coy: 0, dropT: 0, inv: 0, arm: 0, hs: 0, shd: 100, help: false, adUsed: false, sbUsed: false, lg: -1, lcd: 0, pin: 0, bj: 0, ba: 0, bs: 0, chg: 0, by: -1, grabbing: -1, gt: 0,
@@ -194,12 +224,13 @@
     }
     st.th = thinsNow(st);
     for (const f of st.fighters) { f.y = standY(st, f.x) ; f.gr = supportAt(st, f); }
+    if (IT) IT.init(st, o);
     return st;
   }
   function thinsNow(st) {
-    const S = STAGES[st.stage], out = [];
+    const S = STAGES[st.stage], out = [], now = st.f - (st.fz | 0);
     for (let i = 0; i < S.thins.length; i++) {
-      const p = thinAt(S.thins[i], st.f), q = thinAt(S.thins[i], Math.max(0, st.f - 1));
+      const p = thinAt(S.thins[i], now), q = thinAt(S.thins[i], Math.max(0, now - 1));
       out.push({ x1: p.x1, x2: p.x2, y: p.y, vx: st.f ? p.x1 - q.x1 : 0, vy: st.f ? p.y - q.y : 0 });
     }
     return out;
@@ -231,6 +262,13 @@
     const tb = c.kit.tpl && K.TPL[c.kit.tpl], r = c.kit.rr != null ? c.kit.rr : (tb && tb.base.rr) || 1, gx = c.gx || 1;
     m.dgrab = { key: 'dgrab', kind: 'grab', fx: 'grab', s: 9, a: 4, t: 42, dmg: 0, bkb: 0, kbg: 0, ang: 0, sm: 0, ll: 0, hb: [[GRAB.hb[0][0] * gx * 1.12 + 6, -c.h * 0.5, GRAB.hb[0][2] * gx * 1.3 + 8, -c.h * 0.5, 20 * Math.max(1, r * 0.85)]] };
     m.grab = { key: 'grab', kind: 'grab', fx: 'grab', s: GRAB.s, a: GRAB.a, t: GRAB.t, dmg: 0, bkb: 0, kbg: 0, ang: 0, sm: 0, ll: 0, hb: [[GRAB.hb[0][0] * gx, -c.h * 0.5, GRAB.hb[0][2] * (gx === 1 ? 1.04 : gx), -c.h * 0.5, 20 * Math.max(1, r * 0.85)]] };
+    // 手に持つアイテムの技（items.js）
+    const y0 = -c.h * 0.62, sw = [[-34, y0 - 24, 58, y0 + 4, 24]], tm = 1 + Math.max(0, c.w - 40) * 0.004;
+    const add = (key, o) => { m[key] = Object.assign({ key, kind: 'melee', fx: 'slash', s: 8, a: 6, t: 28, dmg: 8, bkb: 22, kbg: 34, ang: 42, sm: 0, ll: 8, hb: sw }, o); };
+    add('itbat', { s: 9, dmg: 10, bkb: 30, kbg: 42 }); add('itbatS', { s: 34, a: 5, t: 66, dmg: 26, bkb: 92, kbg: 112, ang: 40, sm: 1, hb: [[-40, y0 - 20, 62 * tm, y0 + 6, 28]] });
+    add('itruler', { s: 7, dmg: 9, hb: [[-30, y0 - 34, 74 * tm, y0 + 6, 24]] }); add('itrulerS', { s: 14, a: 6, t: 40, dmg: 16, bkb: 34, kbg: 60, sm: 1, hb: [[-40, y0 - 30, 86 * tm, y0 + 8, 28]] });
+    add('itgun', { kind: 'proj', s: 6, a: 1, t: 17, dmg: 0, hb: [], proj: { kind: 'hoshi', sp: 10, vy: 0, g: 0, r: 11, life: 60, dmg: 5, bkb: 14, kbg: 22, ang: 40 } });
+    add('itthrow', { kind: 'itthrow', s: 7, a: 2, t: 22, dmg: 0, hb: [] });
     MOVES[id] = m;
   }
   // おもちゃを足す（kits.js の CH と、テストや後から足すもの）。同じ id は足せない。boss:1 は CHAR_IDS（選べるおもちゃ）に入らない
@@ -595,6 +633,8 @@
     cx.free = true; const T = fr - m.s; if (T >= 0 && T < m.a) { if (T % m.g === 0) { f.gr = -1; f.ffl = false; f.vy = -m.rv; f.mh = []; } steer(f, cx.ax * m.dv, 0.2); } } });
 
   for (const c of K.CH_LIST) defineChar(c);
+  // ホームランの的になる、おてだま
+  defineChar(Object.assign({}, CH.junk, { id: 'bag', boss: 1, sig: 'bean-bag', name: { ja: 'おてだま', en: 'Bean Bag' }, short: { ja: 'おてだま', en: 'Bean Bag' }, color: '#d64b6c', color2: '#f2d36b', w: 46, h: 56, weight: 100, grav: 0.42, fall: 9 }));
 
   // ------------------------------------------------------------------------------------------------ 動き
   function ev(st, o) { st.ev.push(o); return o; }
@@ -652,7 +692,7 @@
     return f.x >= s.x1 && f.x <= s.x2;
   }
   function onLand(st, f, C) {
-    f.jumps = JM(f); f.adUsed = false; f.sbUsed = false; f.help = false; f.ffl = false; f.coy = 0; f.lgN = 0;
+    f.jumps = JM(f); f.adUsed = false; f.sbUsed = false; f.help = false; f.ffl = false; f.coy = 0; f.lgN = 0; f.wj = 0;
     if (f.s === 'hurt') {
       if (f.hs > 6 && f.lastVy > 3 && f.tq > 0) { startTech(st, f, C, 'ground'); return; } // うけ身
       if (f.hs > 6 && f.lastVy > 4.5) { f.s = 'down'; f.sf = 0; f.inv = 0; f.vx *= 0.5; ev(st, { t: 'bounce', i: f.i, x: f.x, y: f.y, p: f.lastVy }); }
@@ -732,7 +772,7 @@
     if (f.s !== 'free') { f.mm = 0; f.cr = 0; }
     if (f.s !== 'shield' && f.s !== 'stun' && f.shd < 100) f.shd = Math.min(100, f.shd + 0.14);
     switch (f.s) {
-      case 'dead': { if (--f.respT <= 0) respawn(st, f); break; }
+      case 'dead': { if (--f.respT <= 0) { if (f.mob) IT.mobRespawn(st, f); else respawn(st, f); } break; }
       case 'rez': {
         const sp = S.spawn; f.x = sp[0]; f.y = sp[1]; f.vx = 0; f.vy = 0; f.gr = -1; f.rez--; if (f.inv < 3) f.inv = 3;
         if (f.rez <= 0 || (f.rez < 160 && (pr & (B.J | B.A | B.S | B.M | B.D | B.U | B.L | B.R)))) { f.s = 'free'; f.inv = 70; f.jumps = JM(f); f.sf = 0; f.vy = 1; }
@@ -858,7 +898,7 @@
         }
         break;
       }
-      default: break;
+      default: IT.state(st, f, C, inp, ax, ay); break;
     }
     f.pin = inp;
   }
@@ -934,6 +974,7 @@
     if (!grounded && (pr & B.H) && !f.adUsed) {
       f.s = 'adodge'; f.sf = 0; f.adUsed = true; f.dvx = ax * 5.2; f.dvy = ay * 5.2; f.vx = f.dvx; f.vy = f.dvy; f.ffl = false; ev(st, { t: 'dodge', i: f.i, x: f.x, y: f.y - C.h / 2 }); return;
     }
+    if (st.io && (pr & B.G) && IT.grabKey(st, f, C, ax, ay)) return;
     if (grounded && (pr & B.G)) { // つかみ：その場・ダッシュつかみ・ふりむきつかみ（ふりむき中はむきがもうかわっている）
       startMove(st, f, (f.mm === 1 || f.mm === 2) && Math.abs(f.vx) > 2 ? 'dgrab' : 'grab'); return;
     }
@@ -943,21 +984,45 @@
     // ジャンプ
     if (f.bj > 0) {
       if (grounded || f.coy > 0) { f.s = 'jsq'; f.sf = 0; f.bj = 0; f.face = ax || f.face; return; }
-      if (f.jumps > 0) { f.jumps--; f.vy = -C.dj; f.vx = ax ? ax * Math.max(C.air * 0.8, Math.abs(f.vx) * 0.5) : f.vx * 0.5; if (ax) f.face = ax; f.bj = 0; f.ffl = false; ev(st, { t: 'jump', i: f.i, x: f.x, y: f.y, big: 1 }); }
+      const wl = f.wj ? 0 : wallSide(st, f, C);
+      if (wl) { f.wj = 1; f.vy = -C.dj * 0.94; f.vx = -wl * 4.6; f.face = -wl; f.bj = 0; f.ffl = false; ev(st, { t: 'walljump', i: f.i, x: f.x + wl * C.w / 2, y: f.y - C.h * 0.4 }); }
+      else if (stepOn(st, f, C)) { /* ふみつけジャンプ */ }
+      else if (f.jumps > 0) { f.jumps--; f.vy = -C.dj; f.vx = ax ? ax * Math.max(C.air * 0.8, Math.abs(f.vx) * 0.5) : f.vx * 0.5; if (ax) f.face = ax; f.bj = 0; f.ffl = false; ev(st, { t: 'jump', i: f.i, x: f.x, y: f.y, big: 1 }); }
     }
     // すり抜けて降りる：下にはじく、または下をおし続ける
     if (grounded && f.gr >= 100 && ((f.fkn && f.fky > 0) || f.cr >= 8)) { f.dropT = 16; f.gr = -1; f.vy = 1.2; grounded = false; }
     const lnd = physics(st, f, C, { grav: C.grav });
     if (lnd) onLand(st, f, C);
   }
+  // かべジャンプ：かべに体がついていて、ジャンプ（着地するまで1回）。もどり値＝かべのある側
+  function wallSide(st, f, C) {
+    const hw = C.w / 2; for (const s of stageOf(st).solids) { if (f.y <= s.y1 + 6 || f.y - C.h >= s.y2) continue; if (Math.abs(f.x + hw - s.x1) < 5) return 1; if (Math.abs(f.x - hw - s.x2) < 5) return -1; }
+    return 0;
+  }
+  // ふみつけジャンプ：相手の頭の上でジャンプ。空中の相手は下へ落ち、地上の相手はよろける
+  function stepOn(st, f, C) {
+    if (f.vy < -1) return false;
+    for (const D of st.fighters) {
+      if (D === f || D.inv > 0 || (st.tm && st.tm[D.i] === st.tm[f.i]) || !(D.s === 'free' || D.s === 'hurt' || D.s === 'atk' || D.s === 'lag') || (D.fsT || 0) > st.f) continue;
+      const top = D.y - CH[D.ch].h; if (Math.abs(D.x - f.x) > (C.w + CH[D.ch].w) / 2 || Math.abs(f.y - top) > 18) continue;
+      D.fsT = st.f + 60; f.vy = -C.dj * 1.08; f.bj = 0; f.ffl = false; f.vx *= 0.7;
+      if (D.gr >= 0) { D.s = 'lag'; D.lag = 16; D.sf = 0; D.mv = ''; D.vx = 0; } else { D.s = 'hurt'; D.hs = 22; D.vy = 6.5; D.vx *= 0.5; D.mv = ''; D.sf = 0; D.last = f.i; D.lastF = st.f; D.lk = 'step'; }
+      ev(st, { t: 'stepon', i: f.i, d: D.i, x: f.x, y: top }); return true;
+    }
+    return false;
+  }
   // 縁につかまれる位置にいたら、つかまる
   function tryLedge(st, f, C) {
     const S = stageOf(st);
     for (let i = 0; i < S.ledges.length; i++) {
       const L = S.ledges[i];
-      if (st.fighters.some(g => g !== f && g.s === 'ledge' && g.lg === i)) continue;
       const hy = L.y + C.h * 0.9, hx = L.x - L.dir * (C.w / 2 + 3);
-      if (Math.abs(f.y - hy) < 38 && (f.x - hx) * L.dir > -34 && (f.x - hx) * L.dir < 14) { grabLedge(st, f, C, i, L, hx, hy); return true; }
+      if (Math.abs(f.y - hy) < 38 && (f.x - hx) * L.dir > -34 && (f.x - hx) * L.dir < 14) { {
+        // ふちの横取り：先にいた子は、はじき出される（つかまったばかりの子は守られる）
+        const g = st.fighters.find(q => q !== f && q.s === 'ledge' && q.lg === i);
+        if (g) { if (g.sf < 14 || (st.tm && st.tm[g.i] === st.tm[f.i])) continue; g.s = 'free'; g.sf = 0; g.lg = -1; g.lcd = 40; g.inv = 0; g.vx = -L.dir * 3.2; g.vy = -5; g.last = f.i; g.lastF = st.f; ev(st, { t: 'trump', i: f.i, d: g.i, x: hx, y: hy }); }
+        grabLedge(st, f, C, i, L, hx, hy); return true;
+      } }
     }
     return false;
   }
@@ -994,6 +1059,7 @@
   // こうげきを選ぶ
   function tryAttack(st, f, C, inp, ax, ay, grounded) {
     let key = null;
+    if (st.io || f.fr) if (IT.act(st, f, C, inp, ax, ay, grounded)) return true;
     // Cスティック：地上はいつも強い攻撃、空中はその向きの空中技
     if (f.bc > 0) {
       const d = f.bcd, cx = (d & B.CR ? 1 : 0) - (d & B.CL ? 1 : 0), cy = (d & B.CD ? 1 : 0) - (d & B.CU ? 1 : 0);
@@ -1052,7 +1118,7 @@
     const k = m.kind, fr = f.mf;
     // れんだ：じゃぶがあたっているあいだ、ボタンを押し続けると「れんぞくジャブ」→ しめ
     if (f.mv === 'jab' && fr >= m.s + m.a + 2 && fr < m.t && (inp & B.A) && f.mh.length > 0) { f.mv = 'rjab'; f.mf = 0; f.mh = []; f.rj = 0; return; }
-    if (k === 'proj' && fr === m.s) spawnProj(st, f, C, m);
+    if (k === 'proj' && fr === m.s) { spawnProj(st, f, C, m); if (f.mv === 'itgun') IT.fired(st, f); }
     else if (k === 'mine' && fr === m.s) spawnMine(st, f, C, m);
     else if (k === 'buff' && fr === m.s) { f.buff = m.buff; ev(st, { t: 'buff', i: f.i, x: f.x, y: f.y - C.h }); }
     if (m.arm && fr >= m.arm[0] && fr <= m.arm[1]) f.arm = 1;
@@ -1215,7 +1281,7 @@
       const b = boxesOf(st, A); if (!b) continue;
       const kind = b.m.kind;
       for (const D of F) {
-        if (D === A || D.s === 'dead' || D.s === 'out' || D.s === 'rez') continue;
+        if (D === A || D.s === 'dead' || D.s === 'out' || D.s === 'rez' || D.s === 'bound' || (st.tm && st.tm[A.i] === st.tm[D.i]) || (A.mob && D.mob)) continue;
         if (A.mh.indexOf(D.i) >= 0) continue;
         const DC = CH[D.ch];
         for (const bx of b.boxes) {
@@ -1230,7 +1296,7 @@
       if (p.arm && p.t < p.arm) continue;
       const mine = isMine(p);
       for (const D of F) {
-        if (D.i === p.o || D.s === 'dead' || D.s === 'out' || D.s === 'rez') continue;
+        if (D.i === p.o || D.s === 'dead' || D.s === 'out' || D.s === 'rez' || D.s === 'bound' || (st.tm && st.tm[p.o] === st.tm[D.i]) || (D.mob && F[p.o].mob)) continue;
         if (p.pierce && p.hl && p.hl[D.i] !== undefined && st.f - p.hl[D.i] < (p.rh || 20)) continue;
         if (mine ? hurtDist(D, CH[D.ch], p.x, p.y) <= p.r + 6 : hurtDist(D, CH[D.ch], p.x, p.y) <= p.r) {
           const face = mine ? (D.x >= p.x ? 1 : -1) : (p.vx >= 0 ? 1 : -1);
@@ -1274,6 +1340,7 @@
     if (A.up && A.up[0]) d *= 1 + 0.04 * A.up[0];
     if (h.pj && D.cm && D.cm.p) d *= 0.8;
     if (h.m && A.ks && A.ks.pow > 0) { d *= 1 + Math.min(0.5, A.ks.pow * 0.03); A.ks.pow = 0; }
+    if (A.mob) d *= st.mob.k === 'x' ? 1 : 0.24; if (D.mob && st.mob.k !== 'x') d *= 2.4;
     d = rd(d);
     const face = h.face;
     // まもり
@@ -1317,7 +1384,9 @@
     const DC = CH[D.ch];
     const wm = 1 + (100 - DC.weight) * 0.006;
     const pAfter = D.pct;
-    let v = (p.bkb + p.kbg * pAfter * 0.01) * 0.18 * wm;
+    let v = (p.bkb + p.kbg * (st.hp ? Math.min(pAfter, 60) : pAfter) * 0.01) * 0.18 * wm;
+    if (!st.training && A.pct > 35) v *= 1 + 0.1 * Math.min(1, (A.pct - 35) / 115); // ふんばり：自分のダメージが大きいほど、ふっとばす力が上がる
+    if (D.mob) v = st.mob.k === 'x' ? v * 1.1 : v * 2.1 + 4; else if (A.mob && st.mob.k !== 'x') v *= 0.72;
     if (D.ks && D.ks.big > 0) v *= 1 - 0.08 * D.ks.big;
     if (D.up && D.up[1]) v *= 1 - 0.04 * D.up[1];
     if (D.cm && D.cm.h) v *= 0.92;
@@ -1388,8 +1457,9 @@
   function checkKO(st, f) {
     if (f.s === 'dead' || f.s === 'out' || f.s === 'rez') return;
     const bl = stageOf(st).blast, C = CH[f.ch], cy = f.y - C.h / 2;
-    if (f.x >= bl.l && f.x <= bl.r && cy >= bl.t && cy <= bl.b) return;
-    const by = f.last >= 0 && st.f - f.lastF < 420 ? f.last : -1;
+    const down = st.hp && f.pct >= st.hp && f.s !== 'final'; // 体力制：なくなったら、その場でおしまい
+    if (!(down && !f.hold && !f.lv) && f.x >= bl.l && f.x <= bl.r && cy >= bl.t && cy <= bl.b) return;
+    const by = f.last >= 0 && f.last !== f.i && st.f - f.lastF < 420 ? f.last : -1;
     const star = cy < bl.t && hyp(f.vx, f.vy) > 13 && by >= 0; // 上へ強く飛んだ：お星さまになる
     ev(st, { t: 'ko', i: f.i, by, mk: by >= 0 ? (f.lk || '') : '', x: clamp(f.x, bl.l, bl.r), y: clamp(cy, bl.t, bl.b), vx: f.vx, vy: f.vy, pct: f.pct, star });
     f.falls++; f.koPct = f.pct; f.koF = st.f;
@@ -1398,6 +1468,7 @@
     if (f.grabbing >= 0) { const g = st.fighters[f.grabbing]; if (g && g.s === 'held') { g.s = 'free'; g.by = -1; } f.grabbing = -1; }
     if (f.by >= 0) { const g = st.fighters[f.by]; if (g && g.s === 'grab') { g.s = 'lag'; g.lag = 6; g.grabbing = -1; } f.by = -1; }
     if (st.training) { respawn(st, f); f.rez = 60; return; }
+    if (IT.ko(st, f)) return;
     if (st.mode === 'time' && !st.sudden) { f.s = 'dead'; f.respT = 70; return; }
     f.stk--;
     if (f.stk <= 0) { f.s = 'out'; f.stk = 0; ev(st, { t: 'out', i: f.i }); }
@@ -1410,6 +1481,7 @@
   }
   function checkEnd(st) {
     if (st.over || st.training) return;
+    if ((st.sp || st.tm) && IT.end(st)) return;
     const F = st.fighters;
     if (st.mode === 'time' && !st.sudden) {
       if (st.f >= st.timeMax) {
@@ -1457,11 +1529,13 @@
   function step(st, inputs) {
     if (st.over) return st.ev;
     st.ev = []; st.f++;
+    if (st.cut) { st.cut.t--; st.fz = (st.fz | 0) + 1; if (st.cut.t <= 0) delete st.cut; return st.ev; } // とっておきのカットイン：みんな止まる
     st.th = thinsNow(st);
     const F = st.fighters;
     tickStatus(st);
     for (let i = 0; i < F.length; i++) updateFighter(st, F[i], inputs && inputs[i] != null ? inputs[i] | 0 : 0);
     updateProjectiles(st);
+    if (st.io || st.fsg || st.sp || (stageOf(st).hz && !st.nohz)) IT.step(st);
     // 地雷
     const hits = gatherHits(st);
     applyHits(st, hits);
@@ -1493,7 +1567,7 @@
   function pickTarget(st, f) {
     let best = null, bd = 1e9;
     for (const g of st.fighters) {
-      if (g === f || g.s === 'out' || g.s === 'dead') continue;
+      if (g === f || g.s === 'out' || g.s === 'dead' || (st.tm && st.tm[g.i] === st.tm[f.i]) || (f.mob && g.mob)) continue;
       const d = Math.abs(g.x - f.x) + Math.abs(g.y - f.y) * 1.2 + (g.s === 'rez' ? 300 : 0);
       if (d < bd) { bd = d; best = g; }
     }
@@ -1540,8 +1614,10 @@
       if (ai.wl <= 0) { ai.wl = 0; const r = rnd(st); const L = S.ledges[f.lg]; return r < 0.28 ? B.U : r < 0.5 ? (L.dir > 0 ? B.R : B.L) : r < 0.68 ? B.A : r < 0.82 ? B.H : B.J; }
       return 0;
     }
+    if (f.mob && st.mob.k !== 'x' && ((st.f >> 5) + f.i * 5) % 7 < 4 && f.gr >= 0) return 0; // おおぜいの子は、ひと息つきながら来る
     const T = pickTarget(st, f);
     if (!T) return 0;
+    if (st.io || f.fr) { const w = IT.ai(st, f, ai, lvl, T); if (w >= 0) { ai.pt = 0; return w; } }
     const grounded = f.gr >= 0;
     const dx = T.x - f.x, dy = T.y - f.y, adx = Math.abs(dx), ady = Math.abs(dy), toward = dx > 0 ? B.R : B.L;
     const towardF = (dx > 0 ? 1 : -1) === f.face;
@@ -1802,7 +1878,7 @@
   }
   const hashStr = st => { const h = hash(st); return h[0].toString(16).padStart(8, '0') + h[1].toString(16).padStart(8, '0'); };
   // NETV：決まった結果が変わる直しをしたら上げる。ちがう版どうしではオンライン対戦をしない（ずれてしまうので）
-  const NETV = 6;
+  const NETV = 7;
   // 種つきの入力（テスト用）：ランダムに押す
   function randInput(st, i) {
     const r = rnd(st); let b = 0;
@@ -1812,7 +1888,9 @@
     if (rnd(st) < 0.25) b |= B.F; if (rnd(st) < 0.015) b |= (B.CL << Math.floor(rnd(st) * 4)); if (rnd(st) < 0.004) b |= B.T;
     return b;
   }
+  const IT = ITM.install({ B, CH, MOVES, CHAR_IDS, rnd, rd, clamp, V, sinT, defineKind, floorBelow, supportAt, boxesOf, _tops: tops }, { ev, launch, hitFighter, hyp, physics, onLand, stageOf, thinAt, finish, JM, hurtDist, startMove });
   const api = {
+    IT, ITM, STAGE_CORE,
     DT, B, CMASK, FLICK_N, FLICK_HOLD, CH, CHAR_IDS, K, defineChar, makeVariant, defineKind, defineProj, KINDS, PROJ, sigOf, dist, shapeSig, shapeDist, kindMoves, sigReset: () => { for (const k of Object.keys(sigCache)) delete sigCache[k]; }, STAGES, STAGE_IDS, MOVES, NORMALS, EXTRAS, GRAB, THROWS, create, step, cpu, dummy, randInput, copy, clone, hash, hashStr, NETV, thinAt, activeBoxes, boxesOf, hurtDist, rnd, hash32, rd, clamp, sinT, V, floorBelow, nearestLedge, recoverReach, supportAt,
     sameJSON: (a, b) => JSON.stringify(a) === JSON.stringify(b),
   };

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // おもちゃ大乱闘の通しプレイ（Playwright。キーボードとタッチは本物の入力。?debug の window.__brawl は「状態を読む」「試合を早く終わらせる」ためだけ）
-//   node tools/tests/brawl-play.js [first,solo,touch,twop,ladder,training,pause,resume,english,layouts,controls,gamepad,roster,ctlpage,touchflick,multi,newtoys,story,recoveries]
+//   node tools/tests/brawl-play.js [first,solo,touch,twop,ladder,training,pause,resume,english,layouts,controls,gamepad,roster,ctlpage,touchflick,multi,newtoys,story,recoveries,extras]
 // 1. 初回：遊び方 → タイトル（うしろで CPU のデモが動く）  2. ひとりで対戦：本物のキーでいどう・ジャンプ・こうげき・つよい攻撃・まもり・つかみ・KO・結果と保存
 // 3. タッチ：左のスティックと右のボタンを同時におす（マルチタッチ）  4. ふたりで1台：1P と 2P のキーが別々に効く
 // 5. ラダー：8戦のながれ・おもちゃとステージが開く・負けてコンティニュー・クリア・ベスト  6. れんしゅう：ダミー・コンボ・KO でも終わらない
@@ -652,6 +652,24 @@ async function recoveries(env) {
 }
 
 // 20. 画面のむき：390x844 のたて長で「よこ きょうせい」。ページぜんたいが90°まわって出て、タッチの座標も合う
+async function extras(env) {
+  console.log('19. items, showstoppers, rules, challenges');
+  const s = await open(env), p = s.page;
+  await p.evaluate(() => __brawl.showTitle()); await p.click('#mSolo');
+  check('setup offers items, showstoppers, stage form and stamina', await p.evaluate(() => ['segI', 'segF', 'segS'].every(i => document.getElementById(i).offsetWidth > 0) && document.getElementById('segR').children.length === 3), null);
+  await p.click('#segI button:nth-child(4)'); await p.click('#segF button:nth-child(3)'); await p.click('#segN button:nth-child(2)'); check('teams appear with three toys', await p.isVisible('#secTeam'), null);
+  await p.click('#segT button:nth-child(2)'); await p.click('#sGo'); await wait(p, () => __kb.state().playing); await p.evaluate(() => __brawl.skipCount());
+  check('the match runs with those rules', await p.evaluate(() => { const st = __brawl.G.st; return st.ifr === 3 && st.fsg === 1 && !!st.tm; }), null);
+  await p.evaluate(() => { const G = __brawl.G, a = G.st.fighters[0]; a.fr = 1; a.s = 'free'; }); await wait(p, () => __kb.state().count === 0); await p.keyboard.press('g');
+  check('Special with no direction starts the showstopper', await p.waitForFunction(() => __brawl.G.st.fighters[0].s === 'final' || __brawl.G.st.fighters[0].gi > 0 || __brawl.G.st.cut, null, { timeout: 4000 }).then(() => true, () => false), null); await p.waitForTimeout(350); await shot(p, '19-cutin');
+  await p.evaluate(() => { __brawl.showTitle(); }); await p.click('#mSp'); check('nine challenges', await p.evaluate(() => document.querySelectorAll('#spList button').length) === 9, null);
+  await p.click('#spChar'); await p.click('#sGo'); check('picking a toy comes back', await p.isVisible('#ovSp'), null);
+  await p.click('#spList button[data-k="tg0"]'); await wait(p, () => __kb.state().playing); await p.evaluate(() => { __brawl.skipCount(); }); await p.waitForTimeout(300); await p.evaluate(() => { const st = __brawl.G.st; st.tg.forEach((q, i) => { q.on = i ? 0 : 1; }); const q = st.tg[0], f = st.fighters[0]; q.y = -36; f.x = q.x - 26; f.y = 0; f.face = 1; }); 
+  await wait(p, () => __kb.state().count === 0); await hold(p, 'f', 120); const done = await p.waitForSelector('#ovResult:not([hidden])', { timeout: 9000 }).then(() => true, () => false); check('breaking the last target ends the course', done, await p.evaluate(() => __brawl.G.st.tg.filter(q => q.on)));
+  check('the time is kept', ((await stored(p, SAVE)) || {}).rec && (await stored(p, SAVE)).rec.tg0 > 0, (await stored(p, SAVE)).rec);
+  await s.close();
+  for (const [vp, lang] of [['se1', 'en'], ['land', 'en'], ['se1', 'ja']]) { const q = await open(env, { vp, lang }); await q.page.evaluate(() => { __brawl.showTitle(); document.getElementById('mSp').click(); }); await q.page.waitForTimeout(200); const bad = await q.page.evaluate(() => { const c = document.querySelector('#ovSp .card'), r = c.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || c.scrollWidth > c.clientWidth + 1 || [...c.querySelectorAll('button')].some(b => b.scrollWidth > b.clientWidth + 1 || b.offsetHeight < 40); }); check('challenge menu fits ' + vp + ' ' + lang, !bad, null); if (lang === 'en') { const j = await q.page.evaluate(jpScan); check('challenge menu in English ' + vp, !(j && j.length), j); } await q.close(); }
+}
 async function orient(env) {
   console.log('20. screen orientation: forced landscape on a portrait phone (390x844), ja/en; auto is unchanged');
   const O = require('../../common/orient.js'), ORI = 'kusoge.brawl.ori';
@@ -728,7 +746,7 @@ async function orient(env) {
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now();
   const only = process.argv[2] ? process.argv[2].split(',') : null;
-  for (const f of [first, solo, touch, twop, ladder, training, pause, resume, english, layouts, controls, gamepad, roster, ctlpage, touchflick, multi, newtoys, story, recoveries, orient]) {
+  for (const f of [first, solo, touch, twop, ladder, training, pause, resume, english, layouts, controls, gamepad, roster, ctlpage, touchflick, multi, newtoys, story, recoveries, extras, orient]) {
     if (only && !only.includes(f.name)) continue;
     try { await f(env); } catch (e) { check(f.name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }
   }

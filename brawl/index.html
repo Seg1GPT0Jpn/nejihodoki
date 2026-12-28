@@ -7,7 +7,7 @@
 <script src="../common/orient.js"></script>
 <script>window.KoboOrient && KoboOrient.boot({ key: 'kusoge.brawl.ori' });</script>
 <meta name="theme-color" content="#1b1830">
-<meta name="description" content="工房のおもちゃたちが、ステージの外へふっとばし合う大乱闘。ダメージがたまるほど遠くへ飛ぶ。18人のおもちゃ、5つのステージ、はじき・ジャストガード・うけ身までそろった本格的な操作、CPU・ふたりで・ラダー・れんしゅう。">
+<meta name="description" content="工房のおもちゃたちが、ステージの外へふっとばし合う大乱闘。ダメージがたまるほど遠くへ飛ぶ。50人のおもちゃ、10のステージ、アイテムと大わざ、はじき・ジャストガード・うけ身までそろった本格的な操作、CPU・ふたりで・ラダー・れんしゅう。">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="icon" href="../favicon-32.png">
@@ -20,6 +20,44 @@
 <script src="../common/i18n.js"></script>
 <script>
 KoboI18n.add({ en: {
+  'チャレンジ': 'Challenges',
+  'ホームラン・まとあて・おおぜい組手': 'Home run, targets, crowd fights',
+  'アイテム': 'Items',
+  'とっておき（大わざ）': 'Showstoppers',
+  'とっておき！': 'SHOWSTOPPER!',
+  'ステージの形': 'Stage form',
+  'チーム': 'Teams',
+  'なし': 'Off',
+  '少なめ': 'Few',
+  '多め': 'Many',
+  'ゆめだま': 'Dream Orb',
+  'ゲージ': 'Gauge',
+  'そのまま': 'Normal',
+  'しかけなし': 'No gimmicks',
+  'ひらたい': 'Flat',
+  'みんな敵': 'Free-for-all',
+  '赤 対 青': 'Red vs Blue',
+  '体力': 'Stamina',
+  '青チームの勝ち！': 'Blue team wins!',
+  '赤チームの勝ち！': 'Red team wins!',
+  'ホームラン': 'Home Run',
+  '10秒でダメージをためて、バットの強攻撃でとばす。どこまで飛ぶ？': 'Build damage for 10 seconds, then smash with the bat. How far will it go?',
+  'スタート': 'Start',
+  'まとあて': 'Target Break',
+  '10このまとを、できるだけ早く全部こわす。': 'Break all 10 targets as fast as you can.',
+  'コース{n}': 'Course {n}',
+  'おおぜい組手': 'Crowd Fight',
+  'つぎつぎ来るおもちゃを、1機でふっとばしつづける。': 'Toys keep coming. Launch them all with a single stock.',
+  '100人たおす': 'Beat 100',
+  '3分でなん人？': '3 minutes',
+  'ようしゃなし': 'No mercy',
+  'おもちゃをかえる': 'Change toy',
+  'おもちゃをえらぶ': 'Pick a toy',
+  'これにする': 'Use this toy',
+  'ざんねん…': 'Not this time…',
+  'チャレンジへ': 'Challenges',
+  'のこり': 'Left',
+  'とっておきが使える！ とくぎボタン（方向なし）': 'Showstopper ready! Press Special with no direction',
   'おもちゃ大乱闘': 'Toy Brawl', 'ゲーム一覧へ戻る': 'Back to games', 'ゲーム一覧へ': 'Back to games', 'サウンド オン': 'Sound on', 'サウンド オフ': 'Sound off',
   '遊び方': 'How to play', '言語 / Language': 'Language', 'とじる': 'Close', 'もどる': 'Back', 'メニュー': 'Menu', '一時停止': 'Pause', 'れんしゅう': 'Training', 'ラダー': 'Ladder',
   '工房のおもちゃたちの場外バトル！ ダメージがたまるほど遠くへ飛ぶ。相手をステージの外へふっとばそう。': 'A workshop brawl for toys! The more damage a toy takes, the farther it flies. Knock your rival off the stage.',
@@ -323,6 +361,7 @@ label.chk input { width: 22px; height: 22px; flex: none; margin: 1px 0 0; accent
   .rtool { grid-template-columns: minmax(140px, 34%) minmax(0, 1fr); align-items: center; gap: 6px; margin-bottom: 4px; } .rtool .rq { min-height: 40px; } .rtool .rcount { grid-column: 1 / -1; }
   .fchips button { min-height: 40px; } .pals button { width: 36px; height: 36px; }
 }
+  .splist{display:grid;gap:10px;margin-top:10px}.splist section{border-radius:14px;padding:10px 12px;background:rgba(127,90,40,.1)}.splist h3{margin:0 0 2px;font-size:16px}.splist p{margin:0 0 8px;font-size:13px}.splist .go{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}.splist .go .btn{min-height:52px;margin:0;padding:6px 8px}.spchar canvas{width:44px;height:44px;vertical-align:middle;margin-right:8px}
 </style>
 </head>
 <body class="notouch">
@@ -367,6 +406,7 @@ label.chk input { width: 22px; height: 22px; flex: none; margin: 1px 0 0; accent
         <button class="btn sub" id="mTwo" type="button"><span class="stk"><span data-i18n>みんなで対戦</span><small data-i18n>1台で2〜4人</small></span></button>
         <button class="btn sub" id="mStory" type="button"><span class="stk"><span data-i18n>ストーリー</span><small data-i18n>サビの工房をたびして、おもちゃを助ける</small></span></button>
         <button class="btn sub" id="mLad" type="button"><span class="stk"><span data-i18n>ラダー（8戦）</span><small data-i18n>勝ちぬいてボスへ・キャラとステージが開く</small></span></button>
+        <button class="btn sub" id="mSp" type="button"><span class="stk"><span data-i18n>チャレンジ</span><small data-i18n>ホームラン・まとあて・おおぜい組手</small></span></button>
         <button class="btn sub" id="mTrain" type="button"><span class="stk"><span data-i18n>れんしゅう（ダミーあいて）</span></span></button>
         <button class="btn sub" id="mCtl" type="button"><span class="stk"><span data-i18n>操作・設定</span></span></button>
         <button class="btn sub" id="mOnline" type="button"><span class="stk"><span data-i18n>オンライン対戦</span><small data-i18n>1対1・コードかクイックマッチ</small></span></button>
@@ -374,6 +414,14 @@ label.chk input { width: 22px; height: 22px; flex: none; margin: 1px 0 0; accent
       <button class="btn sub" id="mCont" type="button" hidden></button>
     </div>
     <div class="row2"><button class="btn sub" id="tHow" type="button" data-i18n>遊び方</button><a class="btn sub" href="../" data-i18n>ゲーム一覧へ</a></div>
+  </div>
+</div>
+
+<div class="overlay" id="ovSp" hidden role="dialog" aria-modal="true" aria-labelledby="spTitle">
+  <div class="card wide">
+    <h2 id="spTitle" data-i18n>チャレンジ</h2>
+    <div class="scroll"><button type="button" class="btn sub spchar" id="spChar"></button><div id="spList" class="splist"></div></div>
+    <button class="btn link" id="spBack" type="button" data-i18n>もどる</button>
   </div>
 </div>
 
@@ -392,6 +440,10 @@ label.chk input { width: 22px; height: 22px; flex: none; margin: 1px 0 0; accent
       <div class="sec" id="secLvl"><label id="lbLvl" data-i18n>CPU の強さ</label><div class="seg" id="segL"></div></div>
       <div class="sec" id="secStage"><label data-i18n>ステージ</label><div class="chips" id="pickStage"></div><div class="info" id="stageInfo"></div></div>
       <div class="sec" id="secRules"><label data-i18n>ルール</label><div class="seg" id="segR"></div><div class="seg" id="segR2" style="margin-top:6px"></div></div>
+      <div class="sec" id="secItem"><label data-i18n>アイテム</label><div class="seg" id="segI"></div></div>
+      <div class="sec" id="secFs"><label data-i18n>とっておき（大わざ）</label><div class="seg" id="segF"></div></div>
+      <div class="sec" id="secForm"><label data-i18n>ステージの形</label><div class="seg" id="segS"></div></div>
+      <div class="sec" id="secTeam"><label data-i18n>チーム</label><div class="seg" id="segT"></div></div>
       <label class="chk" id="uaRow"><input type="checkbox" id="uaChk"><span data-i18n>ぜんぶのおもちゃをつかう（ひとりで・ふたりで・れんしゅうのみ。ラダーと、おもちゃが開く進み方は変わりません）</span></label>
       <p id="sNote"></p>
     </div>
@@ -467,8 +519,10 @@ label.chk input { width: 22px; height: 22px; flex: none; margin: 1px 0 0; accent
   </div>
 </div>
 <script src="kits.js"></script>
+<script src="items.js"></script>
 <script src="engine.js"></script>
 <script src="story.js"></script>
+<script src="scene.js"></script>
 <script src="art.js"></script>
 <script src="netcode.js"></script>
 <script src="online.js"></script>
@@ -512,7 +566,7 @@ const DEF_CH = ['robo', 'duck', 'bear'], DEF_ST = ['bench', 'box'];
 function defSave() {
   return { v: 1, best: 0, lw: 0, cl: 0, un: { c: { robo: 1, duck: 1, bear: 1 }, s: { bench: 1, box: 1 } }, cp: {},
     stats: { plays: 0, wins: 0, kos: 0, falls: 0, maxCmb: 0, perfect: 0, hard: 0, ffa: 0, twop: 0, smashKo: 0, counter: 0, ledge: 0, grab: 0, block: 0, timed: 0, boss: 0, lad: 0, train: 0, spike: 0, pshield: 0, tech: 0, flick: 0 },
-    set: { n: 1, n2: 0, nh: 2, lvl: 2, stage: 'bench', mode: 'stock', stk: 3, tm: 3, c1: 'robo', c2: 'duck', c3: 'bear', c4: 'tin', diff: 2 }, ctl: { tj: 1, run: 'hold', keys: {} }, tut: 0,
+    set: { n: 1, n2: 0, nh: 2, lvl: 2, stage: 'bench', mode: 'stock', stk: 3, tm: 3, c1: 'robo', c2: 'duck', c3: 'bear', c4: 'tin', diff: 2, it: 2, fs: 'orb', fm: 'n', tm2: 0 }, rec: {}, ctl: { tj: 1, run: 'hold', keys: {} }, tut: 0,
     fav: [], rc: [], pal: {}, ua: 0, sv: ST.defSv() };
 }
 function readSave() {
@@ -530,6 +584,8 @@ function readSave() {
   out.fav = Array.isArray(s.fav) ? s.fav.filter(id => ids.has(id)).slice(0, 200) : []; out.rc = Array.isArray(s.rc) ? s.rc.filter(id => ids.has(id)).slice(0, 12) : [];
   out.pal = {}; for (const [id, v] of Object.entries(obj(s.pal))) if (ids.has(id) && Number.isInteger(v) && v >= 0 && v < K.PAL_N) out.pal[id] = v;
   out.sv = ST.clean(s.sv, E.CHAR_IDS);
+  { const q = obj(s.rec); out.rec = {}; for (const k in q) if (/^(hr|tg[0-4]|m100|m3|mx)$/.test(k) && Number(q[k]) > 0) out.rec[k] = Math.floor(Number(q[k])); }
+  out.set.it = E.clamp(out.set.it | 0, 0, 3); if (['no', 'orb', 'gauge'].indexOf(out.set.fs) < 0) out.set.fs = 'orb'; if (['n', 'f', 'q'].indexOf(out.set.fm) < 0) out.set.fm = 'n'; out.set.tm2 = out.set.tm2 ? 1 : 0;
   out.ua = s.ua ? 1 : 0; out.set.nh = E.clamp(out.set.nh | 0 || 2, 2, 4);
   for (const k of ['c1', 'c2', 'c3', 'c4']) if (!ids.has(out.set[k])) out.set[k] = defSave().set[k];
   return out;
@@ -549,7 +605,7 @@ function winUnlocks(list) {
 }
 winUnlocks();
 function writeSave() { store.set(SAVE_KEY, JSON.stringify(save)); }
-const hasChar = id => !!save.un.c[id], hasStage = id => !!save.un.s[id];
+const hasChar = id => !!save.un.c[id], hasStage = id => !!save.un.s[id] || E.STAGE_CORE.indexOf(id) < 0;
 const unlockedChars = () => E.CHAR_IDS.filter(hasChar);
 // what the pickers offer: with "use every toy" on, every toy in local (non-ladder) setups
 const pickable = id => hasChar(id) || (!!save.ua && setupMode !== 'ladder' && setupMode !== 'story');
@@ -794,7 +850,7 @@ function newSeed() { return (Math.floor(Math.random() * 0x7fffffff) ^ (Date.now(
 function startMatch(o) {
   if (G && G.mode !== 'demo' && !G.over) endPlay('quit');
   const fighters = o.fighters.map((f, i) => ({ ch: f.ch, lvl: f.lvl | 0, stk: f.stk, name: f.name || '', tj: ctl().tj ? 1 : 0 }));
-  const st = o.st || (o.createOpts ? E.create(Object.assign({}, o.createOpts, { seed: o.seed || o.createOpts.seed })) : E.create({ seed: o.seed || newSeed(), stage: o.stage, fighters, mode: o.rule && o.rule.mode === 'time' ? 'time' : 'stock', stocks: o.rule ? o.rule.stk : 3, time: o.rule ? o.rule.tm * 60 : 180, training: !!o.training }));
+  const st = o.st || (o.createOpts ? E.create(Object.assign({}, o.createOpts, { seed: o.seed || o.createOpts.seed })) : E.create({ seed: o.seed || newSeed(), stage: o.stage, fighters, mode: o.rule && o.rule.mode === 'time' ? 'time' : 'stock', hp: o.rule && o.rule.mode === 'hp' ? 150 : 0, items: o.items, fs: o.fs, hazard: o.hazard, teams: o.teams, sp: o.sp, mob: o.mob, course: o.course, stocks: o.rule ? o.rule.stk : 3, time: o.rule ? o.rule.tm * 60 : 180, training: !!o.training }));
   if (o.training) { st.dummy = o.dummy || 'stand'; }
   ART.setCfg({ dark: dark(), en: EN, reduced: reduceMotion.matches, T }); ART.reset(st);
   // colour variants (look only): a toy's favourite colour for the people at the device (never online: both sides must see the same), the rest are automatic
@@ -818,8 +874,10 @@ function startMatch(o) {
   needDraw = true;
   return G;
 }
+const fmtT = f => Math.floor(f / 3600) + ':' + String(Math.floor(f / 60) % 60).padStart(2, '0');
 function setTimeChip() {
   if (!G || $('timeChip').hidden) return;
+  if (G.st.sp) { const st = G.st, tx = st.hr ? (st.hr.ph ? st.hr.d.toFixed(1) + 'm' : (st.hr.t / 60).toFixed(1)) : st.mob ? (G.o.mob === '3' ? fmtT(Math.max(0, 10800 - st.f)) : fmtT(st.f)) + ' · ' + T('{n}人', { n: st.mob.n }) : (st.f / 60).toFixed(1) + ' · ' + st.tg.filter(q => q.on).length; if ($('timeChip').textContent !== tx) $('timeChip').textContent = tx; return; }
   const st = G.st, left = st.mode === 'time' && !st.sudden ? Math.max(0, st.timeMax - st.f) : st.f;
   const s = Math.ceil(left / 60) , txt = st.sudden ? T('サドンデス！') : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   if ($('timeChip').textContent !== txt) $('timeChip').textContent = txt;
@@ -831,7 +889,7 @@ function endPlay(reason) {
 }
 function startDemo() {
   const ch = E.CHAR_IDS, n = ch.length, a = Math.floor(Math.random() * n), b = (a + 1 + Math.floor(Math.random() * (n - 1))) % n;
-  startMatch({ mode: 'demo', demo: 1, humans: 0, fighters: [{ ch: ch[a], lvl: 3 }, { ch: ch[b], lvl: 3 }], stage: E.STAGE_IDS[Math.floor(Math.random() * 5)], rule: { mode: 'stock', stk: 3, tm: 3 } });
+  startMatch({ mode: 'demo', demo: 1, humans: 0, fighters: [{ ch: ch[a], lvl: 3 }, { ch: ch[b], lvl: 3 }], stage: E.STAGE_IDS[Math.floor(Math.random() * E.STAGE_IDS.length)], items: 2, fs: 'orb', rule: { mode: 'stock', stk: 3, tm: 3 } });
   $('trBtn').hidden = true; $('combo').hidden = true; $('hint').hidden = true;
 }
 function readInputs() {
@@ -841,6 +899,7 @@ function readInputs() {
     else if (G.mode === 'demo') out.push(E.cpu(st, i));
     else if (i < G.humans) out.push(humanBits(i));
     else if (G.mode === 'train') out.push(E.dummy(st, i));
+    else if (st.fighters[i].ch === 'bag') out.push(0);
     else out.push(E.cpu(st, i));
   }
   return out;
@@ -892,6 +951,21 @@ function onEvent(e, st) {
     case 'shield': tone(700, 0.05, { type: 'sine', vol: 0.04 }, 'shd' + e.i, 120); break;
     case 'land': tone(120, 0.05, { type: 'sine', vol: 0.05, slide: 70 }, 'ld' + (e.i || 0), 60); break;
     case 'sudden': sfx('over'); break;
+    case 'boom': noise(0.4, { vol: 0.24, freq: 420 }); tone(70, 0.4, { type: 'sine', vol: 0.2, slide: 30 }); vibrate(30); break;
+    case 'final': [523, 659, 784, 1047, 1319].forEach((q, i) => setTimeout(() => tone(q, 0.22, { type: 'square', vol: 0.05 }), i * 70)); noise(0.6, { vol: 0.08, freq: 3200 }); vibrate([20, 30, 60]); break;
+    case 'fready': case 'orbget': [784, 988, 1175, 1568].forEach((q, i) => setTimeout(() => tone(q, 0.16, { type: 'triangle', vol: 0.09 }), i * 60)); if (e.i < G.humans && G.mode !== 'demo') toast(T('とっておきが使える！ とくぎボタン（方向なし）')); break;
+    case 'orbin': [1175, 1568, 2093].forEach((q, i) => setTimeout(() => tone(q, 0.3, { type: 'sine', vol: 0.05 }), i * 110)); break;
+    case 'orbhit': tone(1760, 0.08, { type: 'triangle', vol: 0.08, slide: 2300 }, 'orb', 40); break;
+    case 'itspawn': tone(1320, 0.06, { type: 'sine', vol: 0.03, slide: 990 }, 'its', 80); break;
+    case 'itget': tone(660, 0.07, { type: 'triangle', vol: 0.07, slide: 990 }); break;
+    case 'ituse': [659, 880, 1319].forEach((q, i) => setTimeout(() => tone(q, 0.12, { type: 'triangle', vol: 0.07 }), i * 55)); break;
+    case 'helper': [523, 784, 1047].forEach((q, i) => setTimeout(() => tone(q, 0.14, { type: 'square', vol: 0.04 }), i * 80)); break;
+    case 'itthrow': noise(0.06, { vol: 0.06, freq: 2000 }); break;
+    case 'crack': noise(0.12, { vol: 0.12, freq: 2600 }); break;
+    case 'bump': tone(880, 0.12, { type: 'square', vol: 0.06, slide: 1760 }, 'bmp', 60); break;
+    case 'walljump': case 'stepon': case 'trump': tone(480, 0.07, { type: 'triangle', vol: 0.07, slide: 860 }); break;
+    case 'tg': tone(1047, 0.1, { type: 'triangle', vol: 0.1, slide: 1568 }); noise(0.06, { vol: 0.08, freq: 2400 }); break;
+    case 'hrfly': noise(0.35, { vol: 0.2, freq: 900 }); tone(400, 0.9, { type: 'sine', vol: 0.08, slide: 1600 }); vibrate([30, 20, 80]); break;
     case 'bounce': tone(220, 0.07, { type: 'square', vol: 0.04, slide: 120 }, 'bnc', 60); break;
   }
   if (e.t === 'block' && e.d === 0 && G.mode !== 'demo') G.t.block++;
@@ -979,14 +1053,15 @@ function unlockNote(rew, list) {
   if (rew.s && !hasStage(rew.s)) { save.un.s[rew.s] = 1; list.push({ s: rew.s }); }
 }
 function showResult() {
-  const st = G.st, o = G.o, res = st.res, me = res[0], won = st.win === 0;
+  if (G.st.sp) return showSpResult();
+  const st = G.st, o = G.o, res = st.res, me = res[0], won = st.tm && st.win >= 0 ? st.tm[st.win] === st.tm[0] : st.win === 0;
   const unl = [], two = G.humans >= 2; let stExtra = '';
   let title, sub = '', next = T('もう一度'), nextFn = () => { hideOv('ovResult'); rematch(); };
   const rows = [[T('ふっとばした数'), me.kos], [T('やられた数'), me.falls], [T('あたえたダメージ'), Math.round(me.dealt) + '%'], [T('うけたダメージ'), Math.round(me.taken) + '%'], [T('最大コンボ'), me.maxCmb], [T('時間'), Math.floor(st.f / 3600) + ':' + String(Math.floor(st.f / 60) % 60).padStart(2, '0')]];
   const S = save.stats; let ptsHtml = '', isBest = false;
   if (two) {
     const w = st.win >= 0 ? st.fighters[st.win] : null;
-    title = w ? T('{name} の勝ち！', { name: G.labels ? G.labels[st.win] : 'P' + (st.win + 1) }) : T('ひきわけ');
+    title = w && st.tm ? T(st.tm[st.win] ? '青チームの勝ち！' : '赤チームの勝ち！') : w ? T('{name} の勝ち！', { name: G.labels ? G.labels[st.win] : 'P' + (st.win + 1) }) : T('ひきわけ');
     S.twop++; S.plays++; save.cp[st.fighters[0].ch] = (save.cp[st.fighters[0].ch] | 0) + 1;
   } else {
     title = won ? T('かち！') : st.win < 0 ? T('ひきわけ') : T('まけ…');
@@ -1082,7 +1157,7 @@ function showLadder() {
 function ladderFight() {
   const run = readRun(); if (!run) return showTitle();
   const M = LADDER[run.idx], foes = ladderFoes(run, run.idx);
-  startMatch({ mode: 'ladder', title: (M.boss ? T('ボス戦') : T('{n}戦目', { n: run.idx + 1 })), humans: 1, stage: M.stage, rule: { mode: 'stock', stk: M.pst, tm: 3 }, seed: E.hash32('lf' + run.seed + ':' + run.idx + ':' + run.cont) || 1,
+  startMatch({ mode: 'ladder', title: (M.boss ? T('ボス戦') : T('{n}戦目', { n: run.idx + 1 })), humans: 1, stage: M.stage, items: M.boss ? 0 : 1, fs: 'orb', rule: { mode: 'stock', stk: M.pst, tm: 3 }, seed: E.hash32('lf' + run.seed + ':' + run.idx + ':' + run.cont) || 1,
     fighters: [{ ch: run.ch, lvl: 0, stk: M.pst }].concat(foes.map(f => ({ ch: f.ch, lvl: f.lvl, stk: f.stk }))), ladder: { run, idx: run.idx }, labels: makeLabels(foes.length + 1, 1, true) });
 }
 function ladderBegin(ch, diff) {
@@ -1182,6 +1257,7 @@ function showTitle() {
   $('tBest').textContent = save.best > 0 ? T('ベスト {n} 点', { n: fmtN(save.best) }) + ' · ' + T('{n} 人のおもちゃがそろった', { n: unlockedChars().length }) : T('ラダーのベストはまだありません');
   showOv('ovTitle');
 }
+$('mSp').onclick = showSp; $('spBack').onclick = showTitle;
 $('mSolo').onclick = () => openSetup('solo'); $('mTwo').onclick = () => openSetup('two'); $('mLad').onclick = () => { const r = readRun(); if (r) { $('mCont').click(); } else openSetup('ladder'); }; $('mTrain').onclick = () => openSetup('train');
 $('mCont').onclick = () => { if (G) endPlay('quit'); G = null; showLadder(); startDemoSoon(); };
 function startDemoSoon() { /* keep the demo running behind the ladder card */ if (!G) startDemo(); }
@@ -1368,6 +1444,39 @@ function seg(el, items, cur, on) {
   el.innerHTML = '';
   for (const [v, label, dis] of items) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !!dis; if (v === cur) b.classList.add('sel'); b.onclick = () => { for (const x of el.children) x.classList.toggle('sel', x === b); on(v); AU && AU.sfx('tap'); }; el.appendChild(b); }
 }
+// ---------- challenges: home run, targets, crowd ----------
+const SPS = [
+  { k: 'hr', name: 'ホームラン', desc: '10秒でダメージをためて、バットの強攻撃でとばす。どこまで飛ぶ？', go: [['hr', 'スタート', { sp: 'hr' }]] },
+  { k: 'tg', name: 'まとあて', desc: '10このまとを、できるだけ早く全部こわす。', go: [0, 1, 2, 3, 4].map(i => ['tg' + i, 'コース{n}', { sp: 'tg', course: i }, i + 1]) },
+  { k: 'mob', name: 'おおぜい組手', desc: 'つぎつぎ来るおもちゃを、1機でふっとばしつづける。', go: [['m100', '100人たおす', { sp: 'mob', mob: '100' }], ['m3', '3分でなん人？', { sp: 'mob', mob: '3' }], ['mx', 'ようしゃなし', { sp: 'mob', mob: 'x' }]] },
+];
+const recText = (k, v) => (v ? (k === 'hr' ? (v / 10).toFixed(1) + 'm' : k === 'm3' || k === 'mx' ? T('{n}人', { n: v }) : (v / 60).toFixed(2) + (EN ? ' s' : '秒')) : '—');
+const lowBest = k => k === 'm100' || /^tg/.test(k);
+function showSp() {
+  const s = save.set; if (!pickable(s.c1)) s.c1 = 'robo';
+  $('spChar').innerHTML = '<canvas width="88" height="88"></canvas><span>' + esc(L(E.CH[s.c1].short)) + ' · ' + esc(T('おもちゃをかえる')) + '</span>'; ART.portrait($('spChar').firstChild, s.c1, { size: 44 });
+  $('spChar').onclick = () => { openSetup('sp'); };
+  $('spList').innerHTML = SPS.map(q => '<section><h3>' + esc(T(q.name)) + '</h3><p>' + esc(T(q.desc)) + '</p><div class="go">' + q.go.map(g => '<button type="button" class="btn sub" data-k="' + g[0] + '"><span class="stk"><span>' + esc(T(g[1], { n: g[3] })) + '</span><small>' + esc(recText(g[0], save.rec[g[0]])) + '</small></span></button>').join('') + '</div></section>').join('');
+  for (const b of $('spList').querySelectorAll('button')) b.onclick = () => startSp(b.dataset.k);
+  showOv('ovSp');
+}
+function startSp(k) {
+  let g; for (const q of SPS) g = g || q.go.find(x => x[0] === k); const o = g[2], ch = save.set.c1, x = o.mob === 'x';
+  const foes = o.sp === 'hr' ? [{ ch: 'bag' }] : o.sp === 'tg' ? [] : (x ? [0, 1, 2] : [0, 1, 2, 3, 4]).map(i => ({ ch: E.CHAR_IDS[(newSeed() + i) % E.CHAR_IDS.length], lvl: x ? 3 : 1 }));
+  hideAll(); startMatch(Object.assign({ mode: 'vs', spk: k, title: T(g[1], { n: g[3] }), humans: 1, stage: o.sp === 'hr' ? 'field' : o.sp === 'tg' ? E.ITM.COURSES[o.course].stage : 'bench_f', rule: { mode: 'stock', stk: 1, tm: 3 }, fighters: [{ ch, lvl: 0 }].concat(foes), labels: [T('自分')].concat(foes.map(() => '')) }, o));
+}
+function showSpResult() {
+  const st = G.st, k = G.o.spk, S = save.stats, me = st.res[0]; let v = 0;
+  if (st.hr) v = Math.round(st.hr.d * 10); else if (st.tg) v = st.win === 0 ? st.f : 0; else v = k === 'm100' ? (st.win === 0 ? st.f : 0) : st.mob.n;
+  if (k === 'm3' && st.why === 'mobout') v = 0;
+  const old = save.rec[k] | 0, best = v > 0 && (!old || (lowBest(k) ? v < old : v > old)); if (best) save.rec[k] = v; S.plays++; if (st.mob) S.kos += st.mob.n; winUnlocks([]); writeSave();
+  emit('play_end', { mode: 'normal', score: 0, durationMs: Math.round(st.f / 60 * 1000), reason: v ? 'clear' : 'over', stats: {} }); G.reported = true;
+  $('rTitle').textContent = v ? recText(k, v) : T('ざんねん…'); $('rSub').textContent = G.o.title; $('rSub').hidden = false;
+  const rows = [[T('ベスト'), recText(k, save.rec[k])]]; if (st.mob) rows.push([T('ふっとばした数'), st.mob.n], [T('時間'), fmtT(st.f)]); if (st.hr) rows.push([T('あたえたダメージ'), Math.round(me.dealt) + '%']); if (st.tg) rows.push([T('のこり'), st.tg.filter(q => q.on).length]);
+  $('rRows').innerHTML = rows.map(r => '<div>' + esc(r[0]) + '<b>' + esc(r[1]) + '</b></div>').join(''); $('rPts').hidden = true; $('rNew').hidden = !best; $('rUnl').innerHTML = '';
+  $('rNext').textContent = T('もう一度'); $('rNext').onclick = () => { hideOv('ovResult'); startSp(k); }; $('rAgain').hidden = true; $('rMenu').textContent = T('チャレンジへ'); $('rMenu').onclick = () => { hideOv('ovResult'); showTitle(); showSp(); };
+  sfx(v ? 'win' : 'over'); showOv('ovResult');
+}
 function openSetup(mode) {
   setupMode = mode; const s = save.set;
   s.nh = E.clamp(s.nh | 0 || 2, 2, 4);
@@ -1376,11 +1485,15 @@ function openSetup(mode) {
   if (mode === 'ladder' && s.diff === 3 && save.cl < 1) s.diff = 2;
   for (const n of [1, 2, 3, 4]) { RS[n].q = ''; RS[n].f = 'all'; const t = $('toolP' + n); if (t.q) t.q.value = ''; }
   renderPickers();
-  const solo = mode === 'solo', two = mode === 'two', lad = mode === 'ladder', train = mode === 'train', sto = mode === 'story';
+  const spm = mode === 'sp', solo = mode === 'solo', two = mode === 'two', lad = mode === 'ladder', train = mode === 'train', sto = mode === 'story';
   $('sTitle').textContent = solo ? T('ひとりで対戦') : two ? T('みんなで対戦') : lad ? T('ラダー（8戦）') : sto ? T('主役のおもちゃをえらぶ') : T('れんしゅう');
   $('lbP1').textContent = two ? T('1P のおもちゃ') : T('あなたのおもちゃ'); $('lbP2').textContent = two ? T('2P のおもちゃ') : T('ダミーのおもちゃ'); $('lbP3').textContent = T('3P のおもちゃ'); $('lbP4').textContent = T('4P のおもちゃ');
-  $('secHum').hidden = !two; $('secCpu').hidden = !(solo || two); $('secLvl').hidden = !(solo || two || lad); $('secStage').hidden = lad || sto; $('secRules').hidden = !(solo || two);
+  $('secHum').hidden = !two; $('secCpu').hidden = !(solo || two); $('secLvl').hidden = !(solo || two || lad); $('secStage').hidden = lad || sto || spm; $('secTeam').hidden = true; $('secRules').hidden = !(solo || two); for (const k of ['secItem', 'secFs', 'secForm']) $(k).hidden = !(solo || two);
   $('lbLvl').textContent = lad ? T('強さ（ラダー）') : T('CPU の強さ');
+  seg($('segI'), [[0, T('なし')], [1, T('少なめ')], [2, T('ふつう')], [3, T('多め')]], s.it, v => { s.it = v; });
+  seg($('segF'), [['no', T('なし')], ['orb', T('ゆめだま')], ['gauge', T('ゲージ')]], s.fs, v => { s.fs = v; });
+  seg($('segS'), [['n', T('そのまま')], ['q', T('しかけなし')], ['f', T('ひらたい')]], s.fm, v => { s.fm = v; });
+  const drawTeam = () => { const n = solo ? 1 + s.n : s.nh + s.n2; $('secTeam').hidden = !(solo || two) || n < 3; seg($('segT'), [[0, T('みんな敵')], [1, T('赤 対 青')]], s.tm2, v => { s.tm2 = v; }); };
   const drawHum = () => {
     seg($('segH'), [2, 3, 4].map(n => [n, T('{n}人', { n })]), s.nh, v => { s.nh = v; drawHum(); renderPickers(); });
     $('padNote').textContent = s.nh >= 3 ? T('3人め・4人めはゲームパッドであそびます（キーボードは1P・2P）。つないであるゲームパッド：{n}', { n: padCount() }) : (isTouchDevice ? T('スマホは、画面を左右にわけて2人であそべます') : '');
@@ -1389,20 +1502,21 @@ function openSetup(mode) {
   const drawCpu = () => {
     const nMin = solo ? 1 : 0, nMax = solo ? 3 : 4 - s.nh, nk = two ? 'n2' : 'n'; s[nk] = E.clamp(s[nk] | 0, nMin, nMax);
     const ns = []; for (let n = nMin; n <= nMax; n++) ns.push([n, String(n)]);
-    seg($('segN'), ns, s[nk], v => { s[nk] = v; });
+    seg($('segN'), ns, s[nk], v => { s[nk] = v; drawTeam(); }); drawTeam();
   };
   drawHum(); if (!two) drawCpu();
   const lv = [[1, T('かんたん')], [2, T('ふつう')], [3, T('つよい'), lad && save.cl < 1]];
   seg($('segL'), lv, lad ? s.diff : s.lvl, v => { if (lad) s.diff = v; else s.lvl = v; });
-  seg($('segR'), [['stock', T('残機')], ['time', T('時間')]], s.mode, v => { s.mode = v; fillRules(); });
+  seg($('segR'), [['stock', T('残機')], ['time', T('時間')], ['hp', T('体力')]], s.mode, v => { s.mode = v; fillRules(); });
   fillRules();
   $('uaChk').checked = !!save.ua; $('uaRow').hidden = lad || sto;
   $('uaChk').onchange = () => { save.ua = $('uaChk').checked ? 1 : 0; writeSave(); renderPickers(); };
   charInfo(s.c1); stageInfo(s.stage);
   $('sNote').textContent = lad && save.cl < 1 ? T('「つよい」はラダーを1回クリアすると開く') : T('決めた設定は覚えています');
-  $('sGo').textContent = lad ? T('ラダーをはじめる') : sto ? T('ストーリーへ') : T('はじめる');
+  if (spm) { $('sTitle').textContent = T('おもちゃをえらぶ'); }
+  $('sGo').textContent = spm ? T('これにする') : lad ? T('ラダーをはじめる') : sto ? T('ストーリーへ') : T('はじめる');
   $('sGo').onclick = () => { writeSave(); startFromSetup(); };
-  $('sBack').onclick = () => { writeSave(); showTitle(); };
+  $('sBack').onclick = () => { writeSave(); if (spm) showSp(); else showTitle(); };
   // show the picked character's info when hovering is not possible: tapping a chip updates it
   showOv('ovSetup');
 }
@@ -1419,10 +1533,11 @@ function makeLabels(n, humans, solo) { const cpu = n - humans, out = []; for (le
 function startFromSetup() {
   const s = save.set, mode = setupMode;
   hideOv('ovSetup');
+  if (mode === 'sp') { noteRecent([s.c1]); writeSave(); showSp(); return; }
   if (mode === 'story') { noteRecent([s.c1]); save.sv.h = s.c1; writeSave(); showStory(); return; }
   if (mode === 'ladder') { noteRecent([s.c1]); ladderBegin(s.c1, s.diff); return; }
   const stage = s.stage === 'random' ? E.STAGE_IDS.filter(hasStage)[Math.floor(Math.random() * E.STAGE_IDS.filter(hasStage).length)] : s.stage;
-  const rule = { mode: s.mode, stk: s.stk, tm: s.tm };
+  const rule = { mode: s.mode, stk: s.stk, tm: s.tm }, form = mode === 'train' ? 'n' : s.fm;
   if (mode === 'train') { noteRecent([s.c2, s.c1]); startMatch({ mode: 'train', title: T('れんしゅう'), humans: 1, training: true, dummy: 'stand', stage, fighters: [{ ch: s.c1, lvl: 0 }, { ch: s.c2, lvl: 2 }], labels: [T('自分'), T('ダミー')] }); G.o.setup = 1; showTrain(); save.stats.train++; writeSave(); return; }
   const humans = mode === 'two' ? s.nh : 1, fighters = [];
   for (let i = 0; i < humans; i++) fighters.push({ ch: s[SKEY[i + 1]], lvl: 0 });
@@ -1431,7 +1546,7 @@ function startFromSetup() {
   for (let k = 0; k < nc; k++) { const pc = E.CHAR_IDS[(E.hash32('c' + Date.now() + k) + k) % E.CHAR_IDS.length]; fighters.push({ ch: pc, lvl: s.lvl }); }
   const labels = makeLabels(fighters.length, humans, humans === 1);
   writeSave();
-  startMatch({ mode: mode === 'two' ? '2p' : 'vs', title: mode === 'two' ? T('みんなで対戦') : T('ひとりで対戦'), humans, stage, rule, fighters, labels });
+  startMatch({ mode: mode === 'two' ? '2p' : 'vs', title: mode === 'two' ? T('みんなで対戦') : T('ひとりで対戦'), humans, stage: form === 'f' ? stage + '_f' : stage, hazard: form === 'q' ? 0 : 1, items: s.it, fs: s.fs, teams: s.tm2 && fighters.length > 2 ? fighters.map((f, i) => (fighters.length === 3 ? (i ? 1 : 0) : humans === 2 ? (i < 2 ? 0 : 1) : i % 2)) : null, rule, fighters, labels });
   if (humans >= 3 && padCount() < humans - 1) toast(T('ゲームパッドが足りないかもしれません'));
 }
 function toast(msg) { if (UI && UI.toast) UI.toast(msg); }
@@ -1568,6 +1683,9 @@ function renderHowto() {
     ['とくぎ（G または K）：おもちゃごとの必殺技。上＋とくぎは、ステージにもどる技。', 'Special (G or K): each toy has its own. Up + Special is the recovery move that gets you back to the stage.'],
     ['まもり（V または L）：バリア。出した直後に受けるとジャストガード。まもり中に左右でころがり、下でその場でよける。空中では空中よけ。', 'Shield (V or L): a bubble. Block right as you raise it for a perfect shield. In shield: left/right rolls, down spot-dodges. In the air it is an air dodge.'],
     ['つかみ（T または I）：まもりを固めた相手を投げる。つかんだら方向で投げ、こうげきでペチペチ。飛ばされるときは、まもりボタンで受け身。', 'Grab (T or I): beats shields. Once grabbed, choose a direction to throw, or hit Attack to pummel. When launched, press Shield just before landing to tech.'],
+    ['アイテム：近くでこうげきボタン＝ひろう。持っているときは、こうげき＝使う、つかみ＝なげる。ケーキやくつは、さわるだけ。', 'Items: press Attack nearby to pick one up. While holding it, Attack uses it and Grab throws it. Cake and boots work on touch.'],
+    ['とっておき：にじ色の「ゆめだま」をこわす（またはゲージをためる）と体が光る。方向を入れずに とくぎボタンで、おもちゃごとの大わざ。', 'Showstopper: break the rainbow Dream Orb (or fill the gauge) and you start to glow. Press Special with no direction for your toy’s biggest move.'],
+    ['空中の技：かべに体がつくところでジャンプ＝かべジャンプ。相手の頭の上でジャンプ＝ふみつけ。ふちは、あとから来た子が横取りできる。', 'In the air: jump while touching a wall to wall-jump, jump on a rival’s head to stomp off it, and late arrivals can steal the ledge.'],
     ['くわしい操作（キーの変更・ゲームパッド・タッチ・わざ表）は、タイトルの「操作・設定」にあります。', 'The full controls (key remapping, gamepad, touch, a moves guide) are under "Controls & settings" on the title screen.'],
     ['ラダー：8戦（最後はボス）。勝つとおもちゃとステージが開く。2勝ごとに新しいおもちゃが増える。得点がランキングになる', 'Ladder: 8 fights, the last is a boss. Wins unlock toys and stages, and every 2 wins add another toy. Your score is your ranking.']];
   $('howBody').innerHTML = '<ul>' + items.map(r => '<li>' + esc(EN ? r[1] : r[0]) + '</li>').join('') + '</ul>';

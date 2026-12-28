@@ -24,7 +24,7 @@ const hits = evs => evs.filter(e => e.t === 'hit');
 function idleAll(st) { go(st, 30, 0, 0); }
 
 test('the roster: 50 toys (18 + 32 newer) + a boss, 5 stages, original names, every toy has the 12 normals, the ground extras, 4 specials, a grab and a dash grab', () => {
-  eq(E.CHAR_IDS.length, 50); eq(E.STAGE_IDS.length, 5);
+  eq(E.CHAR_IDS.length, 50); eq(E.STAGE_IDS.length, 10); eq(E.STAGE_CORE.length, 5);
   const names = new Set();
   for (const id of E.CHAR_IDS.concat(['junk'])) {
     const c = E.CH[id]; ok(c.name.ja && c.name.en && c.short.ja && c.short.en && c.desc.ja && c.desc.en, id + ' text');
@@ -47,10 +47,10 @@ test('the roster: 50 toys (18 + 32 newer) + a boss, 5 stages, original names, ev
 test('every move has bounded frames: startup >= 1, active window inside the move, total <= 90, damage and angles sane', () => {
   for (const id of E.CHAR_IDS.concat(['junk'])) for (const [k, m] of Object.entries(E.MOVES[id])) {
     const w = id + '.' + k;
-    ok(m.s >= 1 && m.s <= 30, w + ' startup ' + m.s); ok(m.a >= 1 && m.a <= 80, w + ' active ' + m.a);
+    ok(m.s >= 1 && m.s <= (k === 'itbatS' ? 36 : 30), w + ' startup ' + m.s); ok(m.a >= 1 && m.a <= 80, w + ' active ' + m.a);
     ok(m.t <= 90 && m.t >= m.s + 2, w + ' total ' + m.t); ok(m.s + m.a <= m.t + 1, w + ' window inside');
     if (m.kind === 'melee' || m.kind === 'dash' || m.kind === 'rise' || m.kind === 'grab' || m.kind === 'cmdgrab' || m.kind === 'spin') ok(m.hb.length >= 1 && m.hb.every(h => h.length === 5 && h[4] > 4 && h[4] < 90), w + ' hitboxes');
-    if (m.kind !== 'grab' && m.kind !== 'buff') { ok(m.dmg >= 0 && m.dmg <= 30, w + ' dmg ' + m.dmg); ok(m.bkb >= 0 && m.bkb <= 60 && m.kbg >= 0 && m.kbg <= 80, w + ' kb'); }
+    if (m.kind !== 'grab' && m.kind !== 'buff') { ok(m.dmg >= 0 && m.dmg <= 30, w + ' dmg ' + m.dmg); ok(m.bkb >= 0 && m.bkb <= (k === 'itbatS' ? 95 : 60) && m.kbg >= 0 && m.kbg <= (k === 'itbatS' ? 115 : 80), w + ' kb'); }
     if (m.sm) ok(m.t + 45 <= 140, w + ' charged smash still bounded');
   }
   // a toy stays in a move for at most t frames (+ the charge of a smash), then is free again
@@ -352,7 +352,7 @@ test('DI: holding a direction at the moment of launch bends the flight a little 
 
 test('weights: heavier toys fall faster and are launched less; every body is stable on all stages (no NaN, nothing falls through the floor while idle)', () => {
   for (const sid of E.STAGE_IDS) for (const id of E.CHAR_IDS.concat(['junk'])) {
-    const st = E.create({ seed: 3, stage: sid, fighters: [{ ch: id }, { ch: id }] });
+    const st = E.create({ seed: 3, stage: sid, hazard: 0, fighters: [{ ch: id }, { ch: id }] }); // しかけ（風・火）は別のテスト
     for (let i = 0; i < 300; i++) E.step(st, [0, 0]);
     for (const f of st.fighters) ok(Number.isFinite(f.x) && Number.isFinite(f.y) && f.stk === 3 && f.gr >= 0, `${sid}/${id} stands: ${f.s} ${f.gr} ${f.y}`);
   }
@@ -588,6 +588,42 @@ test('difficulty: Hard beats Easy, Normal beats Easy, and Hard beats Normal (sam
   ok(he >= 0.85, 'Hard vs Easy ' + he); ok(ne >= 0.7, 'Normal vs Easy ' + ne); ok(hn >= 0.55, 'Hard vs Normal ' + hn);
 });
 
+// ---- アイテム・とっておき・しかけ・チーム・特別な遊び（brawl/items.js）
+const run1 = (o, inputs, max) => { const st = E.create(o), seen = {}; let n = 0; while (!st.over && n++ < (max || 36000)) for (const e of E.step(st, inputs(st, n))) seen[e.t] = (seen[e.t] || 0) + 1; return { st, seen, n }; };
+const cpus = st => st.fighters.map((f, i) => (f.ch === 'bag' ? 0 : E.cpu(st, i)));
+test('items, orbs, gauge, stamina, teams and hazards: 60 CPU matches finish, stay finite, and use everything', () => {
+  const all = {};
+  for (let i = 0; i < 60; i++) {
+    const n = 2 + i % 3, fighters = [0, 1, 2, 3].slice(0, n).map(k => ({ ch: E.CHAR_IDS[(i * 7 + k * 13) % 50], lvl: 3 }));
+    const { st, seen } = run1({ seed: i * 99 + 1, stage: E.STAGE_IDS[i % 10] + (i % 7 === 0 ? '_f' : ''), fighters, stocks: 2, items: 1 + i % 3, fs: i % 2 ? 'orb' : 'gauge', hp: i % 9 === 4 ? 150 : 0, teams: n === 4 && i % 2 ? [0, 0, 1, 1] : null }, cpus);
+    ok(st.over, 'match ' + i + ' ends'); for (const f of st.fighters) ok([f.x, f.y, f.vx, f.vy, f.pct].every(Number.isFinite), 'finite ' + i); for (const k in seen) all[k] = (all[k] || 0) + seen[k];
+  }
+  for (const k of ['itspawn', 'itget', 'ituse', 'itthrow', 'boom', 'final', 'orbin', 'orbhit', 'fready', 'bump', 'walljump', 'trump']) ok(all[k] > 0, 'saw ' + k + ' ' + JSON.stringify(all));
+});
+test('plain matches carry none of the new state, and matches with items are repeatable', () => {
+  const st = E.create({ seed: 1, fighters: [{ ch: 'robo' }, { ch: 'duck' }] }); for (const k of ['it', 'io', 'fsg', 'tm', 'hp', 'sp', 'mob']) ok(!(k in st), 'no ' + k);
+  const o = () => ({ seed: 77, stage: 'arcade', items: 3, fs: 'orb', fighters: [{ ch: 'cat', lvl: 3 }, { ch: 'wiz', lvl: 3 }, { ch: 'bomb', lvl: 3 }] }); const a = run1(o(), cpus, 3000).st, b = run1(o(), cpus, 3000).st; eq(E.hashStr(a), E.hashStr(b));
+});
+test('showstoppers: all 50 toys have one (6 kinds, unique names), and each works on a rival in reach', () => {
+  const N = new Set(); for (const id of E.CHAR_IDS) { const q = E.ITM.FINAL[id]; ok(q && E.ITM.TYPES.indexOf(q[0]) >= 0 && q[1] && q[2], id); N.add(q[1]); N.add(q[2]); } eq(N.size, 100);
+  for (const id of E.CHAR_IDS) {
+    const st = E.create({ seed: 3, stage: 'bench', fs: 'orb', fighters: [{ ch: id }, { ch: 'duck' }] }), [a, b] = st.fighters; a.x = -60; b.x = 40; for (let k = 0; k < 20; k++) E.step(st, [0, 0]); a.face = 1; a.fr = 1; let top = 0, big = 0, home = 0;
+    for (let k = 0; k < 420; k++) { E.step(st, [k === 1 ? E.B.S : 0, 0]); top = Math.max(top, b.pct); big = Math.max(big, a.gi | 0); if (k === 400) home = a.stk === 3 && a.s !== 'final' && b.s !== 'bound'; }
+    ok(home, id + ' comes back safely ' + a.s + b.s); ok(E.ITM.FINAL[id][0] === 'giant' ? big > 400 : top >= 9, id + ' deals ' + top);
+  }
+});
+test('teams: no friendly fire; stamina: falls at zero; footstool and wall jump work', () => {
+  const st = E.create({ seed: 2, stage: 'bench_f', teams: [0, 0], fighters: [{ ch: 'robo' }, { ch: 'duck' }] }); st.fighters[0].x = 0; st.fighters[1].x = 34; st.fighters[0].face = 1; for (let k = 0; k < 40; k++) E.step(st, [k % 10 === 0 ? E.B.A : 0, 0]); eq(st.fighters[1].pct, 0);
+  const s2 = E.create({ seed: 2, stage: 'bench_f', hp: 50, stocks: 1, fighters: [{ ch: 'robo' }, { ch: 'duck' }] }); s2.fighters[1].pct = 49; s2.fighters[0].x = 0; s2.fighters[1].x = 34; s2.fighters[0].face = 1; for (let k = 0; k < 90 && !s2.over; k++) E.step(s2, [k % 12 === 0 ? E.B.A : 0, 0]); ok(s2.over && s2.win === 0, 'stamina KO');
+  const s3 = E.create({ seed: 2, stage: 'bench_f', fighters: [{ ch: 'robo' }, { ch: 'duck' }] }), [a, b] = s3.fighters; b.x = 0; a.x = 2; a.y = -E.CH.duck.h - 6; a.gr = -1; a.vy = 1; const j = a.jumps; let got = 0; for (let k = 0; k < 12; k++) for (const e of E.step(s3, [k === 1 ? E.B.J : 0, 0])) if (e.t === 'stepon') got = 1; ok(got && a.vy < 0 && a.jumps === j, 'stomp keeps the air jump');
+});
+test('challenges: home run, five target courses, three crowd fights', () => {
+  const B = E.B, { st } = run1({ seed: 1, sp: 'hr', stage: 'field', fighters: [{ ch: 'robo' }, { ch: 'bag' }] }, (st, k) => { const a = st.fighters[0], b = st.fighters[1], near = b.x - a.x; if (st.hr.ph) return [0, 0]; let i; if (!a.hi && st.hr.t < 130) i = st.it[0] ? (Math.abs(st.it[0].x - a.x) > 20 ? (st.it[0].x > a.x ? B.R : B.L) : k % 2 ? B.A : 0) : 0; else if (a.hi && st.hr.t < 70) i = near > 45 ? B.R : a.face < 0 ? B.R : B.M; else i = near > 40 ? B.R : k % 12 < 2 ? B.A | B.U : 0; return [i, 0]; }, 3000);
+  ok(st.over && st.hr.d > 80, 'distance ' + st.hr.d);
+  E.ITM.COURSES.forEach((c, i) => { eq(c.t.length, 10); const s = E.create({ seed: 1, sp: 'tg', course: i, stage: c.stage, fighters: [{ ch: 'ball' }] }); const bl = E.STAGES[c.stage].blast; for (const q of c.t) ok(q[0] > bl.l + 60 && q[0] < bl.r - 60 && q[1] > bl.t + 60 && q[1] < bl.b - 100, 'target in reach'); for (let n = 0; n < 4000 && !s.over; n++) { const q = s.tg.find(q => q.on); if (!q) break; const f = s.fighters[0], p = E.IT.tgAt(s, q); if (n % 50 === 0) { f.x = p[0] - 24; f.y = p[1] + 20; f.gr = -1; f.vy = 0; f.vx = 0; f.s = 'free'; f.face = 1; } E.step(s, [n % 50 === 2 ? B.A : 0]); } ok(s.over && s.why === 'tg', 'course ' + i); });
+  for (const mob of ['100', '3', 'x']) { const r = run1({ seed: 2, stage: 'bench_f', sp: 'mob', mob, fighters: [{ ch: 'top', lvl: 3 }].concat([0, 1, 2, 3, 4].slice(0, mob === 'x' ? 3 : 5).map(i => ({ ch: E.CHAR_IDS[i + 4], lvl: mob === 'x' ? 3 : 1 }))) }, cpus, 20000); ok(r.st.over, mob + ' ends'); if (mob !== 'x') ok(r.st.mob.n >= 10, mob + ' ' + r.st.mob.n); }
+});
+
 // Round-robin balance: every ordered pair of toys (a on side 0, b on side 1) fights ROUNDS times at Normal level, on rotating stages with fixed seeds.
 const ROUNDS = Number(process.env.BRAWL_ROUNDS) || 3;
 function roundRobin(level, rounds) {
@@ -600,7 +636,7 @@ function roundRobin(level, rounds) {
     const j = SAMPLE >= ids.length - 1 ? (m <= i ? m - 1 : m) : (i + 1 + Math.floor((m - 1) * (ids.length - 1) / SAMPLE)) % ids.length;
     if (i === j) continue;
     for (let r = 0; r < rounds; r++) {
-      const st = cpuMatch({ seed: (E.hash32('rr' + i + ':' + j + ':' + r) | 1) >>> 0, stage: E.STAGE_IDS[(i * 3 + j + r) % E.STAGE_IDS.length], fighters: [{ ch: ids[i], lvl: level }, { ch: ids[j], lvl: level }], stocks: 3 });
+      const st = cpuMatch({ seed: (E.hash32('rr' + i + ':' + j + ':' + r) | 1) >>> 0, stage: (process.env.BRAWL_CORE ? E.STAGE_CORE : E.STAGE_IDS)[(i * 3 + j + r) % (process.env.BRAWL_CORE ? 5 : E.STAGE_IDS.length)], fighters: [{ ch: ids[i], lvl: level }, { ch: ids[j], lvl: level }], stocks: 3 });
       tot[ids[i]]++; tot[ids[j]]++; won[st.fighters[st.win].ch]++; n++;
       const key = ids[i] + '>' + ids[j]; pair[key] = (pair[key] | 0) + (st.win === 0 ? 1 : 0);
     }

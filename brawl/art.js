@@ -186,6 +186,10 @@
     let tx = 18, ty = hy + 30; if (P.a >= 0 && P.tx != null) { tx = P.tx; ty = P.ty; } else if (P.air) ty = hy + 20;
     spring(c, 8, hy + 18, tx, ty, 4 + ext * 2, Math.max(3, Math.round(Math.hypot(tx - 8, ty - hy - 18) / 11)), '#cfcfcf'); circ(c, tx, ty, 6.4, '#fff', 2.2);
   };
+  DRAW.bag = (c, P, f) => { // おてだま
+    ell(c, 0, -26, 25, 27, f.col, 3); c.save(); c.beginPath(); c.ellipse(0, -26, 23.5, 25.5, 0, 0, TAU); c.clip(); c.fillStyle = f.col2; c.fillRect(-26, -54, 26, 28); c.fillRect(0, -26, 26, 30); c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.ellipse(-9, -40, 9, 6, -0.5, 0, TAU); c.fill(); c.restore();
+    c.lineWidth = 2; c.strokeStyle = INK; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(-24, -26); c.lineTo(24, -26); c.moveTo(0, -52); c.lineTo(0, 0); c.stroke(); c.setLineDash([]); eye(c, -8, -30, 4.4, 0.4); eye(c, 9, -30, 4.4, 0.4); circ(c, 0, -54, 4.6, '#fff', 2.2);
+  };
   DRAW.junk = (c, P, f) => {
     const col = f.col, c2 = f.col2, lk = Math.sin(P.ph) * (P.run ? 6 : 0);
     box(c, -30 + lk * 0.4, -24, 26, 24, 4, '#6d5a48'); box(c, 4 - lk * 0.4, -24, 26, 24, 4, '#7d6853'); // 箱の足
@@ -416,7 +420,7 @@
     R.parts.length = 0; R.pops.length = 0; R.shake = 0; R.flash = 0; R.t = 0; R.banner = null; R.slow = 0;
     R.fl = st.fighters.map(f => ({ ph: 0, land: 0, hit: 0, sq: 0, tumble: 0, face: f.face, trail: [], blink: 0, show: 0, flashT: 0, jx: 0 }));
     const S = E.STAGES[st.stage]; R.cam.x = R.cam.tx = 0; R.cam.y = R.cam.ty = (S.blast.t + S.blast.b) / 2 - 140; R.cam.z = R.cam.tz = 0.8;
-    camTarget(st, true);
+    SC.reset(); camTarget(st, true);
   }
   function addPart(p) { if (R.parts.length > 240) R.parts.shift(); R.parts.push(p); return p; }
   function burst(x, y, n, col, sp, life, size, o) {
@@ -427,7 +431,7 @@
     }
   }
   function event(e, st) {
-    const fl = R.fl;
+    const fl = R.fl; SC.event(e, st);
     switch (e.t) {
       case 'hit': {
         const big = Math.min(1, e.p / 14);
@@ -479,7 +483,7 @@
   }
   // 1フレームぶんの更新（試合の1ステップごとに呼ぶ）
   function tick(st) {
-    R.t++;
+    R.t++; SC.tick(); if (st.cut) return;
     for (let i = R.parts.length - 1; i >= 0; i--) {
       const p = R.parts[i]; p.life--; if (p.life <= 0) { R.parts.splice(i, 1); continue; }
       if (p.vx != null) { p.x += p.vx; p.y += p.vy; p.vy += p.g || 0; p.vx *= 0.97; }
@@ -508,8 +512,9 @@
   // HUD（上か下の帯）とヘッダーにかくれないように、使える帯の中に全員を入れる（R.safeT / R.safeB）。小さい画面ほど、寄りぎみ（読めるように）。
   function camTarget(st, snap) {
     const S = E.STAGES[st.stage], cam = R.cam, bl = S.blast;
-    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, n = 0;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, n = 0; const fly = st.hr && st.hr.ph > 0;
     for (const f of st.fighters) {
+      if (fly && f.i === 0) continue;
       if (f.s === 'out' || f.s === 'dead') continue;
       const C = E.CH[f.ch], cy = f.y - C.h / 2; n++;
       const look = f.s === 'hurt' ? 4 : 9; // 飛ばされているときは先を見すぎない
@@ -535,82 +540,15 @@
   }
 
   // ------------------------------------------------------------------ ステージ
-  const TH = {
-    bench: { sky: ['#e9cf9f', '#c9a06a'], wall: '#b88a55', top: '#e2b673', side: '#9a6a38', line: 'rgba(90,50,10,.28)', thin: '#f2d36b', thinSide: '#c79a2c', dark: ['#2a2036', '#3b2a2f'] },
-    box: { sky: ['#a9cdf2', '#d7e8fb'], wall: '#8fb4e0', top: '#e08a5c', side: '#b8623a', line: 'rgba(80,30,10,.25)', thin: '#7ed0a1', thinSide: '#4a9c73', dark: ['#1a2440', '#2a3358'] },
-    shelf: { sky: ['#5b4636', '#8a6b4e'], wall: '#6a503c', top: '#9a6a3c', side: '#6b4426', line: 'rgba(30,10,0,.35)', thin: '#d8a95a', thinSide: '#9a7230', dark: ['#171018', '#241a1a'] },
-    track: { sky: ['#9fd0f0', '#e8f4ff'], wall: '#7bb0d0', top: '#8a7a68', side: '#5e5143', line: 'rgba(30,20,10,.3)', thin: '#e0453f', thinSide: '#a02d29', dark: ['#101a36', '#25305a'] },
-    house: { sky: ['#f4d3d9', '#f9eadf'], wall: '#eab5bd', top: '#7bc4a0', side: '#4a9a78', line: 'rgba(30,60,40,.28)', thin: '#f4e1a0', thinSide: '#c9a85a', dark: ['#2a1a32', '#3b2438'] },
-  };
-  function drawBack(c, st, view) {
-    const S = E.STAGES[st.stage], th = TH[S.theme], bl = S.blast, cam = R.cam;
-    const g = c.createLinearGradient(0, bl.t, 0, bl.b); const pal = CFG.dark ? th.dark : th.sky; g.addColorStop(0, pal[0]); g.addColorStop(1, pal[1]);
-    c.fillStyle = g; c.fillRect(bl.l - 400, bl.t - 400, bl.r - bl.l + 800, bl.b - bl.t + 800);
-    c.save(); c.globalAlpha = CFG.dark ? 0.5 : 0.8;
-    const px = cam.x * 0.35;
-    switch (S.theme) {
-      case 'bench': // ペグボード
-        c.fillStyle = 'rgba(255,255,255,.18)'; for (let x = bl.l - 200; x < bl.r + 200; x += 36) for (let y = bl.t - 100; y < 60; y += 36) { c.beginPath(); c.arc(x + px * 0.2, y, 2.6, 0, TAU); c.fill(); }
-        c.strokeStyle = 'rgba(60,30,10,.45)'; c.lineWidth = 6; c.lineCap = 'round';
-        c.beginPath(); c.moveTo(-520 + px * 0.2, -200); c.lineTo(-460 + px * 0.2, -330); c.moveTo(-500 + px * 0.2, -270); c.lineTo(-430 + px * 0.2, -240); c.stroke(); // ハンマーの影
-        c.beginPath(); c.arc(480 + px * 0.2, -280, 38, 0, TAU); c.stroke(); c.beginPath(); c.moveTo(480 + px * 0.2, -242); c.lineTo(480 + px * 0.2, -150); c.stroke(); // のこぎり？
-        break;
-      case 'box': // 壁紙の星
-        c.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 26; i++) { const x = bl.l + 40 + i * 63 + px * 0.2, y = bl.t + 60 + ((i * 97) % 520); star(c, x, y, 9 + (i % 3) * 3, 5, 'rgba(255,255,255,.55)', 0); }
-        break;
-      case 'shelf': // 本の背
-        for (let i = 0; i < 40; i++) { const x = bl.l - 150 + i * 44 + px * 0.25, h = 120 + (i * 53) % 90; c.fillStyle = ['#7b3b3b', '#3b5b7b', '#4b7b4b', '#8b6b2b', '#6b3b7b'][i % 5]; c.fillRect(x, 20 - h + 120, 36, h); c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(x + 4, 20 - h + 140, 28, 3); }
-        c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(bl.l - 200, 130, 2000, 16);
-        break;
-      case 'track': // 山とまど
-        c.fillStyle = 'rgba(80,120,90,.55)'; c.beginPath(); c.moveTo(bl.l - 100, 60); for (let i = 0; i <= 12; i++) c.lineTo(bl.l - 100 + i * 150 + px * 0.2, i % 2 ? -80 : -170); c.lineTo(bl.r + 300, 60); c.closePath(); c.fill();
-        c.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 6; i++) { const x = bl.l + i * 300 + px * 0.5 + (R.t * 0.1 % 300), y = -380 + (i % 3) * 60; ell(c, x, y, 70, 22, 'rgba(255,255,255,.55)', 0); ell(c, x + 30, y - 16, 44, 18, 'rgba(255,255,255,.55)', 0); }
-        break;
-      case 'house': // 壁紙のしましま・まど
-        c.fillStyle = 'rgba(255,255,255,.28)'; for (let x = bl.l - 200; x < bl.r + 200; x += 60) c.fillRect(x + px * 0.2, bl.t - 100, 26, 900);
-        c.fillStyle = 'rgba(255,255,255,.5)'; box(c, 130, -330, 120, 130, 6, 'rgba(160,210,240,.6)', 4); c.strokeStyle = INK; c.beginPath(); c.moveTo(190, -330); c.lineTo(190, -200); c.moveTo(130, -265); c.lineTo(250, -265); c.stroke();
-        break;
-    }
-    c.restore();
-  }
-  function drawSolid(c, s, th, S) {
-    const w = s.x2 - s.x1, h = Math.min(s.y2 - s.y1, 700);
-    c.save();
-    // 側面
-    c.fillStyle = th.side; c.fillRect(s.x1, s.y1, w, h);
-    c.strokeStyle = th.line; c.lineWidth = 2; for (let y = s.y1 + 18; y < s.y1 + h; y += 22) { c.beginPath(); c.moveTo(s.x1, y); c.lineTo(s.x2, y); c.stroke(); }
-    // 上の面
-    const ty = 16; c.fillStyle = th.top; c.fillRect(s.x1, s.y1, w, ty);
-    c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(s.x1, s.y1, w, 4);
-    c.lineWidth = 3; c.strokeStyle = INK; c.strokeRect(s.x1, s.y1, w, h);
-    c.beginPath(); c.moveTo(s.x1, s.y1 + ty); c.lineTo(s.x2, s.y1 + ty); c.lineWidth = 2; c.stroke();
-    if (S.theme === 'shelf') { c.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 0; i < 5; i++) c.fillRect(s.x1 + 8 + i * 66, s.y1 + 28, 58, h - 40); c.fillStyle = '#c14b4b'; c.fillRect(s.x1 + 8, s.y1 + 28, 20, h - 40); }
-    if (S.theme === 'box') { c.fillStyle = 'rgba(255,255,255,.7)'; c.font = 'bold 40px sans-serif'; c.textAlign = 'center'; c.fillText(w < 120 ? 'A' : 'B', (s.x1 + s.x2) / 2, s.y1 + 66); }
-    if (S.theme === 'track') { c.fillStyle = '#3d3025'; for (let x = s.x1 + 14; x < s.x2; x += 36) c.fillRect(x, s.y1 + 20, 16, 30); c.fillStyle = '#9aa2aa'; c.fillRect(s.x1, s.y1 - 6, w, 7); c.strokeStyle = INK; c.lineWidth = 1.6; c.strokeRect(s.x1, s.y1 - 6, w, 7); }
-    if (S.theme === 'bench') { c.fillStyle = 'rgba(0,0,0,.16)'; c.fillRect(s.x1 + 20, s.y1 + 36, 18, h - 36); c.fillRect(s.x2 - 38, s.y1 + 36, 18, h - 36); }
-    c.restore();
-  }
-  function drawThin(c, t, th, S, i) {
-    const w = t.x2 - t.x1, y = t.y;
-    c.save();
-    if (S.theme === 'track' && (S.thins[i] || {}).wrap) { // おもちゃ電車
-      const dir = S.thins[i].wrap.sp > 0 ? 1 : -1, col = i === 1 ? '#e0453f' : '#3f7fd0', cx = (t.x1 + t.x2) / 2;
-      box(c, t.x1, y - 6, w, 8, 2, '#3a3a3a');
-      box(c, t.x1 + 4, y - 40, w - 8, 36, 6, col); box(c, t.x1 + 4, y - 40, w - 8, 9, 4, shade(col, 0.25), 1.8);
-      for (let k = 0; k < 3; k++) box(c, t.x1 + 16 + k * ((w - 48) / 3 + 4), y - 32, (w - 48) / 3 - 4, 14, 3, '#cfeeff', 1.8);
-      box(c, dir > 0 ? t.x2 - 30 : t.x1 + 4, y - 56, 26, 18, 4, shade(col, -0.2));
-      for (let k = 0; k < 4; k++) circ(c, t.x1 + 22 + k * ((w - 44) / 3), y + 2, 8.5, '#555', 2.2);
-      c.restore(); return;
-    }
-    const thick = 11;
-    c.fillStyle = th.thin; c.fillRect(t.x1, y, w, thick); c.fillStyle = th.thinSide; c.fillRect(t.x1, y + thick - 4, w, 4);
-    c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(t.x1, y, w, 3);
-    c.lineWidth = 2.6; c.strokeStyle = INK; c.strokeRect(t.x1, y, w, thick);
-    if (S.theme === 'bench') { c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1.6; for (let x = t.x1 + 8; x < t.x2; x += 12) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + (((x - t.x1) / 12 | 0) % 3 ? 5 : 8)); c.stroke(); } }
-    if (S.thins[i] && S.thins[i].mv) { c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(t.x1 + 10, y + thick); c.lineTo(t.x1 + 4, y + 26); c.moveTo(t.x2 - 10, y + thick); c.lineTo(t.x2 - 4, y + 26); c.stroke(); }
-    c.restore();
-  }
+  const SC = root.BrawlScene; // 景色・足場・アイテム・とっておきの絵（scene.js）
 
+  function drawTrain(c, t, S, i) { // おもちゃ電車
+    const w = t.x2 - t.x1, y = t.y, dir = S.thins[i].wrap.sp > 0 ? 1 : -1, col = i === 1 ? '#e0453f' : '#3f7fd0'; c.save();
+    box(c, t.x1, y - 6, w, 8, 2, '#3a3a3a'); box(c, t.x1 + 4, y - 40, w - 8, 36, 9, col, 3); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(t.x1 + 12, y - 37, w - 24, 5); c.fillStyle = '#ffe9a0'; c.fillRect(t.x1 + 6, y - 13, w - 12, 4);
+    for (let k = 0; k < 3; k++) box(c, t.x1 + 16 + k * ((w - 48) / 3 + 4), y - 31, (w - 48) / 3 - 4, 14, 4, '#cfeeff', 2);
+    box(c, dir > 0 ? t.x2 - 30 : t.x1 + 4, y - 56, 26, 18, 5, shade(col, -0.2)); circ(c, dir > 0 ? t.x2 - 6 : t.x1 + 6, y - 20, 5, '#fff3b0', 2);
+    for (let k = 0; k < 4; k++) { const x = t.x1 + 22 + k * ((w - 44) / 3); circ(c, x, y + 2, 9, '#4a4a55', 2.4); circ(c, x, y + 2, 3, '#ddd', 0); } c.restore();
+  }
 
   // 上とくぎ（もどる技）の見た目の目印：種類ごとに、ひと目でちがいがわかるように（炎・ローター・つな・ふうせん・あわ・雲・パラシュート…）
   function drawRecFx(c, f, C, m) {
@@ -677,6 +615,9 @@
       case 'tech': alpha = 0.75; sy = 1.06; sx = 0.94; break;
       case 'hurt': rot = a.tumble || 0; sx = 1 + 0.04 * Math.sin(R.t); break;
       case 'down': rot = a.tumble || 1.45; oy = -2; break;
+      case 'final': P.a = 0.5; P.tx = 30; P.ty = -C.h * 0.6; if (f.ft === 'vortex') { P.spin = true; } else if (f.ft === 'quake') { sy = 1.14; sx = 0.9; } else if (f.ft === 'rush') rot = f.face * 0.18; break;
+      case 'bound': rot = Math.sin(R.t * 1.3 + f.i) * 0.3; ox = Math.sin(R.t * 2) * 3; break;
+      case 'fly': rot = R.t * 0.35; oy = 0; break;
       case 'roll': rot = (f.thr > 0 ? 1 : -1) * f.sf * 0.45; oy = -C.h * 0.3; break;
       case 'spot': alpha = 0.45; break;
       case 'adodge': rot = (f.dvx >= 0 ? 1 : -1) * f.sf * 0.3; alpha = 0.8; oy = 0; break;
@@ -715,7 +656,7 @@
     if (f.ks && f.ks.cl > 0) c.globalAlpha *= 0.2 + 0.1 * Math.sin(R.t * 0.2);
     c.translate(f.x + P.ox, f.y + P.oy);
     if (f.ks && f.ks.big > 0) c.scale(1 + 0.1 * f.ks.big, 1 + 0.1 * f.ks.big);
-    if (f.s === 'hurt' || f.s === 'down' || f.s === 'roll' || f.s === 'adodge') { c.translate(0, -C.h * 0.45); c.rotate(P.rot); c.translate(0, C.h * 0.45); }
+    if (f.s === 'hurt' || f.s === 'down' || f.s === 'roll' || f.s === 'adodge' || f.s === 'fly') { c.translate(0, -C.h * 0.45); c.rotate(P.rot); c.translate(0, C.h * 0.45); }
     else if (P.rot) c.rotate(P.rot);
     if (f.s === 'free' && f.gr >= 0 && Math.abs(f.vx) > 0.6) c.rotate(face * Math.min(0.12, Math.abs(f.vx) * 0.025));
     if (f.s === 'ledge') { c.translate(0, 0); }
@@ -771,6 +712,7 @@
   }
   function drawProj(c, p) {
     c.save(); c.translate(p.x, p.y);
+    if (SC.proj(c, p)) { c.restore(); return; }
     switch (p.k) {
       case 'gear': { c.rotate(R.t * 0.3); for (let i = 0; i < 8; i++) { c.rotate(TAU / 8); box(c, -2.4, -p.r - 3, 4.8, 6, 1, '#f3b441', 1.4); } circ(c, 0, 0, p.r, '#f3b441', 2.2); circ(c, 0, 0, p.r * 0.38, '#c9812a', 1.6); break; }
       case 'fist': { const d = p.vx >= 0 ? 1 : -1; c.scale(d, 1); limb(c, -p.r - 12, 0, -p.r, 0, 5, '#b9bdc6'); circ(c, 0, 0, p.r, '#d2d5dc', 2.6); for (let i = 0; i < 3; i++) limb(c, p.r * 0.3, -5 + i * 5, p.r * 0.8, -5 + i * 5, 2.6, '#bfc3cb'); break; }
@@ -857,7 +799,7 @@
       const M = hudMetrics(view, st.fighters.length, opt), hd = opt.headerH || 0;
       if (opt.nohud) { R.safeT = hd; R.safeB = 0; } else if (M.top) { R.safeT = Math.max(hd, M.y + M.ph + 4); R.safeB = 0; } else { R.safeT = hd; R.safeB = Math.max(0, H - M.y + 4); }
     }
-    const S = E.STAGES[st.stage], th = TH[S.theme], cam = R.cam;
+    const S = E.STAGES[st.stage], cam = R.cam;
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
     const z = cam.z;
     let shx = 0, shy = 0; if (R.shake > 0.3 && !CFG.reduced) { shx = (Math.random() - 0.5) * R.shake * 2; shy = (Math.random() - 0.5) * R.shake * 2; }
@@ -865,13 +807,15 @@
     c.setTransform(dpr * z, 0, 0, dpr * z, (W / 2 - cam.x * z + shx) * dpr, (H / 2 - cam.y * z + shy) * dpr);
     // 背景
     const vx0 = cam.x - W / 2 / z - 40, vx1 = cam.x + W / 2 / z + 40, vy0 = cam.y - H / 2 / z - 40, vy1 = cam.y + H / 2 / z + 40;
-    drawBack(c, st, view);
+    SC.back(c, st, cam, W / z + 40, H / z + 40);
     // ブラストゾーンのふち
     const bl = S.blast;
-    c.save(); c.strokeStyle = 'rgba(255,80,80,.35)'; c.lineWidth = 3; c.setLineDash([14, 12]); c.strokeRect(bl.l, bl.t, bl.r - bl.l, bl.b - bl.t); c.restore();
-    for (const s of S.solids) drawSolid(c, s, th, S);
-    for (let i = 0; i < st.th.length; i++) drawThin(c, st.th[i], th, S, i);
+    c.save(); if (!st.hr) { c.strokeStyle = 'rgba(255,80,80,.3)'; c.lineWidth = 3; c.setLineDash([14, 12]); c.strokeRect(bl.l, bl.t, bl.r - bl.l, bl.b - bl.t); } c.restore();
+    for (const s of S.solids) SC.solid(c, s, S);
+    for (let i = 0; i < st.th.length; i++) { if ((S.thins[i] || {}).wrap) drawTrain(c, st.th[i], S, i); else SC.thin(c, st.th[i], S, i); }
+    SC.hazards(c, st); if (st.hr) SC.fieldMarks(c, st, W / z); SC.targets(c, st); SC.items(c, st, false);
     for (const f of st.fighters) if (f.s !== 'atk' || true) drawFighter(c, st, f, opt);
+    SC.items(c, st, true); SC.finals(c, st, W / z);
     for (const p of st.pr) drawProj(c, p);
     drawParts(c);
     if (opt.boxes) {
@@ -885,6 +829,7 @@
     if (CFG.dark) { c.setTransform(dpr, 0, 0, dpr, 0, 0); }
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (!opt.nohud) drawHud(c, st, view, opt);
+    if (view.W) SC.overlay(c, st, view);
     if (R.banner) { c.save(); c.font = '800 ' + Math.round(clamp(W / 14, 20, 48)) + 'px "Dela Gothic One",system-ui,sans-serif'; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = INK; c.strokeText(R.banner.text, W / 2, H * 0.3); c.fillStyle = '#ffd23f'; c.fillText(R.banner.text, W / 2, H * 0.3); c.restore(); }
   }
   function pctColor(p) { // 白 → きいろ → 赤 → こい赤
@@ -922,20 +867,22 @@
     const top = opt.hudTop != null && opt.hudTop >= 0;
     return { pw, ph, small, gap, x0: iL + 6 + Math.max(0, (avail - total) / 2), y: top ? opt.hudTop : H - ph - (opt.hudBottom != null ? opt.hudBottom : 8), top, n };
   }
+  const faces = {};
+  function hudFace(ch, pal, pl) { // カードの顔（小さな絵。1回だけ描く）
+    const k = ch + ':' + pl.col; if (faces[k]) return faces[k]; const cv = document.createElement('canvas'); cv.width = cv.height = 88; const c = cv.getContext('2d'), C = E.CH[ch], s = 88 / Math.max(34, C.h * 0.72); c.translate(44, 0); c.scale(s, s); c.translate(0, C.h + 3); drawerOf(ch)(c, { t: 0, ph: 0, a: -1, tx: null, ty: null }, { col: pl.col, col2: pl.col2 }); return (faces[k] = cv);
+  }
   function drawHud(c, st, view, opt) {
-    const n = st.fighters.length, M = hudMetrics(view, n, opt), { pw, ph, small } = M;
+    const n = st.mob || st.hr ? 1 : st.fighters.length, M = hudMetrics(view, n, opt), { pw, ph, small } = M;
     const fs0 = small ? 10 : 11.5;
     for (let i = 0; i < n; i++) {
       const f = st.fighters[i], C = E.CH[f.ch], x = M.x0 + i * (pw + M.gap), y = M.y, a = R.fl[i] || { hit: 0 };
-      const pc = PCOL[i % 4], out = f.s === 'out', pl = palOf(f.ch, R.pal[i]), name = labelOf(f, st, opt);
+      const pc = PCOL[(st.tm ? st.tm[i] : i) % 4], out = f.s === 'out', pl = palOf(f.ch, R.pal[i]), name = labelOf(f, st, opt);
       c.save(); c.globalAlpha = out ? 0.42 : 1;
       c.fillStyle = 'rgba(20,14,10,.72)'; rr(c, x, y, pw, ph, 11); c.fill(); c.lineWidth = 2.4; c.strokeStyle = pc; c.stroke();
       c.fillStyle = pc; c.globalAlpha = (out ? 0.42 : 1) * 0.9; rr(c, x + 3, y + 3, pw - 6, 4, 2); c.fill(); c.globalAlpha = out ? 0.42 : 1; // 上の細い帯＝スロットの色
       // 顔（おもちゃの色ちがい）
-      const r = small ? 10.5 : 14, fx = x + 7 + r, fy = y + ph / 2 + 2;
-      c.fillStyle = pl.col; c.beginPath(); c.arc(fx, fy, r, 0, TAU); c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke();
-      c.fillStyle = pl.col2; c.beginPath(); c.arc(fx, fy + r * 0.2, r * 0.5, 0, TAU); c.fill();
-      c.fillStyle = '#fff'; c.font = '800 ' + (small ? 11 : 13) + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = INK; const ini = C.short[CFG.en ? 'en' : 'ja'].slice(0, 1); c.strokeText(ini, fx, fy + r * 0.2 + 4.5); c.fillText(ini, fx, fy + r * 0.2 + 4.5);
+      const r = small ? 14 : 19, fx = x + 7 + r, fy = y + ph / 2 + 2;
+      { const im = hudFace(f.ch, R.pal[i], pl); c.save(); c.beginPath(); c.arc(fx, fy, r, 0, TAU); c.fillStyle = shade(pl.col, 0.55); c.fill(); c.clip(); c.drawImage(im, fx - r, fy - r, r * 2, r * 2); c.restore(); c.beginPath(); c.arc(fx, fy, r, 0, TAU); c.lineWidth = 2; c.strokeStyle = '#fff'; c.stroke(); if (f.fr) { star(c, fx + r * 0.8, fy - r * 0.8, 6, 5, '#ffe45a', 1.4, R.t * 0.1); } }
       const tx = x + 7 + r * 2 + 6, tw = x + pw - 6 - tx;
       // 名前の行：形のしるし＋ラベル（＋おもちゃの名前）
       glyph(c, PSHAPE[i % 4], tx + 5, y + 16, 4.6, pc);
@@ -954,8 +901,10 @@
           if (f.stk > mx) { c.fillStyle = '#fff'; c.font = '700 10px system-ui'; c.textAlign = 'left'; c.fillText('+' + (f.stk - mx), tx + 4 + mx * (pr * 2 + 3) - 2, py + 3.5); }
         }
       }
+      if (st.fsg && !out) { c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(x + 6, y + ph - 5, pw - 12, 2.6); c.fillStyle = f.fr ? 'hsl(' + (R.t * 8 % 360) + ',95%,65%)' : '#ffd23f'; c.fillRect(x + 6, y + ph - 5, (pw - 12) * (f.fr ? 1 : (f.fm || 0) / 100), 2.6); }
       // ダメージ%（右下、大きく）
       if (out) { c.fillStyle = '#fff'; c.font = '800 ' + (small ? 14 : 18) + 'px system-ui,sans-serif'; c.textAlign = 'right'; c.fillText('OUT', x + pw - 8, y + ph - 9); }
+      else if (st.hp) { const v = Math.max(0, st.hp - f.pct) / st.hp, bw = pw - r * 2 - 22; c.fillStyle = 'rgba(255,255,255,.25)'; rr(c, tx, y + ph - 18, bw, 9, 4); c.fill(); c.fillStyle = v > 0.5 ? '#6ad07a' : v > 0.22 ? '#ffd23f' : '#ff5a4a'; if (v > 0.02) { rr(c, tx, y + ph - 18, bw * v, 9, 4); c.fill(); } }
       else pctText(c, f, x + pw - 7, y + ph - (small ? 8 : 9), small ? 20 : 27, 'right', 1 + a.hit * 0.03);
       c.restore();
     }
@@ -967,8 +916,8 @@
     const sT = R.safeT || 0, sB = R.safeB || 0, m = 20, showPct = n >= 3 || W < 520;
     c.save(); c.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); c.lineJoin = 'round'; c.textAlign = 'center';
     for (const f of st.fighters) {
-      if (f.s === 'dead' || f.s === 'out') continue;
-      const C = E.CH[f.ch], pc = PCOL[f.i % 4], lb = labelOf(f, st, opt);
+      if (f.s === 'dead' || f.s === 'out' || f.mob || f.ch === 'bag') continue;
+      const C = E.CH[f.ch], pc = PCOL[(st.tm ? st.tm[f.i] : f.i) % 4], lb = labelOf(f, st, opt);
       const hx = toX(f.x), hy = toY(f.y - C.h - (C.tagY || 0)) - 6 - Math.max(0, (z - 0.7)) * 6;
       const inside = hx > -4 && hx < W + 4 && toY(f.y) > -4 && toY(f.y - C.h) < H + 4;
       if (inside) {
@@ -1015,15 +964,14 @@
     if (id === 'random') { c.fillStyle = '#665'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '800 ' + h * 0.6 + 'px system-ui'; c.textAlign = 'center'; c.fillText('?', w / 2, h * 0.72); return; }
     const S = E.STAGES[id]; if (!S) return;
     const bl = S.blast, sc = Math.min(w / (bl.r - bl.l + 200), h / (bl.b - bl.t + 100)) ;
-    const th = TH[S.theme], g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, th.sky[0]); g.addColorStop(1, th.sky[1]); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    c.save(); c.translate(w / 2, h * 0.62); c.scale(sc, sc);
-    const stt = { stage: id, th: [] }; for (let i = 0; i < S.thins.length; i++) { const p = E.thinAt(S.thins[i], 0); stt.th.push({ x1: p.x1, x2: p.x2, y: p.y }); }
-    for (const s of S.solids) drawSolid(c, s, th, S); for (let i = 0; i < stt.th.length; i++) drawThin(c, stt.th[i], th, S, i);
+    const zz = Math.max(w / (bl.r - bl.l) * 1.5, h / 640), keep = Object.assign({}, R.cam), stt = { stage: id, th: S.thins.map(t => E.thinAt(t, 0)), f: 0, fighters: [] };
+    c.save(); c.translate(w / 2, h * 0.66); c.scale(zz, zz); R.cam.x = 0; R.cam.y = 0; SC.back(c, stt, { x: 0, y: -60 }, w / zz + 20, h / zz + 200);
+    for (const q of S.solids) SC.solid(c, q, S); stt.th.forEach((q, i) => { if (S.thins[i].wrap) drawTrain(c, q, S, i); else SC.thin(c, q, S, i); }); SC.hazards(c, stt); Object.assign(R.cam, keep);
     c.restore();
   }
   function setCfg(o) { Object.assign(CFG, o); }
   const API = {
-    init(o) { E = o.E; CFG = Object.assign(CFG, o.cfg || {}); }, setCfg, reset, event, tick, frame, portrait, stagePreview, PCOL, R, DRAW,
+    init(o) { E = o.E; SC.init(E, { box, circ, ell, limb, poly, star, shade, spring, addPart, burst, R, get CFG() { return CFG; }, toy(c, f, P) { const pl = palOf(f.ch, R.pal[f.i]); drawerOf(f.ch)(c, P, { col: pl.col, col2: pl.col2 }); } }); CFG = Object.assign(CFG, o.cfg || {}); }, setCfg, reset, event, tick, frame, portrait, stagePreview, PCOL, R, DRAW,
     resize(W, H) { R.W = W; R.H = H; },
     setPal(arr) { R.pal = (arr || []).slice(); }, palOf, hudMetrics, PSHAPE, glyph,
     get cam() { return R.cam; },
