@@ -48,7 +48,7 @@
 
       // ================== d：季節の 庭 ==================
       function placeD() {
-        const X = at([0, 0, 0]), rt = [], P = 'ds0p', R = 8.4; down(X(0, 8, 0), [30, 24, 30]); isl(P, X(0, -1, 0), 12.6); body('ds0t', 'y', X(0, 2.6, 0), { r: 3.6, hh: 2.6, rr: 0.4, surf: 'cloth', g: 0, gr: 3 });
+        const X = at([0, 0, 0]), rt = [], P = 'ds0p', R = 8.4; down(X(0, 8, 0), [30, 24, 30]); isl(P, X(0, -1, 0), 12.6); body('ds0t', 'y', X(0, 2.6, 0), { r: 3.6, hh: 2.6, rr: 0.4, surf: 'cloth', g: 0, gr: 3, cv: 1 /* まん中の 台で カメラが つまらない（手前に きたら すける） */ });
         ent('ssn', null, X(0, 1, 0), { id: 'sn', o: r3(X(0, 0, 0)), R, rd: [{ s: [3, 0], g: [2, 1], lo: [], hi: [] }, { s: [3, 1], g: [1, 2], lo: [], hi: [] }, { s: [2, 2], g: [0, 1], lo: [], hi: [0] }, { s: [0, 2], g: [2, 1], lo: [0], hi: [1] }], fl: 'dd' }); rt.push({ season: K.pre + 'sn', fl: 'dd', max: 9000 }); gem('ds0x', X, 0, 0, -17.4, 'dcr'); ent('heart', P, [0, 2, -11], {});
         return { entry: { b: 'g18' + P, l: [6, 1.5, -9] }, fw: [-1, 0, 0], rt, end: launch(P, [11, 1.6, 0], 'dL', 'dd') };
       }
