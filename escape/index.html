@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>からくり工房からの脱出</title>
 <meta name="theme-color" content="#1d1612">
-<meta name="description" content="親方が残したからくりの部屋を、手がかりを集めて解き明かす脱出ゲーム。5つの部屋とおまけの蔵、3段階のヒント、部屋ごとの自動保存。">
+<meta name="description" content="親方が残したからくりの部屋を、手がかりを集めて解き明かす脱出ゲーム。5つの部屋とおまけの蔵、外の世界へ出る第2章の4部屋、3段階のヒント、部屋ごとの自動保存。">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="icon" href="../favicon-32.png">
@@ -58,9 +58,9 @@ KoboI18n.add({ en: {
   'クリアのタイムとヒントの数で点数（1部屋最高1,000点）。5部屋のベストの合計がランキングに載る': 'Your time and hints make the score (up to 1,000 per room). The total of your best in the 5 rooms goes on the ranking',
   'キーボード：← → で見回す、↓ か Esc で戻る、H でヒント、1〜9 で持ち物を選ぶ、M で音': 'Keyboard: ← → to look around, ↓ or Esc to go back, H for hints, 1–9 to pick a bag item, M for sound',
   '画面を左右になぞっても、部屋を見回せる': 'You can also swipe left or right on the scene to look around',
-  '5部屋ぜんぶ出ると、おまけの部屋が開く。おまけの点数は5部屋の合計には入らない': 'Escape all 5 rooms to open a bonus room. Its score is not added to the 5-room total',
-  'おまけ': 'Bonus', 'おまけの部屋へ': 'To the bonus room', 'おまけの部屋「親方の蔵」が開きました': "The bonus room, the Master's Cellar, is now open",
-  'おまけの部屋の点数は、5部屋の合計（ランキング）には入りません': 'The bonus room score is not added to the 5-room total (ranking)', 'これまでのベスト': 'Previous best',
+  '5部屋ぜんぶ出ると、おまけの部屋と第2章の4部屋が開く。その点数は5部屋の合計には入らない': 'Escape all 5 rooms to open a bonus room and the four rooms of Chapter 2. Their scores are not added to the 5-room total',
+  'おまけ': 'Bonus', 'おまけの部屋へ': 'To the bonus room', 'おまけの部屋「親方の蔵」と、第2章「水車小屋」が開きました': "The bonus room, the Master's Cellar, and Chapter 2, the Water Mill, are now open",
+  'この部屋の点数は、5部屋の合計（ランキング）には入りません': 'This room is not added to the 5-room total (ranking)', '第2章': 'Chapter 2', 'これまでのベスト': 'Previous best',
   '解いたなぞ {a} / {b}': 'Puzzles solved {a} / {b}',
   'やってみる': "Let's go", '説明だけでOK': 'Just the rules, thanks',
   // menu
@@ -344,6 +344,10 @@ body.thumb { background: #1d1612; }
 <script src="room4.js"></script>
 <script src="room5.js"></script>
 <script src="room6.js"></script>
+<script src="room7.js"></script>
+<script src="room8.js"></script>
+<script src="room9.js"></script>
+<script src="room10.js"></script>
 <script src="../common/game.js"></script>
 <script>
 (() => {
@@ -419,7 +423,9 @@ function readSave() { return EE.readSave(store.get(SAVE_KEY), ROOM_IDS, BONUS_ID
 const recount = s => EE.recount(s, ROOM_IDS, BONUS_IDS);
 let save = readSave();
 function writeSave() { save.total = recount(save); store.set(SAVE_KEY, JSON.stringify(save)); }
-const unlocked = i => i === 0 || !!(save.rooms[ROOMS[i - 1].id] && save.rooms[ROOMS[i - 1].id].c > 0);
+// chapter 2 starts at room 7: like the bonus room, it opens when the ending has been seen (room 5)
+const CH2 = ROOMS.findIndex(r => r.ch === 2), LAST_RI = ROOMS.length - 1;
+const unlocked = i => i === 0 || (i === CH2 && !!(save.rooms.r5 && save.rooms.r5.c > 0)) || !!(save.rooms[ROOMS[i - 1].id] && save.rooms[ROOMS[i - 1].id].c > 0);
 
 function readRun() {
   let r = null; try { r = JSON.parse(store.get(RUN_KEY) || 'null'); } catch (e) { r = null; }
@@ -457,6 +463,7 @@ function render() {
   const t = now();
   ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
   ctx.clearRect(0, 0, LW, LH);
+  window.EscapeRooms.art.px = scale * dpr; // shadows are measured in real pixels
   const def = viewDef();
   ctx.save();
   try { if (def) def.draw(ctx, run ? run.S : (idleS || (idleS = ROOMS[0].init())), t); } catch (e) { if (DEBUG) console.error(e); }
@@ -780,7 +787,7 @@ function showTitle() {
     const ok = unlocked(i), rec = save.rooms[r.id];
     const c = document.createElement('canvas'); thumbFor(c, i);
     const sp = document.createElement('span');
-    sp.innerHTML = (r.bonus ? '<em class="bonus">' + esc(T('おまけ')) + '</em>' : '') + esc(roomTitle(i)) + '<small>' + esc(!ok ? T('前の部屋を出ると開きます') : rec && rec.c ? T('ベスト {s} 点・{r}・{t}', { s: fmtN(rec.s), r: RANKS[(rec.r || 1) - 1], t: fmtTime(rec.t) }) + (rec.nh ? '・' + T('ヒントなし') : '') : T('目安 {m}分', { m: Math.round(r.par / 60000) })) + '</small>';
+    sp.innerHTML = (r.bonus ? '<em class="bonus">' + esc(T(r.ch === 2 ? '第2章' : 'おまけ')) + '</em>' : '') + esc(roomTitle(i)) + '<small>' + esc(!ok ? T('前の部屋を出ると開きます') : rec && rec.c ? T('ベスト {s} 点・{r}・{t}', { s: fmtN(rec.s), r: RANKS[(rec.r || 1) - 1], t: fmtTime(rec.t) }) + (rec.nh ? '・' + T('ヒントなし') : '') : T('目安 {m}分', { m: Math.round(r.par / 60000) })) + '</small>';
     b.append(c, sp);
     if (rec && rec.c) { const k = document.createElement('b'); k.className = 'rk'; k.textContent = RANKS[(rec.r || 1) - 1]; b.appendChild(k); }
     b.disabled = !ok;
@@ -823,7 +830,7 @@ $('sBack').addEventListener('click', showTitle);
 function showResult() {
   const R = lastResult; if (!R) return;
   hideOverlays();
-  const ending = R.ri === ENDING_RI, room = ROOMS[R.ri], lastRoom = R.ri === ROOMS.length - 1;
+  const ending = R.ri === ENDING_RI || R.ri === LAST_RI, room = ROOMS[R.ri], lastRoom = R.ri === ROOMS.length - 1;
   $('rTitle').textContent = ending ? T('エンディング') : T('脱出成功！');
   $('rStory').textContent = T(room.outro);
   $('rRank').textContent = RANKS[R.rk - 1];
@@ -831,7 +838,7 @@ function showResult() {
   const rows = [[T('タイム'), T('{t}（目安 {p}）', { t: fmtTime(R.ms), p: fmtTime(room.par) })], [T('ヒントを見た数'), T('{n}回', { n: R.hints })], [T('点数'), T('{n} 点', { n: fmtN(R.s) })]];
   rows.push(R.prev > 0 && !R.newBest ? [T('これまでのベスト'), T('{n} 点', { n: fmtN(R.prev) })] : [T('合計'), T('{n} 点', { n: fmtN(save.total) })]);
   $('rRows').innerHTML = rows.map(([a, b]) => '<div>' + esc(a) + '<b>' + esc(b) + '</b></div>').join('');
-  $('rNote').textContent = room.bonus ? T('おまけの部屋の点数は、5部屋の合計（ランキング）には入りません') : ending && ROOMS.length > ENDING_RI + 1 ? T('おまけの部屋「親方の蔵」が開きました') : T('ランクと点数は、タイムとヒントを見た数で決まります');
+  $('rNote').textContent = room.bonus ? T('この部屋の点数は、5部屋の合計（ランキング）には入りません') : ending ? T('おまけの部屋「親方の蔵」と、第2章「水車小屋」が開きました') : T('ランクと点数は、タイムとヒントを見た数で決まります');
   $('rNext').textContent = ending || lastRoom ? T('タイトルへ') : T('次の部屋へ');
   $('rTitleBtn').parentElement.hidden = false;
   $('rTitleBtn').textContent = ending && !lastRoom ? T('おまけの部屋へ') : T('タイトルへ');
@@ -887,7 +894,7 @@ function renderHowto() {
     '拾った物は下の持ち物に入る。選んでから、使いたい場所をタップ', '選んだ物をもう一度タップすると、くわしく調べられる。別の持ち物をタップすると組み合わせる',
     '手がかりは全部、部屋の中にある（数字・形・色・絵）。言葉のしゃれは使わない', 'ヒント（電球）は1つのなぞに3段階。見るとランクと点数が少し下がるだけ',
     '部屋ごとに自動で保存。とちゅうで閉じても、つづきから遊べる', 'クリアのタイムとヒントの数で点数（1部屋最高1,000点）。5部屋のベストの合計がランキングに載る',
-    '画面を左右になぞっても、部屋を見回せる', '5部屋ぜんぶ出ると、おまけの部屋が開く。おまけの点数は5部屋の合計には入らない', 'キーボード：← → で見回す、↓ か Esc で戻る、H でヒント、1〜9 で持ち物を選ぶ、M で音']);
+    '画面を左右になぞっても、部屋を見回せる', '5部屋ぜんぶ出ると、おまけの部屋と第2章の4部屋が開く。その点数は5部屋の合計には入らない', 'キーボード：← → で見回す、↓ か Esc で戻る、H でヒント、1〜9 で持ち物を選ぶ、M で音']);
 }
 let howtoFirst = false;
 function showHowto(first) {

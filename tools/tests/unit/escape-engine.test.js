@@ -1,4 +1,4 @@
-// escape/engine.js と、6つの部屋（room1.js〜room6.js）の単体テスト：点数とランク（前と同じ）・保存の読み込み（古い保存もそのまま。おまけの部屋は合計に入らない）・
+// escape/engine.js と、10の部屋（room1.js〜room10.js）の単体テスト：点数とランク（前と同じ）・保存の読み込み（古い保存もそのまま。おまけの部屋は合計に入らない）・
 // 部屋6の荷運びの床（ボットが解く）・びんの数の錠・全部屋の正解の手順（route）を、ブラウザなしで「本物のタップと同じ処理」で最後まで通す（ボット）・
 // どの画面も絵が描ける・ページが engine.js を使っていること（script と sw.js）
 // 実行：node tools/tests/unit/escape-engine.test.js
@@ -15,7 +15,7 @@ test('score and rank are unchanged (the ranking value)', () => {
   eq(E.rankOf(1000), 4); eq(E.rankOf(900), 4); eq(E.rankOf(899), 3); eq(E.rankOf(750), 3); eq(E.rankOf(550), 2); eq(E.rankOf(549), 1);
 });
 
-const IDS = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6'], BONUS = ['r6'];
+const IDS = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9', 'r10'], BONUS = IDS.slice(5);
 test('readSave: old saves load as they are; the total never counts the bonus room', () => {
   const old = { v: 1, rooms: { r1: { s: 900, t: 300000, r: 4, nh: 1, c: 1 }, r2: { s: 800, t: 500000, r: 3, nh: 1, c: 1 } }, total: 1700, stats: { clears: 2 }, tut: 1 };
   const a = E.readSave(JSON.stringify(old), IDS, BONUS);
@@ -76,7 +76,7 @@ function loadRooms() {
   const win = {}; win.window = win;
   win.KoboI18n = { add() {}, t: s => s, lang: 'ja' };
   const ctx = vm.createContext(win);
-  for (const f of ['escape/engine.js', 'escape/art.js', 'escape/room1.js', 'escape/room2.js', 'escape/room3.js', 'escape/room4.js', 'escape/room5.js', 'escape/room6.js']) {
+  for (const f of ['escape/engine.js', 'escape/art.js', 'escape/room1.js', 'escape/room2.js', 'escape/room3.js', 'escape/room4.js', 'escape/room5.js', 'escape/room6.js', 'escape/room7.js', 'escape/room8.js', 'escape/room9.js', 'escape/room10.js']) {
     vm.runInContext(readText(f).replace(/\}\)\(typeof self !== 'undefined' \? self : this, function/, '})(window, function'), ctx, { filename: f });
   }
   return win;
@@ -141,8 +141,8 @@ const ER = win.EscapeRooms;
 
 test('every room: structure (ids, items, puzzles with 3 hints, a route)', () => {
   const rt = makeRun(win, 0); const rooms = rt.rooms;
-  eq(rooms.length, 6); deep(rooms.map(r => r.id), ['r1', 'r2', 'r3', 'r4', 'r5', 'r6']);
-  eq(rooms.filter(r => r.bonus).length, 1); ok(rooms[5].bonus);
+  eq(rooms.length, 10); deep(rooms.map(r => r.id), IDS);
+  deep(rooms.filter(r => r.bonus).map(r => r.id), BONUS); deep(rooms.filter(r => r.ch === 2).map(r => r.id), IDS.slice(6));
   rooms.forEach(r => {
     ok(r.name && r.intro && r.outro && r.par >= 60000 && r.par <= 30 * 60000, r.id + ' text/par');
     ok(r.views.w0 && r.views.w1 && r.views.w2 && r.views.w3, r.id + ' four walls');
@@ -154,7 +154,7 @@ test('every room: structure (ids, items, puzzles with 3 hints, a route)', () => 
   });
 });
 
-for (let ri = 0; ri < 6; ri++) {
+for (let ri = 0; ri < 10; ri++) {
   test(`room ${ri + 1}: the intended route escapes (bot, same tap rules as the page)`, () => {
     const rt = makeRun(win, ri);
     const route = rt.room.route.slice();
@@ -213,12 +213,40 @@ test('room 6: a bot plays the floor from any reachable state (replays the solver
   ok(rt.S.yardOK === 1, 'solved'); const n = rt.S.yard.n; rt.act('s:mvU'); eq(rt.S.yard.n, n); // locked after solving
 });
 
-test('the page uses engine.js, loads room6.js, and the service worker caches them', () => {
+test('chapter 2: each puzzle has the answer its hints give, and there is only one', () => {
+  const Q = E.ch2;
+  // discs: only one of the 64 positions writes the number
+  let n = 0; const want = Q.GLYPH; ok(want, 'the number to read');
+  const pic = d => { let s = ''; for (let j = 0; j < Q.DN; j++) for (let i = 0; i < Q.DN; i++) s += Q.lightAt(d, i, j) ? '#' : '.'; return s; };
+  const goal = pic([0, 0, 0]); for (let k = 0; k < 64; k++) if (pic([k & 3, (k >> 2) & 3, k >> 4]) === goal) n++; eq(n, 1, 'one position of the discs');
+  // the clock in the window: mirrored it reads another, equally possible time
+  deep(Q.mirrorTime(Q.TRAIN_TIME), [7, 20]);
+  // every way to lead the light needs the mirror whose handle is missing
+  let ways = 0; for (let k = 0; k < 64; k++) { const m = Q.MIRRORS.map((_, i) => (k >> i) & 1); if (Q.beam(m).ok) { ways++; ok(m[Q.STUCK] !== Q.MIRROR_START[Q.STUCK], 'the stuck mirror has to turn'); } } ok(ways > 0, 'the light can reach the crystal');
+  // the signals differ from each other
+  eq(new Set(Object.values(Q.SIGNALS)).size, Object.keys(Q.SIGNALS).length);
+  // the order of the cars follows from the three rules alone
+  const perm = a => a.length < 2 ? [a] : a.flatMap((v, i) => perm(a.filter((_, j) => j !== i)).map(r => [v, ...r]));
+  const fits = perm(Array.from(Q.CARS)).filter(o => o[0] === 'coal' && o[3] === 'sleep' && Math.abs(o.indexOf('dine') - o.indexOf('sleep')) > 1); eq(fits.length, 1); deep(fits[0], ['coal', 'dine', 'mail', 'sleep']);
+});
+
+test('room 9: the door refuses a ticket without a hole, and waits until the train is coupled', () => {
+  const rt = makeRun(win, 8); rt.inv.push('ticket'); rt.S.got.ticket = 1; rt.act('i:ticket'); rt.act('s:door'); ok(!rt.S.open && rt.inv.includes('ticket'), 'not punched');
+  const r2 = makeRun(win, 8); r2.inv.push('cut'); r2.S.got.cut = 1; r2.act('i:cut'); r2.act('s:door'); ok(!r2.S.open && r2.inv.includes('cut'), 'not coupled'); r2.S.train = 1; r2.act('i:cut'); r2.act('s:door'); ok(r2.S.open);
+});
+
+test('room 10: the hour decides what happens; no light without the moon', () => {
+  const rt = makeRun(win, 9); rt.act('s:cat'); ok(!rt.S.got.grip, 'the cat sleeps at five');
+  rt.S.mir = Array.from(rt.S.mir); for (const i of E.ch2.beamSolve()) rt.S.mir[i] = 1 - rt.S.mir[i]; rt.act('w:1'); rt.act('s:dial'); for (let i = 0; i < 3; i++) rt.act('s:hrU'); ok(!rt.S.moonOn, '20:00'); rt.act('s:hrU'); ok(rt.S.moonOn, '21:00');
+  for (let i = 0; i < 24; i++) rt.act('s:hrU'); eq(rt.S.hour, 21, 'a whole day'); ok(rt.S.sunOn && rt.S.catUp);
+});
+
+test('the page uses engine.js, loads every room file, and the service worker caches them', () => {
   const html = readText('escape/index.html');
   ok(/<script src="engine\.js"><\/script>/.test(html) && html.indexOf('engine.js') < html.indexOf('room1.js'));
-  ok(/<script src="room6\.js"><\/script>/.test(html));
+  for (let i = 1; i <= 10; i++) ok(html.includes(`<script src="room${i}.js"></script>`), 'room' + i);
   ok(/EscapeEngine/.test(html) && /ENDING_RI/.test(html));
-  const sw = readText('sw.js'); ok(sw.includes("'./escape/engine.js'") && sw.includes("'./escape/room6.js'"));
+  const sw = readText('sw.js'); ok(sw.includes("'./escape/engine.js'") ); for (let i = 1; i <= 10; i++) ok(sw.includes(`'./escape/room${i}.js'`), 'sw room' + i);
 });
 
 run('escape engine');

@@ -28,7 +28,11 @@
   A.box = (c, x, y, w, h, col, o) => {
     o = o || {};
     A.rr(c, x, y, w, h, o.r == null ? 3 : o.r);
-    c.fillStyle = o.flat ? col : A.lg(c, x, y, x, y + h, [A.shade(col, 0.14), col, A.shade(col, -0.18)]); c.fill();
+    // every part throws a soft shadow down and away from the lamp, and catches light on its upper edge
+    const deep = o.cast !== false && w > 9 && h > 5, k = A.px || 2;
+    if (deep) { const d = Math.min(5, 1.2 + Math.min(w, h) * 0.035); c.save(); c.shadowColor = 'rgba(18,8,2,.5)'; c.shadowBlur = d * 2.2 * k; c.shadowOffsetX = d * 0.35 * k; c.shadowOffsetY = d * k; }
+    c.fillStyle = o.flat ? col : A.lg(c, x, y, x, y + h, [[0, A.shade(col, 0.2)], [0.12, A.shade(col, 0.06)], [0.6, col], [1, A.shade(col, -0.26)]]); c.fill(); if (deep) c.restore();
+    if (deep && w > 14 && h > 9) { c.save(); A.rr(c, x, y, w, h, o.r == null ? 3 : o.r); c.clip(); c.lineWidth = 1.6; c.strokeStyle = 'rgba(255,236,200,.3)'; c.beginPath(); c.moveTo(x + 2, y + h); c.lineTo(x + 2, y + 2); c.lineTo(x + w, y + 2); c.stroke(); c.strokeStyle = 'rgba(16,6,0,.28)'; c.beginPath(); c.moveTo(x, y + h - 1.8); c.lineTo(x + w - 1.8, y + h - 1.8); c.lineTo(x + w - 1.8, y); c.stroke(); c.restore(); A.rr(c, x, y, w, h, o.r == null ? 3 : o.r); }
     if (o.line !== false) { c.lineWidth = o.lw || 1.6; c.strokeStyle = o.stroke || INK; c.stroke(); }
   };
   // a plank or wooden part with a little grain
@@ -37,7 +41,11 @@
     A.box(c, x, y, w, h, col, o);
     c.save(); A.rr(c, x, y, w, h, o.r == null ? 3 : o.r); c.clip();
     const R = A.rnd(Math.round(x * 7 + y * 13 + w));
-    c.strokeStyle = A.rgba('#2a160a', 0.16); c.lineWidth = 0.8;
+    const vert0 = o.vert || h > w * 1.6; if (w * h > 900) { // long bands of lighter and darker timber, and a knot
+      for (let i = 0; i < 5; i++) { const q = R(), g = 0.05 + R() * 0.08; c.fillStyle = A.rgba(i % 2 ? '#ffdca0' : '#1c0a02', g); if (vert0) c.fillRect(x + q * w, y, w * (0.05 + R() * 0.12), h); else c.fillRect(x, y + q * h, w, h * (0.05 + R() * 0.12)); }
+      if (Math.min(w, h) > 22) { const kx = x + w * (0.2 + R() * 0.6), ky = y + h * (0.2 + R() * 0.6); for (let i = 3; i > 0; i--) { c.beginPath(); c.ellipse(kx, ky, vert0 ? i * 1.1 : i * 2.4, vert0 ? i * 2.4 : i * 1.1, 0, 0, TAU); c.strokeStyle = A.rgba('#2a1206', 0.22); c.lineWidth = 0.8; c.stroke(); } }
+    }
+    c.strokeStyle = A.rgba('#2a160a', 0.18); c.lineWidth = 0.8;
     const vert = o.vert || h > w * 1.6;
     const n = Math.max(2, Math.floor((vert ? w : h) / 5));
     for (let i = 0; i < n; i++) {
@@ -48,7 +56,7 @@
     }
     c.restore();
   };
-  A.brass = (c, x, y, w, h, r) => { A.rr(c, x, y, w, h, r == null ? 3 : r); c.fillStyle = A.lg(c, x, y, x, y + h, ['#fff1b8', '#e6b84e', '#a8741c', '#d9a640']); c.fill(); c.lineWidth = 1.4; c.strokeStyle = '#5a3a0c'; c.stroke(); };
+  A.brass = (c, x, y, w, h, r) => { A.rr(c, x, y, w, h, r == null ? 3 : r); c.fillStyle = A.lg(c, x, y, x, y + h, [[0, '#fff3c4'], [0.22, '#f0c860'], [0.5, '#b57f22'], [0.72, '#8e5c12'], [1, '#e2b04a']]); c.fill(); c.lineWidth = 1.4; c.strokeStyle = '#5a3a0c'; c.stroke(); };
   A.circle = (c, x, y, r, fill, stroke, lw) => { c.beginPath(); c.arc(x, y, r, 0, TAU); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.lineWidth = lw || 1.5; c.strokeStyle = stroke; c.stroke(); } };
   A.shadow = (c, x, y, rx, ry, a) => { c.save(); c.translate(x, y); c.scale(1, ry / rx); A.circle(c, 0, 0, rx, A.rg(c, 0, 0, 0, rx, [A.rgba('#140a04', a == null ? 0.35 : a), A.rgba('#140a04', 0)])); c.restore(); };
   A.glow = (c, x, y, r, col, a) => { c.save(); c.globalCompositeOperation = 'lighter'; A.circle(c, x, y, r, A.rg(c, x, y, 0, r, [A.rgba(col, a == null ? 0.35 : a), A.rgba(col, 0)])); c.restore(); };
@@ -162,15 +170,30 @@
       c.beginPath(); c.moveTo(400, 0); c.lineTo(290, 0); c.lineTo(400, 90); c.closePath(); c.fill(); c.stroke();
       A.wood(c, 0, 0, 400, 12, A.shade(p.slope, 0.1), { r: 0 });
     }
-    // floor
-    c.fillStyle = A.lg(c, 0, fy, 0, 300, [A.shade(p.floor, 0.05), A.shade(p.floor, -0.35)]); c.fillRect(0, fy, 400, 300 - fy);
-    c.strokeStyle = A.rgba('#140a04', 0.35); c.lineWidth = 1;
-    for (let i = 1; i < 6; i++) { const y = fy + (300 - fy) * Math.pow(i / 6, 1.35); c.beginPath(); c.moveTo(0, y); c.lineTo(400, y); c.stroke(); }
-    for (let i = -6; i <= 6; i++) { c.beginPath(); c.moveTo(200 + i * 40, fy); c.lineTo(200 + i * 95, 300); c.stroke(); }
+    // the plaster: fine grain, a lamp-lit middle, and corners that fall into shade like a real box of a room
+    { const R = A.rnd(311); for (let i = 0; i < 260; i++) { c.fillStyle = A.rgba(i % 2 ? '#ffffff' : '#000000', 0.018 + R() * 0.022); const q = 2 + R() * 9; c.fillRect(R() * 400, R() * fy, q, q * 0.6); } }
+    c.fillStyle = A.lg(c, 0, 0, 70, 0, ['rgba(12,5,2,.5)', 'rgba(12,5,2,.14)', 'rgba(12,5,2,0)']); c.fillRect(0, 0, 70, fy);
+    c.fillStyle = A.lg(c, 400, 0, 330, 0, ['rgba(12,5,2,.5)', 'rgba(12,5,2,.14)', 'rgba(12,5,2,0)']); c.fillRect(330, 0, 70, fy);
+    c.fillStyle = A.lg(c, 0, 0, 0, 54, ['rgba(12,5,2,.5)', 'rgba(12,5,2,0)']); c.fillRect(0, 0, 400, 54);
+    c.fillStyle = A.lg(c, 0, fy - 26, 0, fy, ['rgba(12,5,2,0)', 'rgba(12,5,2,.34)']); c.fillRect(0, fy - 26, 400, 26);
+    if (!p.slope && p.crown !== false) { A.wood(c, -6, -8, 412, 15, A.shade(p.wains || p.floor, -0.12), { r: 0, lw: 1.1 }); A.wood(c, -6, 6, 412, 4, A.shade(p.wains || p.floor, 0.12), { r: 0, lw: 0.8, cast: false }); }
+    // floor: boards running away from us, each its own shade, polished enough to hold a little light
+    const FR = A.rnd(77), vx = i => 200 + i * 40, vb = i => 200 + i * 95;
+    c.save(); c.beginPath(); c.rect(0, fy, 400, 300 - fy); c.clip();
+    for (let i = -6; i < 6; i++) for (let j = 0; j < 3; j++) { const y0 = fy + (300 - fy) * [0, 0.2, 0.52][j], y1 = fy + (300 - fy) * [0.2, 0.52, 1][j], q = y => (y - fy) / (300 - fy), X = (n, y) => vx(n) + (vb(n) - vx(n)) * q(y);
+      c.beginPath(); c.moveTo(X(i, y0), y0); c.lineTo(X(i + 1, y0), y0); c.lineTo(X(i + 1, y1), y1); c.lineTo(X(i, y1), y1); c.closePath(); c.fillStyle = A.shade(p.floor, (FR() - 0.55) * 0.34); c.fill(); c.strokeStyle = 'rgba(14,6,2,.5)'; c.lineWidth = 1; c.stroke();
+      c.strokeStyle = 'rgba(20,8,2,.16)'; for (let g = 1; g < 4; g++) { c.beginPath(); c.moveTo(X(i + g / 4, y0), y0); c.lineTo(X(i + g / 4, y1), y1); c.stroke(); } }
+    c.fillStyle = A.lg(c, 0, fy, 0, 300, ['rgba(10,4,1,.42)', 'rgba(10,4,1,.02)', 'rgba(10,4,1,.32)']); c.fillRect(0, fy, 400, 300 - fy);
+    c.save(); c.translate(200, fy + 30); c.scale(1, 0.22); A.circle(c, 0, 0, 150, A.rg(c, 0, 0, 0, 150, ['rgba(255,214,150,.26)', 'rgba(255,214,150,0)'])); c.restore();
+    c.restore();
     A.wood(c, -4, fy - 5, 408, 9, A.shade(p.wains || p.floor, -0.1), { r: 0, lw: 1.2 });
   };
-  A.light = (c, x, y, r, col, a) => A.glow(c, x, y, r, col || '#ffd08a', a == null ? 0.28 : a);
-  A.vignette = (c, a) => { c.fillStyle = A.rg(c, 200, 140, 120, 290, [A.rgba('#000000', 0), A.rgba('#0c0603', a == null ? 0.45 : a)]); c.fillRect(0, 0, 400, 300); };
+  A.light = (c, x, y, r, col, a) => A.glow(c, x, y, r, col || '#ffd08a', a == null ? 0.34 : a * 1.15);
+  // the finish on every wall: a warm lamp, cool shadows, a few specks of dust hanging in the light
+  A.vignette = (c, a) => {
+    c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = A.rg(c, 200, 96, 10, 250, ['rgba(255,226,170,.42)', 'rgba(255,190,120,.12)', 'rgba(20,24,70,.42)']); c.fillRect(0, 0, 400, 300); c.restore();
+    { const R = A.rnd(58); for (let i = 0; i < 26; i++) A.circle(c, 40 + R() * 320, 14 + R() * 200, 0.5 + R() * 0.8, A.rgba('#ffeec4', 0.08 + R() * 0.2)); }
+ c.fillStyle = A.rg(c, 200, 140, 120, 290, [A.rgba('#000000', 0), A.rgba('#0c0603', a == null ? 0.45 : a)]); c.fillRect(0, 0, 400, 300); };
 
   // ---------- furniture and small things ----------
   A.frame = (c, x, y, w, h, col, inner) => {
@@ -317,5 +340,20 @@
     spot: (id, x, y, w, h, o) => Object.assign({ id, x, y, w, h }, o || {}),
     circ: (id, cx, cy, r, o) => Object.assign({ id, cx, cy, r }, o || {}),
   };
+  // Japanese and English side by side: registers the pair and gives back the Japanese (the key every T() uses)
+  ER.H.tx = (ja, en) => { if (root.KoboI18n) root.KoboI18n.add({ en: { [ja]: en } }); return ja; };
+  // a lock of number wheels: S[key] = the digits. draw(c) and spots() for a close-up; on = when the digits are right
+  ER.H.wheels = (K, S, key, x, y, code, on, o) => {
+    o = o || {}; const g = o.gap || 56, max = o.max || 10;
+    return {
+      draw(c) { code.forEach((_, i) => { A.arrow(c, x + i * g, y - 46, 'U', 34); A.dial(c, x + i * g - 20, y - 25, 40, 50, S[key][i]); A.arrow(c, x + i * g, y + 46, 'D', 34); }); },
+      spots() {
+        const set = (i, d) => { S[key][i] = (S[key][i] + d + max) % max; K.sfx('tap'); if (S[key].every((v, j) => v === code[j])) on(); }, l = [];
+        code.forEach((_, i) => l.push(ER.H.circ(key + i + 'u', x + i * g, y - 46, 22, { tap: () => set(i, 1) }), ER.H.circ(key + i + 'd', x + i * g, y + 46, 22, { tap: () => set(i, -1) }))); return l;
+      },
+    };
+  };
+  // shorthand for routes: n taps on the up arrow of each wheel
+  ER.H.dialRoute = (key, code) => code.flatMap((v, i) => Array(v).fill('s:' + key + i + 'u'));
   ER.build = K => ER.defs.filter(Boolean).map(f => f(K, A, ER.H));
 })(window);

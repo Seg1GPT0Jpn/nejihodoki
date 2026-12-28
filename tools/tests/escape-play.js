@@ -158,7 +158,7 @@ async function firstVisit(env) {
   check('the ending offers the bonus room', /おまけ/.test(await p.textContent('#rTitleBtn')) && /親方の蔵/.test(await p.textContent('#rNote')), await p.textContent('#rTitleBtn'));
   await p.click('#rNext');
   x = await st(p);
-  check('title: all six rooms unlocked (the sixth is the bonus), total shown', x.title && (await p.$$('#tRooms .room:not(:disabled)')).length === 6 && (await p.$$('#tRooms .room em.bonus')).length === 1 && /\d/.test(await p.textContent('#tTotal')), x);
+  check('title: after the ending the bonus room and the first room of chapter 2 are open, total shown', x.title && (await p.$$('#tRooms .room:not(:disabled)')).length === 7 && (await p.$$('#tRooms .room em.bonus')).length === 5 && /\d/.test(await p.textContent('#tTotal')), x);
   await shot(p, '2-title');
   await s.close();
 }
@@ -190,7 +190,7 @@ async function english(env) {
   // hints and title in English
   const s2 = await open(env, { lang: 'en', seed: SEEN });
   const p2 = s2.page;
-  for (let ri = 0; ri < 6; ri++) {
+  for (let ri = 0; ri < 10; ri++) {
     await p2.evaluate(i => __escape.jump(i), ri);
     await p2.click('#hintBtn');
     for (const b of await p2.$$('#hList [data-hint]')) { await b.click().catch(() => {}); }
@@ -324,8 +324,35 @@ async function bonus(env) {
   await shot(p, '8-result');
   await p.click('#rNext');
   x = await st(p);
-  check('back at the title', x.title, x);
+  check('the next room is the first of chapter 2', x.story && /水車小屋/.test(await p.textContent('#sTitle')), x.story);
   await s.close();
+}
+
+async function chapter2(env) {
+  console.log('9. chapter 2: rooms 7–10 played through in Japanese and English, small and wide screens; the ending');
+  const mk = c => ({ s: 900, t: 300000, r: 4, nh: 1, c });
+  const base = { v: 1, rooms: { r1: mk(1), r2: mk(1), r3: mk(1), r4: mk(1), r5: mk(1) }, total: 4500, stats: {}, tut: 1 };
+  for (const [lang, vp] of [['ja', 'se1'], ['en', 'land']]) {
+    const s = await open(env, { lang, vp, seed: Object.assign({}, SEEN, { [SAVE]: JSON.stringify(base) }) }), p = s.page, seen = new Set();
+    await p.click('#tRooms .room[data-room="6"]');
+    for (let ri = 6; ri < 10; ri++) {
+      if (ri > 6) await p.click('#rNext');
+      check(`${lang}: the story of room ${ri + 1} opens`, (await st(p)).story, null); await p.click('#sGo');
+      await playRoute(p, ri, 0, { each: async (i) => { if (lang === 'en' && i % 5 === 0) (await p.evaluate(`(${jpScan})(true)`)).forEach(t => seen.add(t)); if (i === 9) await shot(p, `9-${lang}-room${ri + 1}`); } });
+      const x = await waitResult(p); check(`${lang}: room ${ri + 1} escaped, rank S`, x.last.ri === ri && x.last.s === 1000 && x.last.rk === 4, x.last);
+    }
+    const sv = await stored(p, SAVE), ach = await p.evaluate(() => window.KoboAchievements ? Object.keys(KoboAchievements.unlocked()) : []);
+    check(`${lang}: all four recorded; the ranking total does not move`, ['r7', 'r8', 'r9', 'r10'].every(k => sv.rooms[k] && sv.rooms[k].s === 1000) && sv.total === 4500, sv);
+    check(`${lang}: achievements of chapter 2`, ach.includes('escape.r7') && ach.includes('escape.r10'), ach);
+    check(`${lang}: the last room ends the story`, (lang === 'ja' ? /エンディング/ : /Ending/i).test(await p.textContent('#rTitle')) && await p.evaluate(() => document.getElementById('rTitleBtn').hidden), await p.textContent('#rTitle'));
+    await shot(p, `9-${lang}-end`);
+    if (lang === 'en') { const miss = await p.evaluate(() => window.__jpMiss); check('en: chapter 2 is fully translated', !seen.size && !miss.length, [...seen, ...miss].slice(0, 8)); }
+    await p.click('#rNext'); check(`${lang}: back at the title`, (await st(p)).title, null);
+    // the clock answers to the arrow keys
+    await p.evaluate(() => __escape.jump(9)); await act(p, 'w:1'); await act(p, 's:dial'); const h = (await st(p)).S.hour; await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowLeft');
+    check(`${lang}: arrow keys turn the great clock`, (await st(p)).S.hour === h + 1, (await st(p)).S.hour);
+    await s.close();
+  }
 }
 
 async function pause(env) {
@@ -422,7 +449,7 @@ async function fairness(env) {
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now();
   const only = process.argv[2] ? process.argv[2].split(',') : null;
-  for (const f of [firstVisit, english, resume, pause, layouts, fairness, bonus]) {
+  for (const f of [firstVisit, english, resume, pause, layouts, fairness, bonus, chapter2]) {
     if (only && !only.includes(f.name)) continue;
     try { await f(env); } catch (e) { check(f.name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }
   }
