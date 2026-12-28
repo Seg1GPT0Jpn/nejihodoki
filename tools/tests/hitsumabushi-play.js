@@ -73,7 +73,8 @@ async function tutorial(env) {
   const bc = [bd.x + bd.w / 2, bd.y + bd.h / 2];
   await p.mouse.click(bc[0], bc[1]);
   await p.evaluate(() => __hitsu.advance(0.42)); // the count-in beat
-  for (let i = 1; i <= 7; i++) { await p.evaluate(() => __hitsu.advance(0.42)); await p.mouse.click(bc[0], bc[1]); }
+  // follow the knife as a player does: a busy machine lets real time pass between two taps
+  for (let i = 1; i <= 7; i++) { await p.evaluate(i => { for (let k = 0; k < 40 && __kb.state().board.knife < i / 8 - 0.008; k++) __hitsu.advance(0.05); }, i); await p.mouse.click(bc[0], bc[1]); }
   await p.evaluate(() => __hitsu.advance(0.6));
   x = await st(p);
   check('7 cuts on the beat, chop done', x.board && x.board.done && x.board.cuts.length === 7, x.board);
