@@ -38,6 +38,8 @@
     plaster: ['giant', 'ぐるぐるまき巨人', 'Bandage Titan'], prism: ['beam', '虹のいっせん', 'Rainbow Line'],
     pip: ['rain', '星くずの大シャワー', 'Great Stardust Shower'], usapip: ['rush', '千のぬい目', 'A Thousand Stitches'], pafu: ['giant', 'もくもく入道雲', 'Towering Thundercloud'], takt: ['quake', 'フォルテッシッシモ', 'Fortissississimo'],
     dott: ['beam', '総いん いっせい発射', 'Whole Wave, Fire'], unana: ['vortex', 'かばやき大うず', 'Sizzling Whirlpool'], kinta: ['rain', '大漁びより', 'A Fine Day for a Haul'], gatan: ['rush', '終点まで とまりません', 'Non-Stop Express'],
+    tomori: ['beam', '灯台の ひとすじ', 'Lighthouse Beam'], ponpo: ['giant', '大きな大きな 気球', 'The Grand Balloon'], yomu: ['rain', '一万ページの あらし', 'Ten Thousand Pages'], katatsu: ['rush', '全歯車、かみあわせ', 'All Gears Engaged'],
+    hika: ['vortex', 'うまれたての 銀河', 'A Newborn Galaxy'], hoshiou: ['quake', 'よるの とばり', 'Curtain of Night'], torch: ['quake', 'むかしばなしの 大花火', 'Old Tales, Big Fireworks'],
   };
   const TYPES = ['rush', 'beam', 'rain', 'giant', 'quake', 'vortex'];
   // まとあて：ステージと、10個のまとの場所（mv＝[よこ幅, たて幅, 周期]）

@@ -508,6 +508,37 @@
   defineProj('uki', { update(st, p) { if (p.t < 18) { p.vx *= 0.92; p.vy += 0.3; } else { p.vx = 0; p.vy = p.t % 40 < 20 ? 0.35 : -0.35; } }, hit(st, A, D) { if (D.lv) D.lv = [0, -10.5]; } });
   defineProj('cargo', { update(st, p) { if (p.t === 46) { p.vx = -p.vx; p.face = -p.face; } } });
   defineProj('tare', { update: zoneUpdate });
+  // ---- ゲスト（ぐるぐる星わたりの なかま）：灯り・そよ風・すな袋・まねっこ・歯車・たね・夜の玉・ひろがる火
+  defineProj('tomoshibi', { update(st, p) { p.r = p.t % 54 < 12 ? 32 : 9; } }); // 灯り：おなじ場所で、ついたり きえたり
+  defineProj('breeze', { update(st, p) { p.r = Math.min(26, p.r + 0.4); p.vx *= 0.985; }, hit(st, A, D) { if (D.lv) D.lv = [rd(D.lv[0] * 1.35), rd(D.lv[1] * 0.6)]; } });
+  defineProj('sandbag', {});
+  defineProj('letter', {});
+  defineProj('gear', { update(st, p) { const fb = floorBelow(st, p.x, p.y - p.r); if (fb != null && p.y + p.r >= fb && p.vy >= 0) { p.y = fb - p.r; p.vy = 0; if (Math.abs(p.vx) < 11) p.vx = rd(p.vx * 1.035); } } }); // ゆかを ころがるほど 速くなる
+  defineProj('seedling', { update(st, p) { if (p.gw) { p.vx = 0; p.vy = 0; if (p.gw < 20) { p.gw++; p.r = rd(p.r + 0.6); } return; } const fb = floorBelow(st, p.x, p.y - p.r); if (fb != null && p.y + p.r >= fb - 1 && p.vy >= 0) { p.gw = 1; p.g = 0; p.vy = 0; p.vx = 0; p.y = fb - p.r - 14; p.life = 150; ev(st, { t: 'tick', x: p.x, y: p.y }); } } }); // おちた ところで 芽が 出る
+  defineProj('dusk', { update(st, p) { p.r = Math.min(30, p.r + 0.16); zoneUpdate(st, p); } }); // 夜の玉：進むほど 大きくなって、引きよせる
+  defineProj('ember', { update(st, p) { // 火の粉：ゆかに おちると、前へ ひとつずつ 燃えうつる
+    if (!p.on) { const fb = floorBelow(st, p.x, p.y - p.r); if (fb != null && p.y + p.r >= fb - 1 && p.vy >= 0) { p.on = 1; p.g = 0; p.vy = 0; p.vx = 0; p.y = fb - p.r - 1; p.life = 80; } return; }
+    p.on++; if (p.on === 16 && (p.gn | 0) < 2) { const x = p.x + p.face * 34, fb = floorBelow(st, x, p.y - p.r); if (fb != null && Math.abs(fb - p.y - p.r) < 12) st.pr.push(Object.assign({}, p, { x, y: fb - p.r - 1, on: 1, gn: (p.gn | 0) + 1, t: 0, life: 80 })); }
+  } });
+  defineKind('ballast', { tick(st, f, C, m, fr) { // すな袋を 下へ おとす。かるくなって、ふわっと うく
+    if (fr !== m.s) return; spawnProj(st, f, C, m); const p = st.pr[st.pr.length - 1]; if (f.gr >= 0) { p.vx = f.face * 3.4; p.vy = -3.2; } else { p.x = f.x; p.y = f.y + 4; } else if (!ksOf(f).bl) { f.vy = -m.rv; f.ks.bl = 50; } },
+    ai(st, f, m, T, c) { return f.gr < 0 && T && T.y > f.y + 50 && c.adx < 40 && c.r < 0.5 || f.gr >= 0 && c.adx > 70 && c.adx < 170 && c.r < 0.12 ? { hold: B.D } : null; } });
+  defineKind('copy', { tick(st, f, C, m, fr) { // よんで まねる：いちばん近い相手の、ふつうの とくぎの 飛び道具を まねる（まねできなければ 手紙）
+    if (fr !== m.s) return; let b = null, bd = 1e9; for (const F of st.fighters) { if (F.i === f.i || (st.tm && st.tm[F.i] === st.tm[f.i]) || F.s === 'dead' || F.s === 'out') continue; const d = hyp(F.x - f.x, F.y - f.y); if (d < bd) { bd = d; b = F; } }
+    const o = b && MOVES[b.ch] && MOVES[b.ch].spN, q = o && o.kind === 'proj' && o.proj && !o.proj.nohit ? o.proj : null;
+    spawnProj(st, f, C, q ? { key: m.key, proj: Object.assign({}, q, { dmg: rd(clamp(q.dmg * m.cp, 2, 8)), life: Math.min(q.life, 160) }) } : m);
+  }, ai(st, f, m, T, c) { return c.adx > 90 && c.adx < 420 && c.ady < 90 && c.r < 0.4 ? { hold: 0 } : null; } });
+  defineKind('windup', { canUse(st, f) { return !f.ks || (f.ks.gw | 0) < 3; }, tick(st, f, C, m, fr) { if (fr === m.s) { const k = ksOf(f); k.gw = Math.min(3, (k.gw | 0) + 1); ev(st, { t: 'stance', i: f.i, x: f.x, y: f.y - C.h / 2, on: 2 }); } }, // 歯車を まく（3つまで）
+    ai(st, f, m, T, c) { return (!f.ks || (f.ks.gw | 0) < 3) && c.adx > 200 && c.r < 0.14 ? { hold: B.D } : null; } });
+  defineKind('gearhit', { melee: true, tick(st, f, C, m, fr) { if (fr === m.s) f.vx = f.face * (m.v + (f.ks ? f.ks.gw | 0 : 0) * 1.6); if (fr === m.s + m.a && f.ks) f.ks.gw = 0; }, // まいた ぶんだけ、強く 遠くへ
+    boxes(A, m, fr) { if (fr < m.s || fr >= m.s + m.a) return null; const g = A.ks ? A.ks.gw | 0 : 0; return { hbs: m.hb, p: g ? Object.assign({}, m, { dmg: rd(m.dmg + g * 3), bkb: m.bkb + g * 3, kbg: m.kbg + g * 4 }) : m, t: 0 }; },
+    ai(st, f, m, T, c) { return c.adx < 120 && c.ady < 50 && c.r < 0.35 ? { hold: c.faceT > 0 ? B.R : B.L } : null; } });
+  defineKind('glow', { melee: true, boxes(A, m, fr) { // ひかる：ダメージが たまっているほど、大きく 強い
+    if (fr < m.s || fr >= m.s + m.a) return null; const q = Math.min(1, A.pct / 130), h = -CH[A.ch].h / 2; return { hbs: [[0, h, 0, h, rd(m.r0 + q * m.r1)]], p: Object.assign({}, m, { dmg: rd(m.dmg + q * 6), bkb: rd(m.bkb + q * 6), kbg: rd(m.kbg + q * 8) }), t: 0 }; },
+    ai(st, f, m, T, c) { return c.adx < 44 + Math.min(1, f.pct / 130) * 40 && c.ady < 60 && c.r < 0.35 ? { hold: B.D } : null; } });
+  defineKind('fanflame', { tick(st, f, C, m, fr) { // あおぐ：自分の 火の粉が、いっせいに 大きく はじける
+    if (fr !== m.s) return; for (const p of st.pr) if (p.o === f.i && p.k === 'ember' && !p.dead && !p.bg) { p.bg = 1; p.r = 34; p.y -= 14; p.life = 9; p.on = 40; p.gn = 9; p.dmg = m.dmg; p.bkb = m.bkb; p.kbg = m.kbg; p.ang = m.ang; delete p.hs; ev(st, { t: 'tick', x: p.x, y: p.y }); } },
+    ai(st, f, m, T, c) { if (!T) return null; for (const p of st.pr) if (p.o === f.i && p.k === 'ember' && p.on && !p.bg && Math.abs(p.x - T.x) < 48 && Math.abs(p.y - T.y) < 60) return c.r < 0.6 ? { hold: B.D } : null; return null; } });
   defineKind('swap', { tick(st, f, C, m, fr) { // うらがえし：いちばん近い相手と 場所を 入れかえる（自分が ゆかに いる ときだけ：場外から 相手を 落とす 手には 使えない）
     if (fr !== m.s || f.gr < 0) return; let b = null, bd = m.range;
     for (const F of st.fighters) { if (F.i === f.i || (st.tm && st.tm[F.i] === st.tm[f.i]) || ['dead', 'out', 'rez', 'held', 'grab'].indexOf(F.s) >= 0 || F.inv > 0) continue; const d = hyp(F.x - f.x, F.y - f.y); if (d < bd) { bd = d; b = F; } }
@@ -630,6 +661,23 @@
     cx.free = true; const k = ksOf(f);
     if (fr === m.s) { f.gr = -1; f.ffl = false; const t = ledgeAim(st, f, C); k.dx = cx.ax || sgn(t.hx - f.x) || f.face; f.face = k.dx; k.nb = 0; k.lx = f.x; }
     if (fr > m.s && fr < m.s + m.a) { if (k.nb < m.n && Math.abs(f.x - k.lx) < 0.4 * m.sp && fr > m.s + 3) { k.nb++; f.vy = -m.rv; k.dx = -k.dx * 0.4; f.vx = k.dx * 2; ev(st, { t: 'tick', x: f.x, y: f.y }); } else { f.vx = (k.dx > 0 ? 1 : -1) * (k.nb ? Math.max(1.6, m.sp * 0.5) : m.sp); if (!k.nb) f.vy = Math.min(f.vy, -1.6); } cx.grav = 0.1; k.lx = f.x; } } });
+  RK('stairs', { tick(st, f, C, m, fr, cx) { // 灯りの かいだん：1だんずつ、のぼっては ちょっと とまる（だんごとに むきを えらべる）
+    cx.free = true; const k = ksOf(f), T = fr - m.s; if (T === 0) { f.gr = -1; f.ffl = false; }
+    if (T >= 0 && T < m.a) { cx.grav = 0; const q = T % m.per; if (q === 0) { const t = ledgeAim(st, f, C); k.dx = cx.ax || (Math.abs(t.hx - f.x) > 20 ? sgn(t.hx - f.x) : 0); if (k.dx) f.face = k.dx; ev(st, { t: 'tick', x: f.x, y: f.y }); } if (q < m.on) { f.vx = k.dx * m.sp; f.vy = -m.rv; } else { f.vx = 0; f.vy = 0; } } } });
+  RK('burner', { hold: true, tick(st, f, C, m, fr, cx) { // 気球の 火：おしているあいだ、ぽっ ぽっと 火をふいて、だんだん 上がる
+    cx.free = true; const k = ksOf(f); if (fr === m.s) { f.gr = -1; f.ffl = false; k.fu = m.fuel; f.vy = Math.min(f.vy, 0); }
+    if (fr >= m.s) { if ((cx.inp & B.S) && k.fu > 0) { if (k.fu % m.per === 0) { f.vy = -m.rv; ev(st, { t: 'tick', x: f.x, y: f.y }); } k.fu--; f.mf = m.s + 1; cx.grav = 0; f.vy *= 0.94; steer(f, cx.ax * m.dv, 0.06); } else f.mf = m.t; } } });
+  RK('gravwell', { tick(st, f, C, m, fr, cx) { // 重さの うず：ゆっくり まっすぐ のぼり、近くの相手も いっしょに 引きあげる
+    cx.free = true; if (fr === m.s) { f.gr = -1; f.ffl = false; }
+    if (fr >= m.s && fr < m.s + m.a) { cx.grav = 0; f.vy = -m.rv * Math.min(1, (fr - m.s + 1) / 10); steer(f, cx.ax * m.dv, 0.12);
+      for (const F of st.fighters) { if (F.i === f.i || (st.tm && st.tm[F.i] === st.tm[f.i]) || ['dead', 'out', 'rez', 'held', 'grab', 'ledge'].indexOf(F.s) >= 0 || F.inv > 0) continue; const dx = f.x - F.x, d = hyp(dx, f.y - F.y); if (d < m.rad && d > 1) { F.vx = clamp(rd(F.vx + dx / d * 0.5), -6, 6); if (F.gr < 0) F.vy = clamp(rd(F.vy - 0.55), -m.rv, 9); } } } } });
+  RK('loop', { hz: true, tick(st, f, C, m, fr, cx) { // ちゅうがえり：大きな わを えがいて、もとの 高さより 上へ
+    cx.free = true; const k = ksOf(f), T = fr - m.s;
+    if (T === 0) { f.gr = -1; f.ffl = false; const t = ledgeAim(st, f, C); k.dx = cx.ax || (Math.abs(t.hx - f.x) > 20 ? sgn(t.hx - f.x) : f.face); k.lx = 0; k.ly = 0; f.face = k.dx; }
+    if (T >= 0 && T < m.a) { cx.grav = 0; const q = (T + 1) / m.a, a = V(Math.floor(360 * q) % 360), nx = k.dx * (-a[1] * m.L + m.W * q), ny = -m.L * (1 - a[0]) - m.U * q; f.vx = rd(nx - k.lx); f.vy = rd(ny - k.ly); k.lx = nx; k.ly = ny; } } });
+  RK('zigzag', { tick(st, f, C, m, fr, cx) { // 星の ひかり：右へ 左へ、カクカク おれながら のぼる（むきを 入れると、そちらへ よっていく）
+    cx.free = true; const k = ksOf(f), T = fr - m.s; if (T === 0) { f.gr = -1; f.ffl = false; const t = ledgeAim(st, f, C); k.dx = Math.abs(t.hx - f.x) > 20 ? sgn(t.hx - f.x) : f.face; }
+    if (T >= 0 && T < m.a) { cx.grav = 0; const q = Math.floor(T / m.per); if (T % m.per === 0) ev(st, { t: 'tick', x: f.x, y: f.y }); const w = q % 2 ? -1 : 1, d = cx.ax || k.dx; f.vx = rd(d * (w > 0 ? m.sp : -m.sp * 0.35)); f.vy = -m.rv; f.face = f.vx > 0 ? 1 : -1; } } });
   RK('spinup', { melee: true, tick(st, f, C, m, fr, cx) { // まわるはねで、ゆっくり上がる。まわりに連続ヒット（おそくて、やられやすい）
     cx.free = true; if (fr === m.s) { f.gr = -1; f.ffl = false; }
     if (fr >= m.s && fr < m.s + m.a) { const T = fr - m.s; cx.grav = 0; f.vy = -m.rv; steer(f, cx.ax * m.dv, 0.1); if (T % 8 === 0) f.mh = []; } } });
@@ -1900,7 +1948,7 @@
   }
   const hashStr = st => { const h = hash(st); return h[0].toString(16).padStart(8, '0') + h[1].toString(16).padStart(8, '0'); };
   // NETV：決まった結果が変わる直しをしたら上げる。ちがう版どうしではオンライン対戦をしない（ずれてしまうので）
-  const NETV = 8;
+  const NETV = 9;
   // 種つきの入力（テスト用）：ランダムに押す
   function randInput(st, i) {
     const r = rnd(st); let b = 0;

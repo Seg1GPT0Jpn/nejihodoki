@@ -23,8 +23,8 @@ function go(st, n, ia, ib) { const evs = []; for (let i = 0; i < n; i++) { const
 const hits = evs => evs.filter(e => e.t === 'hit');
 function idleAll(st) { go(st, 30, 0, 0); }
 
-test('the roster: 58 toys (18 + 32 newer + 8 guests from the other games) + a boss, 5 stages, original names, every toy has the 12 normals, the ground extras, 4 specials, a grab and a dash grab', () => {
-  eq(E.CHAR_IDS.length, 58); eq(E.STAGE_IDS.length, 10); eq(E.STAGE_CORE.length, 5);
+test('the roster: 65 toys (18 + 32 newer + 15 guests from the other games) + a boss, 5 stages, original names, every toy has the 12 normals, the ground extras, 4 specials, a grab and a dash grab', () => {
+  eq(E.CHAR_IDS.length, 65); eq(E.STAGE_IDS.length, 10); eq(E.STAGE_CORE.length, 5);
   const names = new Set();
   for (const id of E.CHAR_IDS.concat(['junk'])) {
     const c = E.CH[id]; ok(c.name.ja && c.name.en && c.short.ja && c.short.en && c.desc.ja && c.desc.en, id + ' text');
@@ -34,7 +34,7 @@ test('the roster: 58 toys (18 + 32 newer + 8 guests from the other games) + a bo
     ok(c.tag.ja && c.tag.en && c.stats.speed >= 1 && c.stats.recov <= 5, id + ' tag and stats');
     ok(c.weight >= 60 && c.weight <= 170 && c.w >= 26 && c.h >= 30, id + ' body');
   }
-  eq(names.size, 59, 'distinct names');
+  eq(names.size, 66, 'distinct names');
   // every toy has its own role: no two toys share the same (kit, weight, run speed, jump) fingerprint
   const fp = new Set(E.CHAR_IDS.map(id => { const c = E.CH[id]; return [c.weight, c.run, c.jump, c.jmax || 1, c.kit.reach, c.sp.N.kind, c.sp.S.kind, c.sp.U.kind, c.sp.D.kind].join('/'); })); eq(fp.size, E.CHAR_IDS.length, 'distinct fingerprints');
   const kinds = new Set(); for (const id of E.CHAR_IDS) for (const k of ['N', 'S', 'U', 'D']) kinds.add(E.CH[id].sp[k].kind);
@@ -596,7 +596,7 @@ const cpus = st => st.fighters.map((f, i) => (f.ch === 'bag' ? 0 : E.cpu(st, i))
 test('items, orbs, gauge, stamina, teams and hazards: 60 CPU matches finish, stay finite, and use everything', () => {
   const all = {};
   for (let i = 0; i < 60; i++) {
-    const n = 2 + i % 3, fighters = [0, 1, 2, 3].slice(0, n).map(k => ({ ch: E.CHAR_IDS[(i * 7 + k * 13) % 58], lvl: 3 }));
+    const n = 2 + i % 3, fighters = [0, 1, 2, 3].slice(0, n).map(k => ({ ch: E.CHAR_IDS[(i * 7 + k * 13) % 65], lvl: 3 }));
     const { st, seen } = run1({ seed: i * 99 + 1, stage: E.STAGE_IDS[i % 10] + (i % 7 === 0 ? '_f' : ''), fighters, stocks: 2, items: 1 + i % 3, fs: i % 2 ? 'orb' : 'gauge', hp: i % 9 === 4 ? 150 : 0, teams: n === 4 && i % 2 ? [0, 0, 1, 1] : null }, cpus);
     ok(st.over, 'match ' + i + ' ends'); for (const f of st.fighters) ok([f.x, f.y, f.vx, f.vy, f.pct].every(Number.isFinite), 'finite ' + i); for (const k in seen) all[k] = (all[k] || 0) + seen[k];
   }
@@ -606,8 +606,8 @@ test('plain matches carry none of the new state, and matches with items are repe
   const st = E.create({ seed: 1, fighters: [{ ch: 'robo' }, { ch: 'duck' }] }); for (const k of ['it', 'io', 'fsg', 'tm', 'hp', 'sp', 'mob']) ok(!(k in st), 'no ' + k);
   const o = () => ({ seed: 77, stage: 'arcade', items: 3, fs: 'orb', fighters: [{ ch: 'cat', lvl: 3 }, { ch: 'wiz', lvl: 3 }, { ch: 'bomb', lvl: 3 }] }); const a = run1(o(), cpus, 3000).st, b = run1(o(), cpus, 3000).st; eq(E.hashStr(a), E.hashStr(b));
 });
-test('showstoppers: all 58 toys have one (6 kinds, unique names), and each works on a rival in reach', () => {
-  const N = new Set(); for (const id of E.CHAR_IDS) { const q = E.ITM.FINAL[id]; ok(q && E.ITM.TYPES.indexOf(q[0]) >= 0 && q[1] && q[2], id); N.add(q[1]); N.add(q[2]); } eq(N.size, 116);
+test('showstoppers: all 65 toys have one (6 kinds, unique names), and each works on a rival in reach', () => {
+  const N = new Set(); for (const id of E.CHAR_IDS) { const q = E.ITM.FINAL[id]; ok(q && E.ITM.TYPES.indexOf(q[0]) >= 0 && q[1] && q[2], id); N.add(q[1]); N.add(q[2]); } eq(N.size, 130);
   for (const id of E.CHAR_IDS) {
     const st = E.create({ seed: 3, stage: 'bench', fs: 'orb', fighters: [{ ch: id }, { ch: 'duck' }] }), [a, b] = st.fighters; a.x = -60; b.x = 40; for (let k = 0; k < 20; k++) E.step(st, [0, 0]); a.face = 1; a.fr = 1; let top = 0, big = 0, home = 0;
     for (let k = 0; k < 420; k++) { E.step(st, [k === 1 ? E.B.S : 0, 0]); top = Math.max(top, b.pct); big = Math.max(big, a.gi | 0); if (k === 400) home = a.stk === 3 && a.s !== 'final' && b.s !== 'bound'; }

@@ -34,7 +34,7 @@ function recDist(a, b) {
 }
 const FLOOR = 10;
 
-test('recovery kinds: 31 different up-special kinds over 58 toys, at most 2 toys per kind, every kind is a registered recovery (or the old rise / warp), each toy declares how far it reaches (rr)', () => {
+test('recovery kinds: 36 different up-special kinds over 65 toys, at most 2 toys per kind, every kind is a registered recovery (or the old rise / warp), each toy declares how far it reaches (rr)', () => {
   const kinds = {}; for (const id of IDS) { const m = E.MOVES[id].spU; (kinds[m.kind] = kinds[m.kind] || []).push(id); ok(m.kind === 'rise' || m.kind === 'tele' || (E.KINDS[m.kind] && E.KINDS[m.kind].recovery), id + ' ' + m.kind); if (id !== 'robo') ok(m.rr > 0, id + ' has rr'); }
   console.log('    recovery kinds: ' + Object.keys(kinds).length + ' of ' + IDS.length + ' toys; shared: ' + Object.entries(kinds).filter(([k, v]) => v.length > 1).map(([k, v]) => k + '(' + v.join('/') + ')').join(' '));
   ok(Object.keys(kinds).length >= 30, 'kinds ' + Object.keys(kinds).length);

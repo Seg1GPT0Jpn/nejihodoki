@@ -703,6 +703,92 @@
     spr: { legs: { k: 'wheels' }, arms: { sx: 18, sy: -26, rx: 27, ry: -18, w: 6, c: 'k', hand: 'ball' }, back: [{ t: 'box', x: -4, y: -62, w: 22, h: 5, r: 2, c: '#8a8f98', lw: 1.6 }],
       body: [{ t: 'box', x: 0, y: -34, w: 48, h: 50, r: 10, c: 'a' }, { t: 'box', x: 0, y: -18, w: 48, h: 13, r: 3, c: 'b', lw: 1.6 }, { t: 'box', x: 4, y: -40, w: 34, h: 18, r: 4, c: '#24344e', lw: 1.8 }, { t: 'box', x: 4, y: -54, w: 18, h: 5, r: 2, c: '#ffd23f', lw: 1.2 }, { t: 'circ', x: -12, y: -18, r: 4, c: '#fff3b0', lw: 1.4 }, { t: 'circ', x: 17, y: -18, r: 4, c: '#fff3b0', lw: 1.4 }], eyes: [{ x: -2, y: -40, r: 3.6 }, { x: 12, y: -40, r: 3.6 }] } });
 
+  // ---- 「ぐるぐる星わたり」の なかまたち（ピップと あわせて 8人）
+  B1('tomori', { from: 'galaxy', name: T2('あかりもりの トモリ', 'Wick the Lamplighter'), short: T2('トモリ', 'Wick'), tag: T2('灯りを おいて まもる', 'Lamps that pulse'),
+    desc: T2('「ぐるぐる星わたり」から さんせん。足もとに 灯りを 2つまで おける。灯りは ついたり きえたりして、ついた ときに 近くの相手を はじく。長い あかり棒で まを とって、灯りの かいだんで のぼる。', 'From "Round and Round the Stars". Sets down up to two lamps that flash on and off, knocking back anyone near when they light. Keeps rivals away with a long lighting pole and climbs a stair of lights.'),
+    color: '#1f5560', color2: '#e0a52e', w: 30, h: 76, weight: 98, run: 2.9, acc: 0.42, air: 2.5, aacc: 0.19, jump: 10.4, dj: 9.4, grav: 0.4, fall: 7.4, ff: 11.4, jmax: 2, stats: { speed: 2, power: 3, weight: 3, reach: 5, recov: 3 }, arch: 'trap', sig: 'pulse-lamps', ul: { w: 2 },
+    kit: { tpl: 'blade', pw: 1.08, sp: 0.98, ov: { jab: { hb: [[24, -44, 54, -46, 10]] }, utilt: { hb: [[14, -62, 4, -104, 15]] }, dtilt: { hb: [[24, -6, 82, -6, 9]] }, usmash: { hb: [[22, -44, -4, -100, 21]] }, bair: { ang: 150 } } },
+    sp: {
+      N: sp({ kind: 'proj', fx: 'cast', s: 11, a: 1, t: 34, proj: { sp: 5.4, vy: -1.6, g: 0.08, r: 10, life: 60, dmg: 5, bkb: 11, kbg: 12, ang: 55, kind: 'flame' } }),
+      S: sp({ kind: 'melee', fx: 'slash', s: 12, a: 5, t: 42, dmg: 10, bkb: 19, kbg: 27, ang: 42, hb: [[28, -54, 98, -40, 11]] }),
+      U: sp({ rr: 190, kind: 'stairs', fx: 'cast', s: 7, a: 39, t: 54, per: 13, on: 7, sp: 5.4, rv: 9.0, dmg: 0, hb: [] }),
+      D: sp({ kind: 'zone', fx: 'cast', s: 14, a: 1, t: 40, proj: { kind: 'tomoshibi', r: 9, life: 320, dmg: 4, bkb: 13, kbg: 12, ang: 68, max: 2, ox: 30, oy: 26, stay: 1, pierce: 1, rh: 50 } }),
+    },
+    spr: { legs: { k: 'legs', c: '#8f5a2c', w: 5.4 }, arms: { sx: 10, sy: -42, rx: 18, ry: -34, w: 5.6, c: 'a', hand: 'stick' }, back: [{ t: 'poly', pts: [-6, -46, -24, -38, -20, -28, -5, -38], c: 'b', anim: 'wag' }],
+      body: [{ t: 'poly', pts: [-8, -46, 9, -46, 17, -8, -16, -8], c: 'a' }, { t: 'line', x0: -14, y0: -11, x1: 15, y1: -11, w: 3, c: '#2f7a80' }, { t: 'circ', x: 5, y: -34, r: 1.8, c: '#c79a45', lw: 0 }, { t: 'circ', x: 6, y: -25, r: 1.8, c: '#c79a45', lw: 0 }, { t: 'box', x: 1, y: -46, w: 22, h: 7, r: 3, c: 'b', lw: 1.6 }, { t: 'ell', x: 1, y: -60, w: 26, h: 24, c: '#fff0c0' }, { t: 'poly', pts: [-15, -69, 17, -69, 7, -80, -5, -80], c: '#8a6426' }, { t: 'box', x: 1, y: -49, w: 24, h: 4, r: 1, c: '#c79a45', lw: 1.4 }, { t: 'circ', x: 1, y: -83, r: 3, c: '#c79a45', lw: 1.4 }], eyes: [{ x: -2, y: -60, r: 3.2 }, { x: 8, y: -60, r: 3.2 }] } });
+  B1('ponpo', { from: 'galaxy', name: T2('ちいさな気球 ポンポ', 'Pom the Little Balloon'), short: T2('ポンポ', 'Pom'), tag: T2('すな袋を おとして ふわり', 'Drops ballast, floats up'),
+    desc: T2('「ぐるぐる星わたり」から さんせん。下とくぎで すな袋を 下へ おとし、かるくなって ふわっと うく。うちわの ような そよ風で、相手を よこへ おしだす。とても かるいけれど、空では しぶとい。', 'From "Round and Round the Stars". Down-special drops a sandbag straight down and bobs upward. A growing breeze shoves rivals sideways. Very light, but hard to bring down in the air.'),
+    color: '#ff8f6b', color2: '#fff4de', w: 36, h: 62, weight: 84, run: 3.2, acc: 0.4, air: 3.4, aacc: 0.2, jump: 9.0, dj: 8.6, grav: 0.31, fall: 5.4, ff: 7.6, jmax: 4, stats: { speed: 2, power: 3, weight: 1, reach: 2, recov: 5 }, arch: 'air', sig: 'ballast-bob', ul: { w: 4 },
+    kit: { tpl: 'floaty', pw: 1.75, ov: { nair: { hb: [[0, -38, 0, -38, 30]], a: 12 }, uair: { hb: [[-12, -66, 12, -66, 20]] }, fsmash: { hb: [[20, -30, 62, -36, 20]] }, dair: { a: 9 } } },
+    sp: {
+      N: sp({ kind: 'proj', fx: 'puff', s: 12, a: 1, t: 34, proj: { sp: 7.6, vy: 0, g: 0, r: 12, life: 46, dmg: 4.6, bkb: 13, kbg: 10, ang: 22, kind: 'breeze', pierce: 1, rh: 99 } }),
+      S: sp({ kind: 'dash', fx: 'body', s: 11, a: 14, t: 44, v: 7.0, dmg: 8, bkb: 18, kbg: 22, ang: 58, hb: [[0, -40, 10, -40, 24]] }),
+      U: sp({ rr: 180, kind: 'burner', fx: 'puff', s: 6, a: 4, t: 66, fuel: 56, per: 14, rv: 6.4, dv: 3.2, dmg: 0, hb: [] }),
+      D: sp({ kind: 'ballast', fx: 'body', s: 9, a: 1, t: 36, rv: 6.4, hb: [], proj: { sp: 0, vy: 3, g: 0.55, r: 13, life: 70, dmg: 8, bkb: 18, kbg: 22, ang: -70, kind: 'sandbag' } }),
+    },
+    spr: { legs: { k: 'none' }, arms: { sx: 9, sy: -10, rx: 15, ry: -6, w: 4.4, c: '#ffe3a0', hand: 'ball' }, back: [{ t: 'line', x0: -8, y0: -14, x1: -12, y1: -28, w: 1.8, c: '#8f5a2c' }, { t: 'line', x0: 8, y0: -14, x1: 12, y1: -28, w: 1.8, c: '#8f5a2c' }],
+      body: [{ t: 'box', x: 0, y: -8, w: 22, h: 14, r: 3, c: '#c98a4b' }, { t: 'box', x: 0, y: -15, w: 26, h: 4, r: 2, c: '#8f5a2c', lw: 1.4 }, { t: 'ell', x: 0, y: -46, w: 42, h: 42, c: 'a' }, { t: 'ell', x: 0, y: -46, w: 25, h: 42, c: 'b', lw: 1.2 }, { t: 'ell', x: 0, y: -46, w: 9, h: 42, c: 'a', lw: 1 }, { t: 'poly', pts: [-7, -27, 7, -27, 5, -21, -5, -21], c: '#c98a4b', lw: 1.4 }, { t: 'ell', x: -9, y: -39, w: 7, h: 4, c: '#ff9ab5', lw: 0 }, { t: 'ell', x: 14, y: -39, w: 6, h: 4, c: '#ff9ab5', lw: 0 }], eyes: [{ x: -4, y: -45, r: 3.6 }, { x: 9, y: -45, r: 3.6 }] } });
+  B1('yomu', { from: 'galaxy', name: T2('ほんのむし ヨム', 'Page the Bookworm'), short: T2('ヨム', 'Page'), tag: T2('相手の わざを よんで まねる', 'Reads and copies shots'),
+    desc: T2('「ぐるぐる星わたり」から さんせん。とくぎボタンで、いちばん近い相手の 飛び道具を その場で よんで まねる。飛び道具を もたない相手には 手紙を とばす。あつい本で ドンとたたき、ページに かくれて 消える。', 'From "Round and Round the Stars". Special reads the nearest rival and copies their projectile on the spot; against rivals without one it sends a letter. Slams with a thick book and slips away between the pages.'),
+    color: '#9bd07a', color2: '#4a2f78', w: 40, h: 50, weight: 88, run: 2.6, acc: 0.44, air: 2.9, aacc: 0.23, jump: 10.0, dj: 9.8, grav: 0.42, fall: 7.8, ff: 11.8, jmax: 2, stats: { speed: 2, power: 3, weight: 2, reach: 3, recov: 3 }, arch: 'trick', sig: 'read-and-copy', ul: { w: 6 },
+    kit: { tpl: 'zoner', pw: 1.18, sp: 1.0, ov: { ftilt: { hb: [[20, -30, 58, -26, 16]] }, utilt: { hb: [[-22, -52, 30, -70, 19]] }, dsmash: { hb: [[32, -10, 58, -10, 18], [-40, -10, -66, -10, 18]] }, bair: { reach: 1.4 } } },
+    sp: {
+      N: sp({ kind: 'copy', cp: 0.95, fx: 'cast', s: 13, a: 1, t: 38, hb: [], proj: { sp: 8.4, vy: -0.6, g: 0.02, r: 10, life: 56, dmg: 5, bkb: 11, kbg: 12, ang: 40, kind: 'letter' } }),
+      S: sp({ kind: 'melee', fx: 'lid', s: 14, a: 5, t: 44, dmg: 11, bkb: 21, kbg: 28, ang: 50, hb: [[24, -58, 58, -12, 20]] }),
+      U: sp({ rr: 188, kind: 'tele', fx: 'cast', s: 14, a: 1, t: 42, td: 205, dd: [1, -1], help: true, dmg: 0, bkb: 0, kbg: 0, hb: [] }),
+      D: sp({ kind: 'melee', fx: 'spin', s: 9, a: 9, t: 40, dmg: 8, bkb: 18, kbg: 20, ang: 76, hb: [[-26, -40, 26, -40, 26]] }),
+    },
+    spr: { legs: { k: 'none' }, arms: { sx: 10, sy: -22, rx: 19, ry: -16, w: 4.6, c: 'A', hand: 'ball' }, back: [{ t: 'ell', x: -26, y: -7, w: 16, h: 13, c: '#83bd66' }, { t: 'ell', x: -16, y: -9, w: 19, h: 17, c: 'a' }, { t: 'ell', x: -5, y: -10, w: 20, h: 20, c: '#83bd66' }],
+      body: [{ t: 'ell', x: 5, y: -15, w: 22, h: 26, c: 'a' }, { t: 'box', x: 18, y: -12, w: 15, h: 18, r: 2, c: '#7a4fb0' }, { t: 'box', x: 19, y: -12, w: 9, h: 11, r: 1, c: '#fbf3dc', lw: 0 }, { t: 'ell', x: 6, y: -34, w: 31, h: 28, c: 'A' }, { t: 'poly', pts: [-14, -48, 6, -56, 27, -48, 6, -42], c: 'b' }, { t: 'line', x0: 24, y0: -48, x1: 25, y1: -37, w: 1.8, c: '#ffd24a' }, { t: 'circ', x: 1, y: -34, r: 6.2, c: '#ffffff', lw: 2 }, { t: 'circ', x: 14, y: -34, r: 6.2, c: '#ffffff', lw: 2 }], eyes: [{ x: 1, y: -34, r: 3 }, { x: 14, y: -34, r: 3 }] } });
+  B1('katatsu', { from: 'galaxy', name: T2('はぐるま工房の カタツ', 'Cogwell the Tinkerer'), short: T2('カタツ', 'Cogwell'), tag: T2('歯車を まいて ためる', 'Winds up its gears'),
+    desc: T2('「ぐるぐる星わたり」から さんせん。下とくぎで からの歯車を まく（3つまで）。まいた ぶんだけ、よことくぎの 体あたりが 強く、遠くまで とどく。ころがる歯車は、進むほど 速くなる。', 'From "Round and Round the Stars". Down-special winds the gears in its shell, up to three times; each one makes the side-special ram stronger and longer. Its rolling cog speeds up as it goes.'),
+    color: '#c79a45', color2: '#e3b98a', w: 46, h: 48, weight: 126, run: 3.5, acc: 0.46, air: 2.7, aacc: 0.2, jump: 9.4, dj: 9.0, grav: 0.5, fall: 8.8, ff: 14.0, jmax: 2, stats: { speed: 1, power: 5, weight: 5, reach: 2, recov: 2 }, arch: 'power', sig: 'gear-stock', ul: { w: 8 },
+    kit: { tpl: 'bulk', pw: 1.8, ov: { jab: { hb: [[24, -22, 40, -22, 14]] }, ftilt: { hb: [[22, -34, 56, -22, 17]] }, utilt: { hb: [[-18, -48, 14, -62, 20]] }, dtilt: { hb: [[24, -8, 50, -8, 13]] }, nair: { hb: [[-8, -26, -8, -26, 32]], a: 12 } } },
+    sp: {
+      N: sp({ kind: 'proj', fx: 'cast', s: 15, a: 1, t: 42, proj: { sp: 3.6, vy: 0, g: 0.5, r: 13, life: 120, dmg: 6, bkb: 14, kbg: 15, ang: 60, kind: 'gear' } }),
+      S: sp({ kind: 'gearhit', fx: 'body', s: 9, a: 11, t: 38, v: 6.2, dmg: 9, bkb: 17, kbg: 20, ang: 42, hb: [[4, -24, 30, -24, 21]] }),
+      U: sp({ rr: 200, kind: 'glide', fx: 'prop', s: 9, a: 20, t: 74, rv: 9.0, dv: 2.9, dmg: 0, hb: [] }),
+      D: sp({ kind: 'windup', fx: 'cast', s: 11, a: 1, t: 24, hb: [] }),
+    },
+    spr: { legs: { k: 'none' }, arms: { sx: 14, sy: -18, rx: 22, ry: -12, w: 4.8, c: 'b', hand: 'ball' }, back: [{ t: 'ell', x: -2, y: -5, w: 52, h: 12, c: 'b' }, { t: 'star', x: -9, y: -27, r: 24, n: 10, c: '#8a6426', anim: 'spin' }],
+      body: [{ t: 'circ', x: -9, y: -27, r: 18, c: 'a' }, { t: 'circ', x: -9, y: -27, r: 9, c: '#fff0a0', lw: 1.8 }, { t: 'circ', x: -9, y: -27, r: 3.4, c: '#8a6426', lw: 0 }, { t: 'line', x0: 12, y0: -40, x1: 9, y1: -52, w: 3, c: 'b' }, { t: 'line', x0: 20, y0: -40, x1: 23, y1: -52, w: 3, c: 'b' }, { t: 'circ', x: 9, y: -53, r: 3.4, c: '#8fd0ff', lw: 1.4 }, { t: 'circ', x: 23, y: -53, r: 3.4, c: '#8fd0ff', lw: 1.4 }, { t: 'ell', x: 16, y: -30, w: 25, h: 25, c: '#f0cca0' }, { t: 'box', x: 16, y: -41, w: 24, h: 6, r: 2, c: '#6a4a30', lw: 1.6 }, { t: 'ell', x: 19, y: -23, w: 15, h: 6, c: 'w', lw: 1 }], eyes: [{ x: 13, y: -31, r: 3 }, { x: 22, y: -31, r: 3 }] } });
+  B1('hika', { from: 'galaxy', name: T2('星のたね ヒカ', 'Glim the Star Seed'), short: T2('ヒカ', 'Glim'), tag: T2('ピンチほど まぶしい', 'Brighter in a pinch'),
+    desc: T2('「ぐるぐる星わたり」から さんせん。とても ちいさい 星のたね。下とくぎの ひかりは、ダメージが たまっているほど 大きく 強くなる。なげた たねは、おちた ところで 芽を 出して まちぶせる。', 'From "Round and Round the Stars". A very small star seed. The more damage it has taken, the bigger and stronger its down-special glow. Thrown seeds sprout where they land and lie in wait.'),
+    color: '#ffd24a', color2: '#58b85c', w: 26, h: 40, weight: 64, run: 4.5, acc: 0.7, air: 3.5, aacc: 0.32, jump: 11.6, dj: 11.0, grav: 0.45, fall: 7.0, ff: 10.6, jmax: 3, stats: { speed: 5, power: 2, weight: 1, reach: 1, recov: 5 }, arch: 'rush', sig: 'pinch-glow', ul: { w: 10 },
+    kit: { tpl: 'swift', pw: 1.04, fx: 'kick', ov: { jab: { hb: [[16, -18, 30, -18, 12]] }, ftilt: { hb: [[14, -16, 44, -16, 13]] }, utilt: { hb: [[-12, -38, 12, -50, 15]] }, fsmash: { hb: [[16, -18, 48, -20, 18]] }, nair: { a: 14 } } },
+    sp: {
+      N: sp({ kind: 'proj', fx: 'cast', s: 9, a: 1, t: 30, proj: { sp: 5.2, vy: -4.8, g: 0.3, r: 8, life: 90, dmg: 5, bkb: 14, kbg: 13, ang: 84, kind: 'seedling' } }),
+      S: sp({ kind: 'dash', fx: 'dash', s: 7, a: 11, t: 34, v: 11.0, dmg: 6, bkb: 15, kbg: 18, ang: 48, hb: [[-4, -18, 14, -18, 15]] }),
+      U: sp({ rr: 210, kind: 'zigzag', fx: 'spin', s: 4, a: 32, t: 48, per: 8, sp: 7.6, rv: 6.6, dmg: 0, hb: [] }),
+      D: sp({ kind: 'glow', fx: 'ring', s: 9, a: 6, t: 36, dmg: 6, bkb: 16, kbg: 18, ang: 60, r0: 32, r1: 34, hb: [[0, -18, 0, -18, 32]] }),
+    },
+    spr: { legs: { k: 'legs', c: '#ffb84a', w: 4.4 }, arms: { sx: 10, sy: -14, rx: 14, ry: -10, w: 4.4, c: 'A', hand: 'none' }, back: [{ t: 'circ', x: 0, y: -18, r: 21, c: 'rgba(255,225,120,.32)', lw: 0 }, { t: 'line', x0: 0, y0: -32, x1: 0, y1: -41, w: 2.6, c: 'b' }],
+      body: [{ t: 'ell', x: -7, y: -43, w: 15, h: 8, c: 'b', lw: 1.6, anim: 'wag' }, { t: 'ell', x: 7, y: -43, w: 15, h: 8, c: '#8fdc78', lw: 1.6, anim: 'wag' }, { t: 'poly', pts: [-12, -22, 0, -36, 12, -22], c: 'a' }, { t: 'ell', x: 0, y: -17, w: 28, h: 26, c: 'a' }, { t: 'ell', x: -3, y: -22, w: 12, h: 7, c: '#fff6c8', lw: 0 }, { t: 'ell', x: -7, y: -13, w: 5, h: 3, c: '#ff9ab5', lw: 0 }, { t: 'ell', x: 11, y: -13, w: 5, h: 3, c: '#ff9ab5', lw: 0 }], eyes: [{ x: -2, y: -18, r: 2.8 }, { x: 7, y: -18, r: 2.8 }] } });
+  B1('hoshiou', { from: 'galaxy', name: T2('よるの ほしの おうさま', 'The Star King of Night'), short: T2('おうさま', 'Star King'), tag: T2('夜の玉が 引きよせる', 'Night orb that pulls'),
+    desc: T2('「ぐるぐる星わたり」から さんせん。大きくて とても重い、夜の王さま。ゆっくり進む 夜の玉は、だんだん 大きくなって 相手を 引きよせる。のぼる ときは、近くの相手も いっしょに つれていく。', 'From "Round and Round the Stars". The huge, heavy king of the night. His slow night orb swells and draws rivals in, and when he rises he lifts anyone nearby along with him.'),
+    color: '#6b4ba8', color2: '#ffd24a', w: 58, h: 80, weight: 138, run: 2.7, acc: 0.3, air: 1.9, aacc: 0.12, jump: 9.8, dj: 8.2, grav: 0.44, fall: 9.0, ff: 13.0, jmax: 2, stats: { speed: 1, power: 5, weight: 5, reach: 3, recov: 2 }, arch: 'power', sig: 'night-pull', ul: { w: 14 },
+    kit: { tpl: 'bulk', pw: 1.05, ov: { jab: { hb: [[32, -44, 52, -44, 16]] }, ftilt: { hb: [[34, -46, 66, -40, 20]] }, usmash: { hb: [[-24, -92, 24, -92, 26]] }, bair: { reach: 1.2 }, dsmash: { hb: [[-62, -10, 62, -10, 17]] } } },
+    sp: {
+      N: sp({ kind: 'proj', fx: 'cast', s: 16, a: 1, t: 46, proj: { sp: 2.6, vy: 0, g: 0, r: 12, life: 130, dmg: 8, bkb: 18, kbg: 20, ang: 50, kind: 'dusk', rad: 120, pw: 0.45 } }),
+      S: sp({ kind: 'dash', fx: 'body', s: 19, a: 16, t: 58, v: 6.8, arm: 10, dmg: 12, bkb: 23, kbg: 28, ang: 40, hb: [[4, -40, 28, -40, 30]] }),
+      U: sp({ rr: 200, kind: 'gravwell', fx: 'cast', s: 11, a: 34, t: 54, rv: 7.0, dv: 2.4, rad: 130, dmg: 0, hb: [] }),
+      D: sp({ kind: 'pound', fx: 'body', s: 18, t: 60, fv: 13.4, dmg: 12, bkb: 20, kbg: 26, ang: -72, hb: [[0, 6, 0, 6, 32]], land: { a: 7, dmg: 11, bkb: 22, kbg: 24, ang: 74, hb: [[54, -8, 54, -8, 26], [-54, -8, -54, -8, 26]] } }),
+    },
+    spr: { legs: { k: 'legs', c: '#4a3180', w: 11 }, arms: { sx: 25, sy: -36, rx: 34, ry: -26, w: 12, c: '#5a3d96', hand: 'ball' }, back: [{ t: 'circ', x: 0, y: -42, r: 40, c: 'rgba(150,110,255,.2)', lw: 0 }],
+      body: [{ t: 'ell', x: 0, y: -40, w: 60, h: 62, c: 'a' }, { t: 'ell', x: 4, y: -36, w: 44, h: 42, c: '#8d6bd0', lw: 0 }, { t: 'ell', x: 0, y: -15, w: 54, h: 12, c: '#3a2668', lw: 1.6 }, { t: 'poly', pts: [-24, -64, -28, -86, -14, -74, 0, -92, 14, -74, 28, -86, 24, -64], c: 'b' }, { t: 'circ', x: 0, y: -71, r: 3.4, c: '#ff8aa0', lw: 1.2 }, { t: 'circ', x: -15, y: -69, r: 2.6, c: '#8fe6ff', lw: 1 }, { t: 'circ', x: 15, y: -69, r: 2.6, c: '#8fe6ff', lw: 1 }, { t: 'star', x: -20, y: -46, r: 3, c: '#fff0a0', lw: 0 }, { t: 'star', x: 22, y: -26, r: 3, c: '#fff0a0', lw: 0 }, { t: 'star', x: -16, y: -25, r: 2.4, c: '#fff0a0', lw: 0 }], eyes: [{ x: -4, y: -42, r: 5 }, { x: 14, y: -42, r: 5 }] } });
+  B1('torch', { from: 'galaxy', name: T2('ランプの トーチじい', 'Grandpa Torch'), short: T2('トーチじい', 'Torch'), tag: T2('火の粉を あおいで はじく', 'Fans embers into bursts'),
+    desc: T2('「ぐるぐる星わたり」から さんせん。投げた 火の粉は ゆかで 前へ 燃えうつる。下とくぎで あおぐと、のこっている 火の粉が いっせいに 大きく はじける。足は おそいけれど、うでは たしか。', 'From "Round and Round the Stars". Thrown embers land and spread forward along the floor. Down-special fans them, and every ember still burning bursts at once. Slow on his feet, but a steady hand.'),
+    color: '#6d4a34', color2: '#e5484f', w: 36, h: 66, weight: 112, run: 2.5, acc: 0.36, air: 2.2, aacc: 0.16, jump: 9.8, dj: 9.2, grav: 0.46, fall: 8.4, ff: 12.6, jmax: 2, stats: { speed: 2, power: 4, weight: 4, reach: 3, recov: 3 }, arch: 'zone', sig: 'fan-embers', ul: { w: 12 },
+    kit: { tpl: 'zoner', pw: 1.24, sp: 1.04, ov: { jab: { hb: [[22, -38, 38, -38, 14]] }, ftilt: { hb: [[20, -40, 60, -30, 15]], ang: 44 }, utilt: { hb: [[14, -56, -6, -88, 16]] }, dair: { ang: -76 }, fsmash: { hb: [[26, -58, 62, -18, 19]] } } },
+    sp: {
+      N: sp({ kind: 'proj', fx: 'cast', s: 14, a: 1, t: 40, proj: { sp: 4.4, vy: -4.0, g: 0.32, r: 10, life: 90, dmg: 3.4, bkb: 9, kbg: 9, ang: 72, kind: 'ember', stay: 1, pierce: 1, rh: 34 } }),
+      S: sp({ kind: 'melee', fx: 'slash', s: 13, a: 6, t: 44, dmg: 10, bkb: 20, kbg: 26, ang: 38, hb: [[22, -66, 62, -14, 17]] }),
+      U: sp({ rr: 175, kind: 'loop', fx: 'spin', s: 9, a: 34, t: 52, L: 62, W: 96, U: 118, dmg: 0, hb: [] }),
+      D: sp({ kind: 'fanflame', fx: 'lid', s: 12, a: 1, t: 38, dmg: 9, bkb: 19, kbg: 23, ang: 70, hb: [] }),
+    },
+    spr: { legs: { k: 'legs', c: '#4a3222', w: 6 }, arms: { sx: 13, sy: -32, rx: 20, ry: -23, w: 6.4, c: 'a', hand: 'baton' }, back: [],
+      body: [{ t: 'poly', pts: [-13, -38, 14, -38, 19, -7, -18, -7], c: 'a' }, { t: 'ell', x: 6, y: -20, w: 16, h: 18, c: '#8a6248', lw: 1.4 }, { t: 'box', x: 0, y: -37, w: 30, h: 8, r: 4, c: 'b' }, { t: 'box', x: 1, y: -54, w: 30, h: 27, r: 2, c: '#ffe6a8' }, { t: 'line', x0: -13, y0: -66, x1: -13, y1: -42, w: 3, c: '#c79a45' }, { t: 'line', x0: 15, y0: -66, x1: 15, y1: -42, w: 3, c: '#c79a45' }, { t: 'box', x: 1, y: -68, w: 36, h: 5, r: 1, c: '#c79a45', lw: 1.6 }, { t: 'poly', pts: [-10, -70, 12, -70, 5, -79, -3, -79], c: '#8a6426' }, { t: 'ell', x: 1, y: -47, w: 11, h: 6, c: 'w', lw: 1 }, { t: 'ell', x: 11, y: -47, w: 11, h: 6, c: 'w', lw: 1 }], eyes: [{ x: 1, y: -55, r: 3 }, { x: 11, y: -55, r: 3 }] } });
+
   // 第3弾の体の数字（重さ・速さ・ジャンプ・重力 など）：ほかのどの子ともちがうように、スクリプトで散らして決めた値（ちがいの数字 E.dist が全員 9 以上になる）
   const B2BODY = {"mirror": {"weight": 62, "run": 4.7, "jump": 12, "dj": 11.1, "grav": 0.5, "fall": 10, "air": 2.2, "acc": 0.66, "aacc": 0.14}, "sand": {"weight": 139, "run": 4.8, "jump": 9.5, "dj": 8.6, "grav": 0.5, "fall": 10.2, "air": 3.8, "acc": 0.42, "aacc": 0.34}, "shroom": {"weight": 129, "run": 3.3, "jump": 10.6, "dj": 9.7, "grav": 0.46, "fall": 10.2, "air": 3.2, "acc": 0.5, "aacc": 0.3}, "camp": {"weight": 70, "run": 3.3, "jump": 12.1, "dj": 11.2, "grav": 0.37, "fall": 6.8, "air": 3.3, "acc": 0.42, "aacc": 0.32}, "snow": {"weight": 132, "run": 4.4, "jump": 12.1, "dj": 11.2, "grav": 0.38, "fall": 6.6, "air": 2.3, "acc": 0.68, "aacc": 0.14}, "kite": {"weight": 102, "run": 4.3, "jump": 9.4, "dj": 8.5, "grav": 0.49, "fall": 8.4, "air": 3.8, "acc": 0.64, "aacc": 0.22}, "door": {"weight": 63, "run": 3.1, "jump": 12.1, "dj": 11.2, "grav": 0.46, "fall": 9.6, "air": 3.2, "acc": 0.68, "aacc": 0.34}, "pinball": {"weight": 67, "run": 4.6, "jump": 11.4, "dj": 10.5, "grav": 0.49, "fall": 9.8, "air": 3.8, "acc": 0.42, "aacc": 0.14}, "bomb": {"weight": 63, "run": 4.7, "jump": 9.2, "dj": 8.3, "grav": 0.37, "fall": 6.6, "air": 3.8, "acc": 0.7, "aacc": 0.14}, "ghost": {"weight": 136, "run": 3.4, "jump": 11.4, "dj": 10.5, "grav": 0.46, "fall": 7.2, "air": 2.5, "acc": 0.54, "aacc": 0.14}, "thunder": {"weight": 135, "run": 4.7, "jump": 12.2, "dj": 11.3, "grav": 0.48, "fall": 9.8, "air": 3.3, "acc": 0.66, "aacc": 0.34}, "cham": {"weight": 68, "run": 4.5, "jump": 11.5, "dj": 10.6, "grav": 0.45, "fall": 9.8, "air": 3.7, "acc": 0.54, "aacc": 0.28}, "magnet": {"weight": 65, "run": 4.1, "jump": 9.2, "dj": 8.3, "grav": 0.36, "fall": 6.6, "air": 2.2, "acc": 0.68, "aacc": 0.34}, "stamp": {"weight": 136, "run": 4.8, "jump": 9.5, "dj": 8.6, "grav": 0.37, "fall": 6.6, "air": 3.6, "acc": 0.66, "aacc": 0.32}, "plaster": {"weight": 129, "run": 4.7, "jump": 9.6, "dj": 8.7, "grav": 0.48, "fall": 6.6, "air": 3.5, "acc": 0.62, "aacc": 0.3}, "prism": {"weight": 139, "run": 3.6, "jump": 12.2, "dj": 11.3, "grav": 0.37, "fall": 6.6, "air": 3.7, "acc": 0.44, "aacc": 0.16}};
   for (const id of Object.keys(B2BODY)) Object.assign(CH[id], B2BODY[id]);
@@ -828,6 +914,13 @@
     unana: 'jab=f5 ftilt=d6 utilt=ri4 dtilt=cg fsmash=f4 nair=sp6 fair=d9 dair=po11',
     kinta: 'jab=f2 ftilt=lu5 utilt=pl:wave dtilt=lu6 fsmash=d13 nair=st dair=pd:wave',
     gatan: 'jab=f2 ftilt=cg utilt=pl:shell dtilt=pj:wave fsmash=d15 nair=st dair=po14',
+    tomori: 'jab=f2 ftilt=d6 utilt=ri6 dtilt=pj:flame fsmash=lu5 nair=sp6 fair=d8 dair=po12',
+    ponpo: 'jab=f3 ftilt=pj:puff utilt=ri3 dtilt=tr fsmash=f4 nair=st uair=st dair=po9',
+    yomu: 'jab=f3 ftilt=cg utilt=ri6 dtilt=pj:orb fsmash=f4 nair=st fair=lu4 dair=pd:cork',
+    katatsu: 'jab=f2 ftilt=pj:cork utilt=pl:shell dtilt=lu4 fsmash=lu8 nair=sp5 dair=po15',
+    hika: 'jab=f4 ftilt=lu7 utilt=ri7 dtilt=pj:orb fsmash=f3 nair=st uair=st dair=lu5',
+    hoshiou: 'jab=d7 ftilt=d9 utilt=pl:orb dtilt=cg fsmash=d18 nair=sp8 dair=po16',
+    torch: 'jab=d5 ftilt=pj:flame utilt=pl:flame dtilt=lu3 fsmash=f3 nair=sp6 dair=pd:flame',
     prism: 'jab=pj:orb ftilt=f3 utilt=pl:orb dtilt=lu5 fsmash=pj:orb nair=sp8 fair=d6 dair=po12',
   };
   for (const id of Object.keys(NRM2)) { const ov = CH[id].kit.ov = CH[id].kit.ov || {}; for (const part of NRM2[id].split(' ')) { const [k, c] = part.split('='); ov[k] = Object.assign({}, ov[k], RC(c, k)); } CH[id].rem = 2; }
