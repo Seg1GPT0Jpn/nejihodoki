@@ -1864,7 +1864,7 @@ if (DEBUG) {
     fps(ms) { return new Promise(res => { let f = 0; const t0 = performance.now(); const tick = () => { f++; if (performance.now() - t0 < ms) requestAnimationFrame(tick); else res(Math.round(f * 1000 / (performance.now() - t0))); }; requestAnimationFrame(tick); }); },
     thumbScene() {
       store.set(HOWTO_KEY, '1'); document.body.classList.add('thumb'); hideAll();
-      startMatch({ mode: 'demo', demo: 1, humans: 0, stage: 'bench', rule: { mode: 'stock', stk: 3, tm: 3 }, seed: 4242, fighters: [{ ch: 'robo', lvl: 3 }, { ch: 'duck', lvl: 3 }, { ch: 'bear', lvl: 3 }], labels: ['', '', ''] });
+      startMatch({ mode: 'demo', demo: 1, humans: 0, stage: 'bench', rule: { mode: 'stock', stk: 3, tm: 3 }, seed: 4242, fighters: [{ ch: 'robo', lvl: 3 }, { ch: 'pip', lvl: 3 }, { ch: 'bear', lvl: 3 }], labels: ['', '', ''] });
       G.count = 0; G.mode = 'thumb';
       const st = G.st; let hit = 0, k = 0;
       while (k++ < 1500 && !st.over) {
