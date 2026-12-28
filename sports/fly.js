@@ -42,7 +42,7 @@
       const w = life.wild; list.push({ kind: 'turtle', x: w[0].x + Math.sin(t * 0.2) * 5, y: -0.45, z: w[0].z, yaw: t * 0.2, s: 3.2 }); items.push({ kind: 'wild', id: 'turtle', x: w[0].x, y: 4, z: w[0].z });
       for (const c of [w[1], w[2]]) { list.push({ kind: 'crab', x: c.x + Math.sin(t * 0.8 + c.x) * 2, y: 0.2, z: c.z, yaw: 1.57, s: 3 }); items.push({ kind: 'wild', id: 'crab', x: c.x, y: 4, z: c.z }); }
       const jp = (t % 16) / 16; if (jp < 0.2) { const u = jp / 0.2, hh = Math.sin(u * Math.PI) * 9; list.push({ kind: 'dolphin', x: w[3].x + u * 30 - 15, y: hh - 1, z: w[3].z, yaw: 1.57, pitch: Math.cos(u * Math.PI) * 0.9, s: 3 }); items.push({ kind: 'wild', id: 'dolphin', x: w[3].x + u * 30 - 15, y: hh + 6, z: w[3].z }); }
-      life.list = list; life.items2 = items;
+      if (R.isle) R.isle.tick(t, list); life.list = list; life.items2 = items;
     };
     hub.render = dt => { life.update(hub.t); R.render(hub.camera(), { list: life.list, wx: world.weather, fog: 5200, far: 5600 }, dt); };
     // 目印（2D の上描き）。items = [{ id, mark, x, y, r }]
@@ -60,7 +60,7 @@
 
     // ---------- 遊覧飛行 ----------
     const ringVenue = function (env) {
-      const L = env.L; let w = 300, h = 400, f = null, cam = null, ptr = null, p0 = null, stick = { x: 0, y: 0 }, keys = {}, t = 0, flash = 0, pops = [], state = 'fly', rest = 0, camYaw = 0, camPitch = 0, takePhoto = 0, album = env.album, accT = 0, lastRing = 0;
+      const L = env.L; let w = 300, h = 400, f = null, cam = null, ptr = null, p0 = null, stick = { x: 0, y: 0 }, keys = {}, t = 0, flash = 0, pops = [], state = 'fly', rest = 0, camYaw = 0, camPitch = 0, takePhoto = 0, album = env.album, accT = 0, lastRing = 0, note = null;
       const mode = env.flightMode || 'ring';
       function start() { f = W.newFlight(world, env.diff, { mode, relaxed: mode === 'free' || env.relaxed }); state = 'fly'; pops = []; camYaw = f.yaw; camPitch = 0; stick = { x: 0, y: 0 }; setBtns(); hud(); env.status(mode === 'free' ? L('ゆったり遊覧：ドラッグで操縦。ランドマークに向けて「さつえい」！', 'Free sightseeing: drag to steer; aim at a landmark and press Photo!') : L('ドラッグで操縦。まず上へ（引き上げ）で離陸。リングを順にくぐって、最後は空港に着陸！', 'Drag to steer; pull up to take off. Fly through the rings, then land on the airstrip!')); }
       function setBtns() { env.setButtons([{ id: 'photo', label: L('さつえい', 'Photo'), main: true }, { id: 'quit', label: mode === 'free' ? L('おわる', 'Finish') : L('やめる', 'Quit') }]); }
@@ -72,7 +72,7 @@
         R.state.snap = cv => { try { const c = document.createElement('canvas'); c.width = 224; c.height = 140; const x = c.getContext('2d'); x.drawImage(cv, 0, 0, cv.width, cv.height, 0, 0, 224, 140); const url = c.toDataURL('image/jpeg', 0.6); env.photo(id, url); } catch (e) {} };
         env.status(L('パシャ！ ', 'Click! ') + spotName(id, L('', 'x') === 'x'));
       }
-      function drain() { for (const e of f.ev) { if (e.type === 'ring') { env.sfx('coin'); env.buzz(15); pops.push({ txt: L('リング ', 'Ring ') + e.n, t: 0 }); } else if (e.type === 'pop') { env.sfx('pop'); env.stat('pops'); pops.push({ txt: L('ポン！', 'Pop!'), t: 0 }); } else if (e.type === 'takeoff') { env.sfx('clear'); pops.push({ txt: L('離陸！', 'Takeoff!'), t: 0 }); } else if (e.type === 'bump' || e.type === 'splash') { env.sfx('fail'); env.buzz(30); pops.push({ txt: e.type === 'splash' ? L('ドボン！', 'Splash!') : L('ごつん！', 'Bump!'), t: 0 }); } else if (e.type === 'touch') env.sfx('ok'); else if (e.type === 'crash') env.sfx('over'); } f.ev.length = 0; }
+      function drain() { for (const e of f.ev) { if (e.type === 'ring') { env.sfx('coin'); env.buzz(15); pops.push({ txt: L('リング ', 'Ring ') + e.n, t: 0 }); } else if (e.type === 'sight') { const s = W.SIGHTS.find(q => q.id === e.id), first = env.sight ? env.sight(e.id) : false; env.sfx(first ? 'clear' : 'tap'); note = { s, first, t: 0 }; } else if (e.type === 'pop') { env.sfx('pop'); env.stat('pops'); pops.push({ txt: L('ポン！', 'Pop!'), t: 0 }); } else if (e.type === 'takeoff') { env.sfx('clear'); pops.push({ txt: L('離陸！', 'Takeoff!'), t: 0 }); } else if (e.type === 'bump' || e.type === 'splash') { env.sfx('fail'); env.buzz(30); pops.push({ txt: e.type === 'splash' ? L('ドボン！', 'Splash!') : L('ごつん！', 'Bump!'), t: 0 }); } else if (e.type === 'touch') env.sfx('ok'); else if (e.type === 'crash') env.sfx('over'); } f.ev.length = 0; }
       return {
         start, resize(a, b) { w = a; h = b; R.resize(a, b); },
         button(id, down) { if (!down) return; if (id === 'photo') snap(); else if (id === 'quit') { state = 'end'; rest = 0; finish(true); } },
@@ -85,7 +85,7 @@
           const fw = [Math.sin(f.yaw), 0, Math.cos(f.yaw)]; camYaw += angDiff(f.yaw, camYaw) * Math.min(1, dt * 3.5); camPitch += (f.pitch * 0.55 - 0.1 - camPitch) * Math.min(1, dt * 2.5);
           const d = 15 - Math.sin(f.pitch) * 2.5, cx = f.x - Math.sin(camYaw) * Math.cos(camPitch) * d, cz = f.z - Math.cos(camYaw) * Math.cos(camPitch) * d, cy0 = f.y + 5.5 + Math.sin(camPitch) * -4; const gy = Math.max(world.heightAt(cx, cz), 0) + 3;
           cam = { x: cx, y: Math.max(cy0, gy), z: cz, yaw: camYaw, pitch: -0.12 + (camPitch + 0.1) * 0.6 - (cy0 < gy ? 0 : 0), roll: -f.roll * 0.12, fov: 1.05 }; void fw;
-          const list = [{ kind: 'plane', x: f.x, y: f.y, z: f.z, yaw: f.yaw, pitch: f.pitch, roll: f.roll, s: 0.42 }];
+          life.update(t); const list = life.list.concat([{ kind: 'plane', x: f.x, y: f.y, z: f.z, yaw: f.yaw, pitch: f.pitch, roll: f.roll, s: 0.42 }]); if (R.isle) { const cp = Math.cos(f.pitch) * 1.68; list.push({ kind: 'mesh', name: 'prop', x: f.x + Math.sin(f.yaw) * cp, y: f.y + Math.sin(f.pitch) * 1.68, z: f.z + Math.cos(f.yaw) * cp, yaw: f.yaw, pitch: f.pitch, roll: f.roll + t * 23, s: 0.42 }); }
           if (mode === 'ring') world.course.forEach((rg, i) => { if (i >= f.next && i < f.next + 3) list.push({ kind: 'ring', x: rg.x, y: rg.y, z: rg.z, r: f.cfg.ring, yaw: Math.atan2(i === 0 ? 1 : world.course[i - 1].x - rg.x, i === 0 ? 1 : world.course[i - 1].z - rg.z) + 0, tint: i === f.next ? [1, 1, 1] : [0.8, 0.8, 0.9] }); });
           for (const b of f.balloons) if (!b.got) list.push({ kind: 'balloon', x: b.x, y: b.y, z: b.z, s: 7, tint: [[1, 0.4, 0.4], [1, 0.85, 0.3], [0.4, 0.8, 1], [0.6, 1, 0.5], [0.9, 0.5, 1]][b.col] });
           const t0 = performance.now(); R.render(cam, { list, wx: world.weather }, dt); R.adapt(dt * 1000); void t0;
@@ -98,6 +98,7 @@
           ART.text(g, Math.round(f.v * 3.6) + ' km/h  ' + L('高度 ', 'Alt ') + Math.round(f.alt) + 'm', w / 2, h - 18, fs - 1);
           if (p0 && ptr != null) { const cx = p0.x, cy = p0.y, rr = Math.min(w, h) * 0.16; g.beginPath(); g.arc(cx, cy, rr, 0, TAU); g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke(); g.beginPath(); g.arc(cx + stick.x * rr, cy + stick.y * rr, rr * 0.3, 0, TAU); g.fillStyle = 'rgba(255,255,255,.7)'; g.fill(); }
           for (const p of pops) if (p.t >= 0) ART.text(g, p.txt, w / 2, h * 0.32 - p.t * 20, fs * 1.6, { color: '#ffd24d' });
+          if (note) { note.t += 1 / 60; const k = Math.min(1, note.t / 0.25, Math.max(0, (6 - note.t) / 0.4)), W2 = Math.min(w * 0.92, fs * 30), H2 = fs * (note.first ? 5.6 : 4.6), X0 = w / 2 - W2 / 2, Y0 = h - fs * 3.2 - H2, body = L(note.s.tja, note.s.ten); if (note.t > 6) note = null; else { g.globalAlpha = k; ART.rr(g, X0, Y0, W2, H2, fs); g.fillStyle = 'rgba(12,32,52,.72)'; g.fill(); if (note.first) ART.text(g, L('あたらしい 名所！', 'New sight!'), w / 2, Y0 + fs * 0.95, fs * 0.8, { color: '#7fe0ff' }); const y1 = Y0 + fs * (note.first ? 2.1 : 1.2); ART.text(g, L(note.s.ja, note.s.en), w / 2, y1, fs * 1.25, { color: '#ffd24d' }); const n = L(1, 0) ? Math.floor(W2 / (fs * 0.92)) : Math.floor(W2 / (fs * 0.5)); let a = body, b = ''; if (body.length > n) { let i = body.lastIndexOf(' ', n); if (i < n * 0.4) i = n; a = body.slice(0, i); b = body.slice(i).trim(); } ART.text(g, a, w / 2, y1 + fs * 1.45, fs * 0.82); if (b) ART.text(g, b, w / 2, y1 + fs * 2.5, fs * 0.82); g.globalAlpha = 1; } }
           if (flash > 0) { g.fillStyle = 'rgba(255,255,255,' + flash * 3 + ')'; g.fillRect(0, 0, w, h); }
         },
         flight() { return f; },

@@ -118,6 +118,7 @@
       st = 'result'; rest = 1.4; hud(); env.status(r.score ? L('+' + r.score + '点', '+' + r.score + ' pts') : L('ざんねん！', 'Missed!'));
     }
     return {
+      view: () => ({ run, st, th, ft, pops, kt, pre, dogT, gest }),
       start, resize(a, b) { w = a; h = b; },
       down(x, y, id, e) { if (st !== 'ready' || y < h * 0.12) return; ptr = id; gest = new Gesture(); gest.add(x, y, nowMs(e)); },
       move(x, y, id, e) { if (ptr !== id || !gest) return; gest.add(x, y, nowMs(e)); const v = gest.vec(220); if (env.diff < 2 && v.len > 30) { const p = params(v); pre = Sim.fly(p).pts; } else pre = null; },
@@ -174,6 +175,7 @@
       hud();
     }
     return {
+      view: () => ({ run, st, th, ft, pops, kt, pre, gest, golf: true }),
       start, resize(a, b) { w = a; h = b; },
       down(x, y, id, e) { if (st !== 'ready' || y < h * 0.12) return; ptr = id; gest = new Gesture(); gest.add(x, y, nowMs(e)); },
       move(x, y, id, e) { if (ptr !== id || !gest) return; gest.add(x, y, nowMs(e)); const v = gest.vec(220); if (env.diff < 2 && v.len > 30) pre = Sim.fly(params(v)).pts; else pre = null; },
@@ -214,9 +216,10 @@
       env.sfx(sh.made ? (sh.swish ? 'win' : 'ok') : 'fail'); if (sh.swish) { env.stat('swish'); if (env.highlight) env.highlight(L('スウィッシュ！', 'SWISH!')); }
       pops.push({ txt: sh.made ? (sh.swish ? L('スウィッシュ！', 'Swish!') : L('ナイスシュート！', 'Nice!')) : (sh.rim ? L('おしい！', 'So close!') : L('はずれ', 'Miss')), t: 0, col: sh.made ? PAL.sun : '#fff' });
       if (sh.cpu) { pops.push({ txt: 'CPU ' + (sh.cpu.made ? L('入った', 'scores') : L('はずした', 'misses')), t: -0.5, col: '#9ee7ff' }); }
-      st = 'result'; rest = run.variant === 'pickup' ? 1.7 : run.variant === 'contest' ? 0.5 : 1.1; hud(); env.status(sh.made ? L('+' + sh.score + '点' + (sh.three ? '（3ポイント）' : ''), '+' + sh.score + (sh.three ? ' (three!)' : '')) : L('もういっかい ねらおう', 'Try the next one'));
+      st = 'result'; rest = run.variant === 'pickup' ? 1.7 : run.variant === 'contest' ? 0.5 : 1.1; if (env.on3d) env.on3d('shot', sh); hud(); env.status(sh.made ? L('+' + sh.score + '点' + (sh.three ? '（3ポイント）' : ''), '+' + sh.score + (sh.three ? ' (three!)' : '')) : L('もういっかい ねらおう', 'Try the next one'));
     }
     return {
+      view: () => ({ run, st, sh, ft, pops, kt, tleft, rest }), shoot,
       start, resize(a, b) { w = a; h = b; },
       down(x, y, id) { if (st !== 'ready') return; ptr = id; start0 = { x, y }; cur = { x, y }; },
       move(x, y, id) { if (ptr === id) cur = { x, y }; },
@@ -274,15 +277,17 @@
       const r = run.last; let msg = '';
       if (r.strike) { msg = L('ストライク！', 'STRIKE!'); env.highlight && env.highlight(L('ストライク！', 'STRIKE!')); env.sfx('win'); env.noise(0.4, { vol: 0.12, freq: 900 }); env.stat('strikes'); shake = 0.7; for (let i = 0; i < 46; i++) conf.push({ x: w / 2, y: h * 0.4, vx: (Math.random() - 0.5) * 360, vy: -120 - Math.random() * 220, col: ['#ffd24d', '#ff7a6b', '#7be0a0', '#9ee7ff'][i % 4] }); } else if (r.spare) { msg = L('スペア！', 'SPARE!'); env.sfx('clear'); env.stat('spares'); shake = 0.35; } else if (r.gutter) { msg = L('ガター…', 'Gutter…'); env.sfx('fail'); } else { msg = r.down + L('本', ' pins'); env.sfx(r.down ? 'ok' : 'fail'); }
       if (r.score) { const f = r.score.frames; let tk = 0, c = 0; for (let i = 0; i < 10; i++) { if (f[i].strike) c++; else c = 0; tk = Math.max(tk, c); } if (tk >= 3) env.stat('turkey'); }
-      pops.push({ txt: msg, t: 0, col: r.strike || r.spare ? PAL.sun : '#fff' }); st = 'result'; rest = 1.5; hud(); env.status(msg);
+      pops.push({ txt: msg, t: 0, col: r.strike || r.spare ? PAL.sun : '#fff' }); if (env.on3d) env.on3d('roll', r); st = 'result'; rest = 1.5; hud(); env.status(msg);
     }
+    const SS = y => env.lane3 ? env.lane3(y) : lane().S(y); // 1m が 画面の なんピクセルか
     function vpFrom(gv) { return { v: clamp(5 + 5.5 * clamp((gv.speed - 0.45) / 1.8, 0, 1), 5, 10.5), spin: gest ? gest.curve(260) : 0 }; }
     return {
+      view: () => ({ run, st, bx, tx, anim, ft, pops, kt, shake, aim: aimAng(), roll: ptr != null && zone === 'ball' }), strip,
       start, resize(a, b) { w = a; h = b; },
-      down(x, y, id, e) { if (st !== 'ready') return; const l = lane(); ptr = id; zone = y < h * 0.52 ? 'aim' : 'ball'; gest = new Gesture(); gest.add(x, y, nowMs(e)); last = { x, y }; if (zone === 'aim') tx = clamp((x - w / 2) / l.S(Sim.PIN_Y), -0.52, 0.52); },
+      down(x, y, id, e) { if (st !== 'ready') return; ptr = id; zone = y < h * 0.52 ? 'aim' : 'ball'; gest = new Gesture(); gest.add(x, y, nowMs(e)); last = { x, y }; if (zone === 'aim') tx = clamp((x - w / 2) / SS(Sim.PIN_Y), -0.52, 0.52); },
       move(x, y, id, e) {
-        if (ptr !== id) return; gest.add(x, y, nowMs(e)); const l = lane();
-        if (zone === 'aim') tx = clamp((x - w / 2) / l.S(Sim.PIN_Y), -0.52, 0.52); else { bx = clamp(bx + (x - last.x) / l.S(0), -0.46, 0.46); }
+        if (ptr !== id) return; gest.add(x, y, nowMs(e));
+        if (zone === 'aim') tx = clamp((x - w / 2) / SS(Sim.PIN_Y), -0.52, 0.52); else { bx = clamp(bx + (x - last.x) / SS(0), -0.46, 0.46); }
         last = { x, y };
       },
       up(x, y, id, e) {
@@ -324,15 +329,18 @@
           const a = aimAng(); g.setLineDash([3, 6]); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 3; g.beginPath(); g.moveTo(l.X(bx, 0), l.Y(0)); g.lineTo(l.X(bx + a * 19, 19), l.Y(19)); g.stroke(); g.setLineDash([]); circ(g, l.X(tx, Sim.PIN_Y), l.Y(Sim.PIN_Y), 5, PAL.sun, PAL.ink, 1.5);
           A.mascot(g, l.X(bx - 0.32, 0), l.Y(0) + h * 0.07, h * 0.15, { kind: env.kind, pose: 'idle', t: kt }); circ(g, l.X(bx, 0.3), l.Y(0.3) - 4, l.S(0.3) * 0.11 + 4, '#3a4a9a', PAL.ink, 2); circ(g, l.X(bx, 0.3) - 2, l.Y(0.3) - 8, 1.5, '#fff');
         } else if (frame) { const bx2 = frame.bx, by2 = frame.by; ell(g, l.X(bx2, by2), l.Y(by2) + 2, l.S(by2) * 0.1, l.S(by2) * 0.03, 'rgba(0,0,0,.3)'); circ(g, l.X(bx2, by2), l.Y(by2) - l.S(by2) * 0.06, Math.max(3, l.S(by2) * 0.11), '#3a4a9a', PAL.ink, 1.6); circ(g, l.X(bx2, by2) - 1, l.Y(by2) - l.S(by2) * 0.09, Math.max(1, l.S(by2) * 0.02), '#fff'); }
-        // スコアの帯
-        if (run.variant) { text(g, (run.variant === 'spares' ? L('のこりピンを ぜんぶ たおそう！', 'Clear the leave!') : L('ピン100本：2投で ぜんぶ たおそう', '100 pins: clear them in two balls')) + '  ' + run.total, w / 2, 24, fontPx(w, h)); }
-        const sc = run.variant ? { frames: [], next: { frame: 99 } } : C.bowlingScore(run.rolls), cw = Math.min(46, (w - 8) / 10), x0 = (w - cw * 10) / 2, fs = Math.max(9, cw * 0.28);
-        sc.frames.forEach((f, i) => { const x = x0 + i * cw; rr(g, x + 1, 4, cw - 2, 40, 5); g.fillStyle = i === sc.next.frame && st !== 'over' ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.8)'; g.fill(); g.strokeStyle = i === sc.next.frame ? PAL.sun : PAL.ink; g.lineWidth = i === sc.next.frame ? 2.5 : 1; g.stroke();
-          const r = f.r; let s1 = '', s2 = '', s3 = ''; if (i < 9) { if (f.strike) { s2 = 'X'; } else { if (r[0] != null) s1 = r[0] === 0 ? '-' : String(r[0]); if (r[1] != null) s2 = f.spare ? '/' : r[1] === 0 ? '-' : String(r[1]); } } else { const m = rr2(r); s1 = m[0]; s2 = m[1]; s3 = m[2]; }
-          const xs = i < 9 ? [x + cw * 0.62, x + cw * 0.86] : [x + cw * 0.4, x + cw * 0.62, x + cw * 0.86]; const ss = i < 9 ? [s1, s2] : [s1, s2, s3]; ss.forEach((s, k) => { if (s) text(g, s, xs[k], 13, fs, { color: PAL.ink, stroke: false }); }); if (f.cum != null) text(g, String(f.cum), x + cw / 2, 32, fs + 1, { color: PAL.ink, stroke: false }); });
+        strip(g);
         for (const p of pops) text(g, p.txt, w / 2, h * 0.42 - p.t * 26, fontPx(w, h) * 1.9, { color: p.col });
       },
     };
+    function strip(g) {
+      // スコアの帯
+      if (run.variant) { text(g, (run.variant === 'spares' ? L('のこりピンを ぜんぶ たおそう！', 'Clear the leave!') : L('ピン100本：2投で ぜんぶ たおそう', '100 pins: clear them in two balls')) + '  ' + run.total, w / 2, 24, fontPx(w, h)); }
+      const sc = run.variant ? { frames: [], next: { frame: 99 } } : C.bowlingScore(run.rolls), cw = Math.min(46, (w - 8) / 10), x0 = (w - cw * 10) / 2, fs = Math.max(9, cw * 0.28);
+      sc.frames.forEach((f, i) => { const x = x0 + i * cw; rr(g, x + 1, 4, cw - 2, 40, 5); g.fillStyle = i === sc.next.frame && st !== 'over' ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.8)'; g.fill(); g.strokeStyle = i === sc.next.frame ? PAL.sun : PAL.ink; g.lineWidth = i === sc.next.frame ? 2.5 : 1; g.stroke();
+        const r = f.r; let s1 = '', s2 = '', s3 = ''; if (i < 9) { if (f.strike) { s2 = 'X'; } else { if (r[0] != null) s1 = r[0] === 0 ? '-' : String(r[0]); if (r[1] != null) s2 = f.spare ? '/' : r[1] === 0 ? '-' : String(r[1]); } } else { const m = rr2(r); s1 = m[0]; s2 = m[1]; s3 = m[2]; }
+        const xs = i < 9 ? [x + cw * 0.62, x + cw * 0.86] : [x + cw * 0.4, x + cw * 0.62, x + cw * 0.86]; const ss = i < 9 ? [s1, s2] : [s1, s2, s3]; ss.forEach((s, k) => { if (s) text(g, s, xs[k], 13, fs, { color: PAL.ink, stroke: false }); }); if (f.cum != null) text(g, String(f.cum), x + cw / 2, 32, fs + 1, { color: PAL.ink, stroke: false }); });
+    }
     function rr2(r) { const o = ['', '', '']; r.forEach((v, k) => { const prev = r[k - 1]; o[k] = v === 10 ? 'X' : (k > 0 && prev !== 10 && prev + v === 10) ? '/' : v === 0 ? '-' : String(v); }); return o; }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

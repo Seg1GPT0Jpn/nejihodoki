@@ -13,14 +13,14 @@ const { Kendo, Canoe, Rally, Cycling } = S2;
 
 // ---------------------------------------------------------------- 種目の表と★
 test('sports: 11 unique sports, thresholds rise per level, every level has 3 thresholds', () => {
-  eq(C.SPORTS.length, 13); eq(new Set(C.SPORT_IDS).size, 13); eq(new Set(C.SPORTS.map(s => s.bit)).size, 13);
+  eq(C.SPORTS.length, 15); eq(new Set(C.SPORT_IDS).size, 15); eq(new Set(C.SPORTS.map(s => s.bit)).size, 15);
   for (const s of C.SPORTS) {
     ok(/^[a-z]+$/.test(s.id) && s.ja && s.en, s.id); eq(s.thr.length, 3, s.id);
     for (const t of s.thr) { eq(t.length, 3); ok(t[0] > 0 && t[0] < t[1] && t[1] < t[2], s.id + ' ' + t); }
     ok(s.map[0] > 0.05 && s.map[0] < 0.95 && s.map[1] > 0.05 && s.map[1] < 0.95, 'map ' + s.id);
     ok(['pass', 'split', 'versus'].includes(s.two), s.id);
   }
-  eq(C.MAX_STARS, 117);
+  eq(C.MAX_STARS, 135);
 });
 test('stars: the thresholds are inclusive and 0 below the first', () => {
   for (const s of C.SPORTS) for (let d = 0; d < 3; d++) { const t = s.thr[d]; eq(C.starsFor(s.id, d, 0), 0); eq(C.starsFor(s.id, d, t[0] - 1), 0); eq(C.starsFor(s.id, d, t[0]), 1); eq(C.starsFor(s.id, d, t[1]), 2); eq(C.starsFor(s.id, d, t[2]), 3); eq(C.starsFor(s.id, d, t[2] * 9), 3); }
@@ -52,7 +52,7 @@ test('daily: the same date gives the same sport, seed and level; all sports come
   const a = C.dailyOf(20261126), b = C.dailyOf(20261126); deep(a, b); ok(C.SPORT_IDS.includes(a.sport)); eq(a.diff, 1);
   const seen = new Set(), seeds = new Set(); let same = 0, prev = null;
   for (let i = 0; i < 400; i++) { const dk = Number(new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10).replace(/-/g, '')); const d = C.dailyOf(dk); seen.add(d.sport); seeds.add(d.seed); if (prev === d.sport) same++; prev = d.sport; }
-  eq(seen.size, 13); ok(seeds.size > 395, 'seeds differ'); ok(same < 15, 'a sport rarely repeats on consecutive days: ' + same);
+  eq(seen.size, 15); ok(seeds.size > 395, 'seeds differ'); ok(same < 15, 'a sport rarely repeats on consecutive days: ' + same);
   ok(C.dailyOf(20260102).seed !== C.dailyOf(20260103).seed);
 });
 
@@ -138,6 +138,10 @@ test('archery variants: moving targets (ring is measured from the target), bonus
   const bn = (() => { const r = Archery.newRun(1, 3, { variant: 'moving' }); r.i = 2; r.cfg = Archery.cfgFor(1, 'moving', 2); const b = r.bonus[2], t = Archery.targetX(r, 2, 0); return Archery.shoot(r, b.x + t - Archery.drift(r, 2), b.y, 0, 0, 0); })(); ok(bn.bonus && bn.score >= 5, 'bonus target hit +5');
   const R = Archery.newRun(1, 4, { variant: 'rounds' }); eq(R.n, 15); ok(R.winds.length === 15); const c0 = Archery.cfgFor(1, 'rounds', 0), c2 = Archery.cfgFor(1, 'rounds', 14); ok(c2.dist > c0.dist && c2.R < c0.R, 'later rounds are farther and smaller'); while (!R.done) Archery.shoot(R, -Archery.drift(R, R.i), 0, 1, 1, 0); eq(R.shots.length, 15); ok(R.total > 60);
   for (const [v, key] of [['moving', 'archeryMoving'], ['rounds', 'archeryRounds']]) for (let d = 0; d < 3; d++) { let tot = 0; for (let n = 0; n < 8; n++) { const r = Archery.newRun(d, n, { variant: v }); const rg = C.rng(n + 1); while (!r.done) { const t = 1 + rg() * 3, tc = 2 + rg() * 5; Archery.shoot(r, -Archery.drift(r, r.i) + Archery.targetX(r, r.i, tc), 0, t, t, tc); } tot += r.total; } ok(C.variantStars(key, d, C.fromOld(key, d, tot / 8)) >= 2, key + ' level ' + d + ' ' + tot / 8); }
+});
+test('hoops in 3D: aiming off to the side rims out or misses, a tiny error still drops, and no yaw means the old arc', () => {
+  for (const D of [3, 4.5, 6]) { const s = Hoops.solve(D, 0.98, 0.3), f = y => Hoops.fly(D, 0.3, { v: s.v, ang: 0.98, yaw: y }), at = m => Math.atan(m / D); ok(f(0).made && f(at(0.05)).made, 'small error at ' + D); ok(!f(at(0.36)).made && !f(at(0.8)).made, 'wide at ' + D); deep(f(0).pts, Hoops.fly(D, 0.3, s).pts); eq(f(at(0.3)).made, f(-at(0.3)).made); }
+  const r = Hoops.newRun(1, 4), sh = Hoops.shoot(r, { v: 8, ang: 0.98 }); ok(!('yaw' in sh.p));
 });
 test('hoops variants: contest racks and money ball, pick-up vs a seeded CPU, bots reach stars', () => {
   const c = Hoops.newRun(1, 2, { variant: 'contest' }); eq(c.n, 25); eq(c.limit, 60); deep(c.ds.slice(0, 5), [5.6, 6.0, 6.4, 6.0, 5.6]); const sol = i => Hoops.solve(c.ds[i], 0.85, c.cfg.rim); let tot = 0; for (let i = 0; i < 25; i++) { const sh = Hoops.shoot(c, sol(i)); ok(!sh.made || sh.score === (i % 5 === 4 ? 2 : 1), 'money ball counts double'); tot += sh.score; } eq(c.done, true); eq(c.total, tot); ok(tot >= 18, 'perfect bot contest ' + tot); ok(C.variantStars('hoopsContest', 1, tot * 0.6) >= 3);

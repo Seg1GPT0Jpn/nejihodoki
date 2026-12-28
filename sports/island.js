@@ -38,6 +38,8 @@
     jump: ['ボートが ジャンプ台まで ひっぱってくれる 水上ジャンプ場。ジェットレースも ここから スタート。', 'Boats tow you to the ramp here, and the jet race starts from the same pier.'],
     tennis: ['海が 見える テニスコート。ボールが 海に 落ちると、ウミガメが 見に来るそうです。', 'A court with a sea view. They say turtles come to look when a ball lands in the water.'],
     skate: ['山から 港まで つづく 長い 坂道。朝いちばんに すべると、パンやの いい においの 中を ぬけていけます。', 'The long hill from the mountain down to the harbor. Ride it at dawn and you pass right through the smell of fresh bread.'],
+    volley: ['白い すなはまの コート。負けた ほうが かき氷を おごる、という きまりが 百年 つづいています。', 'A court on the white sand. For a hundred years, the losing pair has bought the shaved ice.'],
+    box: ['入り江に うかぶ 大きな いかだ。むかし、漁師たちが 魚の 場所を きめる ときに ここで 力くらべを したのが はじまりです。', 'A big raft floating in the cove. Fishermen once settled who got the best spot here, and the sport grew from that.'],
     thumb: ['お祭り広場の すみの、わらで あんだ 小さな 土ひょう。けんかの 仲なおりは、ここで ゆび相撲と きまっています。', 'A tiny straw ring by the festival square. Islanders settle every quarrel here, thumb to thumb.'],
     town: ['ぽかぽかタウン：パンやと 学校と 小さな 広場。島の ニュースは ここで 一番はやく 広まります。', 'Pokapoka Town: a bakery, a school and a little square. Island news travels fastest here.'],
     lighthouse: ['白い とうだい。てっぺんの 光は 100年ずっと 島の 船を まもってきました。', 'The white lighthouse. Its light has guarded the island\'s boats for a hundred years.'],
@@ -48,7 +50,9 @@
   const STORY_IDS = Object.keys(STORIES);
 
   // ---------- スタンプ帳 ----------
-  const PHOTO_IDS = C.SPORT_IDS.concat(['town', 'lighthouse', 'harbor', 'airstrip', 'volcano']);
+  // ならび順＝ほぞんの bit（fl.ph）。まえの ならびを かえない：さいしょの 11種目 → 名所 5つ → あとから 足した 種目
+  const PHOTO_IDS = C.SPORT_IDS.slice(0, 11).concat(['town', 'lighthouse', 'harbor', 'airstrip', 'volcano'], C.SPORT_IDS.slice(11));
+  const W0 = (typeof require === 'function' && typeof module === 'object') ? require('./world.js') : root.SportsWorld, SIGHTS = W0.SIGHTS; // world.js を 先に 読む こと
   const VKEYS = Object.keys(C.VARIANTS);
   function stampList(save) {
     const out = [], fl = save.fl || { ph: 0 }, bk = save.bk || { n: 0, w: 0 };
@@ -57,6 +61,7 @@
     PHOTO_IDS.forEach((id, i) => out.push({ id: 'photo.' + id, group: 'photo', ja: (C.sportOf(id) ? C.sportOf(id).ja : id) + ' をさつえい', en: 'Photograph ' + id, got: !!(fl.ph & (1 << i)) }));
     NPCS.forEach((n, i) => out.push({ id: 'npc.' + n.id, group: 'npc', ja: n.ja + ' とおはなし', en: 'Meet ' + n.en, got: !!(bk.n & (1 << i)) }));
     WILD.forEach((w2, i) => out.push({ id: 'wild.' + w2.id, group: 'wild', ja: w2.ja + ' をみつける', en: 'Spot: ' + w2.en, got: !!(bk.w & (1 << i)) }));
+    SIGHTS.forEach((q, i) => out.push({ id: 'sight.' + q.id, group: 'sight', ja: q.ja + ' を空からみつける', en: 'Find from the air: ' + q.en, got: !!((bk.s | 0) & (1 << i)) }));
     for (const k of VKEYS) out.push({ id: 'var.' + k, group: 'var', ja: C.VARIANTS[k].ja + ' をクリア', en: C.VARIANTS[k].en + ': clear', got: !!(save.vb && save.vb[k] && save.vb[k].some((v, d) => C.variantStars(k, d, v) >= 1)) });
     return out;
   }
@@ -76,7 +81,7 @@
     if (!(save.dl && save.dl.k === (today || 20261126))) tips.push({ id: 'daily', act: { type: 'daily' }, ja: 'きょうの「きょうのチャレンジ」は ' + C.sportOf(dly.sport).ja + '。同じ日は みんな同じ条件だよ。', en: 'Today\'s Daily Challenge is ' + C.sportOf(dly.sport).en + '. Everyone gets the same conditions.' });
     let near = null; for (const k of Object.keys(UNLOCK)) { if (isUnlocked(save, k)) continue; const n = unlockNeed(k), have = C.sportStars(save, n.sport), gap = n.stars - have; if (!near || gap < near.gap) near = { k, n, gap }; }
     if (near) tips.push({ id: 'unlock', act: { type: 'sport', id: near.n.sport }, ja: C.sportOf(near.n.sport).ja + ' の★を あと ' + near.gap + ' こ あつめると、新しい あそびかたが ひらくよ。', en: 'Collect ' + near.gap + ' more star(s) in ' + C.sportOf(near.n.sport).en + ' to unlock a new way to play.' });
-    const ph = popcount((save.fl && save.fl.ph) || 0); if (ph < 16) tips.push({ id: 'photo', act: { type: 'flight' }, ja: '遊覧飛行で ランドマークを さつえいしよう。アルバムは いま ' + ph + '/16 まい。', en: 'Fly the scenic flight and photograph landmarks. Album: ' + ph + '/16.' });
+    const ph = popcount((save.fl && save.fl.ph) || 0); if (ph < PHOTO_IDS.length) tips.push({ id: 'photo', act: { type: 'flight' }, ja: '遊覧飛行で ランドマークを さつえいしよう。アルバムは いま ' + ph + '/' + PHOTO_IDS.length + ' まい。', en: 'Fly the scenic flight and photograph landmarks. Album: ' + ph + '/' + PHOTO_IDS.length + '.' });
     const sc = stampCount(save), tot = stampList(save).length; tips.push({ id: 'stamps', act: { type: 'stamps' }, ja: 'スタンプ帳は ' + sc + '/' + tot + '。島の人と おはなしするのも スタンプに なるよ。', en: 'Stamp book: ' + sc + '/' + tot + '. Chatting with islanders earns stamps too.' });
     return tips.slice(0, 4);
   }
@@ -84,6 +89,6 @@
   // 日がわりのNPCのせりふ（dateKey から決まる）
   const npcLine = (npc, dateKey) => npc.lines[hash32(npc.id + ':' + dateKey) % npc.lines.length];
 
-  const api = { GUIDE, NPCS, WILD, STORIES, STORY_IDS, PHOTO_IDS, VKEYS, UNLOCK, stampList, stampCount, unlockNeed, isUnlocked, guideTips, npcLine, popcount };
+  const api = { GUIDE, NPCS, WILD, STORIES, STORY_IDS, PHOTO_IDS, SIGHTS, VKEYS, UNLOCK, stampList, stampCount, unlockNeed, isUnlocked, guideTips, npcLine, popcount };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.SportsIsland = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -23,6 +23,7 @@
     function pad(x, y) { for (const p of pads) if (x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h) return p; return null; }
     function layout() { pads = []; const n = hum; for (let i = 0; i < n; i++) { const vx = i * w / n, vw = w / n, ph = Math.min(h * 0.26, 150); pads.push({ i, side: -1, x: vx + 4, y: h - ph - 4, w: vw / 2 - 6, h: ph }); pads.push({ i, side: 1, x: vx + vw / 2 + 2, y: h - ph - 4, w: vw / 2 - 6, h: ph }); } }
     return {
+      view: () => { layout(); return { m, st, kt, pops, pads, pressed, hum }; },
       start, resize(a, b) { w = a; h = b; layout(); },
       down(x, y, id) { if (!m) return; layout(); const p = pad(x, y) || (y < h - 10 ? { i: hum === 2 ? (x < w / 2 ? 0 : 1) : 0, side: (hum === 2 ? (x % (w / 2)) : x) < (hum === 2 ? w / 4 : w / 2) ? -1 : 1 } : null); if (p) tap(p.i, p.side); },
       move() {}, up() {},
@@ -90,13 +91,14 @@
       function fire(side, aim) { const r = Sim.swipe(m, side, aim); if (r === 'hit' || r === 'serve') { swing[side] = 0.28; env.sfx(aim.s > 0.7 ? 'hit' : 'tap'); if (aim.s > 0.82 && r === 'hit') { shk = 0.35; if (env.highlight) env.highlight(L('スマッシュ！', 'SMASH!')); pops.push({ txt: L('スマッシュ！', 'Smash!'), t: 0, col: '#ff9a6a' }); env.sfx('combo', 3); } if (m.ball) for (let i = 0; i < 8; i++) sparks.push({ x: m.ball.x, y: m.ball.y, z: m.ball.z, a: i / 8 * 6.28, t: 0 }); env.noise(0.05, { vol: 0.05, freq: 2400 }); env.buzz(8); } else if (r === 'whiff') { swing[side] = 0.2; env.tone(200, 0.06, { type: 'triangle', vol: 0.03 }); } return r; }
       function drain() {
         for (const e of m.ev) {
-          if (e.type === 'bounce') { env.tone(sport === 'pingpong' ? 900 : 300, 0.04, { type: 'sine', vol: 0.05 }); }
-          else if (e.type === 'point') { const mine = e.winner === 0; pops.push({ txt: two ? (e.winner === 0 ? 'P1' : 'P2') + L(' 得点！', ' scores!') : mine ? (e.why === 'winner' && e.rally <= 1 ? L('エース！', 'Ace!') : L('ポイント！', 'Point!')) : L('とられた…', 'Their point'), t: 0, col: mine ? PAL.sun : '#fff' }); env.sfx(mine ? 'ok' : 'fail'); if (mine && e.why === 'winner' && e.rally <= 1) env.stat('ace'); hud(); }
+          if (e.type === 'bounce') { env.tone(sport === 'pingpong' ? 900 : 300, 0.04, { type: 'sine', vol: 0.05 }); if (env.on3d) env.on3d('bounce', m.ball); }
+          else if (e.type === 'point') { const mine = e.winner === 0; pops.push({ txt: two ? (e.winner === 0 ? 'P1' : 'P2') + L(' 得点！', ' scores!') : mine ? (e.why === 'winner' && e.rally <= 1 ? L('エース！', 'Ace!') : L('ポイント！', 'Point!')) : L('とられた…', 'Their point'), t: 0, col: mine ? PAL.sun : '#fff' }); env.sfx(mine ? 'ok' : 'fail'); if (env.on3d) env.on3d('point', e); if (mine && e.why === 'winner' && e.rally <= 1) env.stat('ace'); hud(); }
           else if (e.type === 'net') { env.tone(150, 0.1, { type: 'sine', vol: 0.06 }); } else if (e.type === 'fault') pops.push({ txt: L('フォールト', 'Fault'), t: 0, col: '#fff' }); else if (e.type === 'game') { pops.push({ txt: e.winner === 0 ? L('ゲーム！', 'Game!') : L('ゲームをとられた', 'Game to them'), t: 0, col: PAL.sun }); }
         }
         m.ev.length = 0;
       }
       return {
+        view: () => ({ m, st, kt, pops, trail, swing, two, gests, shk }),
         start, resize(a, b) { w = a; h = b; },
         down(x, y, id, e) { if (!m || m.done) return; const side = sideAt(y); gests[id] = { g: new Gesture(), side, sx: x, sy: y }; gests[id].g.add(x, y, nowMs(e)); fired[id] = false; },
         move(x, y, id, e) { const o = gests[id]; if (!o || fired[id]) return; o.g.add(x, y, nowMs(e)); const d = Math.hypot(x - o.sx, y - o.sy); if (d >= 38) { fired[id] = true; const v = o.g.vec(260); fire(o.side, aimOf(v, o.side, o.g.curve(260))); } },
@@ -166,6 +168,7 @@
     function hud() { env.hud(place() + L('位  ', 'th  ') + Math.round(m.riders[0].v * 3.6) + 'km/h  ' + Math.max(0, Math.round(m.cfg.len - m.riders[0].s)) + 'm'); }
     function curU() { const tl = env.tilt(); return clamp(du + keyU + btnU + (tl.on ? tl.x * 1.8 : 0), -1, 1); }
     return {
+      view: () => ({ m, st, kt, pops, lean, jet, place: m ? place() : 1, boost: boostH || keyBoost }),
       start, resize(a, b) { w = a; h = b; },
       button(id, down) { if (id === 'left') btnU = down ? -1 : (btnU === -1 ? 0 : btnU); else if (id === 'right') btnU = down ? 1 : (btnU === 1 ? 0 : btnU); else if (id === 'boost') boostH = down; },
       down(x, y, id) { ptr = id; x0 = x; du = 0; }, move(x, y, id) { if (ptr === id) du = clamp((x - x0) / (w * 0.16), -1, 1); }, up(x, y, id) { if (ptr === id) { ptr = null; du = 0; } },

@@ -15,9 +15,23 @@
     { id: 'archery', a: 0.6, r: 0.42 }, { id: 'disc', a: 1.25, r: 0.5 }, { id: 'bowling', a: 1.9, r: 0.45 }, { id: 'kendo', a: 2.5, r: 0.38 }, { id: 'hoops', a: 3.1, r: 0.52 }, { id: 'golf', a: 3.7, r: 0.46 },
     { id: 'canoe', a: 4.3, r: 0.6 }, { id: 'pingpong', a: 4.8, r: 0.4 }, { id: 'cycling', a: 5.4, r: 0.5 }, { id: 'jump', a: 5.9, r: 0.62 }, { id: 'tennis', a: 0.05, r: 0.55 },
     { id: 'town', a: 1.6, r: 0.22, big: 1 }, { id: 'lighthouse', a: 2.2, r: 0.72, coast: 1 }, { id: 'harbor', a: 3.4, r: 0.74, coast: 1 }, { id: 'airstrip', a: 5.1, r: 0.66, coast: 1, big: 1 }, { id: 'volcano', fixed: 1 },
-    { id: 'thumb', a: 2.8, r: 0.24 }, { id: 'skate', a: 4.55, r: 0.24 }, // あとから 足した 種目は うしろへ（まえからの 場所を 動かさない）
+    { id: 'thumb', a: 2.8, r: 0.24 }, { id: 'skate', a: 4.55, r: 0.24 }, { id: 'box', a: 0.33, r: 0.62 }, { id: 'volley', a: 1.5, r: 0.72, coast: 1 }, // あとから 足した 種目は うしろへ（まえからの 場所を 動かさない）
   ];
   const SPOT_IDS = SPOTS.map(s => s.id);
+  // 名所：空から さがす けしき。sea = 海の 上。いちど 見つけると 図鑑に のこる（bk.s の bit は ならび順。足すときは うしろへ）
+  const SIGHTS = [
+    { id: 'fall', ja: 'にじの たき', en: 'Rainbow Falls', tja: '火山の 雪どけ水が おちる たき。朝と 夕方は にじが こくなります。', ten: 'Meltwater from the volcano. The rainbow is brightest at dawn and dusk.' },
+    { id: 'arch', sea: 1, a: 0.95, r: 0.93, ja: 'あながあき岩', en: 'Window Rock', tja: '波が 千年かけて あけた 大きな あな。飛行機で くぐれます。', ten: 'Waves took a thousand years to open it. A plane fits through.' },
+    { id: 'wreck', beach: 1, a: 4.0, r: 0.72, ja: 'ねむる 帆船', en: 'Sleeping Ship', tja: 'むかし、あらしの 夜に 流れついた 船。いまは カニたちの おうちです。', ten: 'It drifted here on a stormy night. Crabs live in it now.' },
+    { id: 'mill', a: 3.35, r: 0.5, ja: '風車の おか', en: 'Windmill Hill', tja: '島の パンは、この 三つの 風車が ひいた こなで できています。', ten: 'These three mills grind the flour for every loaf on the island.' },
+    { id: 'spa', a: 4.05, r: 0.45, ja: 'ゆけむり 温泉', en: 'Misty Springs', tja: '火山の ねつで わく おゆ。遠くの 島からも お客さんが 来ます。', ten: 'Heated by the volcano. Guests come from islands far away.' },
+    { id: 'tree', a: 1.0, r: 0.3, ja: '千年の 木', en: 'Thousand-Year Tree', tja: '島で いちばん 年上。上の 小屋には、昔の 島の 地図が あるそうです。', ten: 'The oldest thing here. They say the treehouse keeps an old map.' },
+    { id: 'ring', a: 2.35, r: 0.32, ja: '石の わっか', en: 'Stone Ring', tja: '一年に 一度だけ、朝日が まんなかの 石を てらします。', ten: 'Once a year the sunrise lights the stone in the middle.' },
+    { id: 'heart', sea: 1, a: 1.75, r: 0.96, ja: 'ハートの 小島', en: 'Heart Islet', tja: '空から 見ると ハートの かたち。歩いていると 気づきません。', ten: 'A heart from the sky. On foot you would never notice.' },
+    { id: 'gate', sea: 1, a: 5.6, r: 0.9, ja: '海の 大門', en: 'Sea Gate', tja: '潮が ひくと 歩いて いけます。漁に 出る 船は、ここを くぐって あいさつします。', ten: 'You can walk to it at low tide. Fishing boats greet it on their way out.' },
+    { id: 'field', a: 5.75, r: 0.36, ja: '花の じゅうたん', en: 'Flower Carpet', tja: '春の おわりに みんなで うえた 花。しましまは 空から 見る人への おくりもの。', ten: 'Planted together every spring. The stripes are a gift for those who fly.' },
+    { id: 'whale', sea: 1, a: 2.75, r: 0.98, ja: 'くじらの 海', en: 'Whale Bay', tja: 'のんびりやの くじらが すんでいます。しばらく まっていると、大きく はねるかも。', ten: 'A gentle whale lives here. Wait a little and it may leap.' },
+  ];
 
   function generate(seed) {
     seed = String(seed == null ? 1 : seed); const r = rng(hash32('world:' + seed)), H = new Float32Array((N + 1) * (N + 1));
@@ -48,7 +62,18 @@
     const palms = []; for (let k = 0; k < 600 && palms.length < 160; k++) { const x = (r() * 2 - 1) * HALF * 0.85, z = (r() * 2 - 1) * HALF * 0.85, h = hAt(x, z); if (h > 1.5 && h < 6.5 && marks.every(m => Math.hypot(m.x - x, m.z - z) > (m.pad || 40) + 6)) palms.push({ x, z, y: h, s: 0.8 + r() * 0.5 }); }
     const clouds = []; for (let k = 0; k < 26; k++) clouds.push({ x: (r() * 2 - 1) * SZ * 0.8, y: 260 + r() * 220, z: (r() * 2 - 1) * SZ * 0.8, s: 40 + r() * 60 });
     const w = { seed, N, SZ, CELL, HALF, H, marks, trees, palms, clouds, volc, heightAt: hAt, markOf: id => marks.find(m => m.id === id), weather: (hash32('wx:' + seed) % 3) };
-    w.course = makeCourse(w, seed); w.balloons = makeBalloons(w, seed); return w;
+    w.sights = makeSights(w, seed); w.course = makeCourse(w, seed); w.balloons = makeBalloons(w, seed); return w;
+  }
+  // 名所の 場所：ほかの 場所と はなして おく（まえからの 場所・木は うごかさない。じゃまな 木だけ のぞく）
+  function makeSights(w, seed) {
+    const r = rng(hash32('sight:' + seed)), out = [], clear = (x, z, d) => w.marks.every(m => Math.hypot(m.x - x, m.z - z) > (m.pad || 60) + d) && out.every(q => Math.hypot(q.x - x, q.z - z) > 130);
+    for (const s of SIGHTS) {
+      const q = { id: s.id }; let best = null, bs = 1e9;
+      if (s.id === 'fall') { for (let k = 0; k < 60; k++) { const a = k / 60 * Math.PI * 2, x = w.volc.x + Math.cos(a) * 225, z = w.volc.z + Math.sin(a) * 225; if (!clear(x, z, 34) || w.heightAt(x, z) < 12) continue; const c = Math.abs(Math.atan2(Math.sin(a - 0.62), Math.cos(a - 0.62))); if (c < bs) { bs = c; best = { x, z }; q.ux = Math.cos(a); q.uz = Math.sin(a); } } }
+      else for (let k = 0; k < 700; k++) { const t = k / 700, a = s.a + (r() - 0.5) * 1.5 * t, rad = s.r * HALF * (1 + (r() - 0.5) * 0.7 * t), x = Math.cos(a) * rad, z = Math.sin(a) * rad, h = w.heightAt(x, z), ok = s.sea ? h < -6 && Math.hypot(x, z) < HALF * 0.99 : s.beach ? h > 0.4 && h < 3.4 : h > 10 && h < 60 && Math.hypot(x - w.volc.x, z - w.volc.z) > 260; if (!ok || !clear(x, z, s.sea ? 60 : 32)) continue; const c = t * 2 + (s.sea || s.beach ? 0 : slopeAt(w, x, z) * 6); if (c < bs) { bs = c; best = { x, z }; } }
+      if (!best) best = { x: Math.cos(s.a || 0) * HALF * 0.9, z: Math.sin(s.a || 0) * HALF * 0.9 }; q.x = best.x; q.z = best.z; q.y = s.sea ? 0 : Math.max(0, w.heightAt(best.x, best.z)); q.r = s.id === 'fall' || s.sea ? 125 : 105; if (s.id === 'mill') q.mills = [[0, 0], [38, 20], [-30, 34]].map(([a, b]) => ({ x: q.x + a, z: q.z + b, y: w.heightAt(q.x + a, q.z + b) })); out.push(q);
+    }
+    for (const k of ['trees', 'palms']) w[k] = w[k].filter(t => out.every(q => Math.hypot(q.x - t.x, q.z - t.z) > 42)); return out;
   }
   const slopeAt = (w, x, z) => Math.hypot(w.heightAt(x + 8, z) - w.heightAt(x - 8, z), w.heightAt(x, z + 8) - w.heightAt(x, z - 8)) / 16;
 
@@ -65,7 +90,7 @@
   const DIFFS = [{ ring: 46, time: 170, mv: 0.8 }, { ring: 34, time: 140, mv: 1 }, { ring: 25, time: 115, mv: 1.15 }];
   function newFlight(world, diff, opts) {
     opts = opts || {}; diff = clamp(diff | 0, 0, 2); const a = world.markOf('airstrip');
-    const f = { world, diff, cfg: DIFFS[diff], mode: opts.mode || 'ring', relaxed: !!opts.relaxed || opts.mode === 'free', x: a.x, y: a.y + 1.2, z: a.z, yaw: a.hdg, pitch: 0, roll: 0, v: 0, t: 0, state: 'takeoff', next: 0, rings: 0, pops: 0, ground: true, score: 0, done: false, crashed: false, bumps: 0, landed: false, ev: [], photos: 0, alt: 0, balloons: world.balloons.map(b => Object.assign({}, b)) };
+    const f = { world, diff, cfg: DIFFS[diff], mode: opts.mode || 'ring', relaxed: !!opts.relaxed || opts.mode === 'free', x: a.x, y: a.y + 1.2, z: a.z, yaw: a.hdg, pitch: 0, roll: 0, v: 0, t: 0, state: 'takeoff', next: 0, rings: 0, pops: 0, seen: {}, ground: true, score: 0, done: false, crashed: false, bumps: 0, landed: false, ev: [], photos: 0, alt: 0, balloons: world.balloons.map(b => Object.assign({}, b)) };
     return f;
   }
   const SPEED = 42;
@@ -87,6 +112,7 @@
       else { f.y = gy + 1.6; f.pitch = Math.max(f.pitch, 0.05); f.bumps++; f.ev.push({ type: 'bump' }); if (!f.relaxed && f.bumps > 3) crash(f); }
     }
     if (f.mode === 'ring' && !f.done) { const rg = f.world.course[f.next]; if (rg && Math.hypot(f.x - rg.x, f.y - rg.y, f.z - rg.z) < f.cfg.ring) { f.next++; f.rings++; f.ev.push({ type: 'ring', n: f.rings }); } if (f.t > f.cfg.time && !f.landed) { finish(f); } }
+    for (const q of w.sights) { const d = Math.hypot(f.x - q.x, f.z - q.z); if (d < q.r && f.y < 260 && !f.seen[q.id]) { f.seen[q.id] = 1; f.ev.push({ type: 'sight', id: q.id }); } }
     for (const b of f.balloons) if (!b.got && Math.hypot(f.x - b.x, f.y - b.y, f.z - b.z) < 14) { b.got = true; f.pops++; f.ev.push({ type: 'pop' }); }
   }
   const onStrip = f => { const a = f.world.markOf('airstrip'), dx = f.x - a.x, dz = f.z - a.z, c = Math.cos(a.hdg), s = Math.sin(a.hdg), along = dx * s + dz * c, side = dx * c - dz * s; return Math.abs(along) < 75 && Math.abs(side) < 14; };
@@ -99,6 +125,6 @@
   // 撮影：いま見ているものの中で、近くにあるランドマークの ID（なければ null）
   function photoTarget(f) { let best = null, bd = 1e9; const fx = Math.sin(f.yaw), fz = Math.cos(f.yaw); for (const m of f.world.marks) { const dx = m.x - f.x, dz = m.z - f.z, dy = (m.y || 0) + 10 - f.y, d = Math.hypot(dx, dz, dy); if (d > (m.id === 'volcano' ? 900 : 520) || d < 25) continue; const dot = (dx * fx + dz * fz) / Math.hypot(dx, dz); if (dot < 0.8) continue; if (d < bd) { bd = d; best = m.id; } } return best; }
 
-  const api = { N, SZ, CELL, HALF, SPOTS, SPOT_IDS, DIFFS, SPEED, generate, noise2, fbm, slopeAt, newFlight, stepFlight, onStrip, scoreFlight, fstars, photoTarget };
+  const api = { N, SZ, CELL, HALF, SPOTS, SPOT_IDS, SIGHTS, DIFFS, SPEED, generate, noise2, fbm, slopeAt, newFlight, stepFlight, onStrip, scoreFlight, fstars, photoTarget };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.SportsWorld = api;
 })(typeof window !== 'undefined' ? window : globalThis);
