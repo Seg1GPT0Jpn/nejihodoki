@@ -836,7 +836,7 @@
     if (Math.abs(lx) > 0.01) { fw = rodr(fw, c.up, -lx * 2.6 * DT * (inp.sens || 1)); c.man = 1.2; }
     if (Math.abs(ly) > 0.01) { c.pitch = clamp(c.pitch + ly * 1.5 * DT * (inp.sens || 1), -0.12, 1.25); c.man = 1.2; }
     c.man = Math.max(0, c.man - DT); if (S.boss && S.L.ents[S.boss.i].cam) fw = bossCam(S, inp, fw, ly);
-    const sv = h.gb >= 0 && !h.lau && S.L.bodies[h.gb].side; // 横から 見る 場所（たてに ならぶ 歯車）
+    const sb = h.gb >= 0 ? h.gb : h.on, sv = sb >= 0 && !h.lau && S.L.bodies[sb].side; // 横から 見る 場所（たてに ならぶ 歯車）
     if (c.man <= 0) c.pitch += ((sv ? 0.26 : 0.42) - c.pitch) * Math.min(1, 0.6 * DT);
     if (sv) { const q = projT(mul(sv, -1), c.up); if (c.man <= 0 && inp.auto !== 0 && len(q) > 0.3) { const g = projT(add(fw, mul(sub(norm(q), fw), Math.min(1, 3 * DT))), c.up); if (len(g) > 0.1) fw = g; } }
     else if (c.man <= 0 && inp.auto !== 0 && !(c.bz > 0.2) && h.on >= 0 && !h.lau && mag > 0.35 && Math.abs(inp.sx || 0) < 0.55) { // 進む向きにゆっくりむく
