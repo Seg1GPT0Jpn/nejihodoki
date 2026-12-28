@@ -58,7 +58,7 @@ def low3(mel,hs):
     return o
 def under(mel,hs,k): a=low3(mel,hs); return a if k==0 else low3(a,hs)
 def brs(s,mel,hs,v): line('tp',s,mel,v,thick=3,gain=3.5); line('tp',s,low3(mel,hs),v*.9,gain=.5,pan=.3); line('hn',s,tr(mel,-12),v*.9,thick=3,gain=3); line('hn',s,low3(tr(mel,-12),hs),v*.8,thick=2,gain=0); line('tb',s,tr(low3(mel,hs),-12),v*.8,thick=2,gain=1); pads('tb',s,hs,43,57,v*.6,2,gain=-1); pads('tu',s,hs,31,43,v*.7,1,gain=1)
-RNG=dict(harp=(55,88),pno=(52,81),mar=(57,81),gl=(74,96),vib=(60,84),gls=(74,98),sof=(60,84),kot=(55,81),sit=(50,74),pul=(64,88),sqw=(64,88),vlaP=(55,72),vlnP=(62,83),vlaS=(55,74),vcS=(45,64),cl=(55,74),hnS=(52,69))
+RNG=dict(stl=(64,88),harp=(55,88),pno=(52,81),mar=(57,81),gl=(74,96),vib=(60,84),gls=(74,98),sof=(60,84),kot=(55,81),sit=(50,74),pul=(64,88),sqw=(64,88),vlaP=(55,72),vlnP=(62,83),vlaS=(55,74),vcS=(45,64),cl=(55,74),hnS=(52,69))
 def lead(tok,s,hs,mel):
     m=re.fullmatch(r'([a-z]+?)(2)?([+-]\d+)?(@lo)?(!)?(?:\*([\d.]+))?',tok); assert m,tok; k,th,up,lo,sh,v=m[1],m[2],int(m[3] or 0),m[4],m[5],float(m[6] or 1); v0=.74*(.55+.45*v); g=20*np.log10(max(.1,v))*.8
     if lo: mel=low3(mel,hs)
