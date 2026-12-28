@@ -464,7 +464,7 @@
               }
             },
             "sg": {
-              ".validate": "newData.isString() && newData.val().matches(/^(bench|box|shelf|track|house)$/)"
+              ".validate": "newData.isString() && newData.val().matches(/^(bench|box|shelf|track|house|kitchen|bath|desk|arcade|clock)$/)"
             },
             "p": {
               ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
