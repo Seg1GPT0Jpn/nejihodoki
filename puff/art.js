@@ -448,10 +448,12 @@
 
   // ---------------- the stage ----------------
   // every character is painted on a small side canvas first, then lit from the upper left and shaded underneath, then stamped into the world
-  let side = null, sideK = 0;
+  // 大きさごとに 小さい 紙を いくつか 持ち、じゅんばんに 使う（1まいを 使い回すと、かくたびに 紙ぜんぶの コピーが おきて おそい）
+  const sides = {}, SIDE_N = 8;
+  function sideOf(n) { const q = sides[n] || (sides[n] = { i: 0, a: [] }); q.i = (q.i + 1) % SIDE_N; if (!q.a[q.i]) { const el = document.createElement('canvas'); el.width = el.height = n; q.a[q.i] = el; } return q.a[q.i]; }
   function lit(c, x, y, half, k, paint) {
     if (typeof document === 'undefined') { paint(c); return; }
-    k = Math.min(4, Math.max(1, k)); const n = Math.ceil(half * 2 * k); if (!side) side = document.createElement('canvas'); if (side.width < n) { side.width = side.height = n; } const g = side.getContext('2d');
+    k = Math.min(4, Math.max(1, k)); const n = Math.ceil(half * 2 * k), side = sideOf(n), g = side.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, n + 1, n + 1); g.setTransform(k, 0, 0, k, (half - x) * k, (half - y) * k); g.save(); paint(g); g.restore();
     g.setTransform(k, 0, 0, k, half * k, half * k); g.globalAlpha = 1; g.globalCompositeOperation = 'source-atop'; const r = half * 0.42;
     let q = g.createRadialGradient(-r * 0.35, -r * 0.55, 0, -r * 0.35, -r * 0.55, r * 1.1); q.addColorStop(0, 'rgba(255,255,255,.42)'); q.addColorStop(0.55, 'rgba(255,255,255,.08)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(-half, -half, half * 2, half * 2);
