@@ -15,7 +15,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const MAX_ITEMS = 6, MAX_MIN = 60, MAX_MIN_WORK = 80, MIN_INTERVAL_MIN = 25, MIN_INTERVAL_WORK = 45, HIST_MAX = 20;
+  const MAX_ITEMS = 6, MAX_ITEMS_WORK = 10, MAX_MIN = 60, MAX_MIN_WORK = 80, MIN_INTERVAL_MIN = 25, MIN_INTERVAL_WORK = 45, HIST_MAX = 20;
   const GRADES = ['C', 'B', 'A', 'S'];
   // 評価の基準（むずかしさごと。たのしむは入りが自動なので少し高め）: [B, A, S]
   const CUT = { enjoy: [68, 82, 92], normal: [60, 76, 88], maestro: [56, 72, 84] };
@@ -31,7 +31,7 @@
   const workKey = p => (p ? p.work || p.id : '');
   // 第○楽章の番号（"第3楽章" / "III. ..."）。なければ 0
   function mvNo(p) {
-    if (!p) return 0;
+    if (!p) return 0; if (p.no) return p.no;
     const j = p.mvt && /第\s*(\d+)\s*楽章/.exec(p.mvt.ja || ''); if (j) return +j[1];
     const e = p.mvt && /^\s*(I{1,3}|IV|V)\./.exec(p.mvt.en || ''); if (e) return { I: 1, II: 2, III: 3, IV: 4, V: 5 }[e[1]];
     const s = /-(\d)$/.exec(p.id); return s ? +s[1] : 0;
@@ -49,7 +49,7 @@
     const errors = [], keys = new Set();
     if (!items || !items.length) errors.push('empty');
     else {
-      if (items.length > MAX_ITEMS) errors.push('tooMany');
+      if (items.length > (isSingleWork(items, by) ? MAX_ITEMS_WORK : MAX_ITEMS)) errors.push('tooMany');
       items.forEach(it => { if (!by[it.id]) errors.push('unknown'); const k = itemKey(it); if (keys.has(k)) errors.push('dup'); keys.add(k); });
     }
     const minutes = round1(totalMinutes(items || [], by));
@@ -245,11 +245,11 @@
     let s = raw; if (typeof s === 'string') { try { s = JSON.parse(s); } catch (e) { s = null; } }
     const d = defStore(); if (!isObj(s)) return d;
     Object.keys(isObj(s.best) ? s.best : {}).slice(0, 200).forEach(k => { const b = s.best[k]; if (isObj(b)) d.best[k] = { s: num(b.s, 0, 100), g: num(b.g, 0, 3), st: num(b.st, 0, 5), n: num(b.n, 0, 1e6) }; });
-    d.hist = (Array.isArray(s.hist) ? s.hist : []).filter(h => isObj(h) && typeof h.k === 'string' && Array.isArray(h.ids)).slice(0, HIST_MAX).map(h => ({ t: Number(h.t) || 0, k: h.k, ids: h.ids.filter(x => typeof x === 'string').slice(0, MAX_ITEMS), s: num(h.s, 0, 100), g: num(h.g, 0, 3), st: num(h.st, 0, 5), diff: ['enjoy', 'normal', 'maestro'].includes(h.diff) ? h.diff : 'normal', min: Number(h.min) || 0 }));
+    d.hist = (Array.isArray(s.hist) ? s.hist : []).filter(h => isObj(h) && typeof h.k === 'string' && Array.isArray(h.ids)).slice(0, HIST_MAX).map(h => ({ t: Number(h.t) || 0, k: h.k, ids: h.ids.filter(x => typeof x === 'string').slice(0, MAX_ITEMS_WORK), s: num(h.s, 0, 100), g: num(h.g, 0, 3), st: num(h.st, 0, 5), diff: ['enjoy', 'normal', 'maestro'].includes(h.diff) ? h.diff : 'normal', min: Number(h.min) || 0 }));
     const st = isObj(s.stats) ? s.stats : {}; Object.keys(d.stats).forEach(k => { d.stats[k] = Math.max(0, Number(st[k]) || 0); });
     const se = isObj(s.set) ? s.set : {};
     d.set.diff = ['enjoy', 'normal', 'maestro'].includes(se.diff) ? se.diff : ''; d.set.iv = typeof se.iv === 'string' ? se.iv : null;
-    d.set.draft = (Array.isArray(se.draft) ? se.draft : []).filter(x => typeof x === 'string').slice(0, MAX_ITEMS);
+    d.set.draft = (Array.isArray(se.draft) ? se.draft : []).filter(x => typeof x === 'string').slice(0, MAX_ITEMS_WORK);
     return d;
   }
   // 終えた演奏会を記録する。戻り値: { store, isBest, prev }
@@ -257,11 +257,11 @@
     const s = readStore(JSON.stringify(store)), k = entry.k, g = GRADES.indexOf(entry.grade), prev = s.best[k] ? Object.assign({}, s.best[k]) : null;
     const isBest = !prev || entry.score > prev.s;
     s.best[k] = { s: Math.max(prev ? prev.s : 0, entry.score), g: Math.max(prev ? prev.g : 0, g), st: Math.max(prev ? prev.st : 0, entry.stars), n: (prev ? prev.n : 0) + 1 };
-    s.hist.unshift({ t: entry.t || 0, k, ids: entry.ids.slice(0, MAX_ITEMS), s: entry.score, g, st: entry.stars, diff: entry.diff || 'normal', min: round1(entry.minutes || 0) });
+    s.hist.unshift({ t: entry.t || 0, k, ids: entry.ids.slice(0, MAX_ITEMS_WORK), s: entry.score, g, st: entry.stars, diff: entry.diff || 'normal', min: round1(entry.minutes || 0) });
     s.hist = s.hist.slice(0, HIST_MAX);
     s.stats.done++; if (entry.grade === 'S') s.stats.s++; if (g >= 2) s.stats.a++; s.stats.pieces += entry.ids.length; s.stats.minutes = round1(s.stats.minutes + (entry.minutes || 0));
     return { store: s, isBest, prev };
   }
 
-  return { MAX_ITEMS, MAX_MIN, MAX_MIN_WORK, MIN_INTERVAL_MIN, MIN_INTERVAL_WORK, HIST_MAX, GRADES, CUT, EN, itemKey, parseItem, progKey, catalog, workKey, mvNo, workSize, itemMinutes, totalMinutes, isSingleWork, validate, wholeWork, isNextMovement, autoProgramme, presets, intermissionAt, planEvening, gradeOf, starsOf, judge, review, defStore, readStore, record };
+  return { MAX_ITEMS, MAX_ITEMS_WORK, MAX_MIN, MAX_MIN_WORK, MIN_INTERVAL_MIN, MIN_INTERVAL_WORK, HIST_MAX, GRADES, CUT, EN, itemKey, parseItem, progKey, catalog, workKey, mvNo, workSize, itemMinutes, totalMinutes, isSingleWork, validate, wholeWork, isNextMovement, autoProgramme, presets, intermissionAt, planEvening, gradeOf, starsOf, judge, review, defStore, readStore, record };
 });

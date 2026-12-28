@@ -56,7 +56,7 @@ test('the real Mutopia files parse: Beethoven 5 (13 tracks, 192 bpm, 2/4) and Eg
   const counts = b5.tracks.map(t => M.notes(t).length); ok(counts.slice(1).every(c => c > 200), JSON.stringify(counts));
   const eg = M.parse(new Uint8Array(fs.readFileSync(path.join(dir, 'Egmont.mid'))));
   eq(eg.tempos.length, 3); eq(eg.timeSigs.map(s => s.num + '/' + s.den).join(','), '3/2,3/4,4/4');
-  for (const f of fs.readdirSync(dir, { recursive: true })) if (/\.mid$/.test(f)) { const p = M.parse(new Uint8Array(fs.readFileSync(path.join(dir, f)))); ok(p.tracks.length >= 4 && p.endTick > 0, f); }
+  for (const f of fs.readdirSync(dir, { recursive: true })) if (/\.mid$/.test(f)) { const p = M.parse(new Uint8Array(fs.readFileSync(path.join(dir, f)))); ok(p.tracks.length >= (/^More/.test(f) ? 2 : 4) && /* piano scores: one track per hand */ p.endTick > 0, f); }
 });
 
 run('orchestra-midi');

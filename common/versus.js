@@ -199,7 +199,8 @@
 
   // ---------------------------------------------------------------- firebase
   function loadJs(src) {
-    return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(err('sdk-load')); document.head.appendChild(s); });
+    const once = () => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { s.remove(); rej(err('sdk-load')); }; document.head.appendChild(s); });
+    const again = (n, ms) => once().catch(e => n ? new Promise(r => setTimeout(r, ms)).then(() => again(n - 1, ms * 2)) : Promise.reject(e)); return again(2, 700); // a weak signal: two more tries before the error is shown
   }
   const authReady = au => new Promise(res => { const un = au.onAuthStateChanged(() => { un(); res(); }); });
   // RTDB の接続（無料プランは同時に100まで）は、待ち行列にも部屋にもいない状態が20秒続いたら閉じる（goOffline）。

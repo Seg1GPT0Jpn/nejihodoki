@@ -117,6 +117,7 @@ const PIECES = [
     licence: 'arrangement by the owner of a public-domain work', credit: 'Arranged by the project owner (MuseScore export) from Holst (1874-1934)',
     midi: ['Own/venus-arrangement.mid'], tracks: [{ 0: 'hn', 1: 'tp', 2: 'tu', 3: 'tb', 4: 'tb', 5: 'tb' }],
     blurb: { ja: '作者本人による、金管のための金星アレンジ。テンポの揺れに注意。', en: 'A brass arrangement of Venus by the project owner. Watch the tempo changes.' } },
+  ...require('./orchestra-pieces-more.js'), // 四季・英雄・展覧会の絵 ほか。ピアノの曲は tools/orchestrate.js で この楽団の ために 編曲する
   // ---- the site's own game music (tools/bgm: exported note by note with tomidi.py, texts in Own/kobo.json) ----
   ...JSON.parse(fs.readFileSync(path.join(SRC, 'Own/kobo.json'), 'utf8')).map(q => ({ ...q, kobo: true, byName: true, tracks: [{}], author: 'project owner', year: 2026, composer: { ja: 'ひまつぶし工房', en: 'Himatsubushi Kobo' },
     licence: "owner's own work", credit: "Original music of this site, exported from the game's own scores (tools/bgm)" })),
@@ -241,6 +242,11 @@ function build(P) {
     let last = -1; if (!(P.parallel && fi > 0)) mf.tempos.forEach(t => { const tk = Math.round(t.tick * k) + off; if (t.tick === 0 && last === 0) tempos.pop(); tempos.push({ q: tk / PPQ, bpm: 6e7 / t.uspq }); last = t.tick; });
     if (P.parallel) off = Math.max(off, Math.round(mf.endTick * k)); else off += Math.round(mf.endTick * k); // parallel: the files are parts of one score, laid over each other
   });
+  if (P.meter) sigs.splice(0, sigs.length, { tick: 0, num: P.meter[0], den: P.meter[1] }); // conducted in shorter bars than written (a very slow 4/4 as 2/4 in eighths)
+  (P.cuts || []).forEach(([q, d]) => { const at = q * PPQ - 2, k = Math.round(d * PPQ); [notes, sigs].forEach(l => l.forEach(x => { if (x.tick >= at) x.tick += k; })); tempos.forEach(t => { if (t.q >= q) t.q += d; }); off += k; }); // [quarter, shift]: the MIDI plays a free cadenza or a mid-piece upbeat in full; this puts the bar lines back
+  (P.addSigs || []).forEach(([q, num, den]) => sigs.push({ tick: Math.round(q * PPQ), num, den }));
+  if (P.pickup) { const m = sigs[0] || { num: 4, den: 4 }, add = Math.round((m.num * 4 / m.den - P.pickup) * PPQ); notes.forEach(n => { n.tick += add; }); sigs.forEach((s, i) => { if (i || s.tick) s.tick += add; }); tempos.forEach((t, i) => { if (i || t.q) t.q += add / PPQ; }); off += add; } // an upbeat: the first bar is filled up with rests, so that the bar lines are where the composer wrote them
+  if (P.loop) { const ns = notes.slice(), m = sigs[0] || { num: 4, den: 4 }, bt = m.num * 4 / m.den * PPQ, len = Math.ceil((Math.max(...ns.map(n => n.tick + n.dur)) - Math.min(...ns.map(n => n.tick)) - Math.round((P.pickup || 0) * PPQ) - 2) / bt) * bt; for (let k = 1; k < P.loop; k++) ns.forEach(n => notes.push({ ...n, tick: n.tick + len * k })); off += len * (P.loop - 1); } // verses, each in another colour
   if (P.tempoScale) tempos.forEach(t => { t.bpm *= P.tempoScale; }); // the written tempo is slower in the original score
   if (P.tempoOverride) { tempos.length = 0; P.tempoOverride.forEach(([q, bpm]) => tempos.push({ q, bpm })); }
   tempos.sort((a, b) => a.q - b.q);
@@ -274,6 +280,13 @@ function build(P) {
     if (P.unit) { unit = P.unit; beats = Math.max(1, Math.round(barQ / unit)); } // a fixed beat unit (e.g. an Adagio in 2/4 conducted in eighth-note beats = four to the bar)
     bars.push({ tick, q, beats, unit, bpm: Math.max(T / unit, P.bpmMin || 0), barQ });
     tick += Math.round(barQ * PPQ);
+  }
+  if (P.arr) { // a piano score, arranged for the orchestra by our own rules
+    const last = Math.max(...notes.map(n => n.tick + n.dur)); while (bars.length && bars[bars.length - 1].tick >= last) bars.pop();
+    const src = notes.map(n => ({ hand: n.sec, tick: n.tick, dur: n.dur, pitch: n.pitch, vel: n.vel })); notes.length = 0;
+    require('./orchestrate.js').arrange(src, { ...P.arr, ppq: PPQ, lead: P.pickup ? Math.round(P.pickup * PPQ) : 0, bars: bars.map(b => ({ tick: b.tick, len: Math.round(b.barQ * PPQ), beats: b.beats })) }).forEach(n => notes.push(n));
+    notes.forEach(n => { if (/^vln/.test(n.sec) && n.pitch > 94) n.sec = 'fl'; }); // above the recorded violins the flute (piccolo) takes over
+    const few = {}; notes.forEach(n => { few[n.sec] = (few[n.sec] || 0) + 1; }); notes.forEach(n => { if (few[n.sec] < 5 && !/timp|perc|cym|sn/.test(n.sec)) n.sec = 'vla'; }); // no player is called for one or two notes
   }
   // keep only the bars of the excerpt; beat 0 = first beat of the first kept bar
   const kept = bars.filter(b => b.tick >= from && b.tick < to);
@@ -312,7 +325,7 @@ function build(P) {
       flat.push(n.tick - prev, n.pitch, short ? -n.dur : n.dur, n.vel); prev = n.tick;
     });
     sections.push({ id, inst: SEC_INST[id], n: flat, count: ns.length, arts: [...arts].sort().join('') });
-    needs[SEC_INST[id]] = [...new Set([...(P.kobo ? ['l'] : []), ...(needs[SEC_INST[id]] || []), ...arts])];
+    needs[SEC_INST[id]] = [...new Set([...(P.kobo || P.arr || P.extra ? ['l'] : []), ...(needs[SEC_INST[id]] || []), ...arts])];
   });
 
   // ---- dynamics guide (one digit 0..8 per conductor beat) ----------------------------------------------------------------------------------
@@ -393,7 +406,7 @@ const REL_FILE = path.join(__dirname, 'orchestra-hold-release.json'); // written
 const REL = fs.existsSync(REL_FILE) ? JSON.parse(fs.readFileSync(REL_FILE, 'utf8')) : { ids: [], by: {} };
 PIECES.forEach(P => { if (P.hold && REL.by[P.id]) { Object.assign(P, REL.by[P.id], { hold: false }); } }); // released: the owner's licence evidence is applied
 fs.mkdirSync(OUT, { recursive: true });
-const ERA = { Sousa: 'romantic', 'R. B. Hall': 'romantic', Mahler: 'romantic', Beethoven: 'classical', Mozart: 'classical', Haydn: 'classical', Gossec: 'classical', Mendelssohn: 'romantic', Rossini: 'romantic', 'Dvořák': 'romantic', Schubert: 'romantic', Grieg: 'romantic', Bach: 'baroque', Handel: 'baroque', Corelli: 'baroque', Vivaldi: 'baroque' };
+const ERA = { Sousa: 'romantic', 'R. B. Hall': 'romantic', Mahler: 'romantic', Beethoven: 'classical', Mozart: 'classical', Haydn: 'classical', Gossec: 'classical', Mendelssohn: 'romantic', Rossini: 'romantic', 'Dvořák': 'romantic', Schubert: 'romantic', Grieg: 'romantic', Bach: 'baroque', Handel: 'baroque', Corelli: 'baroque', Vivaldi: 'baroque', Pachelbel: 'baroque', 'Méhul': 'classical', Tchaikovsky: 'romantic', Bizet: 'romantic', Debussy: 'romantic', Satie: 'romantic', Joplin: 'romantic', Schumann: 'romantic', 'J. Strauss II': 'romantic', Verdi: 'romantic', Brahms: 'romantic', Chopin: 'romantic', Mussorgsky: 'romantic' };
 const index = [];
 let total = 0;
 const holdIndex = [];
@@ -409,7 +422,7 @@ PIECES.forEach(P => {
   index.push({ id: P.id, pattern, title: P.title, composer: P.composer, mvt: P.mvt, year: P.year, level: P.level, blurb: P.blurb, minutes: summary.minutes, nBeats: out.nBeats, needs: out.needs,
     src: out.src, sections: out.sec.map(s => s.id) });
   const ix = index[index.length - 1]; ix.ck = P.composer.en; ix.era = ERA[P.composer.en] || (P.kobo ? 'game' : 'classical');
-  if (P.work) ix.work = P.work; if (P.simplified) ix.simplified = true; if (P.sketch) ix.sketch = true;
+  if (P.work) ix.work = P.work; if (P.no) ix.no = P.no; if (P.simplified) ix.simplified = true; if (P.sketch) ix.sketch = true;
   if (P.licence) { ix.src.licenceUrl = P.licenceUrl; ix.src.credit = P.credit; out.src.licenceUrl = P.licenceUrl; out.src.credit = P.credit; } // share-alike: the derived score carries the licence and the credit
   if (P.parts > 1) ix.parts = splitParts(out, P.parts);
   if (P.licence) fs.writeFileSync(path.join(OUT, P.id + '.json'), JSON.stringify(out) + '\n');

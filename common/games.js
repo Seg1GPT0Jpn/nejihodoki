@@ -859,7 +859,7 @@
       id: 'orchestra', order: 27, path: 'orchestra/', added: '2026-11-25',
       title: { ja: '指揮者ゲーム', en: 'Conductor' },
       short: { ja: '指揮者ゲーム', en: 'Conductor' },
-      desc: { ja: 'バトンを振って、本物の楽器を録音した音のオーケストラを指揮しよう。拍でテンポが決まり、振りの大きさで強弱がつく。光った楽器に入りのキューを出して、ベートーヴェン、モーツァルト、ドヴォルザークなどの名曲と、ひまつぶし工房のゲーム音楽、あわせて89曲。', en: 'Wave the baton and conduct an orchestra made of real recorded instruments. Your beats set the tempo, the size of your stroke sets the volume, and you cue each glowing section in. 89 pieces: Beethoven, Mozart, Dvorak and more, plus the music of the games on this site.' },
+      desc: { ja: 'バトンを振って、本物の楽器を録音した音のオーケストラを指揮しよう。拍でテンポが決まり、振りの大きさで強弱がつく。光った楽器に入りのキューを出して、ベートーヴェン、モーツァルト、ドヴォルザーク、ドビュッシーなどの名曲と、ひまつぶし工房のゲーム音楽、あわせて174曲。', en: 'Wave the baton and conduct an orchestra made of real recorded instruments. Your beats set the tempo, the size of your stroke sets the volume, and you cue each glowing section in. 174 pieces: Beethoven, Mozart, Dvorak, Debussy and more, plus the music of the games on this site.' },
       label: { ja: '音楽・指揮', en: 'Music' },
       genres: ['music'], tags: ['2d', 'realtime', 'stages', 'casual'],
       keywords: { ja: ['指揮', '指揮者', 'オーケストラ', '音楽', 'クラシック', 'バトン', 'タクト', 'ベートーヴェン', 'モーツァルト'], en: ['conductor', 'orchestra', 'music', 'classical', 'baton', 'beethoven', 'mozart', 'symphony'] },

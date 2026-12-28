@@ -1150,7 +1150,7 @@ function saveDraft() { const s = cstore(); s.set.draft = cb.items.map(CC.itemKey
 const cwrite = s => store.set(CON_KEY, JSON.stringify(s));
 function openBuilder() { $('cbSearch').value = ''; renderBuilder(); showOv('ovConB'); }
 function cbAddItems(list) {
-  let cut = false; list.forEach(it => { if (cb.items.some(x => CC.itemKey(x) === CC.itemKey(it))) return; if (cb.items.length >= CC.MAX_ITEMS) { cut = true; return; } cb.items.push({ id: it.id, part: it.part || null }); });
+  let cut = false; list.forEach(it => { if (cb.items.some(x => CC.itemKey(x) === CC.itemKey(it))) return; if (cb.items.length >= (CC.isSingleWork([...cb.items, it], by) ? CC.MAX_ITEMS_WORK : CC.MAX_ITEMS)) { cut = true; return; } cb.items.push({ id: it.id, part: it.part || null }); });
   cb.name = null; saveDraft(); renderBuilder(); if (cut) $('cbMsg').textContent = T('曲目がいっぱいです');
 }
 function renderBuilder() {
@@ -1165,7 +1165,7 @@ function renderBuilder() {
     const rm = rowBtn('', '✕', () => { cb.items.splice(i, 1); saveDraft(); renderBuilder(); }, T('はずす')); rm.dataset.act = 'rm'; w.appendChild(rm); box.appendChild(w);
     if (i < cb.items.length - 1) { const on = ivAt === i; const b = rowBtn('cbiv', on ? '— ' + esc(T('休憩')) + ' —' : esc(T('休憩をここに入れる')), () => { cb.iv = on ? 'none' : CC.itemKey(it); saveDraft(); renderBuilder(); }); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.dataset.iv = i; box.appendChild(b); }
   });
-  $('cbSum').textContent = T('{n}曲 · 約{m}分（最大{a}曲・{b}分）', { n: cb.items.length, m: fmtMin(v.minutes), a: CC.MAX_ITEMS, b: CC.isSingleWork(cb.items, by) ? CC.MAX_MIN_WORK : CC.MAX_MIN });
+  $('cbSum').textContent = T('{n}曲 · 約{m}分（最大{a}曲・{b}分）', { n: cb.items.length, m: fmtMin(v.minutes), a: CC.isSingleWork(cb.items, by) ? CC.MAX_ITEMS_WORK : CC.MAX_ITEMS, b: CC.isSingleWork(cb.items, by) ? CC.MAX_MIN_WORK : CC.MAX_MIN });
   $('cbMsg').textContent = v.errors.includes('empty') ? T('曲をえらんでください') : v.errors.includes('tooMany') ? T('曲が多すぎます（最大{n}曲）', { n: CC.MAX_ITEMS }) : v.errors.includes('tooLong') ? T('長すぎます（最大{n}分）', { n: CC.isSingleWork(cb.items, by) ? CC.MAX_MIN_WORK : CC.MAX_MIN }) : '';
   $('cbGo').disabled = !v.ok;
   renderPool();

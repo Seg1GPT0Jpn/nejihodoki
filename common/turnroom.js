@@ -101,7 +101,8 @@
     const sNow = () => Date.now() + S.off;
 
     // ------------------------------------------------------------ connection
-    function loadJs(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(err('sdk-load')); document.head.appendChild(s); }); }
+    function loadJs(src) { const once = () => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { s.remove(); rej(err('sdk-load')); }; document.head.appendChild(s); }); const again = (n, ms) => once().catch(e => n ? new Promise(r => setTimeout(r, ms)).then(() => again(n - 1, ms * 2)) : Promise.reject(e)); return again(2, 700); // a weak signal: two more tries before the error is shown
+    }
     const authReady = au => new Promise(res => { const un = au.onAuthStateChanged(() => { un(); res(); }); });
     function idleWatch() {
       if (S.idleT) return;
