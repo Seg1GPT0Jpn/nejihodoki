@@ -237,7 +237,7 @@ async function finish(env) {
   check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
 }
 
-const NEW_PIECES = ['dvorak8-2', 'sousa-fairest', 'hall-tenth', 'mahler5-4', 'mahler5-1', 'mahler5-2', 'mahler5-3', 'mahler5-5', 'dvorak8-3', 'mozart387-1', 'mozart387-3', 'beethoven-q59-3', 'haydn76-1-2', 'beethoven-q4-1', 'beethoven-q4-3', 'schubert-qs', 'grieg-aase', 'beethoven-marsch', 'haydn76-1-1', 'coriolan', 'fidelio', 'mozart25-1', 'mozart25-2', 'beethoven5-2', 'beethoven7-1', 'dvorak8-1', 'dvorak8-4', 'dvorak7-1', 'dvorak7-2', 'dvorak7', 'dvorak7-4', 'dvorak9-1', 'dvorak9-2', 'dvorak9-3', 'dvorak9-4', 'slavonic72-2', 'finlandia', 'own-chikyuu', 'own-original', 'own-venus'];
+const NEW_PIECES = ['dvorak8-2', 'eroica-1', 'hallelujah', 'grieg-hall', 'turkish-march', 'beethoven-vc-3', 'ave-maria', 'pictures-great-gate', 'tchaik35-1', 'sousa-fairest', 'hall-tenth', 'mahler5-4', 'mahler5-1', 'mahler5-2', 'mahler5-3', 'mahler5-5', 'dvorak8-3', 'mozart387-1', 'mozart387-3', 'beethoven-q59-3', 'haydn76-1-2', 'beethoven-q4-1', 'beethoven-q4-3', 'schubert-qs', 'grieg-aase', 'beethoven-marsch', 'haydn76-1-1', 'coriolan', 'fidelio', 'mozart25-1', 'mozart25-2', 'beethoven5-2', 'beethoven7-1', 'dvorak8-1', 'dvorak8-4', 'dvorak7-1', 'dvorak7-2', 'dvorak7', 'dvorak7-4', 'dvorak9-1', 'dvorak9-2', 'dvorak9-3', 'dvorak9-4', 'slavonic72-2', 'finlandia', 'own-chikyuu', 'own-original', 'own-venus'];
 async function newPieces(env) {
   console.log('5b. the Dvořák 7 and 9 movements: each starts, runs and finishes; parts; the beat filter; licence credits');
   const only = process.env.ORCH_PIECES ? process.env.ORCH_PIECES.split(',') : NEW_PIECES;

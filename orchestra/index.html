@@ -1150,7 +1150,7 @@ function saveDraft() { const s = cstore(); s.set.draft = cb.items.map(CC.itemKey
 const cwrite = s => store.set(CON_KEY, JSON.stringify(s));
 function openBuilder() { $('cbSearch').value = ''; renderBuilder(); showOv('ovConB'); }
 function cbAddItems(list) {
-  let cut = false; list.forEach(it => { if (cb.items.some(x => CC.itemKey(x) === CC.itemKey(it))) return; if (cb.items.length >= (CC.isSingleWork([...cb.items, it], by) ? CC.MAX_ITEMS_WORK : CC.MAX_ITEMS)) { cut = true; return; } cb.items.push({ id: it.id, part: it.part || null }); });
+  const by = byId(); let cut = false; list.forEach(it => { if (cb.items.some(x => CC.itemKey(x) === CC.itemKey(it))) return; if (cb.items.length >= (CC.isSingleWork([...cb.items, it], by) ? CC.MAX_ITEMS_WORK : CC.MAX_ITEMS)) { cut = true; return; } cb.items.push({ id: it.id, part: it.part || null }); });
   cb.name = null; saveDraft(); renderBuilder(); if (cut) $('cbMsg').textContent = T('曲目がいっぱいです');
 }
 function renderBuilder() {
