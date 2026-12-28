@@ -38,6 +38,7 @@
     jump: ['ボートが ジャンプ台まで ひっぱってくれる 水上ジャンプ場。ジェットレースも ここから スタート。', 'Boats tow you to the ramp here, and the jet race starts from the same pier.'],
     tennis: ['海が 見える テニスコート。ボールが 海に 落ちると、ウミガメが 見に来るそうです。', 'A court with a sea view. They say turtles come to look when a ball lands in the water.'],
     skate: ['山から 港まで つづく 長い 坂道。朝いちばんに すべると、パンやの いい においの 中を ぬけていけます。', 'The long hill from the mountain down to the harbor. Ride it at dawn and you pass right through the smell of fresh bread.'],
+    volley: ['白い すなはまの コート。負けた ほうが かき氷を おごる、という きまりが 百年 つづいています。', 'A court on the white sand. For a hundred years, the losing pair has bought the shaved ice.'],
     box: ['入り江に うかぶ 大きな いかだ。むかし、漁師たちが 魚の 場所を きめる ときに ここで 力くらべを したのが はじまりです。', 'A big raft floating in the cove. Fishermen once settled who got the best spot here, and the sport grew from that.'],
     thumb: ['お祭り広場の すみの、わらで あんだ 小さな 土ひょう。けんかの 仲なおりは、ここで ゆび相撲と きまっています。', 'A tiny straw ring by the festival square. Islanders settle every quarrel here, thumb to thumb.'],
     town: ['ぽかぽかタウン：パンやと 学校と 小さな 広場。島の ニュースは ここで 一番はやく 広まります。', 'Pokapoka Town: a bakery, a school and a little square. Island news travels fastest here.'],

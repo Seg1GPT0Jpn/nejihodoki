@@ -13,14 +13,14 @@ const { Kendo, Canoe, Rally, Cycling } = S2;
 
 // ---------------------------------------------------------------- 種目の表と★
 test('sports: 11 unique sports, thresholds rise per level, every level has 3 thresholds', () => {
-  eq(C.SPORTS.length, 14); eq(new Set(C.SPORT_IDS).size, 14); eq(new Set(C.SPORTS.map(s => s.bit)).size, 14);
+  eq(C.SPORTS.length, 15); eq(new Set(C.SPORT_IDS).size, 15); eq(new Set(C.SPORTS.map(s => s.bit)).size, 15);
   for (const s of C.SPORTS) {
     ok(/^[a-z]+$/.test(s.id) && s.ja && s.en, s.id); eq(s.thr.length, 3, s.id);
     for (const t of s.thr) { eq(t.length, 3); ok(t[0] > 0 && t[0] < t[1] && t[1] < t[2], s.id + ' ' + t); }
     ok(s.map[0] > 0.05 && s.map[0] < 0.95 && s.map[1] > 0.05 && s.map[1] < 0.95, 'map ' + s.id);
     ok(['pass', 'split', 'versus'].includes(s.two), s.id);
   }
-  eq(C.MAX_STARS, 126);
+  eq(C.MAX_STARS, 135);
 });
 test('stars: the thresholds are inclusive and 0 below the first', () => {
   for (const s of C.SPORTS) for (let d = 0; d < 3; d++) { const t = s.thr[d]; eq(C.starsFor(s.id, d, 0), 0); eq(C.starsFor(s.id, d, t[0] - 1), 0); eq(C.starsFor(s.id, d, t[0]), 1); eq(C.starsFor(s.id, d, t[1]), 2); eq(C.starsFor(s.id, d, t[2]), 3); eq(C.starsFor(s.id, d, t[2] * 9), 3); }
@@ -52,7 +52,7 @@ test('daily: the same date gives the same sport, seed and level; all sports come
   const a = C.dailyOf(20261126), b = C.dailyOf(20261126); deep(a, b); ok(C.SPORT_IDS.includes(a.sport)); eq(a.diff, 1);
   const seen = new Set(), seeds = new Set(); let same = 0, prev = null;
   for (let i = 0; i < 400; i++) { const dk = Number(new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10).replace(/-/g, '')); const d = C.dailyOf(dk); seen.add(d.sport); seeds.add(d.seed); if (prev === d.sport) same++; prev = d.sport; }
-  eq(seen.size, 14); ok(seeds.size > 395, 'seeds differ'); ok(same < 15, 'a sport rarely repeats on consecutive days: ' + same);
+  eq(seen.size, 15); ok(seeds.size > 395, 'seeds differ'); ok(same < 15, 'a sport rarely repeats on consecutive days: ' + same);
   ok(C.dailyOf(20260102).seed !== C.dailyOf(20260103).seed);
 });
 

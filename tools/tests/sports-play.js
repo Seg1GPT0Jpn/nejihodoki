@@ -39,7 +39,7 @@ async function hubTest(env) {
   const s = await open(env); const p = s.page; await sleep(p, 600);
   let a = await st(p); check('starts on the island', a.mode === 'hub' && !a.ov, a);
   const kinds = await p.evaluate(() => document.body.classList.contains('g3d') ? '3d' : '2d'); console.log('     hub renderer: ' + kinds);
-  await p.click('#ctl [data-id="list"]'); a = await st(p); check('the sports list opens', a.ov === 'list', a); check('14 sports are listed', (await p.locator('#ovPanel .row').count()) === 14);
+  await p.click('#ctl [data-id="list"]'); a = await st(p); check('the sports list opens', a.ov === 'list', a); check('15 sports are listed', (await p.locator('#ovPanel .row').count()) === 15);
   await p.locator('#ovPanel .row[data-id="archery"]').click(); await wait(p, () => __kb.state().ov === 'card', 9000); a = await st(p); check('card opens after walking/flying there', a.ov === 'card', a);
   check('three levels and two player modes', (await p.locator('#segD .opt').count()) === 3 && (await p.locator('#segP .opt').count()) === 2);
   await p.click('#howBtn'); a = await st(p); check('how to play opens', a.ov === 'tut', a); await shot(p, 'tutorial'); await p.click('#tNext'); a = await st(p); check('back to the card', a.ov === 'card', a);
@@ -126,9 +126,19 @@ async function boxTest(env) {
   await V(() => {}); await play(p, 'box', { diff: 0, players: 2 }).catch(() => {}); check('no page errors in boxing', !s.log.pageErrors.length, s.log.pageErrors.slice(0, 2)); await s.close();
   const q = await open(env, { vp: 'se2', query: '&no3d' }), p2 = q.page; await play(p2, 'box', { diff: 0 }); await p2.waitForFunction(() => __sports.venue.run.phase === 'fight', null, { timeout: 25000 }); await p2.keyboard.press('KeyJ'); await shot(p2, 'box-2d'); check('without WebGL the flat ring works', !q.log.pageErrors.length, q.log.pageErrors.slice(0, 2)); await q.close();
 }
+async function volleyTest(env) {
+  console.log('2c7. beach volleyball: serve by swipe, dig by tap, spike by swipe, drop by tap, winning, without WebGL');
+  const s = await open(env, { vp: 'ip12' }), p = s.page, V = (f, a) => p.evaluate(f, a), until = async (f, t) => { try { await p.waitForFunction(f, null, { timeout: t || 25000 }); return true; } catch (e) { return false; } };
+  await play(p, 'volley', { diff: 0 }); const b = await box(p), at = (x, y) => [b.x + b.width * x, b.y + b.height * y]; await until(() => __sports.venue.run.pt > 0.6); await V(() => { const r = __sports.venue.run; window.__p = []; const f = r.ev.push; r.ev.push = function (e) { __p.push(e); return f.apply(this, arguments); }; }); await drag(p, [at(0.5, 0.75), at(0.6, 0.45)], { steps: 3 }); check('a swipe serves', await until(() => __p.some(e => e.e === 'serve' && e.who === 0))); await shot(p, 'volley');
+  // ねらった 場面を つくる：あと すこしで とどく ボール
+  const ball = (kind, T) => V(([kind, T]) => { const r = __sports.venue.run; r.phase = 'rally'; r.touch = null; r.sw = null; r.f[0].x = r.f[0].tx = 0; __p.length = 0; r.b = kind === 'set' ? { kind, side: 0, who: 0, a: [1.5, 1.9, 2.4], c: [0, 3, 1.05], h: 1.7, T, t: 0, q: 0.8 } : { kind, side: 0, who: 0, a: [0, 3, -1], c: [0.2, 0.4, 5], h: 0.5, T, t: 0, pw: 0.3 }; r.blk = 2; r.cfg = Object.assign({}, r.cfg, { win: 3 }); }, [kind, T]);
+  await ball('spike', 1.2); await p.mouse.click(...at(0.5, 0.7)); check('a tap digs the ball', await until(() => __p.some(e => e.e === 'dig' && e.who === 0))); await ball('set', 1.2); await drag(p, [at(0.5, 0.75), at(0.75, 0.5)], { steps: 3 }); check('a swipe to the right spikes to the right', await until(() => __p.some(e => e.e === 'smash' && e.who === 0) && (__sports.venue.run.b.c[0] > 1 || __sports.venue.run.phase !== 'rally'))); await shot(p, 'volley-spike'); await ball('set', 1.2); await p.mouse.click(...at(0.5, 0.7)); check('a tap drops it short', await until(() => __p.some(e => e.e === 'drop' && e.who === 0)));
+  await V(() => { const r = __sports.venue.run; r.pts = [6, 2]; r.phase = 'rally'; r.b = { kind: 'spike', side: 0, who: -1, out: 1, a: [0, 3, -1], c: [0, 0.3, 9.2], h: 0.3, T: 0.4, t: 0 }; }); check('the seventh point shows the result', await until(() => __kb.state().ov === 'result', 60000), await st(p)); await shot(p, 'volley-result'); check('no page errors in volleyball', !s.log.pageErrors.length, s.log.pageErrors.slice(0, 2)); await s.close();
+  const q = await open(env, { vp: 'se2', query: '&no3d' }), p2 = q.page; await play(p2, 'volley', { diff: 0 }); await sleep(p2, 900); await p2.keyboard.press('Space'); await sleep(p2, 700); await shot(p2, 'volley-2d'); check('without WebGL the flat court works', !q.log.pageErrors.length && await p2.evaluate(() => __sports.venue.run.phase === 'rally' || __sports.venue.run.rally > 0), q.log.pageErrors.slice(0, 2)); await q.close();
+}
 async function threeTest(env) {
   console.log('2c6. every sport and variation draws in 3D, wide and tall, and changes the picture without errors');
-  for (const vp of ['land', 'ip12']) { const s = await open(env, { vp }), p = s.page, bad = []; for (const id of ['disc', 'bowling', 'hoops', 'canoe', 'pingpong', 'cycling', 'jump', 'tennis', 'box']) { await play(p, id); await sleep(p, 900); const r = await p.evaluate(() => ({ gl: !!__sports.venue.gl })); if (!r.gl) bad.push(id); if (vp === 'land') await shot(p, '3d-' + id); } check(vp + ': nine sports use the 3D stage', !bad.length, bad); for (const [id, v] of [['disc', 'golf'], ['jump', 'jet'], ['bowling', 'pins100'], ['hoops', 'contest'], ['hoops', 'pickup']]) { await play(p, id, { variant: v }); await sleep(p, 700); } check(vp + ': no page errors in 3D', !s.log.pageErrors.length, s.log.pageErrors.slice(0, 3)); await s.close(); }
+  for (const vp of ['land', 'ip12']) { const s = await open(env, { vp }), p = s.page, bad = []; for (const id of ['disc', 'bowling', 'hoops', 'canoe', 'pingpong', 'cycling', 'jump', 'tennis', 'box', 'volley']) { await play(p, id); await sleep(p, 900); const r = await p.evaluate(() => ({ gl: !!__sports.venue.gl })); if (!r.gl) bad.push(id); if (vp === 'land') await shot(p, '3d-' + id); } check(vp + ': ten sports use the 3D stage', !bad.length, bad); for (const [id, v] of [['disc', 'golf'], ['jump', 'jet'], ['bowling', 'pins100'], ['hoops', 'contest'], ['hoops', 'pickup']]) { await play(p, id, { variant: v }); await sleep(p, 700); } check(vp + ': no page errors in 3D', !s.log.pageErrors.length, s.log.pageErrors.slice(0, 3)); await s.close(); }
 }
 async function skateTest(env) {
   console.log('2c4. skateboard: push, jump, trick, kite, rail, steering, the finish, all three courses, without WebGL');
@@ -282,7 +292,7 @@ async function englishTest(env) {
   console.log('5. English: no Japanese left');
   const s = await open(env, { lang: 'en' }); const p = s.page; await sleep(p, 500); let jp = await p.evaluate(`(${jpScan})(true)`); check('hub has no Japanese', jp.length === 0, jp.slice(0, 5));
   for (const open2 of ['list', 'card', 'rec', 'set']) { await p.evaluate(o => { __sports.closeOv(); if (o === 'list') __sports.showList(); else if (o === 'card') __sports.showCard('golf'); else if (o === 'rec') __sports.showRecords(); else __sports.showSettings(); }, open2); jp = await p.evaluate(`(${jpScan})(true)`); check('English ' + open2 + ' panel', jp.length === 0, jp.slice(0, 5)); }
-  for (const id of ['archery', 'bowling', 'golf', 'kendo', 'canoe', 'pingpong', 'cycling', 'jump', 'disc', 'hoops', 'tennis', 'thumb', 'skate', 'box']) { await play(p, id); await sleep(p, 500); jp = await p.evaluate(`(${jpScan})(true)`); check('English ' + id, jp.length === 0, jp.slice(0, 5)); }
+  for (const id of ['archery', 'bowling', 'golf', 'kendo', 'canoe', 'pingpong', 'cycling', 'jump', 'disc', 'hoops', 'tennis', 'thumb', 'skate', 'box', 'volley']) { await play(p, id); await sleep(p, 500); jp = await p.evaluate(`(${jpScan})(true)`); check('English ' + id, jp.length === 0, jp.slice(0, 5)); }
   await s.close();
 }
 
@@ -302,7 +312,7 @@ async function layoutTest(env) {
   const srv = await server.start(); const browser = await B.launch();
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now(); const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { hub: hubTest, sports: sportsTest, golf: golfTest, golf3d: golf3dTest, thumb: thumbTest, skate: skateTest, box: boxTest, three: threeTest, variants: variantsTest, variants2: variants2Test, avatar: avatarTest, island: islandTest, touch: touchTest, twop: twopTest, flight: flightTest, air: airTest, english: englishTest, layouts: layoutTest };
+  const all = { hub: hubTest, sports: sportsTest, golf: golfTest, golf3d: golf3dTest, thumb: thumbTest, skate: skateTest, box: boxTest, volley: volleyTest, three: threeTest, variants: variantsTest, variants2: variants2Test, avatar: avatarTest, island: islandTest, touch: touchTest, twop: twopTest, flight: flightTest, air: airTest, english: englishTest, layouts: layoutTest };
   for (const [name, f] of Object.entries(all)) { if (only && !only.includes(name)) continue; try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); } }
   await browser.close(); await srv.close();
   const fail = results.filter(r => !r.ok).length;

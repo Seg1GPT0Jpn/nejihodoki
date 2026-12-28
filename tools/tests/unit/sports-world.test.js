@@ -8,7 +8,7 @@ const C = require(path.join(ROOT, 'sports/core.js'));
 
 test('world: same seed same island, different seed a different one; every landmark is on land and apart', () => {
   const a = W.generate('a'), b = W.generate('a'), c = W.generate('b'); deep(a.marks, b.marks); ok(Array.from(a.H).join() === Array.from(b.H).join()); ok(JSON.stringify(a.marks) !== JSON.stringify(c.marks));
-  eq(a.marks.length, 19); for (const id of W.SPOT_IDS) ok(a.markOf(id), id);
+  eq(a.marks.length, 20); for (const id of W.SPOT_IDS) ok(a.markOf(id), id);
   for (const m of a.marks) { ok(m.y >= 3, m.id + ' is on land: ' + m.y); } for (let i = 0; i < a.marks.length; i++) for (let j = i + 1; j < a.marks.length; j++) ok(Math.hypot(a.marks[i].x - a.marks[j].x, a.marks[i].z - a.marks[j].z) > 100, 'apart ' + a.marks[i].id + ' ' + a.marks[j].id);
   ok(a.heightAt(a.volc.x, a.volc.z) > 100, 'a volcano'); ok(a.heightAt(a.HALF - 5, a.HALF - 5) < 0, 'sea at the edge'); ok(a.trees.length > 100 && a.balloons.length === 24 && a.course.length === 12);
   for (const t of a.trees) ok(t.y > 7);
@@ -25,6 +25,6 @@ test('world.js never uses the clock or the built-in random', () => { const t = r
 test('sights: eleven, apart from every venue, sea ones in water, found once by flying over, photo bits keep their old order', () => {
   const w = W.generate('sunny-isle-1'); eq(w.sights.length, 11); eq(new Set(W.SIGHTS.map(s => s.id)).size, 11); for (const q of w.sights) { ok(w.marks.every(m => Math.hypot(m.x - q.x, m.z - q.z) > 60), q.id + ' is apart'); const s = W.SIGHTS.find(x => x.id === q.id); if (s.sea) ok(w.heightAt(q.x, q.z) < -5, q.id + ' at sea'); else ok(w.heightAt(q.x, q.z) > 0.3, q.id + ' on land'); ok(s.ja && s.en && s.tja && s.ten); }
   const f = W.newFlight(w, 0, { mode: 'free' }), q = w.sights[3]; Object.assign(f, { ground: false, state: 'air', x: q.x, z: q.z, y: q.y + 60, v: 40 }); let n = 0; for (let i = 0; i < 120; i++) { W.stepFlight(f, 1 / 60, 0, 0, 1); n += f.ev.filter(e => e.type === 'sight' && e.id === q.id).length; f.ev.length = 0; } eq(n, 1);
-  const I = require('../../../sports/island.js'); eq(I.PHOTO_IDS.slice(11, 16).join(), 'town,lighthouse,harbor,airstrip,volcano'); eq(I.PHOTO_IDS.length, 19);
+  const I = require('../../../sports/island.js'); eq(I.PHOTO_IDS.slice(11, 16).join(), 'town,lighthouse,harbor,airstrip,volcano'); eq(I.PHOTO_IDS.length, 20);
 });
 run('sports-world');
