@@ -134,14 +134,14 @@
     },
     // 飛ばす。D = ゴールまでの距離（m）。p = { v, ang }。軌道 pts（x, y）と結果 { made, swish, rim, board }
     fly(D, rimR, p) {
-      const v = clamp(p.v, 3, 16), ang = clamp(p.ang, 0.2, 1.45);
+      const v = clamp(p.v, 3, 16), ang = clamp(p.ang, 0.2, 1.45), off = Math.abs(D * Math.tan(clamp(p.yaw || 0, -0.6, 0.6))), ch = p.yaw ? (off < rimR ? Math.sqrt(rimR * rimR - off * off) : 0) : rimR; // yaw = 左右の ずれ（立体の 会場だけ）。ch = 通り道が 輪を よこぎる 長さの 半分
       let x = 0, y = REL_Y, vx = v * Math.cos(ang), vy = v * Math.sin(ang), t = 0, touched = false, made = false, hitRim = false, hitBoard = false, pastRim = false; const dt = 1 / 240, pts = [{ x, y }];
-      const pts2 = [[D - rimR, HOOP_Y], [D + rimR, HOOP_Y]], bx = D + rimR + 0.18;
+      const pts2 = off < rimR + BALL_R ? [[D - ch, HOOP_Y], [D + ch, HOOP_Y]] : [], bx = D + rimR + 0.18;
       for (let k = 0; k < 2400; k++) {
         const py = y; vy -= G * dt; x += vx * dt; y += vy * dt; t += dt;
         for (const rp of pts2) { const dx = x - rp[0], dy = y - rp[1], d = Math.hypot(dx, dy), rr = BALL_R + 0.02; if (d < rr && d > 1e-6) { const nx = dx / d, ny = dy / d, vn = vx * nx + vy * ny; if (vn < 0) { vx -= 1.5 * vn * nx; vy -= 1.5 * vn * ny; vx *= 0.92; vy *= 0.92; } x = rp[0] + nx * rr; y = rp[1] + ny * rr; touched = true; hitRim = true; } }
-        if (x + BALL_R > bx && y > HOOP_Y - 0.1 && y < HOOP_Y + 0.95 && vx > 0) { x = bx - BALL_R; vx = -vx * 0.55; vy *= 0.9; touched = true; hitBoard = true; }
-        if (!made && py > HOOP_Y && y <= HOOP_Y && vy < 0 && x > D - rimR + 0.04 && x < D + rimR - 0.04) { made = true; }
+        if (off < 0.95 && x + BALL_R > bx && y > HOOP_Y - 0.1 && y < HOOP_Y + 0.95 && vx > 0) { x = bx - BALL_R; vx = -vx * 0.55; vy *= 0.9; touched = true; hitBoard = true; }
+        if (!made && py > HOOP_Y && y <= HOOP_Y && vy < 0 && ch > 0.08 && x > D - ch + 0.04 && x < D + ch - 0.04) { made = true; }
         if (k % 4 === 0) pts.push({ x, y });
         if (y < BALL_R && vy < 0 || x > D + 4 || t > 8) break;
         if (made && y < HOOP_Y - 0.6) break;
@@ -150,7 +150,7 @@
     },
     shoot(run, p) {
       if (run.done) return null; const i = run.i, D = run.ds[i], f = Hoops.fly(D, run.cfg.rim, p), three = D >= 5.5;
-      const money = run.variant === 'contest' && i % 5 === 4, score = run.variant === 'contest' ? (f.made ? (money ? 2 : 1) : 0) : f.made ? (three ? 3 : 2) + (f.swish ? 1 : 0) : 0, sh = { D, p: { v: p.v, ang: p.ang }, pts: f.pts, made: f.made, swish: f.swish, rim: f.rim, board: f.board, score, three };
+      const money = run.variant === 'contest' && i % 5 === 4, score = run.variant === 'contest' ? (f.made ? (money ? 2 : 1) : 0) : f.made ? (three ? 3 : 2) + (f.swish ? 1 : 0) : 0, sh = { D, p: p.yaw ? { v: p.v, ang: p.ang, yaw: p.yaw } : { v: p.v, ang: p.ang }, pts: f.pts, made: f.made, swish: f.swish, rim: f.rim, board: f.board, score, three };
       if (run.variant === 'pickup') { const c = run.cpu[i]; sh.cpu = c; if (c.made) run.cpuTotal += (c.three ? 3 : 2) + (c.swish ? 1 : 0); } sh.money = money;
       run.shots.push(sh); run.total += score; run.i++; if (run.i >= run.n) run.done = true; return sh;
     },

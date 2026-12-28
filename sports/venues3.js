@@ -90,13 +90,14 @@
       function fire(side, aim) { const r = Sim.swipe(m, side, aim); if (r === 'hit' || r === 'serve') { swing[side] = 0.28; env.sfx(aim.s > 0.7 ? 'hit' : 'tap'); if (aim.s > 0.82 && r === 'hit') { shk = 0.35; if (env.highlight) env.highlight(L('スマッシュ！', 'SMASH!')); pops.push({ txt: L('スマッシュ！', 'Smash!'), t: 0, col: '#ff9a6a' }); env.sfx('combo', 3); } if (m.ball) for (let i = 0; i < 8; i++) sparks.push({ x: m.ball.x, y: m.ball.y, z: m.ball.z, a: i / 8 * 6.28, t: 0 }); env.noise(0.05, { vol: 0.05, freq: 2400 }); env.buzz(8); } else if (r === 'whiff') { swing[side] = 0.2; env.tone(200, 0.06, { type: 'triangle', vol: 0.03 }); } return r; }
       function drain() {
         for (const e of m.ev) {
-          if (e.type === 'bounce') { env.tone(sport === 'pingpong' ? 900 : 300, 0.04, { type: 'sine', vol: 0.05 }); }
-          else if (e.type === 'point') { const mine = e.winner === 0; pops.push({ txt: two ? (e.winner === 0 ? 'P1' : 'P2') + L(' 得点！', ' scores!') : mine ? (e.why === 'winner' && e.rally <= 1 ? L('エース！', 'Ace!') : L('ポイント！', 'Point!')) : L('とられた…', 'Their point'), t: 0, col: mine ? PAL.sun : '#fff' }); env.sfx(mine ? 'ok' : 'fail'); if (mine && e.why === 'winner' && e.rally <= 1) env.stat('ace'); hud(); }
+          if (e.type === 'bounce') { env.tone(sport === 'pingpong' ? 900 : 300, 0.04, { type: 'sine', vol: 0.05 }); if (env.on3d) env.on3d('bounce', m.ball); }
+          else if (e.type === 'point') { const mine = e.winner === 0; pops.push({ txt: two ? (e.winner === 0 ? 'P1' : 'P2') + L(' 得点！', ' scores!') : mine ? (e.why === 'winner' && e.rally <= 1 ? L('エース！', 'Ace!') : L('ポイント！', 'Point!')) : L('とられた…', 'Their point'), t: 0, col: mine ? PAL.sun : '#fff' }); env.sfx(mine ? 'ok' : 'fail'); if (env.on3d) env.on3d('point', e); if (mine && e.why === 'winner' && e.rally <= 1) env.stat('ace'); hud(); }
           else if (e.type === 'net') { env.tone(150, 0.1, { type: 'sine', vol: 0.06 }); } else if (e.type === 'fault') pops.push({ txt: L('フォールト', 'Fault'), t: 0, col: '#fff' }); else if (e.type === 'game') { pops.push({ txt: e.winner === 0 ? L('ゲーム！', 'Game!') : L('ゲームをとられた', 'Game to them'), t: 0, col: PAL.sun }); }
         }
         m.ev.length = 0;
       }
       return {
+        view: () => ({ m, st, kt, pops, trail, swing, two, gests, shk }),
         start, resize(a, b) { w = a; h = b; },
         down(x, y, id, e) { if (!m || m.done) return; const side = sideAt(y); gests[id] = { g: new Gesture(), side, sx: x, sy: y }; gests[id].g.add(x, y, nowMs(e)); fired[id] = false; },
         move(x, y, id, e) { const o = gests[id]; if (!o || fired[id]) return; o.g.add(x, y, nowMs(e)); const d = Math.hypot(x - o.sx, y - o.sy); if (d >= 38) { fired[id] = true; const v = o.g.vec(260); fire(o.side, aimOf(v, o.side, o.g.curve(260))); } },
