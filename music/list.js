@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const node = typeof module !== 'undefined' && module.exports, S = node ? require('../galaxy/show.js') : root.GalaxyShow, C = node ? require('../common/tunes.js') : root.KoboTunes;
-  const LIVE = 22; // 公開ずみの 銀河の 数（公開する ときに ふやす）
+  const LIVE = 23; // 公開ずみの 銀河の 数（公開する ときに ふやす）
   const PLACE = { over: 'タイトル', main: 'オープニング', box: '絵本と、かなしい場面', deck1: 'ほしみ台', deck2: 'ほしみ台（銀河をすくうと楽器がふえる）', deck3: 'ほしみ台（銀河をすくうと楽器がふえる）', map: '星の地図', fest: '物語：星まつりの夜', fall: '物語：星がきえるとき', raid: '物語：大きなかげ', wish: '物語：灯台の火', home: '物語：エンディング', voyage: '物語：いってきます',
     boss1: 'ボス', boss2: 'ボスが怒ったとき', boss3: '深い所のボス', boss3b: '深い所のボスが怒ったとき', boss4: '大きなボス', boss4b: '大きなボスが怒ったとき', final: '最後の決戦', hunt: 'かくれルミさがし', race: 'かわった姿の銀河', trial: 'すい星の試練', cave: 'ひみつの星' };
   const HEAD = 'over main deck1 deck2 deck3 map box fest fall raid wish home voyage'.split(' '), TAIL = 'boss1 boss2 boss3 boss3b boss4 boss4b final hunt race trial cave'.split(' ');
