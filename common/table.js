@@ -44,5 +44,18 @@
     let r = g.createRadialGradient(w / 2, h * 0.3, 40, w / 2, h * 0.42, h * 0.72); r.addColorStop(0, dark ? 'rgba(255,196,110,.2)' : 'rgba(255,250,232,.55)'); r.addColorStop(0.55, 'rgba(255,220,160,0)'); r.addColorStop(1, dark ? 'rgba(0,0,0,.62)' : 'rgba(92,56,20,.3)'); g.fillStyle = r; g.fillRect(0, 0, w, h); return c;
   }
   const desk = el => onTheme(d => { el.style.background = url(deskImg(d), 0.82) + ' center / 100% 100% no-repeat ' + (d ? '#2e2018' : '#dcc297'); });
-  root.KoboTable = { wood, felt, frame, desk, url, onTheme, isDark };
+  // ---- 立体の 盤：盤を おくへ かたむける（CSS の 3D）。画面の 点 ⇔ 盤の 点 は 自分で 計算する
+  //   tilt(盤, on, 使える はば, 高さ, 角度)   toLocal(盤, x, y) / toScreen(盤, x, y)：盤の 左上から の 点（かたむけて いない ときも 使える）
+  const T3 = new WeakMap();
+  function tilt(el, on, aw, ah, deg) {
+    const DEG = deg || 34, SA = Math.sin(DEG * Math.PI / 180), CA = Math.cos(DEG * Math.PI / 180);
+    const w = el.offsetWidth, h = el.offsetHeight; document.body.classList.toggle('b3d', !!on); if (!on || !w) { T3.delete(el); el.style.transform = ''; return; }
+    const P = Math.max(w, h) * 2.6, sn = P / (P - h / 2 * SA), sf = P / (P + h / 2 * SA), top = h / 2 * CA * sf, bot = h / 2 * CA * sn, k = Math.min((aw || w) / (w * sn), (ah || h) / ((top + bot) * 1.07), 1.3), ty = (top - bot) / 2 * k; // まえの ふちが はばに おさまる 大きさ
+    T3.set(el, { P, k, ty, SA, CA }); el.style.transformOrigin = '50% 50%'; el.style.setProperty('--ta', DEG + 'deg'); el.style.transform = 'translateY(' + ty.toFixed(2) + 'px) scale(' + k.toFixed(4) + ') perspective(' + P.toFixed(1) + 'px) rotateX(' + DEG + 'deg)';
+  }
+  const mid = el => { const p = el.offsetParent || document.body, r = p.getBoundingClientRect(); return [r.left + p.clientLeft + el.offsetLeft + el.offsetWidth / 2, r.top + p.clientTop + el.offsetTop + el.offsetHeight / 2]; };
+  function toLocal(el, x, y) { const [mx, my] = mid(el), t = T3.get(el); let u = x - mx, v = y - my; if (t) { u /= t.k; v = (v - t.ty) / t.k; v = v * t.P / (t.P * t.CA + v * t.SA); u /= t.P / (t.P - v * t.SA); } return [u + el.offsetWidth / 2, v + el.offsetHeight / 2]; }
+  function toScreen(el, x, y) { const [mx, my] = mid(el), t = T3.get(el); let u = x - el.offsetWidth / 2, v = y - el.offsetHeight / 2; if (t) { const s = t.P / (t.P - v * t.SA); u = u * s * t.k; v = v * t.CA * s * t.k + t.ty; } return [mx + u, my + v]; }
+  const css = document.createElement('style'); css.textContent = '.b3d .slab { transform-style: preserve-3d; box-shadow: none !important; } .b3d .slab::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 7%; transform-origin: 50% 100%; transform: translateY(0) rotateX(-90deg) scaleY(-1); background: linear-gradient(rgba(0,0,0,.15), rgba(0,0,0,.5)), var(--slab, #6b4322); border-radius: 2px; pointer-events: none; } .b3d .slab::before { content: ""; position: absolute; inset: 1% -1% -9%; transform: translateZ(-26px); background: rgba(30,12,0,.5); filter: blur(14px); border-radius: 12px; pointer-events: none; }'; document.head.appendChild(css);
+  root.KoboTable = { tilt, toLocal, toScreen, wood, felt, frame, desk, url, onTheme, isDark };
 })(window);

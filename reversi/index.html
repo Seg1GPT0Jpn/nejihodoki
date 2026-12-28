@@ -131,6 +131,7 @@ body.kbd .cell.cur { box-shadow: inset 0 0 0 2.5px var(--kb-focus), inset 0 0 0 
 .disc.w .fl { transform: rotateY(180deg); }
 .disc .fc { position: absolute; inset: 0; border-radius: 50%; backface-visibility: hidden; -webkit-backface-visibility: hidden; background-size: 100% 100%; box-shadow: 0 .06em 0 .01em var(--eg, #d9ccb2), 0 .13em .14em rgba(0, 0, 0, .55); font-size: calc(var(--bs, 300px) / var(--n, 8)); }
 .disc .fw { transform: rotateY(180deg); --eg: #161c38; }
+.b3d #board .cell, .b3d .disc { transform-style: preserve-3d; } .b3d #board .cell { transform: translateZ(.6px); } .b3d .disc { perspective: none; transform: translateZ(1px); } .b3d .disc .fc { box-shadow: 0 .05em 0 var(--eg, #d9ccb2), 0 .1em 0 var(--eg, #d9ccb2), 0 .15em 0 .005em var(--eg, #cbbd9f), .03em .24em .16em rgba(0, 0, 0, .55); } #board { --slab: #6b4322; }
 .disc.new { animation: drop .3s ease-out; }
 .disc.fp { animation: lift .5s ease-in-out; animation-delay: var(--dl, 0ms); }
 #board.inst .fl, #board.inst .disc { transition: none !important; animation: none !important; }
@@ -320,6 +321,7 @@ KoboI18n.add({ en: {
   '言語 / Language': '言語 / Language', 'とじる': 'Close', 'もう一度': 'Play again', '棋譜': 'Moves', 'タイトルへ': 'Title', 'あそびかた': 'How to play',
   'くろ': 'Black', 'しろ': 'White', 'くろ（先手）': 'Black (first)', 'しろ（後手）': 'White (second)', '先手': 'First', '後手': 'Second', 'あなた': 'You', 'CPU': 'CPU', 'プレイヤー': 'Player',
   'よわい': 'Easy', 'ふつう': 'Normal', 'つよい': 'Hard', 'とてもつよい': 'Expert', 'CPUの強さ': 'CPU strength', 'あなたの色': 'Your color', 'おまかせ': 'Random', '盤の大きさ': 'Board size', 'はじめの並び': 'Starting position', 'ななめ': 'Diagonal', 'たて・よこ': 'Parallel',
+  '盤を立体で見る': '3D board', 'ななめ上から見た盤にします': 'See the board at an angle',
   '置ける場所を見せる': 'Show where you can play', '小さな点でおしえます': 'Shown as small dots', 'CPUをはやく進める': 'Speed up the CPU', 'CPUの待ち時間を短くします': 'Shortens the CPU\'s waiting time',
   '{p}回あそんで{w}回勝ち': 'Played {p}, won {w}', 'まだ記録がありません': 'No record yet', '★ {n}': '★ {n}',
   '{n}×{n}': '{n}×{n}', '6×6': '6×6', '8×8': '8×8',
@@ -440,7 +442,7 @@ function buildBoard(n) {
 function fit() {
   const st = $('stage'), w = st.clientWidth, h = st.clientHeight;
   B.bs = Math.max(120, Math.floor(Math.min(w, h)));
-  boardEl.style.setProperty('--bs', B.bs + 'px');
+  boardEl.style.setProperty('--bs', B.bs + 'px'); boardEl.classList.add('slab'); KoboTable.tilt(boardEl, !save.set.flat, w, h);
 }
 function mkDisc(color) {
   const d = document.createElement('div'); d.className = 'disc ' + (color === 2 ? 'w' : 'b');
@@ -928,11 +930,13 @@ function renderTitle() {
   h += '<div class="og"><div class="ol">' + esc(T('あなたの色')) + '</div><div class="seg" id="optMe">' + segHTML([['b', T('くろ（先手）')], ['w', T('しろ（後手）')], ['r', T('おまかせ')]], save.set.me, 'me') + '</div></div>';
   h += '<div class="og"><div class="ol">' + esc(T('盤の大きさ')) + '</div><div class="seg" id="optN">' + segHTML([[8, '8×8'], [6, '6×6']], save.set.n, 'n') + '</div></div>';
   h += '<div class="og"><div class="ol">' + esc(T('はじめの並び')) + '</div><div class="seg" id="optSt">' + segHTML([['std', T('ななめ')], ['par', T('たて・よこ')]], save.set.start, 'st') + '</div></div>';
+  h += '<button class="tog" type="button" role="switch" id="opt3d" aria-checked="' + !save.set.flat + '"><span>' + esc(T('盤を立体で見る')) + '<small>' + esc(T('ななめ上から見た盤にします')) + '</small></span><i></i></button>';
   h += '<button class="tog" type="button" role="switch" id="optDots" aria-checked="' + !!save.set.dots + '"><span>' + esc(T('置ける場所を見せる')) + '<small>' + esc(T('小さな点でおしえます')) + '</small></span><i></i></button>';
   h += '<button class="tog" type="button" role="switch" id="optFast" aria-checked="' + !!save.set.fast + '"><span>' + esc(T('CPUをはやく進める')) + '<small>' + esc(T('CPUの待ち時間を短くします')) + '</small></span><i></i></button>';
   o.innerHTML = h;
   const set = (key, f) => o.querySelectorAll('[data-' + key + ']').forEach(b => b.addEventListener('click', () => { f(b.dataset[key]); writeSave(); sfx('tap'); renderTitle(); }));
   set('lv', v => { save.set.level = +v; }); set('me', v => { save.set.me = v; }); set('n', v => { save.set.n = +v === 6 ? 6 : 8; }); set('st', v => { save.set.start = v === 'par' ? 'par' : 'std'; });
+  $('opt3d').addEventListener('click', () => { save.set.flat = save.set.flat ? 0 : 1; writeSave(); sfx('tap'); renderTitle(); fit(); });
   $('optDots').addEventListener('click', () => { save.set.dots = save.set.dots ? 0 : 1; writeSave(); sfx('tap'); renderTitle(); });
   $('optFast').addEventListener('click', () => { save.set.fast = save.set.fast ? 0 : 1; writeSave(); sfx('tap'); renderTitle(); });
   const d = dailyInfo(), db = $('tDaily');
@@ -1004,7 +1008,9 @@ if (window.ResizeObserver) new ResizeObserver(relayout).observe($('stage'));
 if (UI && UI.theme) UI.theme.onChange(() => setTimeout(themeColor, 0));
 
 // pointer and keyboard on the board
-boardEl.addEventListener('click', e => { const c = e.target.closest && e.target.closest('.cell'); if (c) { document.body.classList.remove('kbd'); onCell(+c.dataset.i); } });
+boardEl.addEventListener('click', e => { let c = e.target.closest && e.target.closest('.cell');
+  if (e.detail) { const [x, y] = KoboTable.toLocal(boardEl, e.clientX, e.clientY), pad = boardEl.offsetWidth * .036, q = (boardEl.offsetWidth - pad * 2) / B.n, cx = Math.floor((x - pad) / q), cy = Math.floor((y - pad) / q); c = cx >= 0 && cy >= 0 && cx < B.n && cy < B.n ? B.cells[cy * B.n + cx] : null; } // 立体の 盤は 重なりの 判定が ずれる ブラウザーが あるので、場所から 計算する
+  if (c) { document.body.classList.remove('kbd'); onCell(+c.dataset.i); } });
 document.addEventListener('pointerdown', () => document.body.classList.remove('kbd'), true);
 function moveCursor(dr, dc) {
   if (!S) return; const n = B.n; let r = Math.floor(S.cur / n) + dr, c = S.cur % n + dc;

@@ -39,7 +39,7 @@ KoboI18n.add({ en: {
   '成りますか？': 'Promote?', '成る': 'Promote', '成らない': 'Don\'t promote',
   '投了しますか？': 'Resign this game?', '投了する': 'Resign', 'やめる': 'Cancel',
   '対局を終えてタイトルに戻りますか？': 'Leave this game and go back to the title?', '戻る（投了）': 'Leave (resign)', 'タイトルへ': 'Title',
-  'つづける': 'Resume', '入玉宣言': 'Declare (entering king)', '動きのガイド': 'Move guide', 'オン': 'On', 'オフ': 'Off', '新しい対局': 'New game',
+  'つづける': 'Resume', '入玉宣言': 'Declare (entering king)', '動きのガイド': 'Move guide', '立体の盤': '3D board', 'オン': 'On', 'オフ': 'Off', '新しい対局': 'New game',
   '入玉宣言の条件を満たしていません（駒{p}枚・{pt}点 / {need}点）': 'You cannot declare yet ({p} pieces, {pt} of {need} points)',
   // results
   'あなたの勝ち': 'You win', 'あなたの負け': 'You lose', '引き分け': 'Draw', '先手の勝ち': 'Black wins', '後手の勝ち': 'White wins',
@@ -362,6 +362,7 @@ body.thumb header.bar, body.thumb #panel { display: none !important; }
       <button class="kb-btn kb-btn--primary" id="mResume" type="button" data-i18n>つづける</button>
       <button class="kb-btn" id="mDeclare" type="button" data-i18n>入玉宣言</button>
       <button class="kb-btn" id="mGuide" type="button"></button>
+      <button class="kb-btn" id="m3d" type="button"></button>
       <button class="kb-btn" id="mHowto" type="button" data-i18n>遊び方・駒の動き</button>
       <button class="kb-btn" id="mSettings" type="button" data-i18n>設定</button>
       <button class="kb-btn" id="mTitle" type="button" data-i18n>タイトルへ</button>
@@ -393,7 +394,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} },
 };
-const SAVE_KEY = 'kusoge.shogi.save', GAME_KEY = 'kusoge.shogi.game', HOWTO_KEY = 'kusoge.shogi.howto', ROOMS_KEY = 'kusoge.shogi.rooms', GUIDE_KEY = 'kusoge.shogi.guide';
+const SAVE_KEY = 'kusoge.shogi.save', GAME_KEY = 'kusoge.shogi.game', HOWTO_KEY = 'kusoge.shogi.howto', ROOMS_KEY = 'kusoge.shogi.rooms', GUIDE_KEY = 'kusoge.shogi.guide', FLAT_KEY = 'kusoge.shogi.flat';
 const LV_NAMES = ['', '入門', '初級', '中級', '上級', '最強'];
 const HC = [['hirate', '平手'], ['kyo', '香落ち'], ['kaku', '角落ち'], ['hisha', '飛車落ち'], ['nimai', '二枚落ち'], ['yon', '四枚落ち'], ['roku', '六枚落ち']];
 const LV_DESC = ['', 'よく見落とす。はじめての人向け', 'ときどき見落とす。ルールを覚えたら', '2〜3手先を読む。ふつうの力', '6手先まで読む。かなり手ごわい', '時間いっぱい深く読む。全力'];
@@ -426,7 +427,7 @@ let flipped = false;      // true: gote at the bottom
 let sel = null;           // { kind: 'b', sq } | { kind: 'h', t }
 let targets = [];         // legal moves (ints) of the selection
 let thinking = false, cpuToken = 0, worker = null;
-let anim = null, dirty = true, guide = store.get(GUIDE_KEY) === '1';
+let anim = null, dirty = true, guide = store.get(GUIDE_KEY) === '1', flat = store.get(FLAT_KEY) === '1';
 let ended = false, startedAt = 0;
 let tsume = null;         // { pr, idx, wrong, hints }
 let hint = null;          // { from, drop, to, stage } highlighted suggestion (not saved)
@@ -472,7 +473,7 @@ function layout() {
   }
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
-  cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+  cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; KoboTable.tilt(cv, !flat, W - 4, land ? H - 6 : ch * 1.04);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   dirty = true;
 }
@@ -778,7 +779,7 @@ $('prYes').addEventListener('click', () => promoCb && promoCb(true));
 $('prNo').addEventListener('click', () => promoCb && promoCb(false));
 $('ovPromo').addEventListener('click', e => { if (e.target.id === 'ovPromo') { $('ovPromo').hidden = true; promoCb = null; clearSel(); } });
 
-function evPoint(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function evPoint(e) { return KoboTable.toLocal(cv, e.clientX, e.clientY); }
 function hitHand(x, y) { return LY.hands.find(h => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) || null; }
 cv.addEventListener('pointerdown', e => {
   if (!LY || !game) return;
@@ -1202,10 +1203,11 @@ function openMenu() {
   const d = game && !ended ? game.declareInfo() : null;
   $('mDeclare').hidden = !game || ended || cfg.mode === 'tsume';
   $('mDeclare').dataset.ok = d && d.ok ? '1' : '';
-  $('mGuide').textContent = T('動きのガイド') + (EN ? ': ' : '：') + T(guide ? 'オン' : 'オフ');
+  $('mGuide').textContent = T('動きのガイド') + (EN ? ': ' : '：') + T(guide ? 'オン' : 'オフ'); $('m3d').textContent = T('立体の盤') + (EN ? ': ' : '：') + T(flat ? 'オフ' : 'オン');
   show('ovMenu');
 }
 $('mResume').addEventListener('click', () => hideAll());
+$('m3d').addEventListener('click', () => { flat = !flat; store.set(FLAT_KEY, flat ? '1' : '0'); $('m3d').textContent = T('立体の盤') + (EN ? ': ' : '：') + T(flat ? 'オフ' : 'オン'); layout(); });
 $('mGuide').addEventListener('click', () => { guide = !guide; store.set(GUIDE_KEY, guide ? '1' : '0'); $('mGuide').textContent = T('動きのガイド') + (EN ? ': ' : '：') + T(guide ? 'オン' : 'オフ'); dirty = true; });
 $('mHowto').addEventListener('click', () => showHowto('ovMenu'));
 $('mSettings').addEventListener('click', () => { if (UI) UI.openSettings(); });
@@ -1914,7 +1916,7 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { di
 
 // ---------------------------------------------------------------- test hooks (?debug)
 if (DEBUG) {
-  const pt = (x, y) => { const r = cv.getBoundingClientRect(); return [r.left + x, r.top + y]; };
+  const pt = (x, y) => KoboTable.toScreen(cv, x, y);
   window.__shogi = {
     E, get game() { return game; }, get cfg() { return cfg; }, net: NET, get save() { return readSave(); },
     ready: () => !!LY,

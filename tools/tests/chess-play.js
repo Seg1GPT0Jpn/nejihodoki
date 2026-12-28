@@ -477,8 +477,8 @@ async function layouts(env) {
     await startCpu(p, { level: 2, me: 'w', tc: 2 }); await clickMove(p, 'e2e4'); await wait(p, () => __kb.state().moves >= 2 && __kb.state().human);
     lay = await p.evaluate(`(${layoutProbe})()`);
     check(tag + ' game: nothing off screen, no sideways scroll', lay.hscroll <= 1 && lay.offscreen.length === 0, { h: lay.hscroll, o: lay.offscreen.slice(0, 3) });
-    const box = await p.evaluate(() => { const b = document.getElementById('board').getBoundingClientRect(), sc = document.getElementById('stage').getBoundingClientRect(); return { w: b.width, h: b.height, fits: b.left >= sc.left - 1 && b.right <= sc.right + 1 && b.top >= sc.top - 1 && b.bottom <= sc.bottom + 1 }; });
-    check(tag + ' the board is square and inside its area (' + Math.round(box.w) + 'px)', Math.abs(box.w - box.h) < 1.5 && box.fits && box.w >= 200, box);
+    const box = await p.evaluate(() => { const b = document.getElementById('board').getBoundingClientRect(), sc = document.getElementById('stage').getBoundingClientRect(); const e = document.getElementById('board'); return { w: b.width, h: b.height, sq: Math.abs(e.offsetWidth - e.offsetHeight), fits: b.left >= sc.left - 1 && b.right <= sc.right + 1 && b.top >= sc.top - 1 && b.bottom <= sc.bottom + 1 }; });
+    check(tag + ' the board is square and inside its area (' + Math.round(box.w) + 'px)', box.sq < 1.5 && box.fits && box.w >= 200, box);
     if (scheme === 'dark' && (vp === 'se1' || vp === 'land')) await shot(p, '13-' + vp + '-' + lang + '-game');
     for (const [name, open_] of [['tools', () => p.click('#ctl [data-act="more"]')], ['moves', () => p.click('#strip')]]) {
       await open_(); lay = await p.evaluate(`(${layoutProbe})()`);
