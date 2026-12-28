@@ -654,4 +654,9 @@ for (const [level, name, lo, hi] of [[2, 'Normal', 0.25, 0.75], [3, 'Hard', 0.25
   });
 }
 
+test('online: the database rules know every stage (a missing one means the match never starts)', () => {
+  const r = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../../../database.rules.json'), 'utf8')).rules.bw.rooms.$room.go.sg['.validate'], m = r.match(/\^\(([a-z|]+)\)\$/);
+  ok(m && m[1].split('|').sort().join() === E.STAGE_IDS.slice().sort().join(), r);
+});
+
 run('brawl-engine (おもちゃ大乱闘)');
