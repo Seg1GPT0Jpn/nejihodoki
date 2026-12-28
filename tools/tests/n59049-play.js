@@ -392,13 +392,68 @@ async function layouts(env) {
   }
 }
 
+async function power(env) {
+  console.log('10. power: wishes, tools by touch and keyboard, resume, the end');
+  const s = await open(env, { touch: true }), p = s.page;
+  const before = [await stored(p, BEST), await stored(p, STATE)];
+  await p.tap('#bModes'); check('power is offered second', await p.$$eval('.mode-opt', a => a[1].dataset.mode) === 'power');
+  await p.tap('.mode-opt[data-mode="power"]'); await settle(p);
+  let x = await st(p);
+  check('starts with the tools and a wish', x.mode === 'power' && await vis(p, '#tools') && !(await vis(p, '#legend')) && (await p.textContent('#modeText')).length > 4, x);
+  const run = () => p.evaluate(() => { const r = __kb.power.run; return { c: r.cells.map(c => (c ? c.e : 0)), t: r.tools, lv: r.lv, s: r.score, g: r.gauge, next: r.next, over: r.over }; });
+  await p.evaluate(() => __kb.power.start(11)); await p.evaluate(() => __kb.step(25)); await p.waitForTimeout(600); await shot(p, '10-power');
+  const put = o => p.evaluate(o => { const r = __kb.power.run; r.cells = o.map((e, i) => (e ? { e, id: 900 + i } : null)); r.tools = { crush: 2, swap: 1, up: 1 }; r.next = { i: 13, e: -1 }; __kb.power.sync(); }, o);
+  const B0 = new Array(27).fill(0); B0[0] = 1; B0[8] = 3; B0[20] = 2; B0[26] = -1;
+  await put(B0); await settle(p);
+  const tapAt = async i => { const q = await p.evaluate(i => __kb.power.at(i), i); await p.touchscreen.tap(q.x, q.y); };
+  await p.tap('[data-tool="swap"]'); await tapAt(0); await tapAt(8); let r = await run();
+  check('swap by touch', r.c[0] === 3 && r.c[8] === 1 && r.t.swap === 0, r);
+  await settle(p);
+  await p.tap('[data-tool="up"]'); await tapAt(0); r = await run(); check('triple refuses the biggest number', r.t.up === 1 && r.c[0] === 3, r);
+  await tapAt(20); r = await run(); check('triple by touch', r.c[20] === 3 && r.t.up === 0, r);
+  await settle(p); await p.tap('[data-tool="crush"]'); await shot(p, '10-tool'); await tapAt(26); r = await run();
+  check('crush by touch', r.c[26] === 0 && r.t.crush === 1, r);
+  await key(p, '1'); await key(p, 'ArrowRight'); await key(p, 'Enter'); r = await run();
+  check('crush by keyboard', r.c.filter(Boolean).length === 2 && r.t.crush === 0, r);
+  check('a tool that is used up is disabled', await p.isDisabled('[data-tool="crush"]'));
+  await p.evaluate(() => { __kb.power.start(21); __kb.step(40); });
+  const a = await run();
+  await p.reload(); await p.waitForFunction(() => window.__kb && __kb.ready());
+  check('after a reload the classic board is back, untouched', (await st(p)).mode === 'normal' && (await stored(p, BEST)) === before[0] && JSON.parse(await stored(p, STATE)).score === JSON.parse(before[1]).score);
+  await p.evaluate(() => __kb.power.start(undefined, false)); const b = await run();
+  check('the run goes on where it was', JSON.stringify(a) === JSON.stringify(b), [a, b]);
+  // to the end: the bot plays, tools save the run when it is stuck
+  const end = await p.evaluate(() => {
+    for (let n = 0; n < 4000 && !__kb.state().over; n++) {
+      if (__kb.step(1)) continue;
+      const P = __kb.power.run, E = N59049Engine, k = ['crush', 'up', 'swap'].find(k => P.tools[k] && E.powerTargets(P, k).length);
+      __kb.power.tool(k); const l = E.powerTargets(P, k).sort((a, b) => P.cells[a].e - P.cells[b].e); __kb.power.pick(l[0]); if (k === 'swap') __kb.power.pick(l[l.length - 1]);
+    }
+    return { over: __kb.state().over, lv: __kb.power.run.lv, score: __kb.power.run.score, stuck: N59049Engine.powerStuck(__kb.power.run) };
+  });
+  await p.waitForFunction(() => __kb.state().overShown, null, { timeout: 8000 });
+  await shot(p, '10-over');
+  const xs = await storedJ(p, X);
+  check('the run ends with a card and a best', end.over && end.stuck && xs.p === end.score && xs.pl === end.lv && (await stored(p, 'kusoge.n59049.power')) === null, [end, xs]);
+  await p.tap('#again'); r = await run(); check('again starts afresh', r.lv === 1 && r.s === 0, r);
+  pageOk(s); await s.close();
+  for (const [vp, lang] of [['se1', 'ja'], ['land', 'en'], ['ip12', 'en']]) {
+    const s = await open(env, { vp, lang }), p = s.page;
+    await p.evaluate(() => { __kb.power.start(11); __kb.step(30); }); await p.waitForTimeout(500);
+    const r = await p.evaluate(`(${layoutProbe})()`), small = r.small.filter(t => !/kvs-entry/.test(t));
+    check(`${vp}/${lang}: power fits, controls at least 44px`, r.hscroll <= 1 && r.offscreen.length === 0 && small.length === 0, { off: r.offscreen.slice(0, 3), small });
+    if (lang === 'en') { const jp = await p.evaluate(`(${jpScan})(true)`); check(`${vp}: no Japanese`, jp.length === 0, jp.slice(0, 4)); }
+    await shot(p, '10-power-' + vp); pageOk(s); await s.close();
+  }
+}
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const srv = await server.start(); const browser = await B.launch();
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now();
   const only = process.argv[2] ? process.argv[2].split(',') : null;
-  for (const f of [normal, keyboard, stages, mechanics, rush, touch, compat, english, layouts]) {
+  for (const f of [normal, keyboard, stages, mechanics, rush, touch, compat, english, layouts, power]) {
     if (only && !only.includes(f.name)) continue;
     try { await f(env); } catch (e) { check(f.name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }
   }

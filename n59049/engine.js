@@ -17,6 +17,13 @@
   const pow3 = e => Math.pow(3, e);
   const GOAL_E = 10; // 3^10 = 59049
 
+  // にじブロック（パワーだけに出る）：どの数字の代わりにもなる。3つともにじなら 9 あつかい（27 になる）
+  const JOKER = -1;
+  function same3(a, b, c) {
+    let v = 0;
+    for (const e of [a, b, c]) if (e !== JOKER) { if (v && v !== e) return 0; v = e; }
+    return v || 2;
+  }
   // cells: 長さ27の {e,id}|null。タイルは「奥側」へ寄り、1列に同じ数字が3つあると1つになる（指数+1）。
   // stones: 長さ27の 0/1（いし。タイルは入れない・通れない。いしのある列は合体できない）
   function slide(cells, dir, stones) {
@@ -38,8 +45,9 @@
         continue;
       }
       const tiles = line.filter(i => cells[i]).map(i => ({ t: cells[i], from: i }));
-      if (tiles.length === 3 && tiles[0].t.e === tiles[1].t.e && tiles[1].t.e === tiles[2].t.e) {
-        const e = tiles[0].t.e + 1, keep = tiles[0].t.id;
+      const three = tiles.length === 3 ? same3(tiles[0].t.e, tiles[1].t.e, tiles[2].t.e) : 0;
+      if (three) {
+        const e = three + 1, keep = tiles[0].t.id;
         out[line[0]] = { e, id: keep }; gained += pow3(e); changed = true;
         merges.push({ to: line[0], e, ids: tiles.map(t => t.t.id), keep });
         tiles.forEach(t => moves.push({ id: t.t.id, from: t.from, to: line[0] }));
@@ -239,9 +247,117 @@
   // ラッシュ：60手でどこまで点をとれるか（ふつうの決まりのまま。もどすなし。ベストは小さい数字ではなく大きいほど良い）
   const RUSH = { moves: 60, p2: 0.1 };
 
+  // ---------- パワー（お題と道具でどこまでも） ----------
+  // 次に出るブロックの場所と数字が先に見える。合体でゲージがたまり、いっぱいになると道具が1つ。お題をかなえるとレベルが上がり、にじブロックが来る。
+  // つづけて合体すると点が 2倍・3倍…（5倍まで）。動かせなくなっても道具が残っていれば続けられる。
+  const TOOLS = ['crush', 'swap', 'up'], TOOL_MAX = 3, GAUGE = 100;
+  function questFor(lv, r) {
+    const kinds = lv <= 2 ? ['make'] : lv <= 4 ? ['make', 'chain', 'pts'] : ['make', 'chain', 'pts', 'multi'];
+    const k = kinds[(r() * kinds.length) | 0];
+    if (k === 'chain') return { k, v: lv < 14 ? 2 : 3, n: 0 };
+    if (k === 'multi') return { k, v: 2, n: 0 };
+    if (k === 'pts') return { k, v: Math.round((40 + 22 * lv + 2.2 * lv * lv) / 10) * 10, n: 0 };
+    const e = Math.min(7, 2 + Math.floor(lv / 4) + (lv > 3 && r() < 0.4 ? 1 : 0));   // 9 を3つ、27 を2つ、81 を…
+    return { k, e, v: e <= 2 ? 3 : e <= 4 ? 2 : 1, n: 0 };
+  }
+  function newPower(seed) {
+    const P = { cells: new Array(27).fill(null), rng: rng(seed), nextId: 1, score: 0, merges: 0, moves: 0, chain: 0, gauge: 0, given: 0, tools: { crush: 1, swap: 1, up: 1 }, lv: 1, joker: 0, over: false };
+    for (let k = 0; k < 2; k++) { const p = spawnPick(P.cells, null, P.rng.next, 0.1); P.cells[p.i] = { e: p.e, id: P.nextId++ }; }
+    P.quest = questFor(1, P.rng.next); P.next = foresee(P);
+    return P;
+  }
+  function foresee(P) {
+    const p = spawnPick(P.cells, null, P.rng.next, 0.12); if (!p) return null;
+    if (P.joker > 0) { P.joker--; p.e = JOKER; }
+    return p;
+  }
+  // 予告どおりに出す（そのマスがうまっていたら、あいている別のマス）
+  function comeIn(P) {
+    let n = P.next || spawnPick(P.cells, null, P.rng.next, 0.12); if (!n) return -1;
+    let i = n.i;
+    if (P.cells[i]) { const q = spawnPick(P.cells, null, P.rng.next, 0); if (!q) { P.next = n; return -1; } i = q.i; }
+    P.cells[i] = { e: n.e, id: P.nextId++ }; P.next = foresee(P);
+    return i;
+  }
+  const toolsLeft = P => TOOLS.reduce((a, k) => a + P.tools[k], 0);
+  const powerStuck = P => !canMove(P.cells) && !TOOLS.some(k => P.tools[k] > 0 && powerTargets(P, k).length);
+  function gain(P, r) { // 合体1手ぶん：点・ゲージ・お題
+    const ev = { mult: 1, tool: null, done: null };
+    P.chain = r.merges.length ? P.chain + 1 : 0;
+    if (!r.merges.length) return ev;
+    ev.mult = Math.min(5, P.chain);
+    const pts = r.gained * ev.mult; P.score += pts; P.merges += r.merges.length; ev.pts = pts;
+    P.gauge += Math.round(r.merges.reduce((a, m) => a + 12 + 3 * m.e, 0) * (1 + 0.25 * (ev.mult - 1))) + (r.merges.length - 1) * 15;
+    if (P.gauge >= GAUGE) {
+      const free = [0, 1, 2].map(k => TOOLS[(P.given + k) % 3]).find(k => P.tools[k] < TOOL_MAX);
+      if (free) { P.gauge -= GAUGE; P.given = (TOOLS.indexOf(free) + 1) % 3; P.tools[free]++; ev.tool = free; }
+      P.gauge = Math.min(P.gauge, GAUGE);
+    }
+    const q = P.quest;
+    if (q.k === 'make') q.n += r.merges.filter(m => m.e >= q.e).length;
+    if (q.k === 'pts') q.n += pts;
+    if (q.k === 'chain') q.n = Math.max(q.n, P.chain);
+    if (q.k === 'multi') q.n = Math.max(q.n, r.merges.length);
+    if (q.n >= q.v) {
+      ev.done = { lv: P.lv, bonus: P.lv * 30 };
+      P.score += ev.done.bonus; P.lv++; P.joker++; P.chain = Math.min(P.chain, 5);
+      if (P.lv % 5 === 1) { TOOLS.forEach(k => { P.tools[k] = Math.min(TOOL_MAX, P.tools[k] + 1); }); ev.done.gift = true; }
+      P.quest = questFor(P.lv, P.rng.next);
+    }
+    return ev;
+  }
+  function powerMove(P, dir) {
+    if (P.over) return null;
+    const r = slide(P.cells, dir); if (!r.changed) return null;
+    P.cells = r.cells; P.moves++;
+    const ev = gain(P, r);
+    ev.r = r; ev.at = comeIn(P); P.over = powerStuck(P);
+    return ev;
+  }
+  // 道具：crush＝1つくだく　swap＝2つを入れかえる　up＝1つを3倍にする（いちばん大きい数字と にじ には使えない）
+  function powerTargets(P, k) {
+    const all = P.cells.map((c, i) => (c ? i : -1)).filter(i => i >= 0);
+    if (k === 'crush') return all;
+    if (k === 'swap') return all.length >= 2 ? all : [];
+    const m = maxExp(P.cells); return all.filter(i => P.cells[i].e > 0 && P.cells[i].e < m);
+  }
+  function powerTool(P, k, i, j) {
+    if (P.over || !(P.tools[k] > 0) || !powerTargets(P, k).includes(i)) return false;
+    if (k === 'swap') { if (i === j || !P.cells[j]) return false; const t = P.cells[i]; P.cells[i] = P.cells[j]; P.cells[j] = t; }
+    if (k === 'crush') P.cells[i] = null;
+    if (k === 'up') P.cells[i] = { e: P.cells[i].e + 1, id: P.cells[i].id };
+    P.tools[k]--;
+    if (!P.next) P.next = foresee(P);
+    P.over = powerStuck(P);
+    return true;
+  }
+  const savePower = P => JSON.stringify({ v: 1, c: P.cells.map(c => (c ? c.e : 0)), rs: P.rng.get(), s: P.score, m: P.merges, mv: P.moves, ch: P.chain, g: P.gauge, gv: P.given, t: TOOLS.map(k => P.tools[k]), lv: P.lv, j: P.joker, q: P.quest, n: P.next });
+  function loadPower(raw) {
+    try {
+      const d = JSON.parse(raw), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+      if (!d || d.v !== 1 || !Array.isArray(d.c) || d.c.length !== 27 || !d.c.every(e => int(e, -1, 20)) || !d.c.some(e => e)) return null;
+      if (!int(d.s, 0, 1e9) || !int(d.lv, 1, 9999) || !Array.isArray(d.t) || d.t.length !== 3 || !d.t.every(v => int(v, 0, TOOL_MAX)) || !d.q || !['make', 'pts', 'chain', 'multi'].includes(d.q.k) || !int(d.q.v, 1, 1e7) || !int(d.q.n, 0, 1e7)) return null;
+      if (d.q.k === 'make' && !int(d.q.e, 2, 9)) return null;
+      const P = { cells: [], rng: rng(d.rs >>> 0), nextId: 1, score: d.s, merges: d.m | 0, moves: d.mv | 0, chain: Math.max(0, Math.min(99, d.ch | 0)), gauge: Math.max(0, Math.min(GAUGE, Number(d.g) || 0)), given: (d.gv | 0) % 3, tools: {}, lv: d.lv, joker: Math.max(0, d.j | 0), over: false,
+        quest: { k: d.q.k, v: d.q.v, n: d.q.n }, next: d.n && int(d.n.i, 0, 26) && int(d.n.e, -1, 2) && d.n.e ? { i: d.n.i, e: d.n.e } : null };
+      if (d.q.k === 'make') P.quest.e = d.q.e;
+      P.cells = d.c.map(e => (e ? { e, id: P.nextId++ } : null)); TOOLS.forEach((k, i) => { P.tools[k] = d.t[i]; });
+      if (powerStuck(P)) return null;
+      return P;
+    } catch (e) { return null; }
+  }
+  // テスト用のボット：1手先の欲ばり。動けなくなったら道具
+  function powerBot(P) {
+    const d = greedyMove(P.cells); if (d) return powerMove(P, d);
+    const m = powerTargets(P, 'crush').sort((a, b) => P.cells[a].e - P.cells[b].e);
+    if (P.tools.crush) return powerTool(P, 'crush', m[0]);
+    if (P.tools.up) return powerTool(P, 'up', powerTargets(P, 'up')[0]);
+    return P.tools.swap ? powerTool(P, 'swap', m[0], m[m.length - 1]) : false;
+  }
+
   // ---------- 端末だけの保存 kusoge.n59049.x ----------
   // { v:1, s:[ステージごとの★0〜3], r:ラッシュのベスト点, c:最後に遊んだステージの番号 }。ふつうのベスト（kusoge.n59049.best＝ランキング）には触らない。
-  function blankX() { return { v: 1, s: STAGES.map(() => 0), r: 0, c: 0 }; }
+  function blankX() { return { v: 1, s: STAGES.map(() => 0), r: 0, c: 0, p: 0, pl: 0 }; }
   function loadX(raw) {
     const o = blankX();
     try {
@@ -249,11 +365,13 @@
       if (!d || typeof d !== 'object') return o;
       if (Array.isArray(d.s)) for (let i = 0; i < o.s.length; i++) { const n = d.s[i] | 0; o.s[i] = n >= 1 && n <= 3 ? n : 0; }
       const r = Number(d.r); if (Number.isFinite(r) && r > 0 && r < 1e7) o.r = Math.floor(r);
+      const p = Number(d.p), pl = Number(d.pl); if (p > 0 && p < 1e9) o.p = Math.floor(p); if (pl > 0 && pl < 1e4) o.pl = Math.floor(pl); // パワーのベスト点とレベル
       const c = d.c | 0; if (c >= 0 && c < STAGE_N) o.c = c;
     } catch (e) { /* こわれた保存は空として扱う */ }
     return o;
   }
-  const writeX = x => JSON.stringify({ v: 1, s: x.s.slice(0, STAGE_N), r: x.r | 0, c: x.c | 0 });
+  const writeX = x => JSON.stringify({ v: 1, s: x.s.slice(0, STAGE_N), r: x.r | 0, c: x.c | 0, p: x.p | 0, pl: x.pl | 0 });
+  function recordPower(x, P) { const up = P.score > x.p; if (up) x.p = P.score; if (P.lv > x.pl) x.pl = P.lv; return up; }
   const unlocked = (x, i) => i === 0 || (x.s[i - 1] || 0) >= 1;
   const totalStars = x => x.s.reduce((a, b) => a + b, 0);
   // ★・ベストを上書きするのは良くなったときだけ。x を直接書きかえて、増えたかを返す
@@ -278,5 +396,6 @@
 
   return { idx, coords, DIRS, DIR_LIST, dirName, pow3, GOAL_E, slide, canMove, spawnPick, rng, GOAL_KINDS, goalMet, stat, progress, maxExp,
     newSim, simFrom, spawn, clone, step, plan, greedyMove, heur, WORLDS, PER_WORLD, STAGES, STAGE_N, stageById, STAGE_TOOLS, starsFor, RUSH,
-    blankX, loadX, writeX, unlocked, totalStars, recordStage, recordRush, solveStage, botPlay };
+    blankX, loadX, writeX, unlocked, totalStars, recordStage, recordRush, solveStage, botPlay,
+    JOKER, TOOLS, TOOL_MAX, GAUGE, questFor, newPower, powerMove, powerTargets, powerTool, powerStuck, toolsLeft, savePower, loadPower, powerBot, recordPower };
 });

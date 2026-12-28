@@ -171,6 +171,20 @@ h1 span { color: var(--nb-ice); }
 #nogl > div, #glLost > div { max-width: 300px; display: flex; flex-direction: column; gap: 10px; background: var(--nb-card); border: 1px solid var(--kb-line); border-radius: 18px; padding: 18px 16px; }
 #nogl b, #glLost b { font-family: var(--kb-font-display); font-weight: 400; font-size: 18px; }
 #nogl p, #glLost p { margin: 0; font-size: 13px; line-height: 1.7; color: var(--kb-dim); }
+#tools { flex: none; position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 10px 6px; }
+#tools[hidden] { display: none; }
+#tools button { min-width: 0; min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 2px 6px; border-radius: 13px; border: 1.5px solid var(--tc); background: linear-gradient(160deg, color-mix(in srgb, var(--tc) 30%, var(--kb-surface)), var(--kb-surface) 75%); color: var(--kb-ink); font: 800 13px var(--kb-font-body); cursor: pointer; touch-action: manipulation; }
+#tools button svg { width: 22px; height: 22px; flex: none; color: var(--tc); }
+#tools button b { min-width: 20px; padding: 1px 4px; border-radius: 99px; background: color-mix(in srgb, var(--tc) 70%, #000); color: #fff; font-size: 12px; text-align: center; }
+#tools button:disabled { opacity: .42; cursor: default; }
+#tools button[aria-pressed="true"] { background: color-mix(in srgb, var(--tc) 45%, var(--kb-surface)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tc) 45%, transparent); }
+#tools button:focus-visible { outline: 2px solid var(--kb-focus); outline-offset: 2px; }
+#tools [data-tool="crush"] { --tc: #e4695c; } #tools [data-tool="swap"] { --tc: #3f93dc; } #tools [data-tool="up"] { --tc: #d59a22; }
+@media (max-width: 340px) { #tools button svg { display: none; } #tools button span { white-space: nowrap; } }
+#gauge { position: absolute; left: 10px; right: 10px; top: 0; height: 5px; border-radius: 9px; background: color-mix(in srgb, var(--kb-ink) 14%, transparent); overflow: hidden; }
+#gauge i { display: block; height: 100%; width: var(--g, 0%); border-radius: 9px; background: linear-gradient(90deg, #7fd6c2, #6f74f2, #e45fb4, #f59a3c); transition: width .25s; }
+#play.pick { box-shadow: inset 0 0 0 3px #f59a3c; }
+.mode-opt em { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 99px; font: 800 11px var(--kb-font-body); color: #fff; background: #a8480f; }
 #legend { flex: none; display: flex; justify-content: center; gap: 3px; padding: 2px 8px 6px; flex-wrap: nowrap; }
 .chip {
   min-width: min(30px, 8vw); padding: 3px 2px; flex: 0 1 auto; border-radius: 7px; font-size: 10px; font-weight: 800; text-align: center;
@@ -330,7 +344,7 @@ h1 span { color: var(--nb-ice); }
   #app { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 46%); grid-template-rows: auto auto auto auto auto 1fr;
     grid-template-areas: "head head" "play mode" "play info" "play leg" "play ctl" "play ."; }
   header { grid-area: head; } #modeBar { grid-area: mode; } #scores, #coach { grid-area: info; } #play { grid-area: play; margin-right: 0; }
-  #legend { grid-area: leg; padding-left: 0; } .controls { grid-area: ctl; padding-left: 0; }
+  #legend { grid-area: leg; padding-left: 0; } #tools { grid-area: leg; padding-left: 0; } .controls { grid-area: ctl; padding-left: 0; }
   #legend { gap: 2px; padding-right: max(10px, var(--kb-sar)); } .chip { font-size: 8.5px; min-width: 0; flex: 1 1 auto; padding: 3px 1px; } .ctl.v svg { display: none; }
   .coach { margin-left: 0; }
 }
@@ -369,6 +383,12 @@ h1 span { color: var(--nb-ice); }
     <button class="hint-btn" id="bHint" type="button" hidden aria-label="ヒント" data-i18n-attr="aria-label">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><b id="hintN">3</b></button>
     <div class="hint" id="hint" data-i18n>スワイプで寄せる ・ 2本指ドラッグで視点を回す</div>
+  </div>
+  <div id="tools" hidden>
+    <button type="button" data-tool="crush"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M13.5 3l7.5 4.5-3 5-7.5-4.5zM12.5 10.5L4 21"/></svg><span data-i18n>くだく</span><b>0</b></button>
+    <button type="button" data-tool="swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg><span data-i18n>いれかえ</span><b>0</b></button>
+    <button type="button" data-tool="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 20V6M6 11l6-6 6 6M5 21h14"/></svg><span data-i18n>3倍</span><b>0</b></button>
+    <i id="gauge" aria-hidden="true"><i></i></i>
   </div>
   <div id="legend" aria-label="数字の色" data-i18n-attr="aria-label"></div>
   <div class="controls">
@@ -435,7 +455,7 @@ h1 span { color: var(--nb-ice); }
       <button class="btn sub" id="stagesBack" type="button" data-i18n>モードにもどる</button>
     </div>
     <button class="btn link" id="modesClose" type="button" data-i18n>とじる</button>
-    <p class="kbhint" id="modesKeys" data-i18n>キー：↑↓←→ で選ぶ ・ Enter 決定 ・ 1〜4 モード ・ Esc とじる</p>
+    <p class="kbhint" id="modesKeys" data-i18n>キー：↑↓←→ で選ぶ ・ Enter 決定 ・ 1〜5 モード ・ Esc とじる</p>
   </div>
 </div>
 <div class="overlay" id="howto" hidden role="dialog" aria-modal="true" aria-labelledby="howtoTitle" data-kb-howto>
@@ -462,6 +482,35 @@ h1 span { color: var(--nb-ice); }
 const T = KoboI18n.t;
 const SE = window.N59049Engine; // n59049/engine.js: the rules, stages, planner and the x save
 KoboI18n.add({ en: {
+  // power mode
+  'パワー': 'Power',
+  'お題をかなえて道具をため、どこまでも。ベスト {n} 点・レベル {l}': 'Fulfil wishes, collect tools, keep going. Best {n} · level {l}',
+  'お題をかなえて道具をため、どこまでも。次に出るブロックも見える': 'Fulfil wishes, collect tools, keep going. You can see what comes next',
+  'レベル': 'Level',
+  'くだく': 'Crush',
+  'いれかえ': 'Swap',
+  '3倍': 'Triple',
+  'おすすめ': 'Recommended',
+  'くだくブロックをタップ': 'Tap a block to crush',
+  'いれかえる1つめをタップ': 'Tap the first block to swap',
+  '2つめをタップ': 'Tap the second block',
+  '3倍にするブロックをタップ': 'Tap a block to triple',
+  'いちばん大きい数字には使えません': 'Not on the biggest number',
+  '道具がありません': 'You have none of these',
+  '道具「{t}」をもらった！': 'You got a tool: {t}',
+  'お題クリア！ +{n}点': 'Wish fulfilled! +{n}',
+  'お題クリア！ 道具を1つずつプレゼント': 'Wish fulfilled! One of every tool for you',
+  '{n} を {v}つ 作る': 'Make {n} × {v}',
+  '{n} を作ろう': 'Make a {n}',
+  '{v}手つづけて合体': 'Merge {v} moves in a row',
+  '1手で {v}か所 合体': '{v} merges in one move',
+  'あと {v} 点 とる': 'Score {v} more',
+  '動かせない！ 道具でのりきろう': 'Stuck! Use a tool to go on',
+  'レベル {n} まで進んだ': 'You reached level {n}',
+  'つづきから': 'Continued',
+  'うすく見えるのは次に出るブロック。合体で道具がたまる': 'The faint block comes next. Merges earn tools',
+  'もう一度押すと、はじめからやり直します': 'Press again to start over',
+  '道具：{t}（残り{n}）': 'Tool: {t} ({n} left)',
   'ゲーム一覧': 'Games', 'ゲーム一覧へ戻る': 'Back to games', 'ゲーム一覧へ': 'Back to games', 'ゲーム一覧に戻る': 'Back to games', 'メニュー': 'Menu',
   'サウンド': 'Sound', 'サウンド オン': 'Sound on', 'サウンド オフ': 'Sound off',
   'スコア': 'SCORE', '次の目標': 'Next goal', 'ベスト': 'BEST', '今日のベスト': 'TODAY',
@@ -540,7 +589,7 @@ KoboI18n.add({ en: {
   'ステージをやり直す': 'Stage restarted', 'もう一度押すと、ステージをやり直します': 'Tap again to restart the stage',
   'やり直す': 'Retry', 'ヒントやもどすを使って、もう一度。': 'Try again, with hints and undo.', 'ラッシュ（{n}手）': 'Rush ({n} moves)',
   'キー：Enter 決定 ・ N つぎ ・ R もう一度 ・ Esc 一覧': 'Keys: Enter OK · N next · R retry · Esc list',
-  'キー：↑↓←→ で選ぶ ・ Enter 決定 ・ 1〜4 モード ・ Esc とじる': 'Keys: arrows to pick · Enter OK · 1–4 modes · Esc close',
+  'キー：↑↓←→ で選ぶ ・ Enter 決定 ・ 1〜5 モード ・ Esc とじる': 'Keys: arrows to pick · Enter OK · 1–5 modes · Esc close',
   '新しい最高の数字！': 'New top tile!',
   'いし': 'Stone',
 } });
@@ -575,7 +624,9 @@ let mode = 'normal', daily = null, draws = 0, sess = null, tut = null;
 // stage / rush: stage = the stage def, run = { left: moves left, merges, hints }, srng = the seeded random source (its state is part of Undo)
 let stage = null, stageIdx = -1, run = null, srng = null, chain = 0;
 let xs = SE.loadX(store.get(KEY_X));
-const special = () => mode === 'stage' || mode === 'rush';
+const special = () => mode === 'stage' || mode === 'rush' || mode === 'power';
+let pw = null, tool = null, pickA = -1, curAt = -1; // power mode: the engine's run, the chosen tool, its first block, the keyboard cursor
+const KEY_POWER = 'kusoge.n59049.power';
 let cells = new Array(27).fill(null), score = 0, undoLeft = UNDO_MAX, prev = null, won = false, over = false, nextId = 1, movesMade = 0;
 let best = Number(store.get(KEY_BEST)) || 0, bestTile = Number(store.get(KEY_TILE)) || 0;
 let bestAtStart = best, bestToasted = false, goalToasted = false, runTop = 0;
@@ -707,6 +758,13 @@ function matFor(e) {
   const gr = g.createLinearGradient(0, 0, 128, 128); gr.addColorStop(0, 'rgba(255,255,255,.28)'); gr.addColorStop(.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.18)');
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   if (e >= GOAL_E) { g.strokeStyle = '#d9a520'; g.lineWidth = 8; g.strokeRect(10, 10, 108, 108); }
+  if (e === SE.JOKER) {
+    const rg = g.createLinearGradient(0, 0, 128, 128); ['#ff8f8f', '#ffd36b', '#b8f08a', '#8fe3ff', '#b9a2ff', '#ff9ede'].forEach((c, k) => rg.addColorStop(k / 5, c));
+    g.fillStyle = rg; g.fillRect(0, 0, 128, 128); g.translate(64, 66); g.fillStyle = '#fff'; g.strokeStyle = 'rgba(40,30,90,.55)'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath();
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 19 : 42; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+    g.closePath(); g.stroke(); g.fill();
+    return (mats[e] = new THREE.MeshPhongMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0.92, shininess: 90, specular: 0x555566, emissive: 0x181818 }));
+  }
   const txt = String(pow3(e)), size = [0, 80, 72, 60, 46, 36, 30, 25][txt.length] || 22;
   g.font = '900 ' + size + 'px "Arial Black", "Helvetica Neue", Arial, sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -737,8 +795,23 @@ function rebuildMeshes() {
   meshes.forEach(m => world.remove(m)); meshes.clear();
   dying.forEach(m => world.remove(m)); dying.clear();
   cells.forEach((c, i) => { if (c) addMesh(c, i, null); });
-  rebuildStones();
+  rebuildStones(); showNext();
   invalidate();
+}
+// power mode: a faint block shows where the next one comes in; a bright frame marks the block a tool is about to touch
+let ghost = null, frameA = null, frameB = null;
+function showNext() {
+  if (ghost) { world.remove(ghost); ghost.material.dispose(); ghost = null; }
+  if (mode === 'power' && pw && !vs && !over && pw.next) {
+    const m = matFor(pw.next.e).clone(); m.opacity = 0.3; m.depthWrite = false;
+    ghost = new THREE.Mesh(tileGeo, m); ghost.position.copy(cellPos(pw.next.i)); ghost.scale.setScalar(0.82); world.add(ghost);
+  }
+  const mark = (f, i, col) => {
+    if (i < 0) { if (f) f.visible = false; return f; }
+    if (!f) { f = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(TILE * 1.16, TILE * 1.16, TILE * 1.16)), new THREE.LineBasicMaterial({ color: col, depthTest: false })); world.add(f); }
+    f.visible = true; f.position.copy(cellPos(i)); return f;
+  };
+  frameA = mark(frameA, tool ? pickA : -1, 0x2f7fe0); frameB = mark(frameB, tool ? curAt : -1, 0xf08a1c);
 }
 function finishAnims() {
   dying.forEach(m => world.remove(m)); dying.clear();
@@ -939,9 +1012,13 @@ function renderHud() {
   $('bestLabel').textContent = isDaily ? T('今日のベスト') : isRush ? T('ラッシュベスト') : T('ベスト');
   $('best').textContent = isStage ? starsText(xs.s[stageIdx] || 0) : isRush ? fmt(Math.max(xs.r, score)) : fmt(isDaily ? Math.max(daily.best, score) : best);
   $('bestTile').textContent = !isDaily && !isStage && !isRush && bestTile ? T('最高 {n}', { n: fmt(bestTile) }) : '';
+  const isPower = mode === 'power' && !vs && !!pw;
+  $('tools').hidden = !isPower; legend.hidden = isPower; legend.style.display = isPower ? 'none' : '';
+  if (isPower) renderTools();
   const m = maxE();
   $('goalL').textContent = isStage || isRush ? T('残り手数') : T('次の目標');
   $('goalV').textContent = isStage || isRush ? String(Math.max(0, run.left)) : fmt(pow3(Math.max(2, m + 1)));
+  if (isPower) { $('best').textContent = fmt(Math.max(xs.p, score)); $('bestTile').textContent = ''; $('goalL').textContent = T('レベル'); $('goalV').textContent = String(pw.lv); }
   $('goal').classList.toggle('urgent', (isStage || isRush) && run.left <= 3 && !over);
   [...legend.children].forEach((c, k) => { c.classList.toggle('got', k + 1 <= m); c.classList.toggle('top', k + 1 === m); });
   const canUndo = !vs && (mode === 'normal' || mode === 'stage');
@@ -960,7 +1037,7 @@ function renderHud() {
 // the chain of moves that each merged something: a small chip, a rising sound
 function renderChain() {
   const c = $('chain');
-  if (chain >= 2 && mode !== 'tutorial') { c.textContent = T('れんさ ×{n}', { n: chain }); c.classList.remove('off'); }
+  if (chain >= 2 && mode !== 'tutorial') { c.textContent = T('れんさ ×{n}', { n: mode === 'power' ? Math.min(5, chain) : chain }); c.classList.remove('off'); }
   else c.classList.add('off');
 }
 function confetti(n) {
@@ -1016,6 +1093,7 @@ function doMove(dir) {
   if (vs ? !KoboVersus.canPlay() : KoboVersus.active()) return false;
   if (mode === 'tutorial' && !tutAllows(dir)) return false;
   if (special() && (over || !run)) return false;
+  if (mode === 'power' && !vs) return powerDo(dir);
   finishAnims();
   const r = slide(cells, dir);
   if (!r.changed) { sfxBump(); if (!reduced()) { shakeT = performance.now(); shakeDir = DIRS[dir]; } invalidate(); return false; }
@@ -1133,25 +1211,26 @@ function showStage() {
 }
 function showOver() {
   const info = overInfo || { isNew: false };
-  const isDaily = mode === 'daily' && daily, isRush = mode === 'rush';
+  const isDaily = mode === 'daily' && daily, isRush = mode === 'rush', isPw = mode === 'power';
   $('overTitle').textContent = isDaily ? T('今日のチャレンジ 終了') : isRush ? T('ラッシュ終了') : T('もう動かせない！');
   $('overScore').textContent = fmt(score);
   $('overBestLabel').textContent = isDaily ? T('今日のベスト') : isRush ? T('ラッシュベスト') : T('ベスト');
-  $('overBest').textContent = fmt(isDaily ? daily.best : isRush ? xs.r : best);
+  $('overBest').textContent = fmt(isDaily ? daily.best : isRush ? xs.r : isPw ? xs.p : best);
   $('overTile').textContent = fmt(pow3(maxE()));
   $('overNew').hidden = !info.isNew;
   const goal = $('overGoal');
-  goal.hidden = !isDaily;
+  goal.hidden = !isDaily && !isPw;
+  if (isPw && pw) { goal.classList.add('ok'); goal.textContent = T('レベル {n} まで進んだ', { n: pw.lv }); }
   if (isDaily) {
     goal.classList.toggle('ok', score >= daily.goal);
     goal.textContent = score >= daily.goal ? T('目標達成！') : T('目標まで あと {n} 点', { n: fmt(daily.goal - score) });
   }
   const alt = $('overAlt');
   alt.textContent = isDaily ? T('ふつうのゲームへ') : T('今日のチャレンジ');
-  alt.hidden = isRush || (!isDaily && !dailyAvailable());
+  alt.hidden = isRush || isPw || (!isDaily && !dailyAvailable());
   $('overModes').hidden = false;
   renderHud(); $('overOv').hidden = false;
-  if (info.isNew) { sfxWin(); buzz([20, 50, 20, 50, 40]); if (isRush) confetti(34); } else { sfxOver(); buzz([30, 60, 30]); }
+  if (info.isNew) { sfxWin(); buzz([20, 50, 20, 50, 40]); if (isRush || isPw) confetti(34); } else { sfxOver(); buzz([30, 60, 30]); }
   setTimeout(() => $('again').focus({ preventScroll: true }), 50);
 }
 function hideOverlays() { $('overOv').hidden = true; $('winOv').hidden = true; $('stgOv').hidden = true; }
@@ -1171,12 +1250,13 @@ function resetRun() {
   bestAtStart = best; bestToasted = false; goalToasted = false; runTop = 0; overInfo = null; stageInfo = null;
   renderChain();
 }
-function clearSpecial() { stones = new Array(27).fill(0); stage = null; stageIdx = -1; run = null; srng = null; chain = 0; rnd = Math.random; }
+function clearSpecial() { pw = null; tool = null; $('play').classList.remove('pick'); stones = new Array(27).fill(0); stage = null; stageIdx = -1; run = null; srng = null; chain = 0; rnd = Math.random; }
 function newGame() {
   if (vs) return;
   if (mode === 'tutorial') { startTutorial(); return; }
   if (mode === 'stage') { startStage(stageIdx); return; }
   if (mode === 'rush') { startRush(); return; }
+  if (mode === 'power') { store.del(KEY_POWER); endPlay('quit'); pw = null; startPower(true); return; }
   endPlay('quit');
   resetRun();
   if (mode === 'daily' && daily) rnd = dailyRng(daily.seed, 0);
@@ -1197,7 +1277,7 @@ let newArmed = 0;
 $('bNew').addEventListener('click', () => {
   if (vs || KoboVersus.active() || mode === 'tutorial') return;
   if (Date.now() - newArmed < 2500 || !movesMade && score === 0 || over) { newArmed = 0; newGame(); if (!special()) toast(T('新しいゲーム')); return; }
-  newArmed = Date.now(); toast(special() ? T('もう一度押すと、ステージをやり直します') : T('もう一度押すと新しく始めます'));
+  newArmed = Date.now(); toast(mode === 'power' ? T('もう一度押すと、はじめからやり直します') : special() ? T('もう一度押すと、ステージをやり直します') : T('もう一度押すと新しく始めます'));
 });
 $('again').addEventListener('click', newGame);
 $('overAlt').addEventListener('click', () => { hideOverlays(); if (mode === 'daily') setMode('normal'); else startDaily(); });
@@ -1246,7 +1326,7 @@ function endPtr(e) {
   }
   if (swipeStart && swipeStart.id === e.pointerId && e.type === 'pointerup') {
     const dx = e.clientX - swipeStart.x, dy = e.clientY - swipeStart.y;
-    if (Math.hypot(dx, dy) > 22) doMove(mapSwipe(dx, dy));
+    if (Math.hypot(dx, dy) > 22) doMove(mapSwipe(dx, dy)); else if (tool) pickBlock(blockAt(e.clientX, e.clientY));
   }
   swipeStart = null;
 }
@@ -1260,6 +1340,15 @@ window.addEventListener('keydown', e => {
   if (KoboVersus.active() && !(vs && KoboVersus.canPlay())) return; // lobby / result cards own the keyboard
   if (anyOverlay()) return;
   const k = e.key;
+  if (mode === 'power' && pw && !over) { // 1-3 choose a tool, then the arrows walk over the blocks and Enter uses it
+    if (/^[1-3]$/.test(k) && pw.tools[SE.TOOLS[k - 1]]) { e.preventDefault(); setTool(tool === SE.TOOLS[k - 1] ? null : SE.TOOLS[k - 1]); return; }
+    if (tool) {
+      const list = SE.powerTargets(pw, tool), at = list.indexOf(curAt);
+      if (k === 'Escape') { e.preventDefault(); setTool(null); return; }
+      if (k.startsWith('Arrow')) { e.preventDefault(); const st = k === 'ArrowRight' || k === 'ArrowDown' ? 1 : -1; curAt = list[(at + st + list.length + (at < 0 && st < 0 ? 1 : 0)) % list.length]; showNext(); invalidate(); return; }
+      if ((k === 'Enter' || k === ' ') && curAt >= 0) { e.preventDefault(); pickBlock(curAt); return; }
+    }
+  }
   const scr = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
   if (scr) { e.preventDefault(); doMove(mapSwipe(scr[0], scr[1])); return; }
   const lk = k.toLowerCase();
@@ -1339,6 +1428,7 @@ $('menuBtn').addEventListener('click', openMenu);
 function leaveBoard() {
   endPlay('quit');
   if (mode === 'normal' || mode === 'daily') save();
+  if (mode === 'power') { keepPower(); setTool(null); }
   if (mode === 'tutorial') { tut = null; store.set(KEY_TUT, '1'); renderCoach(); }
   finishAnims();
 }
@@ -1399,17 +1489,121 @@ function hint() {
   return true;
 }
 
+// ---------- power: wishes, tools, a rainbow block; the rules are in n59049/engine.js ----------
+const TOOL_NAME = { crush: 'くだく', swap: 'いれかえ', up: '3倍' };
+function questText(q) {
+  if (q.k === 'make') return q.v > 1 ? T('{n} を {v}つ 作る', { n: fmt(pow3(q.e)), v: q.v }) : T('{n} を作ろう', { n: fmt(pow3(q.e)) });
+  return q.k === 'chain' ? T('{v}手つづけて合体', { v: q.v }) : q.k === 'multi' ? T('1手で {v}か所 合体', { v: q.v }) : T('あと {v} 点 とる', { v: fmt(Math.max(0, q.v - q.n)) });
+}
+function keepPower() { if (pw && !vs && mode === 'power') { if (pw.over) store.del(KEY_POWER); else store.set(KEY_POWER, SE.savePower(pw)); } }
+function startPower(fresh, seed) {
+  if (vs) return false;
+  const old = fresh ? null : SE.loadPower(store.get(KEY_POWER));
+  if (mode === 'power') keepPower();
+  enterSpecial('power');
+  pw = old || SE.newPower(seed != null ? seed : (Math.random() * 4294967296) >>> 0);
+  run = { left: 0, merges: 0, hints: 0 };
+  cells = pw.cells; score = pw.score; movesMade = pw.moves; chain = pw.chain; runTop = maxE(); setTool(null);
+  rebuildMeshes(); renderChain(); renderMode(); renderHud(); keepPower(); invalidate();
+  toast(old ? T('つづきから') + ' ・ ' + T('レベル') + ' ' + pw.lv : T('うすく見えるのは次に出るブロック。合体で道具がたまる'), true);
+  $('hint').classList.add('off');
+  return true;
+}
+function renderTools() {
+  $('tools').querySelectorAll('button').forEach(b => {
+    const k = b.dataset.tool, n = pw.tools[k];
+    b.querySelector('b').textContent = n; b.disabled = over || !n; b.setAttribute('aria-pressed', String(tool === k));
+    b.setAttribute('aria-label', T('道具：{t}（残り{n}）', { t: T(TOOL_NAME[k]), n }));
+  });
+  $('gauge').style.setProperty('--g', Math.round(pw.gauge) + '%');
+}
+function setTool(k) {
+  tool = k; pickA = -1; curAt = -1;
+  $('play').classList.toggle('pick', !!k);
+  if (k) { finishAnims(); toast(T(k === 'crush' ? 'くだくブロックをタップ' : k === 'swap' ? 'いれかえる1つめをタップ' : '3倍にするブロックをタップ')); }
+  showNext(); if (pw && mode === 'power') renderTools(); invalidate();
+}
+$('tools').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || mode !== 'power' || !pw || over || anyOverlay()) return;
+  tone(520, 0.06, 'triangle', 0.05); setTool(tool === b.dataset.tool ? null : b.dataset.tool);
+});
+// the block under a tap: the front one that is hit, or else the nearest one within a fingertip
+function blockAt(cx, cy) {
+  const b = cv.getBoundingClientRect(), v = new THREE.Vector2((cx - b.left) / b.width * 2 - 1, 1 - (cy - b.top) / b.height * 2), rc = new THREE.Raycaster();
+  camera.updateMatrixWorld(); world.updateMatrixWorld(true); rc.setFromCamera(v, camera);
+  const list = []; cells.forEach((c, i) => { const m = c && meshes.get(c.id); if (m) list.push([m, i]); });
+  const hit = rc.intersectObjects(list.map(l => l[0]))[0]; if (hit) return list.find(l => l[0] === hit.object)[1];
+  let best = -1, bd = 34;
+  list.forEach(([, i]) => { const p = screenOf(cellPos(i)), d = Math.hypot(p.x - (cx - b.left), p.y - (cy - b.top)); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+function pickBlock(i) {
+  if (!tool || !pw || over || i < 0) return false;
+  if (!SE.powerTargets(pw, tool).includes(i)) { sfxBump(); toast(T('いちばん大きい数字には使えません')); return false; }
+  if (tool === 'swap' && pickA < 0) { pickA = i; tone(600, 0.06, 'triangle', 0.05); toast(T('2つめをタップ')); showNext(); invalidate(); return true; }
+  const k = tool, a = pickA, e = cells[i].e, at = cellPos(i).clone();
+  if (k === 'swap' && a === i) { pickA = -1; showNext(); invalidate(); return false; }
+  if (!SE.powerTool(pw, k, k === 'swap' ? a : i, k === 'swap' ? i : undefined)) return false;
+  startPlay(); finishAnims(); setTool(null);
+  const now = performance.now();
+  rebuildMeshes();
+  if (k === 'crush') { burst(at, Math.max(3, e + 1)); tone(180, 0.16, 'square', 0.05); tone(110, 0.22, 'triangle', 0.07, 0.04); }
+  if (k === 'swap') { [[a, i], [i, a]].forEach(([to, from]) => { const m = meshes.get(cells[to].id); m.userData.a = { from: cellPos(from), to: cellPos(to), t0: now }; m.position.copy(cellPos(from)); }); tone(440, 0.09, 'sine', 0.06); tone(660, 0.1, 'sine', 0.06, 0.08); }
+  if (k === 'up') { const m = meshes.get(cells[i].id); m.userData.a = { from: at, to: at, t0: now - SLIDE, newE: cells[i].e }; tone(523, 0.1, 'triangle', 0.07); tone(784, 0.14, 'triangle', 0.07, 0.08); }
+  buzz(20); powerAfter(0);
+  return true;
+}
+function powerDo(dir) {
+  if (tool) setTool(null);
+  finishAnims();
+  const ev = SE.powerMove(pw, dir);
+  if (!ev) { sfxBump(); if (!reduced()) { shakeT = performance.now(); shakeDir = DIRS[dir]; } invalidate(); return false; }
+  startPlay();
+  const now = performance.now(), r = ev.r; let top = 0;
+  r.moves.forEach(mv => { const m = meshes.get(mv.id); if (m) m.userData.a = { from: cellPos(mv.from), to: cellPos(mv.to), t0: now }; });
+  r.merges.forEach(mg => {
+    mg.ids.forEach(id => { if (id !== mg.keep) { const m = meshes.get(id); if (m) { meshes.delete(id); dying.add(m); } } });
+    const k = meshes.get(mg.keep); if (k) k.userData.a.newE = mg.e;
+    top = Math.max(top, mg.e);
+  });
+  cells = pw.cells; chain = pw.chain; movesMade++; run.merges += r.merges.length; if (sess) sess.merges += r.merges.length;
+  if (ev.at >= 0) addMesh(cells[ev.at], ev.at, now + SLIDE);
+  if (top) { sfxMerge(top, r.merges.length); if (chain >= 2) tone(520 * Math.pow(2, Math.min(chain, 8) / 12), 0.12, 'triangle', 0.05, SLIDE / 1000 + 0.12); buzz(12 + top * 3); } else sfxSlide();
+  renderChain(); showNext();
+  if (ev.done) {
+    toast(ev.done.gift ? T('お題クリア！ 道具を1つずつプレゼント') : T('お題クリア！ +{n}点', { n: fmt(ev.done.bonus) }), true);
+    [659, 784, 1047, 1319].forEach((f, k) => tone(f, 0.16, 'triangle', 0.07, 0.16 + k * 0.07)); setTimeout(() => confetti(ev.done.gift ? 34 : 16), SLIDE + 60);
+  } else if (ev.tool) { toast(T('道具「{t}」をもらった！', { t: T(TOOL_NAME[ev.tool]) }), true); tone(988, 0.12, 'sine', 0.06, 0.18); tone(1319, 0.2, 'sine', 0.06, 0.27); }
+  powerAfter(reduced() ? 0 : SLIDE + POP + 120);
+  return true;
+}
+function powerAfter(delay) {
+  score = pw.score; cells = pw.cells; over = pw.over;
+  renderHud(); renderMode(); invalidate();
+  if (over) {
+    chain = 0; renderChain(); showNext();
+    const isNew = SE.recordPower(xs, pw); store.set(KEY_X, SE.writeX(xs)); keepPower(); endPlay('over');
+    overInfo = { isNew };
+    setTimeout(() => { if (over && mode === 'power' && !vs) showOver(); }, delay + 250);
+    return;
+  }
+  keepPower();
+  if (!canMove(cells)) toast(T('動かせない！ 道具でのりきろう'), true);
+}
+
 // ---------- mode picker and stage select ----------
 let modesView = 'main';
 function modeIcon(kind) {
   const a = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
   return kind === 'stage' ? `<svg ${a}><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z"/></svg>`
+    : kind === 'power' ? `<svg ${a}><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2z"/><path d="M19 17v4M17 19h4"/></svg>`
     : kind === 'rush' ? `<svg ${a}><path d="M13 2L5 13.5h6L10 22l8-11.5h-6z"/></svg>`
     : kind === 'daily' ? `<svg ${a}><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>`
     : `<svg ${a}><path d="M12 3l8 4.2v9.6L12 21l-8-4.2V7.2z"/><path d="M4 7.2l8 4.2 8-4.2M12 11.4V21"/></svg>`;
 }
 function modeOptions() {
   const opts = [{ id: 'normal', name: T('ふつう'), sub: T('終わりなし。ベスト {n} 点', { n: fmt(best) }) }];
+  opts.push({ id: 'power', name: T('パワー'), tag: xs.p ? '' : T('おすすめ'), sub: xs.p ? T('お題をかなえて道具をため、どこまでも。ベスト {n} 点・レベル {l}', { n: fmt(xs.p), l: xs.pl }) : T('お題をかなえて道具をため、どこまでも。次に出るブロックも見える') });
   if (dailyAvailable()) opts.push({ id: 'daily', name: T('今日のチャレンジ'), sub: T('今日のチャレンジ（みんな同じ順番）。目標 {n} 点', { n: fmt(goalFor(PF.dailySeed(GAME, PF.jstDateKey()))) }) });
   opts.push({ id: 'stage', name: T('ステージ'), sub: T('{n}つのお題。★ {a} / {b}', { n: SE.STAGE_N, a: SE.totalStars(xs), b: SE.STAGE_N * 3 }) });
   opts.push({ id: 'rush', name: T('ラッシュ'), sub: T('{n}手でどこまで。ベスト {b} 点', { n: SE.RUSH.moves, b: fmt(xs.r) }) });
@@ -1426,7 +1620,7 @@ function renderModes() {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'mode-opt' + (o.id === mode ? ' on' : ''); b.dataset.mode = o.id;
       b.setAttribute('aria-keyshortcuts', String(k + 1));
       b.innerHTML = modeIcon(o.id);
-      const sp = document.createElement('span'); sp.append(o.name); const sm = document.createElement('small'); sm.textContent = o.sub; sp.append(sm); b.append(sp);
+      const sp = document.createElement('span'); sp.append(o.name); if (o.tag) { const t = document.createElement('em'); t.textContent = o.tag; sp.append(t); } const sm = document.createElement('small'); sm.textContent = o.sub; sp.append(sm); b.append(sp);
       b.addEventListener('click', () => pickMode(o.id));
       main.append(b);
     });
@@ -1455,6 +1649,7 @@ function pickMode(id) {
   if (id === 'stage') { modesView = 'stages'; renderModes(); focusModes(); return; }
   if (id === 'normal') { if (mode === 'normal') closeModes(); else { closeModes(true); setMode('normal'); } return; }
   if (id === 'daily') { closeModes(true); startDaily(); return; }
+  if (id === 'power') { if (mode === 'power' && !over) closeModes(); else startPower(); return; }
   if (id === 'rush') startRush();
 }
 function focusModes() {
@@ -1691,14 +1886,18 @@ function setMode(m) {
 }
 function renderMode() {
   const bar = $('modeBar');
-  const dOn = mode === 'daily' && !!daily && !vs, sOn = mode === 'stage' && !!stage && !!run && !vs, rOn = mode === 'rush' && !!run && !vs;
-  bar.hidden = !(dOn || sOn || rOn);
+  const dOn = mode === 'daily' && !!daily && !vs, sOn = mode === 'stage' && !!stage && !!run && !vs, rOn = mode === 'rush' && !!run && !vs, pOn = mode === 'power' && !!pw && !vs;
+  bar.hidden = !(dOn || sOn || rOn || pOn);
   if (bar.hidden) return;
-  $('modeIcon').innerHTML = modeIcon(dOn ? 'daily' : sOn ? 'stage' : 'rush');
+  $('modeIcon').innerHTML = modeIcon(dOn ? 'daily' : sOn ? 'stage' : pOn ? 'power' : 'rush');
   bar.classList.toggle('prog', sOn);
   bar.classList.toggle('urgent', (sOn || rOn) && !over && run.left <= 3);
   $('modeText').textContent = '';
-  if (dOn) {
+  if (pOn) {
+    const q = pw.quest; bar.classList.remove('done'); bar.classList.add('prog'); bar.title = '';
+    bar.style.setProperty('--p', Math.round(Math.min(1, q.n / q.v) * 100) + '%');
+    $('modeText').textContent = questText(q) + (q.k === 'pts' ? '' : ' ' + Math.min(q.n, q.v) + '/' + q.v);
+  } else if (dOn) {
     const reached = Math.max(daily.best, score) >= daily.goal;
     bar.classList.toggle('done', reached);
     bar.title = T('全員に同じ順番で同じ数字が出る、1日1つの問題。1手戻すは使えません。何度でも挑戦できます。');
@@ -1836,7 +2035,8 @@ booted = true;
 // ---------- test hooks (?debug only) ----------
 // greedy bot move: most points now, then the best follow-up, then the most room
 let botPlan = null;
-function botSpecial() { // stages and rush: follow the planner's exact path (the spawns are seeded), planning again whenever the board is not where the plan expects
+function botSpecial() {
+  if (mode === 'power') return SE.greedyMove(cells); // stages and rush: follow the planner's exact path (the spawns are seeded), planning again whenever the board is not where the plan expects
   const def = mode === 'stage' ? stage : SE.RUSH;
   if (!botPlan || !botPlan.path.length || botPlan.at !== movesMade) {
     const sim = SE.simFrom(def, cells, score, run.merges, run.left, srng.get());
@@ -1874,6 +2074,7 @@ if (DEBUG) {
 }
 if (window.__kb) Object.assign(window.__kb, {
   ready: () => booted && lastW > 0 && renderer.info.render.frame > 0,
+  power: { start: (seed, fresh) => startPower(fresh !== false, seed), get run() { return pw; }, tool: setTool, pick: pickBlock, at: i => { const b = cv.getBoundingClientRect(), p = screenOf(cellPos(i)); return { x: p.x + b.left, y: p.y + b.top }; }, blockAt, get sel() { return { tool, pickA, curAt }; }, sync() { cells = pw.cells; score = pw.score; rebuildMeshes(); renderHud(); renderMode(); } },
   state: () => ({ mode: vs ? (vs.playing || 'versus') : mode, score, time: sess ? Math.round(performance.now() - sess.t0) : 0, over, stage: null,
     paused: !!(G() && G().paused()), best, bestTile, undoLeft, moves: movesMade, maxTile: pow3(maxE()), won, board: exps(),
     daily: daily ? { dateKey: daily.dateKey, goal: daily.goal, best: daily.best, tries: daily.tries, draws } : null,

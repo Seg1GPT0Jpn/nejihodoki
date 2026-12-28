@@ -90,4 +90,42 @@ test('x save: a broken or odd file loads as much as it can; records only improve
   eq(E.loadX({ v: 1, s: [], r: 12.7 }).r, 12);
 });
 
+// ---------- power ----------
+test('power: a rainbow block stands for any number, and never appears elsewhere', () => {
+  const J = E.JOKER, line = (a, b, c) => { const r = E.slide(mk([[0, a], [1, b], [2, c]]), '+X'); return r.merges.length ? r.merges[0].e : 0; };
+  eq(line(3, J, 3), 4); eq(line(J, 2, J), 3); eq(line(J, J, J), 3); eq(line(J, 2, 3), 0); eq(line(2, 2, 2), 3);
+  for (let i = 0; i < 500; i++) ok(E.spawnPick(new Array(27).fill(null), null, Math.random).e > 0);
+});
+test('power: same seed, same run; the block comes in where it was foretold', () => {
+  const a = E.newPower(5), b = E.newPower(5);
+  for (let i = 0; i < 120 && !a.over; i++) {
+    const n = a.next, before = a.moves; const ev = E.powerBot(a); E.powerBot(b);
+    deep(exps(a.cells), exps(b.cells)); eq(a.score, b.score);
+    if (a.moves > before && n && ev.at >= 0) { eq(a.cells[ev.at].e, n.e); const free = !ev.r.cells[n.i] || ev.at === n.i; if (free) eq(ev.at, n.i); }
+  }
+});
+test('power: merges in a row multiply the points, wishes raise the level and bring a rainbow block', () => {
+  const P = E.newPower(3); P.quest = { k: 'chain', v: 2, n: 0 }; P.next = null; P.joker = 0;
+  P.cells = mk([[0, 2], [1, 2], [2, 2]]); let ev = E.powerMove(P, '+X'); eq(ev.mult, 1); eq(P.score, 27); eq(P.lv, 1);
+  P.cells = mk([[0, 2], [1, 2], [2, 2]]); P.next = null; ev = E.powerMove(P, '+X'); eq(ev.mult, 2); eq(P.score, 27 + 54 + 30); eq(P.lv, 2); ok(ev.done);
+  eq(P.next.e, E.JOKER);
+});
+test('power: tools change just what they say and are used up', () => {
+  const P = E.newPower(4); P.cells = mk([[0, 1], [5, 4], [9, 2]]); P.tools = { crush: 1, swap: 1, up: 1 };
+  ok(!E.powerTool(P, 'up', 5), 'not on the biggest'); ok(!E.powerTool(P, 'crush', 3), 'not on nothing');
+  ok(E.powerTool(P, 'up', 0)); eq(P.cells[0].e, 2); ok(E.powerTool(P, 'swap', 0, 5)); eq(P.cells[0].e, 4); eq(P.cells[5].e, 2);
+  ok(E.powerTool(P, 'crush', 9)); eq(P.cells[9], null); ok(!E.powerTool(P, 'crush', 0)); eq(E.toolsLeft(P), 0);
+});
+test('power: a run saves and loads exactly; broken saves are refused', () => {
+  const P = E.newPower(8); for (let i = 0; i < 60; i++) E.powerBot(P);
+  const Q = E.loadPower(E.savePower(P)); ok(Q); eq(E.savePower(Q), E.savePower(P));
+  for (let i = 0; i < 60 && !P.over; i++) { E.powerBot(P); E.powerBot(Q); } deep(exps(Q.cells), exps(P.cells)); eq(Q.score, P.score);
+  for (const bad of [null, '', '{', '{}', '{"v":1}', E.savePower(P).replace('"lv":', '"lv":-'), E.savePower(P).replace('"k":"', '"k":"x')]) eq(E.loadPower(bad), null);
+});
+test('power: runs end, and get far enough to be fun', () => {
+  const lv = []; for (let s = 1; s <= 40; s++) { const P = E.newPower(s); let n = 0; while (!P.over && n++ < 5000 && E.powerBot(P)); ok(P.over, 'ends ' + s); lv.push(P.lv); }
+  lv.sort((a, b) => a - b); ok(lv[4] >= 6 && lv[20] >= 11, lv.join());
+  const x = E.loadX(null), P = E.newPower(1); P.score = 500; P.lv = 7; ok(E.recordPower(x, P)); P.score = 90; ok(!E.recordPower(x, P)); const y = E.loadX(E.writeX(x)); eq(y.p, 500); eq(y.pl, 7);
+});
+
 run();
