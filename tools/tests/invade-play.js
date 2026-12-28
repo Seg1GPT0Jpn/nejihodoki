@@ -89,14 +89,16 @@ async function flickTest(env) {
   check('the default control is the cursor', (await st(p)).save.set.ctl === 3); await p.evaluate(() => { __invade.save.set.ctl = 2; __invade.god(9); });
   await p.click('#bAuto');
   const r = await p.evaluate(() => { const c = document.getElementById('cv').getBoundingClientRect(); return { x: c.left, y: c.top, w: c.width, h: c.height }; });
-  const touch = async (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
-  const swipe = async (x0, x1, y, steps, gap) => { await touch('touchStart', x0, y); for (let i = 1; i <= steps; i++) { await touch('touchMove', x0 + (x1 - x0) * i / steps, y); await p.waitForTimeout(gap); } };
+  // the finger's own clock goes with every event, so a busy machine cannot turn a fast swipe into a slow one
+  let ft = 0; const send = (type, x, y, t) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }], ...(t ? { timestamp: t / 1000 } : {}) });
+  const touch = (type, x, y) => send(type, x, y), lift = () => send('touchEnd', 0, 0, ft + 8);
+  const swipe = async (x0, x1, y, steps, gap) => { ft = Date.now(); await send('touchStart', x0, y, ft); for (let i = 1; i <= steps; i++) { ft = gap > 20 ? Date.now() : ft + gap; await send('touchMove', x0 + (x1 - x0) * i / steps, y, ft); await p.waitForTimeout(gap); } };
   const y = r.y + r.h * 0.6; await p.evaluate(() => __invade.setX(120)); await p.waitForTimeout(50);
   await swipe(r.x + r.w * 0.3, r.x + r.w * 0.6, y, 6, 8); let a = await st(p); check('a fast swipe right starts a glide (velocity > 0)', a.gv > 1 || a.px > 135, { gv: a.gv, px: a.px });
-  await touch('touchEnd'); await p.waitForTimeout(700); const farX = (await st(p)).px; check('the cannon glided right and kept going after the finger left', farX > 150, farX);
-  await swipe(r.x + r.w * 0.6, r.x + r.w * 0.3, y, 6, 8); await touch('touchEnd'); a = await st(p); check('a flick the other way reverses at once (velocity < 0)', a.gv < -0.5 || a.px < farX, { gv: a.gv, px: a.px, farX });
+  await lift(); await p.waitForTimeout(700); const farX = (await st(p)).px; check('the cannon glided right and kept going after the finger left', farX > 150, farX);
+  await swipe(r.x + r.w * 0.6, r.x + r.w * 0.3, y, 6, 8); await lift(); a = await st(p); check('a flick the other way reverses at once (velocity < 0)', a.gv < -0.5 || a.px < farX, { gv: a.gv, px: a.px, farX });
   await p.waitForTimeout(900); check('and it glides left', (await st(p)).px < farX - 15);
-  await p.evaluate(() => __invade.setX(200)); await swipe(r.x + r.w * 0.3, r.x + r.w * 0.9, y, 5, 6); await touch('touchEnd'); await p.waitForTimeout(900); check('a hard flick stops at the right wall', (await st(p)).px >= 229, (await st(p)).px);
+  await p.evaluate(() => __invade.setX(200)); await swipe(r.x + r.w * 0.3, r.x + r.w * 0.9, y, 5, 6); await lift(); await p.waitForTimeout(900); check('a hard flick stops at the right wall', (await st(p)).px >= 229, (await st(p)).px);
   await p.evaluate(() => __invade.setX(120)); await p.waitForTimeout(100); const px0 = (await st(p)).px;
   await swipe(r.x + r.w * 0.5, r.x + r.w * 0.5 + 60, y, 12, 45); a = await st(p); check('a slow drag steers by hand without a glide', a.px > px0 + 20 && Math.abs(a.gv) < 0.3, { px0, px: a.px, gv: a.gv }); await touch('touchEnd');
   await p.evaluate(() => __invade.setX(120)); await p.waitForTimeout(100); await swipe(r.x + r.w * 0.5, r.x + r.w * 0.75, y, 6, 8); await p.waitForTimeout(120); a = await st(p); check('both: the cannon is under the finger even in a fast swipe', Math.abs(a.px - (120 + 60 * a.save.set.gain / 10)) < 4 && a.gv === 0, { px: a.px, gv: a.gv });
@@ -105,7 +107,7 @@ async function flickTest(env) {
   await swipe(r.x + r.w * 0.3, r.x + r.w * 0.8, y, 5, 8); await p.waitForTimeout(100); a = await st(p); check('drag-only: a fast swipe never glides', Math.abs(a.gv) === 0, a.gv); await touch('touchEnd');
   await p.evaluate(() => { __invade.save.set.ctl = 0; __invade.setX(120); }); await p.waitForTimeout(100); const q0 = (await st(p)).px;
   await swipe(r.x + r.w * 0.5, r.x + r.w * 0.5 + 60, y, 12, 45); await p.waitForTimeout(150); check('flick-only: a slow drag does not move the cannon', Math.abs((await st(p)).px - q0) < 3, { q0, px: (await st(p)).px }); await touch('touchEnd');
-  await swipe(r.x + r.w * 0.3, r.x + r.w * 0.7, y, 5, 8); await touch('touchEnd'); await p.waitForTimeout(500); { const z = await st(p); check('flick-only: a flick glides', z.px > q0 + 20, { q0, px: z.px, gv: z.gv, ctl: z.save.set.ctl, phase: z.phase, lives: z.lives, paused: z.paused }); }
+  await swipe(r.x + r.w * 0.3, r.x + r.w * 0.7, y, 5, 8); await lift(); await p.waitForTimeout(500); { const z = await st(p); check('flick-only: a flick glides', z.px > q0 + 20, { q0, px: z.px, gv: z.gv, ctl: z.save.set.ctl, phase: z.phase, lives: z.lives, paused: z.paused }); }
   await p.evaluate(() => __invade.showSettings(false)); check('the settings offer Cursor / Flick / Drag / Both', (await p.$$('.seg[data-k="ctl"] .opt')).length === 4);
   await shot(p, '03b-flick'); check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
 }
