@@ -58,18 +58,33 @@
   const cache = new Map();
   const canvas = (w, h) => { const v = document.createElement('canvas'); v.width = w; v.height = h; return v; };
   function strip(name, i, th, k) { const id = name + i + '@' + k; let v = cache.get(id); if (!v) { for (const o of cache.keys()) if (/^[a-z]+\d@/.test(o) && !(o.startsWith(name) && o.endsWith('@' + k))) cache.delete(o); v = canvas(Math.round(P * k), Math.round(H * k)); const x = v.getContext('2d'); x.scale(v.width / P, k); L[name][i](x, th); cache.set(id, v); } return v; }
+  // a full-screen gradient that does not move: painted once per screen size at the real pixels, then copied (gradients over the whole screen are the slowest thing to fill)
+  const stills = new Map();
+  function still(c, id, w, h, y, paint) {
+    const m = c.getTransform ? c.getTransform() : null; if (!m || m.b || m.c || typeof document === 'undefined') { paint(c); return; }
+    const W = Math.round(w * m.a), Hh = Math.round(h * m.d), key = id + '|' + W + 'x' + Hh; let v = stills.get(key);
+    if (!v) { if (stills.size >= 6) stills.delete(stills.keys().next().value); v = canvas(Math.max(1, W), Math.max(1, Hh)); const x = v.getContext('2d'); x.setTransform(m.a, 0, 0, m.d, 0, 0); paint(x); stills.set(key, v); }
+    c.save(); c.setTransform(1, 0, 0, 1, Math.round(m.e), Math.round(m.f)); c.drawImage(v, 0, 0); c.restore();
+  }
   const DARKSKY = { castle: 1, mansion: 1, garden: 1 };
   function skyLayer(c, th, name, w, h, t, camx) {
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, th.sky[0]); g.addColorStop(0.62, mix(th.sky[0], th.sky[1], 0.7)); g.addColorStop(1, th.sky[1]); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    const u = h / 208;
+    const u = h / 208, light = c => {
+      if (DARKSKY[name]) return;
+      if (name !== 'sea' && name !== 'volcano' && name !== 'factory') { const mx = w * 0.8, my = 34 * u, q = c.createRadialGradient(mx, my, 2, mx, my, 120 * u); q.addColorStop(0, 'rgba(255,255,240,.95)'); q.addColorStop(0.12, 'rgba(255,250,210,.75)'); q.addColorStop(0.35, 'rgba(255,248,215,.22)'); q.addColorStop(1, 'rgba(255,248,215,0)'); c.fillStyle = q; c.fillRect(0, 0, w, h); }
+      else if (name === 'sea') { const q = c.createRadialGradient(w * 0.5, -30 * u, 4, w * 0.5, -30 * u, 190 * u); q.addColorStop(0, 'rgba(190,245,255,.65)'); q.addColorStop(1, 'rgba(190,245,255,0)'); c.fillStyle = q; c.fillRect(0, 0, w, h); }
+    };
+    still(c, 'sky' + name + th.sky, w, h, 0, (c) => { const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, th.sky[0]); g.addColorStop(0.62, mix(th.sky[0], th.sky[1], 0.7)); g.addColorStop(1, th.sky[1]); c.fillStyle = g; c.fillRect(0, 0, w, h); light(c); });
     if (DARKSKY[name]) { for (let i = 0; i < 70; i++) { const x = ((i * 97.3 - camx * 0.02) % 420 + 420) % 420 / 420 * w, y = (i * 53.7) % 120 * u, tw = 0.5 + 0.5 * Math.sin(t * 0.04 + i * 1.7); c.globalAlpha = 0.25 + 0.65 * tw; c.fillStyle = i % 7 ? '#fff' : '#ffe9b0'; const s = (i % 9 ? 1 : 1.9) * u; c.fillRect(x, y, s, s); } c.globalAlpha = 1; const mx = w * 0.78, my = 40 * u, r = 19 * u, q = c.createRadialGradient(mx, my, r * 0.8, mx, my, r * 4); q.addColorStop(0, 'rgba(255,244,205,.42)'); q.addColorStop(1, 'rgba(255,244,205,0)'); c.fillStyle = q; circ(c, mx, my, r * 4); c.fill(); ball(c, mx, my, r, '#fffbe6', '#eed9a0'); c.fillStyle = 'rgba(190,160,100,.25)'; for (const [a, b, z] of [[-0.3, 0.2, 0.22], [0.35, -0.25, 0.15], [0.2, 0.45, 0.12]]) { circ(c, mx + a * r, my + b * r, z * r); c.fill(); } }
-    else if (name !== 'sea' && name !== 'volcano' && name !== 'factory') { const mx = w * 0.8, my = 34 * u, q = c.createRadialGradient(mx, my, 2, mx, my, 120 * u); q.addColorStop(0, 'rgba(255,255,240,.95)'); q.addColorStop(0.12, 'rgba(255,250,210,.75)'); q.addColorStop(0.35, 'rgba(255,248,215,.22)'); q.addColorStop(1, 'rgba(255,248,215,0)'); c.fillStyle = q; c.fillRect(0, 0, w, h); }
-    else if (name === 'sea') { const q = c.createRadialGradient(w * 0.5, -30 * u, 4, w * 0.5, -30 * u, 190 * u); q.addColorStop(0, 'rgba(190,245,255,.65)'); q.addColorStop(1, 'rgba(190,245,255,0)'); c.fillStyle = q; c.fillRect(0, 0, w, h); }
   }
   function backdrop(c, th, name, camx, t, vw, wh, k) {
-    const nm = L[name] ? name : 'meadow'; k = Math.min(3, Math.max(1, Math.round(k * 2) / 2));
+    const nm = L[name] ? name : 'meadow'; const m = c.getTransform ? c.getTransform() : null, real = !!m && !m.b && !m.c && Math.abs(m.a - m.d) < 1e-6 && m.a >= 1 && m.a <= 4; k = real ? m.a : Math.min(3, Math.max(1, Math.round(k * 2) / 2));
     if (nm === 'meadow' || nm === 'ice' || nm === 'candy') for (let i = 0; i < 5; i++) { const x = ((i * 131 - camx * 0.05 - t * 0.04) % (vw + 160) + vw + 160) % (vw + 160) - 70; cloud(c, x, 26 + (i * 31) % 58, 0.75 + (i % 3) * 0.3, '#ffffff', nm === 'candy' ? '#ffe0f0' : '#d9ecfb'); }
-    for (let i = 0; i < 3; i++) { const v = strip(nm, i, th, k), off = ((camx * PAR[i]) % P + P) % P; for (let x = -off; x < vw; x += P) c.drawImage(v, x, wh - H, P + 0.4, H); }
+    for (let i = 0; i < 3; i++) {
+      const v = strip(nm, i, th, k), off = ((camx * PAR[i]) % P + P) % P;
+      if (!real) { for (let x = -off; x < vw; x += P) c.drawImage(v, x, wh - H, P + 0.4, H); continue; }
+      // painted at the real pixels and laid on whole pixels: a plain copy, sharp and several times faster than a scaled one
+      const y = Math.round(m.f + (wh - H) * k), end = m.e + vw * k; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); for (let x = Math.round(m.e - off * k); x < end; x += v.width) c.drawImage(v, x, y); c.restore();
+    }
     // what moves in the air
     const wrap = (i, gap, par, dr) => ((i * gap - camx * par + dr) % (vw + 30) + vw + 30) % (vw + 30) - 15;
     if (nm === 'ice') { c.fillStyle = '#fff'; for (let i = 0; i < 34; i++) { c.globalAlpha = 0.5 + (i % 3) * 0.2; circ(c, wrap(i, 53, 0.5, t * (0.25 + (i % 3) * 0.2)), (i * 71 + t * (0.45 + (i % 4) * 0.2)) % (wh + 10), 0.8 + (i % 3) * 0.5); c.fill(); } }
@@ -79,7 +94,7 @@
     else if (nm === 'meadow' || nm === 'candy') for (let i = 0; i < 9; i++) { c.globalAlpha = 0.8; c.fillStyle = nm === 'candy' ? ['#ff9fcb', '#9fdcff', '#ffe08a'][i % 3] : ['#fff', '#ffd6e6'][i % 2]; c.save(); c.translate(wrap(i, 71, 0.45, t * 0.22), (i * 43 + t * 0.16) % wh + Math.sin(t * 0.03 + i) * 6); c.rotate(t * 0.02 + i); c.beginPath(); c.ellipse(0, 0, 2.2, 1.1, 0, 0, TAU); c.fill(); c.restore(); }
     c.globalAlpha = 1;
     // a soft veil so that the play field stands out from the scenery
-    const v = c.createLinearGradient(0, wh * 0.45, 0, wh); v.addColorStop(0, 'rgba(255,255,255,0)'); v.addColorStop(1, DARKSKY[nm] || nm === 'volcano' || nm === 'factory' || nm === 'sea' ? 'rgba(16,12,44,.30)' : 'rgba(255,255,255,.30)'); c.fillStyle = v; c.fillRect(0, 0, vw, wh);
+    const v = c.createLinearGradient(0, wh * 0.45, 0, wh); v.addColorStop(0, 'rgba(255,255,255,0)'); v.addColorStop(1, DARKSKY[nm] || nm === 'volcano' || nm === 'factory' || nm === 'sea' ? 'rgba(16,12,44,.30)' : 'rgba(255,255,255,.30)'); c.fillStyle = v; c.fillRect(0, wh * 0.45, vw, wh * 0.55); // the upper part is fully clear
   }
 
   // ---- ground: painted once per shape. m: 1 up is open, 2 right open, 4 down open, 8 left open
