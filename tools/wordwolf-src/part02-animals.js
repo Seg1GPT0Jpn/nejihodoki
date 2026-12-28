@@ -107,7 +107,7 @@ talons|するどい爪があります。|It has sharp claws.
 nightbird|夜に活動します。|It is active at night.
 colorfulb|カラフルな羽の仲間がいます。|Some have bright feathers.
 talk|人のまねをする仲間がいます。|Some can mimic people.
-insect|虫です。|It is an insect or bug.
+insect|虫のなかまです。|It is an insect or bug.
 sixlegs|足が6本あります。|It has six legs.
 antennae|触角があります。|It has antennae.
 flowers|花のまわりで見かけます。|You see it around flowers.
@@ -126,7 +126,7 @@ eightlegs|足が8本あります。|It has eight legs.
 manylegs|足がたくさんあります。|It has many legs.
 rainy|雨の日によく見かけます。|You see it on rainy days.
 wetbody|しめった場所を好みます。|It likes damp places.
-fish|魚です。|It is a fish.
+fish|魚のなかまです。|It is a fish.
 swim|水の中を泳ぎます。|It swims.
 fins|ひれがあります。|It has fins.
 scales|うろこがあります。|It has scales.

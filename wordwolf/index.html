@@ -139,7 +139,9 @@ body.thumb header { display: none !important; }
 
 <script src="words.js"></script>
 <script src="engine.js"></script>
+<script src="talk.js"></script>
 <script src="online.js"></script>
+<script src="../common/localai.js"></script>
 <script src="../common/turnroom.js"></script>
 <script src="../common/howto.js"></script>
 <script src="../common/game.js"></script>
@@ -236,6 +238,7 @@ function setupHtml(mode) {
   }
   h += og(L('ウルフの数', 'Number of wolves'), seg('wolves', [1, 2], v => v + L('人', ''), s.wolves)) + '<p class="note">' + esc(L('ウルフ2人は5人以上のとき。2人とも つかまえると村の勝ち', '2 wolves need 5+ players. Catch both to win')) + '</p>';
   h += og(L('ウルフは自分がウルフと', 'Does the wolf know?'), seg('knows', [false, true], v => (v ? L('知っている', 'Knows') : L('知らない', 'Does not know')), s.knows));
+  if (mode === 'solo') h += '<div class="og" id="aiBox"></div>';
   if (mode !== 'online') {
     h += og(L('むずかしさ（ことばの近さ）', 'Difficulty (how close the words are)'), seg('lv', [0, 1, 2, 3], v => (v ? LVN[v] : L('おまかせ', 'Any')), s.lv));
     h += og(L('ジャンル', 'Categories'), '<div class="pick" id="cats">' + W.cats.map((c, i) => '<button class="pk" type="button" data-act="cat" data-c="' + i + '" aria-pressed="' + (!s.cats.length || s.cats.includes(i)) + '">' + esc(catName(i)) + '</button>').join('') + '</div>');
@@ -245,7 +248,7 @@ function setupHtml(mode) {
 }
 let names = [];
 const nameOf = i => names[i] || (L('プレイヤー', 'Player ') + (i + 1));
-function showSetup(mode) { SU.mode = mode; render(setupHtml(mode)); HEAD(); }
+function showSetup(mode) { SU.mode = mode; render(setupHtml(mode)); HEAD(); if (mode === 'solo' && window.KoboAI) KoboAI.mount($('aiBox'), EN ? 'en' : 'ja', L('AIと自由に話す（話し合いで、文を打って質問できる）', 'Talk freely with the AI (type questions in the discussion)')); }
 function showHowto(first) {
   const li = a => a.map(x => '<li>' + esc(x) + '</li>').join('');
   render('<div class="card howto"><h2>' + esc(L('あそびかた', 'How to play')) + '</h2>' +
@@ -271,6 +274,7 @@ function startGame(mode, o) {
   if (mode === 'local') { if (!session || session.names.join('|') !== nm.join('|')) session = { names: nm, total: nm.map(() => 0), games: 0 }; } else session = null;
   G = { mode, S, phase: 'start', vi: 0, votes: [], cands: null, human: mode === 'solo' ? 0 : -1, lines: [], turn: 0, revealed: false, done: false, shuf: 0, card: -1 };
   emit('play_start', { mode: 'practice' }); wakeOn();
+  if (mode === 'solo' && window.KoboAI && KoboAI.wanted()) KoboAI.prepare(AIL);
   if (mode === 'solo') showWord(0); else showPass(0, 'word');
 }
 
@@ -349,7 +353,7 @@ function showHints() {
   const total = order.length * S.rounds;
   const lh = G.lines.map(l => lineHtml(pname(l.p), l.tag, l.r, l.p === 0, l.lead, pTag(l.p))).join('');
   let act, who = '';
-  if (G.turn >= total) act = btn('toVote', esc(L('投票へ', 'Vote')));
+  if (G.turn >= total) act = btn('toChat', esc(L('話し合いへ', 'Discuss'))) + btn('toVote', esc(L('すぐ投票する', 'Vote right away')), 'link');
   else {
     const p = order[G.turn % order.length], r = Math.floor(G.turn / order.length); who = L(pname(p) + ' の番', pname(p) + '\'s turn');
     if (p === 0) {
@@ -365,6 +369,59 @@ function showHints() {
 }
 function addHint(p, tag, lead) {
   const S = G.S, r = Math.floor(G.turn / S.order.length); if (tag != null) { S.hints.push({ p, tag, r }); G.lines.push({ p, tag, r, lead }); } G.turn++; G.shuf = 0; sfx(p === 0 ? 'ok' : 'tap'); showHints(); say(tag != null ? pname(p) + ': ' + hint(tag) : '');
+}
+
+// ---------- solo discussion ----------
+// CPU が 見立てを 話し、プレイヤーは 3回まで「質問する・名指しする・（AIが使えるとき）自由に聞く」。質問した ヒントは 自分の 発言としても 残る
+const T2 = window.WordWolfTalk, AIL = EN ? 'en' : 'ja', ACTS = 3;
+const aiOn = () => !!(window.KoboAI && KoboAI.wanted() && KoboAI.ready(AIL));
+const tx = o => (EN ? o.en : o.ja);
+function chatAdd(p, text, cls) { G.chat.log.push({ p, text, cls: cls || '' }); }
+function startChat() {
+  G.chat = { log: [], left: ACTS, mode: '', who: -1, shuf: 0, k: 0, busy: false, named: false };
+  T2.opening(G.S).forEach(x => { chatAdd(x.p, tx(x.text), x.kind); if (x.q === 0) G.chat.named = true; }); sfx('select'); showChat();
+}
+function showChat() {
+  G.phase = 'chat'; const S = G.S, C = G.chat, cpus = S.order.filter(p => p !== 0);
+  const who = act => '<div class="pick" id="cWho">' + cpus.map(p => '<button class="pk" type="button" data-act="' + act + '" data-i="' + p + '" aria-pressed="' + (C.who === p) + '">' + esc(pname(p)) + pTag(p) + '</button>').join('') + '</div>';
+  const cards = act => { const own = E.wordOf(S, 0), said = C.mode === 'back' ? E.hintsBy(S, 0).map(h => h.tag) : [], list = E.shuffle(own.all.filter(t => said.indexOf(t) < 0), E.rng('ww:ask:' + S.seed + ':' + C.k + ':' + C.shuf)).slice(0, 6); return '<div class="pick one" id="cCards">' + list.map(t => '<button class="pk" type="button" data-act="' + act + '" data-t="' + t + '">' + esc(hint(t)) + '</button>').join('') + '</div>' + btn('cMore', esc(L('ほかのカード', 'Other cards')), 'link'); };
+  const back = btn('cBack', esc(L('やめる', 'Cancel')), 'link'); let h = '';
+  if (C.busy) h = '<div class="card"><p class="big" role="status">' + esc(L(pname(C.who) + ' が考えています…', pname(C.who) + ' is thinking...')) + '</p></div>';
+  else if (C.mode === 'ask') h = '<div class="card"><p class="big">' + esc(L('だれに聞く？', 'Ask whom?')) + '</p>' + who('cWho') + (C.who >= 0 ? '<p>' + esc(L('「あなたのことばにも、当てはまる？」（聞いたことは、みんなにも聞こえます）', '"Is this true of your word too?" (Everyone hears your question.)')) + '</p>' + cards('cAsk') : '') + back + '</div>';
+  else if (C.mode === 'point') h = '<div class="card"><p class="big">' + esc(L('だれが あやしい？', 'Who is suspicious?')) + '</p>' + who('cPoint') + back + '</div>';
+  else if (C.mode === 'back') h = '<div class="card"><p class="big">' + esc(L('もう1つヒントを言って、言いかえそう', 'Answer back with one more hint')) + '</p>' + cards('cReply') + back + '</div>';
+  else if (C.mode === 'free') h = '<div class="card"><p class="big">' + esc(L('だれに聞く？', 'Ask whom?')) + '</p>' + who('cWho') + '<form id="cForm" style="display:flex;gap:6px;margin-top:8px"><input id="cText" maxlength="60" autocomplete="off" style="flex:1;min-width:0;min-height:48px;font-size:16px;border-radius:12px;border:1px solid var(--kb-line);background:var(--ww-panel);color:var(--kb-ink);padding:4px 12px" aria-label="' + esc(L('質問', 'Question')) + '" placeholder="' + esc(L('例：それは どこで見る？', 'e.g. Where do you see it?')) + '"><button class="btn sub" style="width:auto;padding:4px 16px" type="submit">' + esc(L('聞く', 'Ask')) + '</button></form><p class="note">' + esc(L('AIが その場で答えます。まちがえることもあります', 'The AI answers on the spot. It can be wrong')) + '</p>' + back + '</div>';
+  else h = '<p class="note">' + esc(C.left ? L('あと ' + C.left + '回 話せます', C.left + ' more turn' + (C.left > 1 ? 's' : '') + ' to talk') : L('話し合いは ここまで。投票しよう', 'That is all. Time to vote')) + '</p>' + (C.left ? '<div class="row2">' + btn('cModeAsk', esc(L('質問する', 'Ask')), 'sub') + btn('cModePoint', esc(L('名指しする', 'Point at')), 'sub') + '</div>' + (aiOn() ? btn('cModeFree', esc(L('自由に聞く（AI）', 'Ask anything (AI)')), 'sub') : '') : '') + (C.named ? btn('cModeBack', esc(L('言いかえす（ヒントを足す）', 'Answer back (add a hint)')), 'sub') : '') + btn('toVote', esc(L('投票へ', 'Vote')));
+  HEAD();
+  render('<div class="card"><h2>' + esc(L('話し合い', 'Discussion')) + '</h2><p>' + esc(L('あなたのことば：', 'Your word: ')) + '<button class="btn sub" style="display:inline-flex;width:auto;min-height:36px;padding:2px 12px" type="button" data-act="peek">' + esc(L('もう一度見る', 'Peek again')) + '</button></p></div>' +
+    '<details class="card"><summary>' + esc(L('みんなのヒントを見かえす', 'Look back at the hints')) + '</summary><div class="log">' + G.lines.map(l => lineHtml(pname(l.p), l.tag, l.r, l.p === 0, l.lead, pTag(l.p))).join('') + '</div></details>' +
+    '<div class="log" id="clog" aria-live="polite">' + C.log.map(l => '<div class="line' + (l.p === 0 ? ' me' : '') + '"><b>' + esc(pname(l.p)) + '</b>' + pTag(l.p) + '<br>' + esc(l.text) + '</div>').join('') + '</div><div class="sp"></div>' + h);
+  const lg = $('clog'); if (lg && lg.lastElementChild) lg.lastElementChild.scrollIntoView({ block: 'nearest' });
+  const f = $('cForm'); if (f) f.addEventListener('submit', e => { e.preventDefault(); chatFree(); });
+}
+const chatMode = m => { G.chat.mode = m; G.chat.who = -1; G.chat.shuf = 0; sfx('tap'); showChat(); };
+function chatDone() { G.chat.mode = ''; G.chat.who = -1; G.chat.k++; sfx('ok'); showChat(); }
+function chatAsk(tag) {
+  const S = G.S, C = G.chat, q = C.who; if (q < 0 || C.left < 1) return; C.left--;
+  chatAdd(0, L(pname(q) + 'に質問。「' + hint(tag).replace(/。$/, '') + '」は、当てはまる？', pname(q) + ', is this true of your word? ' + hint(tag)));
+  const a = T2.answer(S, q, tag, C.k); S.hints.push({ p: 0, tag, r: S.rounds, ask: 1 }); if (a.kind === 'yes') S.hints.push({ p: q, tag, r: S.rounds, ask: 1 });
+  chatAdd(q, tx(a.text), a.kind); chatDone();
+}
+function chatPoint(q) {
+  const C = G.chat; if (C.left < 1) return; C.left--; chatAdd(0, L('あやしいのは、' + pname(q) + 'だと思う！', 'I think it is ' + pname(q) + '!'));
+  T2.pointed(G.S, q, C.k).forEach(x => { chatAdd(x.p, tx(x.text), x.kind); if (x.q === 0) C.named = true; }); chatDone();
+}
+function chatReply(tag) { const C = G.chat; C.named = false; G.S.hints.push({ p: 0, tag, r: G.S.rounds, ask: 1 }); chatAdd(0, L('わたしじゃないよ。', 'It is not me. ') + hint(tag)); chatDone(); }
+async function chatFree() {
+  const S = G.S, C = G.chat, me = G, q = C.who, t = ($('cText').value || '').trim().slice(0, 60); if (C.busy || C.left < 1) return;
+  if (q < 0) { toast(L('聞く相手を えらんでね', 'Pick someone to ask')); return; } if (t.length < 2) { $('cText').focus(); return; }
+  if (T2.leaks(S, t)) { sfx('error'); toast(L('ことばそのものは 言えません', 'You cannot say the word itself')); return; }
+  C.left--; C.busy = true; chatAdd(0, pname(q) + L('、', ', ') + t); sfx('ok');
+  const said = G.lines.map(l => ({ p: l.p, text: hint(l.tag) })).concat(C.log.slice(0, -1)); showChat();
+  const pr = T2.promptFor(S, q, t, AIL, said), out = await KoboAI.ask({ lang: AIL, system: pr.system, user: pr.user, ms: 20000 });
+  if (G !== me || G.phase !== 'chat') return;                       // もう やめた・投票に 進んだ
+  const ok = out && T2.clean(S, out, AIL); C.busy = false; C.ai = (C.ai || 0) + (ok ? 1 : 0);
+  chatAdd(q, ok || tx(T2.line(S, q, 'hedge', 'f' + C.k)), ok ? 'ai' : 'hedge'); chatDone();
 }
 
 // ---------- voting ----------
@@ -543,7 +600,12 @@ view.addEventListener('click', e => {
     case 'myHint': return addHint(0, +d.t);
     case 'myPass': return addHint(0, null);
     case 'moreCards': G.shuf++; sfx('tap'); return showHints();
-    case 'cpuNext': { const S = G.S, p = S.order[G.turn % S.order.length], r = Math.floor(G.turn / S.order.length), ld = E.cpuLead(S, p, r); return addHint(p, E.cpuHintTag(S, p, r), EN ? ld.en : ld.ja); }
+    case 'cpuNext': { const S = G.S, p = S.order[G.turn % S.order.length], r = Math.floor(G.turn / S.order.length), ld = WordWolfTalk.lead(S, p, r); return addHint(p, E.cpuHintTag(S, p, r), EN ? ld.en : ld.ja); }
+    case 'toChat': return startChat();
+    case 'cModeAsk': return chatMode('ask'); case 'cModePoint': return chatMode('point'); case 'cModeFree': return chatMode('free'); case 'cModeBack': return chatMode('back'); case 'cBack': return chatMode('');
+    case 'cWho': { G.chat.who = +d.i; sfx('tap'); if (G.chat.mode === 'free') { view.querySelectorAll('#cWho .pk').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('cText').focus(); return; } return showChat(); }
+    case 'cAsk': return chatAsk(+d.t); case 'cReply': return chatReply(+d.t); case 'cPoint': return chatPoint(+d.i);
+    case 'cMore': G.chat.shuf++; sfx('tap'); return showChat();
     case 'tmPause': return timerPause();
     case 'tmCard': return drawTopic();
     case 'tmPlus': if (tmr) { if (tmr.paused) tmr.left += 30000; else tmr.end += 30000; tmr.fired = false; tickTimer(); } return;

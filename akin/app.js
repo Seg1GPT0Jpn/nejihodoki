@@ -47,6 +47,8 @@ let learnSel = -1, learnText = '', openHist = false;
 const NUM_PRESETS = { r100: { lo: 1, hi: 100 }, r1k: { lo: 1, hi: 1000 }, r1m: { lo: 1, hi: 1000000 } };
 const NUM_LABEL = { r100: '1〜100', r1k: '1〜1,000', r1m: '1〜1,000,000', cust: L('じぶんで決める', 'Custom range') };
 const playing = () => !!(G && !G.over);
+let F = null;                // ぎゃくあてっこ { th, key, R, cards, q, mode, busy, t0 }
+const flipping = () => !!(F && !F.R.over);
 
 // ---------- art: the original mascot (a round little thinker with a light bulb) ----------
 function mascot(mood, cls) {
@@ -108,9 +110,11 @@ function renderSound() {
 function render() {
   const el = $('screen'); const keep = el.scrollTop;
   renderChip();
-  const fn = { title: vTitle, numSetup: vNumSetup, themePick: vThemePick, duoSetup: vDuoSetup, duoPass: vDuoPass, duoEnd: vDuoEnd, play: vPlay, result: vResult, stats: vStats, learn: vLearn }[scr] || vTitle;
+  const fn = { title: vTitle, numSetup: vNumSetup, themePick: vThemePick, duoSetup: vDuoSetup, duoPass: vDuoPass, duoEnd: vDuoEnd, play: vPlay, result: vResult, stats: vStats, learn: vLearn, flipPick: vFlipPick, flip: vFlip, flipEnd: vFlipEnd }[scr] || vTitle;
   el.innerHTML = fn(); if (scr !== 'play') el.scrollTop = scr === 'title' ? 0 : keep;
   if (scr === 'learn') fillLearn();
+  if (scr === 'flipPick' && window.KoboAI) KoboAI.mount($('aiBox'), EN ? 'en' : 'ja', L('AIに自由に質問する（カードにないことも聞ける）', 'Ask the AI anything (even what is not on a card)'));
+  if (scr === 'flip') fillFlip();
 }
 function go(s) { scr = s; render(); $('screen').scrollTop = 0; }
 
@@ -123,6 +127,7 @@ function vTitle() {
       ${run ? btn('mResume', 'primary big col', `${L('つづきから', 'Continue')}<small>${esc(runLabel(run))}</small>`, 'resume') : ''}
       ${btn('mNum', run ? 'big col' : 'primary big col', `${L('数字あてっこ', 'Number guess')}<small>${L('1〜100・1〜1,000・100万まで', '1–100, 1–1,000, up to 1,000,000')}</small>`, 'numSetup')}
       ${btn('mTh', 'big col', `${L('いろんなあてっこ', 'Guess the thing')}<small>${L(`${th}つのテーマ（どうぶつ・たべもの…）`, `${th} themes (animals, foods…)`)}</small>`, 'themePick')}
+      ${btn('mFlip', 'big col', `${L('ぎゃくあてっこ', 'Your turn to guess')}<small>${L('コンピュータが決めたものを、あなたが質問して当てる', 'The computer picks a thing; you ask and guess')}</small>`, 'flipPick')}
       ${btn('mDuo', 'ghost big col', `${L('ふたりであてっこ', 'Two players')}<small>${L('スマホをまわして、どっちがよみにくい？', 'Pass the phone: who is harder to read?')}</small>`, 'duoSetup')}
       <div class="row">${btn('mStats', 'ghost', L('せいせき・おぼえたもの', 'Record & learned'), 'stats')}${btn('mHow', 'ghost', L('あそびかた', 'How to play'), 'howto')}</div>
     </div>
@@ -452,6 +457,7 @@ function showHowto(first) {
       <li>${L('<b>もどる：</b>まちがえたら「ひとつ前にもどる」。一覧からも好きなところまで戻れます。', '<b>Undo:</b> use “Undo last answer”, or jump back to any earlier question from the list.')}</li>
       <li>${L('<b>当てられなかったら：</b>答えを教えてね。ものあてなら、新しいものをおぼえて次から当てられるよ（この端末にだけ保存）。', '<b>If it gives up:</b> tell it the answer. In thing mode it learns new things for next time (saved on this device only).')}</li>
       <li>${L('<b>ふたりであてっこ：</b>スマホをまわして、コンピュータを困らせた人の勝ち。', '<b>Two players:</b> pass the phone; whoever makes the computer work harder wins.')}</li>
+      <li>${L('<b>ぎゃくあてっこ：</b>こんどはコンピュータがものを決めます。20問までの質問で当ててね。パソコンの Chrome なら、AIに自由な文で質問もできます。', '<b>Your turn to guess:</b> the computer picks a thing and you have 20 questions. In Chrome on a computer you can also type any question for the AI.')}</li>
     </ol>${btn('bHowOk', 'primary big', first ? L('はじめる', "Let's go") : L('とじる', 'Close'), 'howClose')}</div>`;
   ov.hidden = false; const b = $('bHowOk'); if (b) b.focus();
 }
@@ -468,15 +474,88 @@ function openMenu() {
 }
 function quitToTitle() {
   if (playing()) { emit('play_end', { mode: 'normal', score: 0, durationMs: Date.now() - G.t0, reason: 'quit' }); if (!G.duo) persistRun(); G.over = true; }
+  if (flipping()) { emit('play_end', { mode: 'normal', score: 0, durationMs: Date.now() - F.t0, reason: 'quit' }); F.R.over = true; }
   if (duo && scr !== 'duoEnd') duo = null; go('title');
 }
 
-// ---- clicks
+// ---------- ぎゃくあてっこ（flip.js） ----------
+const FL = window.AkinFlip, FLANG = EN ? 'en' : 'ja';
+const FANS = { y: L('はい', 'Yes'), n: L('いいえ', 'No'), p: L('場合による', 'It depends'), u: L('うまく答えられない', 'Hard to say') };
+const flipAI = () => !!(window.KoboAI && KoboAI.wanted() && KoboAI.ready(FLANG));
+function vFlipPick() {
+  setTitle(L('ぎゃくあてっこ', 'Your turn to guess'));
+  return `<div class="card"><h2>${L('テーマをえらぶ', 'Choose a theme')}</h2><p class="note">${L('コンピュータが、テーマの中のものを1つ、こころに決めるよ。20問までの質問で当ててね。', 'The computer secretly picks one thing from the theme. Find it within 20 questions.')}</p>
+    <div class="themes">${defs().map(d => `<button type="button" class="tcard" data-act="flipStart" data-id="${d.id}"><span class="ic" aria-hidden="true">${d.icon}</span>${esc(tname(d))}<small>${L(`${d.items.length}この中から`, `one of ${d.items.length}`)}</small></button>`).join('')}</div>
+    <div id="aiBox"></div>
+    <div class="kv"><span>${L('あなたの成績', 'Your record')}</span><b>${L(`${save.stats.fw || 0}勝 ${(save.stats.fp || 0) - (save.stats.fw || 0)}敗`, `${save.stats.fw || 0} won, ${(save.stats.fp || 0) - (save.stats.fw || 0)} lost`)}</b></div>
+    ${btn('bBack', 'ghost', L('もどる', 'Back'), 'title')}</div>`;
+}
+function flipStart(key) {
+  if (window.KoboAI && KoboAI.wanted()) KoboAI.prepare(FLANG);
+  const th = E.compileTheme(defOf(key)), last = F && F.key === key ? F.R.ix : -1;
+  F = { key, th, R: FL.newRound(th, Math.random, last), cards: [], q: '', mode: 'ask', say: L('決めたよ！ なんでも聞いてね。', 'I have picked one! Ask me anything.'), busy: false, t0: Date.now() }; G = null;
+  F.cards = FL.cards(th, F.R, Math.random, 6); emit('play_start', { mode: 'normal' }); sfx('ok'); go('flip');
+}
+const flipLog = () => F.R.log.map(l => `<li><span class="q">${esc(l.t === 'q' ? qtext(F.th, l.a) : l.t === 'f' ? l.text : L('それは「' + iname(F.th.items[l.i]) + '」？', 'Is it “' + iname(F.th.items[l.i]) + '”?'))}</span><span class="a ${l.t === 'g' ? 'n' : l.c}">${esc(l.t === 'g' ? L('ちがう', 'Wrong') : FANS[l.c])}</span></li>`).reverse().join('');
+function vFlip() {
+  setTitle(L('ぎゃくあてっこ', 'Your turn to guess') + ' · ' + tname(defOf(F.key))); const n = FL.left(F.R), g = F.mode === 'guess' || F.R.last;
+  return `<div class="stage">${mascot(F.busy ? 'think' : 'happy')}<div class="bubble" id="fSay" role="status"><span class="qn">${F.R.last ? L('さいごの予想！', 'Last guess!') : L(`のこり ${n}問`, `${n} question${n === 1 ? '' : 's'} left`)}</span>${esc(F.say)}</div></div>
+    <div class="row">${btn('fmAsk', g ? 'ghost' : 'primary', L('質問する', 'Ask'), 'flipMode', ` data-m="ask" aria-pressed="${!g}"${F.R.last || F.busy ? ' disabled' : ''}`)}${btn('fmGuess', g ? 'primary' : 'ghost', L('当てる', 'Guess'), 'flipMode', ` data-m="guess" aria-pressed="${g}"${F.busy ? ' disabled' : ''}`)}</div>
+    <label class="f" for="fText">${g ? L('名前でさがす', 'Search by name') : flipAI() ? L('カードをえらぶか、自由に質問を打つ', 'Pick a card, or type any question') : L('カードをえらぶか、ことばで質問をさがす', 'Pick a card, or type to find a question')}</label>
+    <input type="search" id="fText" maxlength="60" autocomplete="off" value="${esc(F.q)}" placeholder="${g ? '' : L('例：空を飛ぶ？', 'e.g. can it fly?')}"${F.busy ? ' disabled' : ''}>
+    <div class="list" id="fList"></div>
+    <details class="hist" id="fHist" open><summary>${L('聞いたこと', 'What you asked')} (${F.R.log.length})</summary><ol>${flipLog()}</ol></details>
+    <div class="foot">${btn('bGive', 'ghost', L('こうさんする', 'Give up'), 'flipGive')}</div>`;
+}
+function fillFlip() {
+  const el = $('fList'); if (!el || !F) return; const t = F.q.trim(), low = t.toLowerCase();
+  if (F.busy) { el.innerHTML = `<p class="note" style="padding:8px 12px">${L('考え中…', 'Thinking...')}</p>`; return; }
+  if (F.mode === 'guess' || F.R.last) {
+    const no = new Set(F.R.log.filter(l => l.t === 'g').map(l => l.i));
+    el.innerHTML = F.th.items.map((it, i) => ({ it, i })).filter(x => !no.has(x.i) && (!low || (x.it.ja + ' ' + x.it.en).toLowerCase().includes(low))).map(x => `<button type="button" data-act="flipGuess" data-i="${x.i}">${esc(iname(x.it))}</button>`).join('') || `<p class="note" style="padding:8px 12px">${L('見つかりません', 'Nothing found')}</p>`; return;
+  }
+  const asked = new Set(F.R.log.filter(l => l.t === 'q').map(l => l.a)), hit = t ? FL.find(F.th, t, FLANG, 5).map(x => x.i).filter(i => !asked.has(i)) : F.cards;
+  el.innerHTML = (t && flipAI() ? `<button type="button" id="fAI" data-act="flipFree" style="font-weight:800">${esc(L('AIに聞く：', 'Ask the AI: ') + t)}</button>` : '') + hit.map(i => `<button type="button" data-act="flipAsk" data-i="${i}">${esc(qtext(F.th, i))}</button>`).join('') +
+    (t ? (hit.length || flipAI() ? '' : `<p class="note" style="padding:8px 12px">${L('近い質問がありません。べつのことばで試してね', 'No similar question. Try other words')}</p>`) : `<button type="button" id="fMore" data-act="flipMore" style="justify-content:center;color:var(--kb-accent-text)">${L('ほかのカード', 'Other cards')}</button>`);
+}
+const flipNext = () => { F.q = ''; F.cards = FL.cards(F.th, F.R, Math.random, 6); if (F.R.over) flipEnd(); else render(); };
+function flipAsk(i) { const c = FL.ask(F.th, F.R, i); if (!c) return; F.say = FANS[c] + (c === 'y' ? L('！', '!') : L('。', '.')); sfx(c === 'y' ? 'ok' : 'tap'); flipNext(); }
+async function flipFree() {
+  const t = F.q.trim(), me = F; if (t.length < 2 || F.busy || !flipAI()) return;
+  const near = FL.find(F.th, t, FLANG, 1)[0]; if (near && near.s > 0.93 && !F.R.log.some(l => l.t === 'q' && l.a === near.i)) return flipAsk(near.i);   // 同じ 質問が カードに あれば、たしかな データで 答える
+  F.busy = true; F.say = L('うーん…', 'Hmm...'); render();
+  const pr = FL.promptFor(F.th, F.R, t, FLANG), c = FL.parse(await KoboAI.ask({ lang: FLANG, system: pr.system, user: pr.user, schema: pr.schema, ms: 20000 }));
+  if (F !== me || F.R.over || scr !== 'flip') return; F.busy = false;
+  if (!c || c === 'u') { F.say = L('ごめん、うまく答えられない。はい・いいえで答えられる聞き方にしてね（質問の数はへりません）。', 'Sorry, I cannot answer that well. Try a yes/no question (it was not counted).'); sfx('error'); render(); return; }
+  FL.free(F.R, t, c); F.say = FANS[c] + (c === 'y' ? L('！', '!') : L('。', '.')); sfx(c === 'y' ? 'ok' : 'tap'); flipNext();
+}
+function flipGuess(i) { const ok = FL.guess(F.R, i); if (!ok) { F.say = L('「' + iname(F.th.items[i]) + '」じゃないよ。', 'It is not “' + iname(F.th.items[i]) + '”.'); sfx('error'); if (!F.R.last) F.mode = 'ask'; } flipNext(); }
+function flipEnd() {
+  FL.record(save, F.R); writeSave(); emit('play_end', { mode: 'normal', score: F.R.won ? 1 : 0, durationMs: Date.now() - F.t0, reason: 'clear' });
+  sfx(F.R.won ? 'win' : 'fail'); if (F.R.won) burst(60); go('flipEnd');
+}
+function vFlipEnd() {
+  const R = F.R, rank = E.themeRank(R.count); setTitle(R.won ? L('正解！', 'Correct!') : L('ざんねん', 'Not this time'));
+  return `<div class="card res">${mascot(R.won ? 'sad' : 'happy')}<div class="what" id="resWhat">${esc(L(`答えは「${iname(F.th.items[R.ix])}」`, `It was “${iname(F.th.items[R.ix])}”`))}${R.won ? L('。正解！', '. Correct!') : ''}</div>
+    ${R.won ? `<div class="num" id="resCount">${R.count}</div><div class="what">${L('問で当てたよ！', R.count === 1 ? 'question' : 'questions')}</div><div class="stars" aria-hidden="true">${'★'.repeat(rank + 1)}${'☆'.repeat(4 - rank)}</div>` : ''}
+    <details class="hist" open style="text-align:left"><summary>${L('聞いたこと', 'What you asked')} (${R.log.length})</summary><ol>${flipLog()}</ol></details></div>
+    <div class="menu">${btn('bAgain', 'primary big', L('もういちど', 'Play again'), 'flipStart', ` data-id="${F.key}"`)}${btn('bFPick', 'ghost', L('テーマをかえる', 'Other themes'), 'flipPick')}${btn('bMenu', 'ghost', L('メニューへ', 'Menu'), 'title')}</div>`;
+}
+
+// ---------- clicks
 function act(name, el) {
   switch (name) {
     case 'title': quitToTitle(); break;
     case 'numSetup': go('numSetup'); break;
     case 'themePick': go('themePick'); break;
+    case 'flipPick': go('flipPick'); break;
+    case 'flipStart': flipStart(el.dataset.id); break;
+    case 'flipMode': F.mode = el.dataset.m; F.q = ''; sfx('tap'); render(); break;
+    case 'flipMore': F.cards = FL.cards(F.th, F.R, Math.random, 6); sfx('tap'); fillFlip(); break;
+    case 'flipAsk': flipAsk(+el.dataset.i); break;
+    case 'flipFree': flipFree(); break;
+    case 'flipGuess': flipGuess(+el.dataset.i); break;
+    case 'flipGive': F.R.over = true; flipEnd(); break;
     case 'duoSetup': go('duoSetup'); break;
     case 'stats': go('stats'); break;
     case 'howto': showHowto(false); break;
@@ -515,13 +594,14 @@ const onClick = e => {
 };
 $('screen').addEventListener('click', onClick); $('ov').addEventListener('click', onClick);
 $('screen').addEventListener('input', e => {
-  if (e.target.id === 'lnText') { learnText = e.target.value; learnSel = -1; fillLearn(); }
+  if (e.target.id === 'fText') { F.q = e.target.value; fillFlip(); }
+  else if (e.target.id === 'lnText') { learnText = e.target.value; learnSel = -1; fillLearn(); }
   else if (e.target.id === 'cLo' || e.target.id === 'cHi') { const lo = Math.floor(Number($('cLo').value)), hi = Math.floor(Number($('cHi').value)); const n = $('cNote'); if (isFinite(lo)) setup.lo = lo; if (isFinite(hi)) setup.hi = hi; if (lo >= 1 && hi > lo && hi <= 1000000) { n.className = 'note'; n.textContent = L(`${fmt(hi - lo + 1)}この中から当てます。`, `The computer will search among ${fmt(hi - lo + 1)} numbers.`); } else { n.className = 'note bad'; n.textContent = L('1以上で、100万までの2つ以上の数のはんいにしてね。', 'Use a range of at least two numbers, from 1 up to 1,000,000.'); } }
 });
 $('screen').addEventListener('toggle', e => { if (e.target.id === 'hist') openHist = e.target.open; }, true);
 $('screen').addEventListener('change', e => { if (e.target.id === 'optPeek') { setup.peek = e.target.checked; saveSet(); } else if (e.target.id === 'optHard') { setup.hard = e.target.checked; saveSet(); } });
 document.addEventListener('keydown', e => {
-  if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { if (e.key === 'Enter' && e.target.id === 'lnNum') learnNum(); return; }
+  if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { if (e.key === 'Enter' && e.target.id === 'lnNum') learnNum(); else if (e.key === 'Enter' && !e.isComposing && e.target.id === 'fText' && $('fAI')) flipFree(); return; }
   if (!$('ov').hidden) { if (e.key === 'Escape' || e.key === 'Enter') closeHowto(); return; }
   if (scr !== 'play' || !playing()) return;
   const s = G.round.state(), k = e.key.toLowerCase();
@@ -534,8 +614,8 @@ $('sndBtn').addEventListener('click', () => { if (!AU) return; AU.toggleMute(); 
 if (AU && AU.onChange) AU.onChange(renderSound);
 window.addEventListener('pagehide', persistRun);
 document.addEventListener('visibilitychange', () => { if (document.hidden) persistRun(); });
-window.addEventListener('storage', e => { if (e.key === SAVE_KEY && !playing()) { save = readSave(); if (scr === 'title' || scr === 'stats') render(); } });
-if (window.KoboGame) KoboGame.register({ id: GAME, pause() {}, resume() {}, save() { persistRun(); }, isIdle: () => !playing(), dispose() { cancelAnimationFrame(fxRaf); } });
+window.addEventListener('storage', e => { if (e.key === SAVE_KEY && !playing() && !flipping()) { save = readSave(); if (scr === 'title' || scr === 'stats') render(); } });
+if (window.KoboGame) KoboGame.register({ id: GAME, pause() {}, resume() {}, save() { persistRun(); }, isIdle: () => !playing() && !flipping(), dispose() { cancelAnimationFrame(fxRaf); } });
 { const b = $('homeLink'); b.setAttribute('aria-label', L('ゲーム一覧へ戻る', 'Back to games')); $('menuBtn').setAttribute('aria-label', L('メニュー', 'Menu')); }
 
 // ---------- boot ----------
@@ -553,7 +633,7 @@ if (DEBUG) {
   const api = { ready: () => booted, state: () => ({ scr, cur: cur(), over: G ? G.over : null, result: G && G.result ? { won: G.result.won, count: G.result.count } : null, duo: duo ? { turn: duo.turn, pts: duo.pts } : null, save: JSON.parse(JSON.stringify(save)) }) };
   window.__kb = Object.assign(window.__kb || {}, api);
   window.__akin = {
-    E, api, get G() { return G; }, get save() { return save; }, get custom() { return custom; }, get duo() { return duo; }, cur, go, start, setSave(o) { save = E.normalizeSave(o); writeSave(); render(); },
+    E, api, get G() { return G; }, get save() { return save; }, get custom() { return custom; }, get duo() { return duo; }, get flip() { return F; }, cur, go, start, setSave(o) { save = E.normalizeSave(o); writeSave(); render(); },
     resetCustom() { custom = E.readCustom(null); writeCustom(); }, closeHowto,
     thumbScene() {
       store.set(HOWTO_KEY, '1'); $('ov').hidden = true; document.body.classList.add('thumb');

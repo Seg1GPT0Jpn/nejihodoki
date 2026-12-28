@@ -119,3 +119,5 @@
 - 場面の曲（2026-12-29）: `KoboTunes.scene('使う曲の名まえ', () => 名まえ)` をページで呼ぶと、`data-tune` の曲のかわりに場面の曲が流れる（'' ならいつもの曲、null なら静か）。はじめの引数はテストとミュージックの一覧（`music/list.js` の GAMES）が使う。譜面は `tools/bgm/songs2.py`（型 ST＋旋律）。大乱闘はステージごと（`STAGE_TUNE`）、ぱふは世界ごと（`PUFF_TUNE`）、星わたりは2つめ・4つめのしごと（`show.js` の ALT）。
 
 - ゴルフ「世界めぐり」（2026-12-29）: コース23〜30（72ホール、`minigolf/holes-tour.js`）。`tools/minigolf-tour.js` が作り、答え・人のまね・形の近さで選ぶ。はじめから遊べる（`world:`）。タイトルの最初のタブは世界めぐり以外のいちばん先の段。
+
+- ワードウルフとあてっこのAI（2026-12-29）: 案A＝AIで下書きして確かめた中身を先に入れておく（`tools/wordwolf-src/part07-more.js` で計510組、`wordwolf/talk.js` のせりふと話し合い）。案B＝`common/localai.js`（Chrome 148〜のパソコンだけにある Prompt API。端末の中だけ・鍵なし・`kobo.ai`・小学生以下と学年未回答には出さない）。AIの返事は `WordWolfTalk.clean` を通し、だめなら用意したせりふに戻る。あてっこの「ぎゃくあてっこ」は `akin/flip.js`（答えはテーマのデータ、AIへの質問の答えは4つの決まった値だけ）。テスト `tools/tests/unit/wordwolf-talk.test.js`、`wordwolf-play.js talk,ai`、`akin-play.js flip`（AIはまね）。本物のモデルでは未確認。

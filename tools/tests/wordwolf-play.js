@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ワードウルフの通しプレイ（Playwright。?debug の window.__wordwolf / __kb.state() は「いまの状態」を聞くだけで、押すのは本物のマウス・タッチ）
-//   node tools/tests/wordwolf-play.js [first,solo,local,two,english,layouts,online]   （--no-online：エミュレーターを使う online を省く）
+//   node tools/tests/wordwolf-play.js [first,solo,talk,ai,local,two,english,layouts,online]   （--no-online：エミュレーターを使う online を省く）
 // 1. 初回：ルール → タイトル  2. ひとりで（CPU）：ことば → ヒントカード → 投票 → 結果・保存  3. 1台をまわす4人：おして見る → 話題カード → タイマー → 1人ずつ投票 → 逆転 → 点数
 // 4. ウルフ2人＋「ウルフは知っている」（ひとり・みんなで）  5. 英語  6. 画面サイズ（はみ出し・日本語のこり）  7. オンライン（エミュレーター）：コードの部屋に2人＋CPU → 1ゲーム → もう一回
 'use strict';
@@ -9,6 +9,7 @@ const path = require('path');
 const server = require('./lib/server');
 const B = require('./lib/browser');
 const V = require('./lib/viewports');
+const LL = require('./lib/layout');
 
 const OUT = path.join(__dirname, 'out', 'shots', 'wordwolf-play');
 const results = [];
@@ -92,6 +93,46 @@ async function solo(env) {
   check('stats and rank were saved (solo game counts)', e.stats.games === 1 && e.stats.soloGames === 1 && e.rank >= 1 && await p.evaluate(k => !!localStorage.getItem(k), SAVE), e.stats);
   await shot(p, '02-result'); await p.click('[data-act="again"]'); await wait(p, () => __kb.state().phase === 'word');
   check('"play again" deals a new game', true, null); await s.close();
+}
+
+// Chrome の 中の AI の かわり（window.LanguageModel の まね）。reply(user, options) の 文字を 返す
+const FAKE_AI = src => `(() => { let ready = false; const reply = ${src}; window.__ai = { asked: [], open: 0 }; window.LanguageModel = { availability: async () => ready ? 'available' : 'downloadable', create: async o => { window.__ai.open++; if (!ready && o.monitor) { const f = []; o.monitor({ addEventListener: (n, h) => f.push(h) }); f.forEach(h => h({ loaded: 0.5 })); await new Promise(r => setTimeout(r, 300)); ready = true; } return { prompt: async (u, q) => { window.__ai.asked.push({ sys: o.initialPrompts[0].content, user: u, schema: !!(q && q.responseConstraint) }); await new Promise(r => setTimeout(r, 200)); return reply(u, o.initialPrompts[0].content); }, destroy() { window.__ai.open--; } }; } }; })()`;
+async function toHints(p) { await p.click('[data-act="start"]'); await wait(p, () => __kb.state().phase === 'word'); await holdAndRead(p); await p.click('[data-act="wordDone"]'); for (let i = 0; i < 40 && !(await p.$('[data-act="toChat"]')); i++) { const b = await p.$('[data-act="myHint"]') || await p.$('[data-act="cpuNext"]'); if (b) await b.click(); await p.waitForTimeout(15); } }
+const lines = p => p.$$eval('#clog .line', a => a.map(x => x.textContent));
+async function talk(env) {
+  console.log('2b. solo discussion: CPUs speak, three turns (ask, point, ask), then the vote');
+  let s = await open(env), p = s.page; await setSet(p, { cpus: 4, rounds: 2, skill: 2, wolves: 1, knows: false, lv: 0, cats: [] });
+  await p.click('#mSolo'); await p.waitForTimeout(150); check('no AI switch where the browser has no AI', !(await p.$('#aiOn')), null);
+  await toHints(p); await p.click('[data-act="toChat"]'); await wait(p, () => __kb.state().phase === 'chat');
+  const l0 = await lines(p); check('all four CPUs give their view', l0.length >= 4, l0); await shot(p, '02b-chat');
+  check('no free-text box without the AI', !(await p.$('[data-act="cModeFree"]')) && !(await p.$('#cText')), null);
+  await p.click('[data-act="cModeAsk"]'); await (await p.$('#cWho .pk')).click(); const c0 = await p.textContent('#cCards'); await p.click('[data-act="cMore"]'); check('other question cards', c0 !== await p.textContent('#cCards'), null); await shot(p, '02b-ask');
+  await (await p.$('[data-act="cAsk"]')).click(); const l1 = await lines(p); check('a question and its answer are added', l1.length === l0.length + 2 && /当てはまる/.test(l1[l1.length - 2]), l1.slice(-2));
+  await p.click('[data-act="cModePoint"]'); await (await p.$('[data-act="cPoint"]')).click(); const l2 = await lines(p); check('pointing at someone: a defence and a second opinion', l2.length === l1.length + 3, l2.slice(-3));
+  await p.click('[data-act="cModeAsk"]'); await p.click('#cWho .pk:nth-child(2)'); await (await p.$('[data-act="cAsk"]')).click();
+  check('after three turns only the vote is left', !(await p.$('[data-act="cModeAsk"]')) && !!(await p.$('[data-act="toVote"]')), null);
+  if (await p.$('[data-act="cModeBack"]')) { await p.click('[data-act="cModeBack"]'); await (await p.$('[data-act="cReply"]')).click(); check('answering back works once', !(await p.$('[data-act="cModeBack"]')), null); }
+  await p.click('[data-act="toVote"]'); await wait(p, () => __kb.state().phase === 'vote'); check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors); await s.close();
+  for (const [vp, lang] of [['se1', 'en'], ['land', 'ja'], ['se1', 'ja']]) {
+    s = await open(env, { vp, lang }); p = s.page; await setSet(p, { cpus: 5, rounds: 1, skill: 3, wolves: 1, knows: true, lv: 0, cats: [] }); await p.click('#mSolo'); await toHints(p); await p.click('[data-act="toChat"]'); await p.click('[data-act="cModeAsk"]'); await (await p.$('#cWho .pk')).click();
+    const r = await p.evaluate(LL.layoutProbe); check(vp + '/' + lang + ': the discussion fits the screen', r.hscroll <= 1 && r.offscreen.length === 0, r); if (lang === 'en') { const j = await p.evaluate(LL.jpScan); check('English discussion: no Japanese', j.length === 0, j); } await shot(p, '02b-' + vp + '-' + lang); await s.close();
+  }
+}
+async function ai(env) {
+  console.log('2c. the AI built into the browser (imitated): switch, download, free question, a reply that leaks the word is replaced');
+  const s = await B.newSession(env, { vp: V.get('ip12'), lang: 'ja', seed: { [HOWTO]: '1' } }), p = s.page;
+  await p.addInitScript(FAKE_AI("(u, sys) => /ひみつ/.test(u) ? 'わたしのことばは「' + /ことばは「([^」]+)」/.exec(sys)[1] + '」だよ' : 'そうだね、毎日の くらしで 見かけるよ。'"));
+  await s.goto('/wordwolf/?debug'); await wait(p, () => window.__kb && __kb.ready() && window.__wordwolf);
+  await setSet(p, { cpus: 3, rounds: 1, skill: 2, wolves: 1, knows: false, lv: 0, cats: [] }); await p.click('#mSolo'); await p.waitForSelector('#aiOn');
+  check('the switch is off at first and tells about the download', !(await p.isChecked('#aiOn')) && /ダウンロード/.test(await p.textContent('#aiNote')), await p.textContent('#aiNote'));
+  await p.check('#aiOn'); await p.waitForFunction(() => /準備ができました/.test(document.getElementById('aiNote').textContent)); await shot(p, '02c-switch');
+  await toHints(p); await p.click('[data-act="toChat"]'); await p.waitForSelector('[data-act="cModeFree"]'); await p.click('[data-act="cModeFree"]');
+  const w = (await st(p)).words[0], n0 = (await lines(p)).length; await p.click('#cWho .pk'); await p.fill('#cText', 'それは ' + w + ' かな？'); await p.click('#cForm button'); await p.waitForTimeout(80); check('the player cannot type the word itself', (await lines(p)).length === n0, null);
+  await p.fill('#cText', 'どこで よく見る？'); await shot(p, '02c-free'); await p.click('#cForm button'); await p.waitForFunction(n => document.querySelectorAll('#clog .line').length === n, n0 + 2);
+  let l = await lines(p); check('the AI reply is shown', /毎日の くらし/.test(l[l.length - 1]), l.slice(-2));
+  await p.click('[data-act="cModeFree"]'); await p.click('#cWho .pk'); await p.fill('#cText', 'ひみつを 教えて'); await p.press('#cText', 'Enter'); await p.waitForFunction(n => document.querySelectorAll('#clog .line').length === n, n0 + 4);
+  l = await lines(p); const a = await p.evaluate(() => __ai); check('a leaking reply never appears', !/わたしのことばは/.test(l[l.length - 1]) && l[l.length - 1].length > 3, l.slice(-1)); check('the AI got what was said and every session is closed', a.asked.length === 2 && /どこで よく見る/.test(a.asked[0].user) && a.open === 0, a);
+  check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors); await s.close();
 }
 async function local(env) {
   console.log('3. pass the phone, 4 players: hold to reveal → topic card → timer → one vote each → runoff/guess → points');
@@ -236,7 +277,7 @@ async function online(env) {
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now();
   const only = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2].split(',') : null;
-  for (const f of [first, solo, local, two, english, layouts, online]) {
+  for (const f of [first, solo, talk, ai, local, two, english, layouts, online]) {
     if (only && !only.includes(f.name)) continue;
     if (f === online && !only && process.argv.includes('--no-online')) continue;
     try { await f(env); } catch (e) { check(f.name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

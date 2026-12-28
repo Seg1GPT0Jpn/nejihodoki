@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // あてっこの通しプレイ（Playwright。クリック・キーは本物の入力。?debug の window.__akin / __kb は、今の質問を読む・状態を見るためだけ。
 // こっそり決めた数やものは、このテストの中だけにあり、質問が出るたびに正直に答える）
-//   node tools/tests/akin-play.js [first,number,undo,idk,custom,theme,noise,learn,contra,resume,duo,keys,english,layouts]
+//   node tools/tests/akin-play.js [first,number,undo,idk,custom,theme,noise,learn,contra,resume,duo,keys,flip,english,layouts]
 // 1. はじめのあそびかた  2. 数字あてっこ（1〜100）を最後まで → 結果・保存  3. もどる・ここからやりなおす  4. 「わからない」は数えない  5. 自分で決めたはんい（100万まで）
 // 6. ものあてっこ（どうぶつ）を最後まで  7. まちがえた答えが1つあっても当たる  8. こうさん → 新しいものを教える → 次は当てられる  9. 数字の食いちがい（もどって直す・答えを教える）
 // 10. とちゅうでページを離れてもつづきから  11. ふたりであてっこ  12. キー  13. 英語（日本語が残らない）  14. 320px・横向き・ライト／ダーク
@@ -277,6 +277,27 @@ async function englishTest(env) {
   check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors); await s.close();
 }
 
+// Chrome の 中の AI の かわり（window.LanguageModel の まね）。reply(user, options) の 文字を 返す
+const FAKE_AI = src => `(() => { let ready = true; const reply = ${src}; window.__ai = { asked: [], open: 0 }; window.LanguageModel = { availability: async () => ready ? 'available' : 'downloadable', create: async o => { window.__ai.open++; if (!ready && o.monitor) { const f = []; o.monitor({ addEventListener: (n, h) => f.push(h) }); f.forEach(h => h({ loaded: 0.5 })); await new Promise(r => setTimeout(r, 300)); ready = true; } return { prompt: async (u, q) => { window.__ai.asked.push({ sys: o.initialPrompts[0].content, user: u, schema: !!(q && q.responseConstraint) }); await new Promise(r => setTimeout(r, 200)); return reply(u, o.initialPrompts[0].content); }, destroy() { window.__ai.open--; } }; } }; })()`;
+async function flipTest(env) {
+  console.log('13b. reverse mode: the computer picks, the player asks cards, types, guesses');
+  const s = await open(env), p = s.page; await p.click('#mFlip'); await p.waitForTimeout(150); check('no AI switch where the browser has no AI', !(await p.$('#aiOn')), null);
+  await p.click('.tcard[data-id="animals"]'); await p.waitForSelector('#fList button'); const F = () => p.evaluate(() => ({ ix: __akin.flip.R.ix, n: __akin.flip.R.count, log: __akin.flip.R.log, over: __akin.flip.R.over }));
+  const th = TH('animals'), ix = (await F()).ix; await shot(p, 'flip-ask');
+  await (await p.$('[data-act="flipAsk"]')).click(); let f = await F(); const v = th.items[ix].v[f.log[0].a]; check('a card is answered from the data', f.n === 1 && f.log[0].c === (v >= 0.99 ? 'y' : v <= 0.01 ? 'n' : 'p'), f);
+  await p.fill('#fText', '空を飛ぶ？'); check('typing finds the closest card', /空を飛べる/.test(await text(p, '#fList')), await text(p, '#fList')); await p.fill('#fText', '');
+  const m0 = await text(p, '#fList'); await p.click('#fMore'); check('other cards', m0 !== await text(p, '#fList'), null);
+  await p.click('#fmGuess'); const wrong = (ix + 1) % th.items.length; await p.fill('#fText', th.items[wrong].ja); await p.click(`[data-act="flipGuess"][data-i="${wrong}"]`); f = await F(); check('a wrong guess costs one question', f.n === 2 && !f.over && /じゃないよ/.test(await text(p, '#fSay')), f);
+  await p.click('#fmGuess'); await p.fill('#fText', th.items[ix].ja); await shot(p, 'flip-guess'); await p.click(`[data-act="flipGuess"][data-i="${ix}"]`); await p.waitForSelector('#resWhat');
+  const sv = await stored(p, SAVE); check('the right guess wins and is saved, apart from the ranking', sv.stats.fw === 1 && sv.stats.fp === 1 && sv.stats.fq === 1 && !sv.rk, sv); await shot(p, 'flip-end');
+  await p.click('#bAgain'); for (let i = 0; i < 20; i++) await (await p.$('[data-act="flipAsk"]')).click(); check('after 20 questions one last guess is left', await p.isDisabled('#fmAsk') && /さいご/.test(await text(p, '#fSay')), await text(p, '#fSay'));
+  await p.click('#bGive'); check('giving up shows the answer', /答えは/.test(await text(p, '#resWhat')) && (await stored(p, SAVE)).stats.fp === 2, null); check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors); await s.close();
+  { const e = await open(env, { lang: 'en' }), q = e.page; const scan = async n => { const j = await q.evaluate(jpScan); check('English ' + n + ': no Japanese', j.length === 0, j); }; await q.click('#mFlip'); await scan('reverse themes'); await q.click('.tcard[data-id="jobs"]'); await (await q.$('[data-act="flipAsk"]')).click(); await scan('reverse game'); await q.click('#fmGuess'); await scan('guess list'); await q.click('#bGive'); await scan('reverse result'); await e.close(); }
+  const s2 = await B.newSession(env, { vp: V.get('ip12'), lang: 'ja', seed: { [HOWTO]: '1', 'kobo.ai': '1' } }), q = s2.page; await q.addInitScript(FAKE_AI("u => /なに/.test(u) ? '{\"answer\":\"unknown\"}' : '{\"answer\":\"depends\"}'")); await s2.goto('/akin/?debug'); await q.waitForFunction(() => window.__kb && __kb.ready());
+  await q.click('#mFlip'); await q.waitForSelector('#aiOn'); check('the remembered switch is on', await q.isChecked('#aiOn'), null); await q.click('.tcard[data-id="things"]'); await q.waitForFunction(() => KoboAI.ready('ja'));
+  await q.fill('#fText', 'おじいちゃんの 家に ある？'); await shot(q, 'flip-ai'); await q.click('#fAI'); await q.waitForFunction(() => __akin.flip.R.count === 1); check('the AI answers a question that has no card', /場合による/.test(await text(q, '#fSay')), await text(q, '#fSay'));
+  await q.fill('#fText', 'なに なの？'); await q.press('#fText', 'Enter'); await q.waitForFunction(() => /うまく答えられない/.test(document.getElementById('fSay').textContent)); const a = await q.evaluate(() => ({ n: __akin.flip.R.count, ai: __ai })); check('an unclear question is not counted; answers use a fixed list; sessions are closed', a.n === 1 && a.ai.asked.every(x => x.schema) && a.ai.open === 0, a); check('no page errors', s2.log.pageErrors.length === 0, s2.log.pageErrors); await s2.close();
+}
 async function layoutsTest(env) {
   console.log('14. 320px, landscape, light and dark: nothing scrolls sideways or goes off screen');
   for (const [vpn, theme] of [['se1', 'dark'], ['se1', 'light'], ['land', 'dark'], ['ip12', 'light'], ['p8', 'dark']]) {
@@ -284,7 +305,7 @@ async function layoutsTest(env) {
     await p.waitForFunction(() => window.__kb && __kb.ready()); const probe = async name => { const r = await p.evaluate(layoutProbe); check(`${vpn}/${theme}: ${name} has no horizontal scroll / offscreen controls`, r.hscroll <= 1 && r.offscreen.length === 0, { h: r.hscroll, off: r.offscreen.slice(0, 3) }); };
     await probe('title'); await p.click('#mNum'); await probe('number setup'); await p.click('[data-k="cust"]'); await probe('custom range'); await p.click('#bBack'); await p.click('#mTh'); await probe('themes');
     await p.click('.tcard[data-id="foods"]'); await probe('theme question'); await p.evaluate(() => { const r = __akin.G.round; r.answer('y'); r.answer('n'); __akin.go('play'); }); await probe('after two answers (history)');
-    await p.evaluate(() => __akin.go('stats')); await probe('record'); await p.evaluate(() => __akin.go('duoSetup')); await probe('duo setup');
+    await p.evaluate(() => __akin.go('stats')); await probe('record'); await p.evaluate(() => __akin.go('flipPick')); await probe('reverse themes'); await p.click('.tcard[data-id="foods"]'); await probe('reverse game'); await p.evaluate(() => __akin.go('title')); await p.evaluate(() => __akin.go('duoSetup')); await probe('duo setup');
     await shot(p, `layout-${vpn}-${theme}`); await s.close();
   }
 }
@@ -295,7 +316,7 @@ async function layoutsTest(env) {
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now();
   const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, number: numberTest, undo: undoTest, idk: idkTest, custom: customTest, theme: themeTest, noise: noiseTest, learn: learnTest, contra: contraTest, resume: resumeTest, duo: duoTest, keys: keysTest, english: englishTest, layouts: layoutsTest };
+  const all = { first, number: numberTest, undo: undoTest, idk: idkTest, custom: customTest, theme: themeTest, noise: noiseTest, learn: learnTest, contra: contraTest, resume: resumeTest, duo: duoTest, keys: keysTest, flip: flipTest, english: englishTest, layouts: layoutsTest };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

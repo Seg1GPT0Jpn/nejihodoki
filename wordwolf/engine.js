@@ -260,7 +260,7 @@
     if (S.k >= 2) stats.two++;
     if (S.knows) stats.knows++;
     if (online) { stats.onl++; if (online.won) stats.onw++; stats.hints += online.hints | 0; }
-    else stats.hints += S.hints.filter(function (h) { return !S.players[h.p].cpu; }).length;
+    else stats.hints += S.hints.filter(function (h) { return !S.players[h.p].cpu && !h.ask; }).length;
     if (solo) {
       stats.soloGames++; var isWolf = S.wolves.indexOf(human) >= 0, win = (o.winner === 'wolf') === isWolf; if (win) { stats.soloWins++; stats.wins++; stats.streak++; if (stats.streak > stats.bs) stats.bs = stats.streak; if (S.lv === 3) stats.hard++; } else stats.streak = 0;
       if (isWolf) { stats.wolfGames++; if (win) stats.wolfWins++; }
