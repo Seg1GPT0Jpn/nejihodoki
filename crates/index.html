@@ -388,8 +388,8 @@ function themeIsDark() { return !(UI && UI.theme && UI.theme.resolved && UI.them
 function fit() {
   if (!S) return;
   const st = $('stage'), r = st.getBoundingClientRect(); const aw = Math.max(40, r.width - 16), ah = Math.max(40, r.height - 8);
-  const s = Math.floor(clamp(Math.min(aw / S.L.W, ah / S.L.H), 12, 64)), dpr = Math.min(window.devicePixelRatio || 1, 3);
-  BD = { s, ox: 0, oy: 0, dpr, w: s * S.L.W, h: s * S.L.H };
+  const s = Math.floor(clamp(Math.min(aw / S.L.W, ah / (S.L.H + ART.TOPM)), 12, 64)), dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const oy = Math.ceil(s * ART.TOPM); BD = { s, ox: 0, oy, dpr, w: s * S.L.W, h: s * S.L.H + oy }; // 上の oy は 奥の 壁の 高さ
   cv.style.width = BD.w + 'px'; cv.style.height = BD.h + 'px'; cv.width = Math.round(BD.w * dpr); cv.height = Math.round(BD.h * dpr);
   kick();
 }
@@ -412,7 +412,7 @@ function frame(now) {
       if (V.mv.box) { const b = boxes.find(q => q.i === V.mv.box.to); if (b) { b.x = V.mv.box.a.x + (V.mv.box.b.x - V.mv.box.a.x) * e; b.y = V.mv.box.a.y + (V.mv.box.b.y - V.mv.box.a.y) * e; if (V.mv.box.pop && k > 0.7) b.pop = (k - 0.7) / 0.3; } }
       if (k >= 1) V.mv = null;
     }
-    ART.draw(ctx, l, st, { s: BD.s, ox: 0, oy: 0, dark, t: now, pl, boxes, dead: S.rp ? null : deadSet, hint: S.hint && !S.rp ? S.hint.draw : null, prev: S.prev && !S.rp ? S.prev.draw : null, pads: padIdx });
+    ART.draw(ctx, l, st, { s: BD.s, ox: 0, oy: BD.oy, dark, t: now, pl, boxes, dead: S.rp ? null : deadSet, hint: S.hint && !S.rp ? S.hint.draw : null, prev: S.prev && !S.rp ? S.prev.draw : null, pads: padIdx });
   }
   if (S && (V.mv || S.hint || S.prev || deadSet.size || padPulse(l))) raf = requestAnimationFrame(frame);
 }
@@ -826,7 +826,8 @@ document.querySelectorAll('#dpad button').forEach(b => {
 // board: swipe = steps, tap = walk
 let PT = null;
 function cellAtEvent(e) {
-  const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / BD.s), y = Math.floor((e.clientY - r.top) / BD.s);
+  const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / BD.s), fy = (e.clientY - r.top - BD.oy) / BD.s; let y = Math.floor(fy);
+  if (S && fy - y > .82 && cur().st.b.some(i => { const c = cellXY(i); return c.x === x && c.y === y + 1; })) y++; // 見えて いるのは 手前の 箱の 上の 面
   if (!S || x < 0 || y < 0 || x >= S.L.W || y >= S.L.H) return -1; return E.cellAt(S.L, x, y);
 }
 cv.addEventListener('pointerdown', e => {
@@ -892,7 +893,7 @@ KG() && KG().register({
 
 // ---------- test hooks (?debug) ----------
 if (DEBUG) {
-  const cellPoint = i => { const r = cv.getBoundingClientRect(), c = cellXY(i); return { x: r.left + (c.x + 0.5) * BD.s, y: r.top + (c.y + 0.5) * BD.s }; };
+  const cellPoint = i => { const r = cv.getBoundingClientRect(), c = cellXY(i); return { x: r.left + (c.x + 0.5) * BD.s, y: r.top + BD.oy + (c.y + 0.5) * BD.s }; };
   const api = {
     ready: () => true,
     state: () => {
@@ -909,7 +910,7 @@ if (DEBUG) {
   window.__kb = Object.assign(window.__kb || {}, api);
   window.__crates = {
     api, E, LV, ART, get S() { return S; }, get save() { return save; }, cellPoint, getLevel,
-    xy: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + (x + 0.5) * BD.s, y: r.top + (y + 0.5) * BD.s }; },
+    xy: (x, y) => { const r = cv.getBoundingClientRect(); return { x: r.left + (x + 0.5) * BD.s, y: r.top + BD.oy + (y + 0.5) * BD.s }; },
     start: id => startCampaign(id), unlockAll() { DEBUGUNLOCK = true; }, startRows, startDaily, startRandom, showTitle, showMap, showRandom, showHowto, openMenu, resetSave() { store.del(SAVE_KEY); store.del(RUN_KEY); save = readSave(); },
     solveSeq: () => E.solve(S.L, cur().st, { mode: 'moves', maxNodes: 400000 }),
     hintDir: () => (S && S.hint ? S.hint.dir : -1), relayout: fit, persist: persistNow, readRun, resumeRun, renderTitle, writeSave, applySettings, dailyFor, onWin,
