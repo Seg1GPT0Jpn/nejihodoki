@@ -173,8 +173,8 @@ function drawTabs() {
   }
 }
 function goTab(id) { tab = id; goHome(); }
-const COURSE_IDS = ['JH', 'HS', 'mathlab', 'englab', 'kobun', 'science', 'social'];
-const specialSub = cr => ({ kobun: 'kobun', science: 'science', social: 'social', mathlab: 'math', englab: 'english' }[cr] || null);
+const COURSE_IDS = ['JH', 'HS', 'sansu', 'mathlab', 'englab', 'kotoba', 'kobun', 'science', 'social', 'infolab'];
+const specialSub = cr => ({ kobun: 'kobun', science: 'science', social: 'social', mathlab: 'math', englab: 'english', sansu: 'math', kotoba: 'japanese', infolab: 'information' }[cr] || null);
 
 // ================================================================ prefs / day state / streak freeze
 function ensureDay() {
@@ -240,8 +240,9 @@ function viewLearn() {
   let units = [], groups = [];
   const main0 = h('div', { id: 'main' }); main = main0;
   // コース
-  const names = { JH: T('中学'), HS: T('高校'), mathlab: T('数学ラボ'), englab: T('英語ラボ'), kobun: T('古文・漢文'), science: T('理科ラボ'), social: T('社会ラボ') };
+  const names = { JH: T('中学'), HS: T('高校'), sansu: T('さんすう教室'), kotoba: T('ことばラボ'), infolab: T('情報ラボ'), mathlab: T('数学ラボ'), englab: T('英語ラボ'), kobun: T('古文・漢文'), science: T('理科ラボ'), social: T('社会ラボ') };
   main.append(h('div', { class: 'seg', role: 'group', 'aria-label': T('コース') }, COURSE_IDS.map(c => h('button', { type: 'button', 'data-cr': c, 'aria-pressed': String(c === view.cr), onclick: () => { Fx.sfx.tap(); view.cr = c; view.g = 0; saveView(); goHome(); } }, names[c]))));
+  requestAnimationFrame(() => { const on = document.querySelector('.seg [aria-pressed="true"]'), bar = on && on.parentNode; if (bar) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2; });
   if (!special) {
     const course = index.courses.find(c => c.id === view.cr) || index.courses[0]; view.cr = course.id;
     if (!course.subjects.find(s => s.id === view.sub)) view.sub = (course.subjects.find(s => s.id === 'english') || course.subjects[0]).id;

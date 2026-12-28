@@ -277,10 +277,11 @@ async function special(env) {
   console.log('11. special courses (古文・理科ラボ・社会ラボ): every special unit plays through with real input, every new exercise type');
   const s = await open(env); const p = s.page; const seen = {};
   const ids = await p.evaluate(() => __manabi.api && __manabi.G.UNITS.map(u => u.id));
-  check('45 special units exist (24 + 14 math lab + 7 English lab)', ids.length === 45, ids.length);
+  check('98 special units exist (20 arithmetic + 24 + 24 math lab + 12 English lab + 8 word lab + 10 computing lab)', ids.length === 98, ids.length);
   for (const id of ids) {
     await p.evaluate(id => { __manabi.goHome(); __manabi.startSpecial(__manabi.special(id)); }, id);
     await wait(p, () => __kb.state().screen === 'lesson', null, 15000);
+    if (['P1', 'P4', 'P7', 'P12', 'P13'].includes(id)) { await p.waitForFunction(() => { const i = document.querySelector('.fig img'); return !i || (i.complete && i.naturalWidth); }); const r = await p.evaluate(() => { const i = document.querySelector('.fig img'), b = i && i.getBoundingClientRect(); return b && [b.width, b.height]; }); check(`${id}: the picture is really visible`, r && r[0] > 80 && r[1] > 40, r); }
     let n = 0, wrongFirst = true;
     for (; n < 30; n++) { const a = await st(p); if (a.screen !== 'lesson') break; seen[a.q.t] = (seen[a.q.t] || 0) + 1; await answerOne(p, !(wrongFirst && n === 0 && id === 'K3') , {}); }
     const a = await st(p); check(`${id}: the lesson finished`, a.screen === 'result', { n, screen: a.screen });
@@ -288,6 +289,7 @@ async function special(env) {
   }
   for (const t of ['mp', 'wb', 'tt', 'hs', 'ft', 'or', 'nu', 'mc']) check(`played "${t}" exercises`, seen[t] > 0, seen);
   const sv = await stored(p, SAVE); check('crowns are saved for special units', Object.keys(sv.cw).length >= 10, sv.cw);
+  await p.click('.seg [data-cr="infolab"]'); await p.waitForTimeout(150); const sg = await p.evaluate(() => { const b = document.querySelector('.seg [aria-pressed="true"]'), r = b.getBoundingClientRect(); return [b.dataset.cr, r.left, innerWidth - r.right]; }); check('the chosen course button is in sight', sg[0] === 'infolab' && sg[1] >= 0 && sg[2] >= 0, sg);
   check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
 }
 
@@ -361,10 +363,10 @@ async function english3(env) {
   check('html lang is en', (await p.evaluate(() => document.documentElement.lang)) === 'en', null);
   await miss('how-to'); await p.click('#howtoGo'); await miss('learn path (JH english)');
   await p.click('.unit.cur .go'); await miss('node popup'); await p.click('#popClose');
-  await p.click('.seg [data-cr="mathlab"]'); await miss('Math Lab'); await p.click('.seg [data-cr="englab"]'); await miss('English Lab'); await p.click('.seg [data-cr="kobun"]'); await miss('Classics course'); await p.click('.seg [data-cr="science"]'); await miss('Science lab'); await p.click('.seg [data-cr="social"]'); await miss('Social lab');
+  await p.click('.seg [data-cr="mathlab"]'); await miss('Math Lab'); await p.click('.seg [data-cr="englab"]'); await miss('English Lab'); await p.click('.seg [data-cr="kobun"]'); await miss('Classics course'); await p.click('.seg [data-cr="science"]'); await miss('Science lab'); await p.click('.seg [data-cr="social"]'); await miss('Social lab'); for (const c of ['sansu', 'kotoba', 'infolab']) { await p.click(`.seg [data-cr="${c}"]`); await miss(c); }
   for (const t of ['review', 'quests', 'league', 'profile']) { await p.click(`#tabs [data-tab="${t}"]`); await miss('tab ' + t); }
   await p.click('#tabs [data-tab="review"]'); await p.click('#btnMock'); await miss('mock list');
-  for (const id of ['K3', 'K7', 'K8', 'S4', 'S1', 'C4', 'C2', 'K10', 'M10', 'M13', 'L2', 'L6']) {
+  for (const id of ['K3', 'K7', 'K8', 'S4', 'S1', 'C4', 'C2', 'K10', 'M10', 'M13', 'L2', 'L6', 'P4', 'P12', 'M17', 'L9', 'I6', 'W3']) {
     await p.evaluate(id => { __manabi.goHome(); __manabi.startSpecial(__manabi.special(id)); }, id); await wait(p, () => __kb.state().screen === 'lesson');
     await miss('lesson ' + id); await p.evaluate(() => __manabi.goHome());
   }

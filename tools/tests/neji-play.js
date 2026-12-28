@@ -82,7 +82,7 @@ const layouts = vps => async env => {
     const s = await open(env, { vp, lang, seed: { [K + 'maxLevel']: 14 } }), p = s.page, tag = vp + '/' + lang;
     const fit = async n => { const r = await p.evaluate(`(${layoutProbe})()`); check(`${tag} ${n}: fits`, r.hscroll <= 1 && r.offscreen.length === 0 && r.primary.every(x => x.problems.length === 0), { off: r.offscreen.slice(0, 4), pr: r.primary.slice(0, 2) }); };
     await fit('game'); const g = await p.evaluate(() => { const q = document.getElementById('gl').getBoundingClientRect(), t = document.querySelector('.tools').getBoundingClientRect(), b = document.getElementById('bg').getBoundingClientRect(); return { h: q.height, t: t.bottom, ih: innerHeight, cover: b.left <= q.left + 1 && b.right >= q.right - 1 && b.top <= q.top + 1 && b.bottom >= q.bottom - 1 }; });
-    check(`${tag}: the toy has room, the buttons are on screen, the room picture covers the stage`, g.h >= 90 && g.t <= g.ih + 1 && g.cover, g); if (lang === 'ja') await shot(p, '7-' + vp);
+    check(`${tag}: the toy has room, the buttons are on screen, the room picture covers the stage`, g.h >= (/land/.test(tag) ? 240 : 90) && g.t <= g.ih + 1 && g.cover, g); if (lang === 'ja') await shot(p, '7-' + vp);
     await p.click('#menuBtn'); await fit('menu'); await p.evaluate(() => __kb.closeMenu()); await p.evaluate(() => __kb.win()); await p.waitForTimeout(60); await fit('clear screen'); if (lang === 'ja') await shot(p, '7-' + vp + '-clear'); check(`${tag}: no page errors`, s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
   }
 };
