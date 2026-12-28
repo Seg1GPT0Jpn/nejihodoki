@@ -14,11 +14,14 @@
     5: '<path d="M32 58L27 24 34 44 39 16 45 44 50 12 55 44 61 16 66 44 73 24 68 58z" class="f"/><circle cx="27" cy="22" r="4" class="f"/><circle cx="39" cy="14" r="4" class="f"/><circle cx="50" cy="10" r="4" class="f"/><circle cx="61" cy="14" r="4" class="f"/><circle cx="73" cy="22" r="4" class="f"/><path d="M33 58h34l-3 14H36z" class="f"/><path d="M37 72c-1 7-5 10-14 10h54c-9 0-13-3-14-10z" class="f"/><path d="M38 65h24" class="a" fill="none"/>' + BASE,
     6: '<path d="M46 3h8v8h8v8h-8v8h-8v-8h-8v-8h8z" class="f"/><path d="M30 58c-3-20 6-31 20-31s23 11 20 31z" class="f"/><path d="M34 58h32l-3 14H37z" class="f"/><path d="M38 72c-1 7-5 10-14 10h52c-9 0-13-3-12-10z" class="f"/><path d="M36 42c4-5 9-7 14-7" class="a" fill="none"/>' + BASE,
   };
+  // ろくろで 挽いた まるみ：同じ形を もう1ど、左に つや・右に かげの グラデーションで 重ねる（色は 変えない）
+  const shade = t => '<g>' + (SHAPES[t].match(/<(?:path|circle|ellipse)[^>]*class="f"[^>]*\/>/g) || []).map(e => e.replace('class="f"', 'fill="url(#cp-sh)"')).join('') + '</g>';
+  const GRAD = '<linearGradient id="cp-sh" x1="0" x2="1" y1="0" y2=".18"><stop offset="0" stop-color="#1a0c00" stop-opacity=".3"/><stop offset=".2" stop-color="#fff" stop-opacity=".12"/><stop offset=".34" stop-color="#fff" stop-opacity=".62"/><stop offset=".48" stop-color="#fff" stop-opacity=".06"/><stop offset=".72" stop-color="#1a0c00" stop-opacity=".16"/><stop offset="1" stop-color="#1a0c00" stop-opacity=".5"/></linearGradient>';
   // 駒1つ分の symbol。f = 面（--pf）、a = かざり（--pa）、s2 = 目
-  const symbol = t => '<symbol id="cp-' + t + '" viewBox="0 0 100 100"><g stroke="var(--ps)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' + SHAPES[t].replace(/class="f"/g, 'fill="var(--pf)"').replace(/class="a"/g, 'stroke="var(--pa)" stroke-width="2.4"').replace(/class="s2"/g, 'fill="var(--ps)" stroke="none"').replace(/<circle([^>]*)fill="var(--pf)"([^>]*)\/>/g, '<circle$1fill="var(--pf)"$2/>') + '</g></symbol>';
+  const symbol = t => '<symbol id="cp-' + t + '" viewBox="0 0 100 100"><g stroke="var(--ps)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' + SHAPES[t].replace(/class="f"/g, 'fill="var(--pf)"').replace(/class="a"/g, 'stroke="var(--pa)" stroke-width="2.4"').replace(/class="s2"/g, 'fill="var(--ps)" stroke="none"').replace(/<circle([^>]*)fill="var(--pf)"([^>]*)\/>/g, '<circle$1fill="var(--pf)"$2/>') + '</g>' + shade(t) + '</symbol>';
   // 駒の中のかざり（ネジの頭など）は、面と同じ線の太さで描く
   function sprite() {
-    let s = '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>';
+    let s = '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>' + GRAD;
     for (let t = 1; t <= 6; t++) s += symbol(t);
     return s + '</defs></svg>';
   }

@@ -34,7 +34,7 @@
   --kb-scrim: rgba(6, 6, 10, .8); --kb-toast-bg: rgba(12, 12, 18, .95); --kb-focus: #ffe08a;
   --kb-shadow: 0 12px 40px rgba(0, 0, 0, .55);
   --ch-sq1: #c9b690; --ch-sq2: #84613f; --ch-frame: #5a3f27; --ch-frame2: #3f2b18; --ch-rim: rgba(255, 220, 160, .28);
-  --ch-panel: rgba(235, 232, 250, .06); --ch-line: rgba(200, 196, 225, .16); --ch-card: linear-gradient(#2a2933, #1f1e27);
+  --ch-panel: #302e39; --ch-line: rgba(200, 196, 225, .16); --ch-card: linear-gradient(#2a2933, #1f1e27);
   --ch-go: linear-gradient(#ffd77d, #efa83a); --ch-go-ink: #2b1d00; --ch-go-shadow: #94620f;
   --ch-key: linear-gradient(#35343f, #2a2933); --ch-key-shadow: #0b0a10;
   --ch-title: linear-gradient(90deg, #ffd98a, #c9b0f0 55%, #f2f2f2);
@@ -49,7 +49,7 @@
     --kb-scrim: rgba(31, 42, 46, .45); --kb-toast-bg: rgba(31, 42, 46, .95); --kb-focus: #1f6fbf;
     --kb-shadow: 0 12px 32px rgba(31, 42, 46, .2);
     --ch-sq1: #f0e2c4; --ch-sq2: #b58a5a; --ch-frame: #a97c50; --ch-frame2: #8a6238; --ch-rim: rgba(255, 255, 255, .5);
-    --ch-panel: rgba(31, 42, 46, .05); --ch-line: #d8d0bd; --ch-card: linear-gradient(#ffffff, #f6f2e9);
+    --ch-panel: #f7efdf; --ch-line: #d8d0bd; --ch-card: linear-gradient(#ffffff, #f6f2e9);
     --ch-go: linear-gradient(#e0a02f, #b8730a); --ch-go-ink: #ffffff; --ch-go-shadow: #7a4b05;
     --ch-key: linear-gradient(#ffffff, #f1ece0); --ch-key-shadow: #c3b9a2;
     --ch-title: linear-gradient(90deg, #8a5300, #5b3d9a 55%, #3a3a3a);
@@ -64,7 +64,7 @@
   --kb-scrim: rgba(31, 42, 46, .45); --kb-toast-bg: rgba(31, 42, 46, .95); --kb-focus: #1f6fbf;
   --kb-shadow: 0 12px 32px rgba(31, 42, 46, .2);
   --ch-sq1: #f0e2c4; --ch-sq2: #b58a5a; --ch-frame: #a97c50; --ch-frame2: #8a6238; --ch-rim: rgba(255, 255, 255, .5);
-  --ch-panel: rgba(31, 42, 46, .05); --ch-line: #d8d0bd; --ch-card: linear-gradient(#ffffff, #f6f2e9);
+  --ch-panel: #f7efdf; --ch-line: #d8d0bd; --ch-card: linear-gradient(#ffffff, #f6f2e9);
   --ch-go: linear-gradient(#e0a02f, #b8730a); --ch-go-ink: #ffffff; --ch-go-shadow: #7a4b05;
   --ch-key: linear-gradient(#ffffff, #f1ece0); --ch-key-shadow: #c3b9a2;
   --ch-title: linear-gradient(90deg, #8a5300, #5b3d9a 55%, #3a3a3a);
@@ -117,10 +117,9 @@ h1 { flex: 1; min-width: 0; margin: 0; text-align: center; font-family: var(--kb
 #evalbar .wh { position: absolute; left: 0; right: 0; bottom: 0; background: #f6ecd3; transition: height .3s; }
 #evalbar b { position: absolute; left: 0; right: 0; font: 800 9px var(--kb-font-body); text-align: center; color: #888; pointer-events: none; }
 #evalbar b.top { top: 2px; } #evalbar b.bot { bottom: 2px; }
-#board { position: relative; flex: none; width: var(--bs, 300px); height: var(--bs, 300px); box-sizing: border-box; padding: clamp(3px, 1.6%, 9px); border-radius: clamp(8px, 3%, 16px); background: linear-gradient(145deg, var(--ch-frame), var(--ch-frame2)); box-shadow: 0 6px 18px rgba(0, 0, 0, .35), inset 0 0 0 1px var(--ch-rim); }
+#board { position: relative; flex: none; width: var(--bs, 300px); height: var(--bs, 300px); box-sizing: border-box; padding: calc(var(--bs, 300px) * .036); border-radius: clamp(5px, 1.6%, 10px); background: linear-gradient(145deg, var(--ch-frame), var(--ch-frame2)); box-shadow: 0 2px 2px rgba(40, 20, 5, .5), 0 5px 0 -1px #4a2e16, 0 16px 26px rgba(30, 14, 0, .45); }
 #grid { position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); touch-action: none; outline-offset: 3px; border-radius: 3px; overflow: hidden; }
-.cell { position: relative; box-sizing: border-box; background: var(--ch-sq1); cursor: default; outline: none; }
-.cell.dk { background: var(--ch-sq2); }
+.cell { position: relative; box-sizing: border-box; background: transparent; cursor: default; outline: none; }
 .cell.dk::before, .cell.dk::after { color: var(--ch-lab); }
 .cell[data-rl]::before { content: attr(data-rl); position: absolute; left: 2px; top: 0; font: 800 clamp(7px, 2.3vw, 10px) var(--kb-font-body); color: var(--ch-lab2); pointer-events: none; z-index: 1; }
 .cell[data-fl]::after { content: attr(data-fl); position: absolute; right: 2px; bottom: 0; font: 800 clamp(7px, 2.3vw, 10px) var(--kb-font-body); color: var(--ch-lab2); pointer-events: none; z-index: 1; }
@@ -138,7 +137,7 @@ body.nocoord .cell::before, body.nocoord .cell::after { content: none; }
 body.kbd .cell.cur .hl { box-shadow: inset 0 0 0 3px var(--kb-focus); }
 .cell.shake { animation: shake .3s; }
 #pcs { position: absolute; inset: 0; pointer-events: none; }
-.pc { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%)); transition: transform .2s ease-out; filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, .35)); will-change: transform; z-index: 2; }
+.pc { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%)); transition: transform .2s ease-out; filter: drop-shadow(0 3px 2px rgba(20, 8, 0, .5)); will-change: transform; z-index: 2; }
 .pc.w { --pf: #f6ecd3; --ps: #3b2a17; --pa: #b79d6a; } .pc.b { --pf: #4a4658; --ps: #13111a; --pa: #9a94b0; }
 .pc.drag { transition: none; z-index: 6; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .45)); }
 .pc.cap { transition: opacity .2s, transform .2s; opacity: 0; z-index: 1; }
@@ -360,6 +359,7 @@ body.thumb h1, body.thumb .icon, body.thumb .back, body.thumb .kb-layer, body.th
   </div>
 </div>
 <div class="sr" id="live" role="status" aria-live="polite"></div>
+<script src="../common/table.js"></script>
 <script src="art.js"></script>
 <script src="engine.js"></script>
 <script src="ai.js"></script>
@@ -1841,6 +1841,17 @@ if (DEBUG) {
 }
 })();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js').catch(() => {});
+</script>
+<script>
+// 盤の 絵：1マスずつ ちがう 木を はめこんだ 盤（明るい かえで・こい くるみ）。まわりは 木の ふち
+KoboTable.desk(document.body);
+KoboTable.onTheme(d => {
+  const KT = KoboTable, px = 720, q = px / 8, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = px;
+  const L = [0, 1].map(k => KT.wood(px, px, Object.assign({ n: 7, k: 0.75, seed: 31 + k * 9 }, k ? (d ? { a: '#94683f', b: '#583619' } : { a: '#b98452', b: '#7c4e29' }) : (d ? { a: '#d8bd8d', b: '#a98654' } : { a: '#f6e6c4', b: '#d3b27c' }))));
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const k = (x + y) & 1, r = (x * 5 + y * 3) % 8; g.save(); g.translate(x * q + q / 2, y * q + q / 2); if ((x * 3 + y) % 4 === 0) g.rotate(Math.PI); g.drawImage(L[k], r * q, ((x * 3 + y * 7) % 8) * q, q, q, -q / 2, -q / 2, q, q); g.restore(); g.fillStyle = 'rgba(255,245,220,.22)'; g.fillRect(x * q, y * q, q, 1.4); g.fillRect(x * q, y * q, 1.4, q); g.fillStyle = 'rgba(40,18,0,.28)'; g.fillRect(x * q, y * q + q - 1.4, q, 1.4); g.fillRect(x * q + q - 1.4, y * q, 1.4, q); }
+  const l = g.createRadialGradient(px * 0.4, px * 0.28, 40, px / 2, px / 2, px * 0.82); l.addColorStop(0, 'rgba(255,250,225,.24)'); l.addColorStop(0.6, 'rgba(255,250,225,0)'); l.addColorStop(1, 'rgba(40,16,0,.28)'); g.fillStyle = l; g.fillRect(0, 0, px, px);
+  document.getElementById('grid').style.background = KT.url(c, 0.9) + ' 0 0 / 100% 100%'; document.getElementById('board').style.background = KT.url(KT.frame(720, 0.036, d ? { a: '#6e4526', b: '#381f0e', n: 7, seed: 5 } : { a: '#8f5c34', b: '#532f15', n: 7, seed: 5 }), 0.9) + ' 0 0 / 100% 100%';
+});
 </script>
 <script src="../firebase-config.js"></script>
 <script src="../common/cloud.js"></script>
