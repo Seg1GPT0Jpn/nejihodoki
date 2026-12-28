@@ -168,7 +168,7 @@ header { flex: none; padding: 2px 6px 0; width: 100%; max-width: 760px; margin: 
 .ct:disabled { opacity: .5; cursor: default; box-shadow: none; }
 .ct .lock { width: 18px; height: 18px; color: var(--kb-dim); flex: none; }
 .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
-.tabs.tiers { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.tabs.tiers { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .tabs.tiers .tab { font-size: 11px; padding: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab small { display: block; font-size: 10px; font-weight: 500; opacity: .8; }
 .tab { min-width: 0; min-height: 44px; border-radius: 12px; border: 1px solid var(--mg-line); background: var(--mg-panel); color: var(--kb-ink); cursor: pointer; font: 800 12px var(--kb-font-body); padding: 4px; line-height: 1.2; touch-action: manipulation; }
@@ -328,6 +328,7 @@ body.thumb #main { padding: 0; max-width: none; }
 </div>
 <script src="engine.js"></script>
 <script src="holes-gen.js"></script>
+<script src="holes-tour.js"></script>
 <script src="holes.js"></script>
 <script src="art.js"></script>
 <script src="../common/game.js"></script>
@@ -395,7 +396,7 @@ function recount(s) {
 let save = readSave();
 function writeSave() { recount(save); if (!DEBUG_NOSAVE) store.set(SAVE_KEY, JSON.stringify(save)); }
 const courseRec = ci => save.c[COURSES[ci].id] || null;
-const courseOpen = ci => !!COURSES[ci] && COURSES[ci].ready && (ci === 0 || !!(courseRec(ci - 1) && courseRec(ci - 1).r > 0) || !!(courseRec(ci) && courseRec(ci).r > 0));
+const courseOpen = ci => !!COURSES[ci] && COURSES[ci].ready && (ci === 0 || !!COURSES[ci].world || !!(courseRec(ci - 1) && courseRec(ci - 1).r > 0) || !!(courseRec(ci) && courseRec(ci).r > 0));
 const tierOf = ci => (COURSES[ci] && COURSES[ci].tier || 1) - 1;
 let DEBUG_NOSAVE = false;
 
@@ -878,8 +879,8 @@ function showTitle() {
   if (save.stars > 0) bits.push(T('ランキング：星の合計 {n}', { n: save.stars }));
   if (s.aces > 0) bits.push(T('ホールインワン {n} 回', { n: s.aces }));
   $('tStats').textContent = bits.join('　');
-  // the courses come in 5 tiers (workshops): tabs, then the 4–5 courses of the chosen tier
-  if (tSel == null) { tSel = 0; COURSES.forEach((C, k) => { if (courseOpen(k)) tSel = tierOf(k); }); }
+  // the courses come in 6 tiers (workshops): tabs, then the 4–5 courses of the chosen tier
+  if (tSel == null) { tSel = 0; COURSES.forEach((C, k) => { if (courseOpen(k) && !C.world) tSel = tierOf(k); }); }
   tierTabs($('tTiers'), tSel, t => { tSel = t; showTitle(); });
   const box = $('tCourses'); box.innerHTML = '';
   COURSES.forEach((C, k) => {
@@ -932,7 +933,7 @@ async function confirmNew() {
   return true;
 }
 let pSel = 0, tSel = null;
-// the 5 tier tabs (a tier opens with its first course)
+// the 6 tier tabs (a tier opens with its first course)
 function tierTabs(el, sel, on) {
   el.innerHTML = '';
   TIERS.forEach((T2, t) => {

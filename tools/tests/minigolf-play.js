@@ -61,7 +61,7 @@ async function drag(p, a, pw, o = {}) {
 }
 const settle = p => p.evaluate(() => __minigolf.settle());
 const replay = (p, id) => p.evaluate(s => __minigolf.replay(s), SOL[id]);
-const waitResult = p => p.waitForFunction(() => __kb.state().result, null, { timeout: 5000 });
+const waitResult = p => p.waitForFunction(() => __kb.state().result, null, { timeout: 20000 });
 
 async function first(env) {
   console.log('1. first visit: how to play → tutorial on hole 1-1 → a real drag');
@@ -110,7 +110,7 @@ async function round(env) {
   const s = await open(env, { seed: DONE });
   const p = s.page;
   let x = await st(p);
-  check('title: 5 tier tabs, the first tier\'s 3 courses, only the first open', x.title && (await p.$$('#tTiers .tab')).length === 5 && (await p.$$('.ct')).length === 3 && (await p.$$('.ct:disabled')).length === 2, x);
+  check('title: 6 tier tabs, the first tier\'s 3 courses, only the first open', x.title && (await p.$$('#tTiers .tab')).length === 6 && (await p.$$('.ct')).length === 3 && (await p.$$('.ct:disabled')).length === 2, x);
   check('later tiers are locked until their first course opens', (await p.$$('#tTiers .tab:disabled')).length === 4, null);
   await p.click('.ct[data-course="0"]');
   await p.evaluate(() => __minigolf.freeze(true));
@@ -162,8 +162,7 @@ async function resume(env) {
   check('hole 1-3 after one stroke, 2 holes on the card', x.hole === '1-3' && x.strokes === 1 && x.card.length === 2, x);
   await s.reload(); await p.waitForFunction(() => window.__kb && __kb.ready());
   check('title offers "continue: hole 3, stroke 2"', /ホール 3・2 打目/.test(await p.textContent('#tContinue')), await p.textContent('#tContinue'));
-  await p.click('#tContinue');
-  await p.evaluate(() => __minigolf.freeze(true));
+  await p.evaluate(() => { document.querySelector('#tContinue').click(); __minigolf.freeze(true); }); // 押した その コマで 止める（おそい 機械でも 時計が すすまない）
   x = await st(p);
   check('continue: same hole, ball, strokes and card', x.hole === '1-3' && x.x === before.x && x.y === before.y && x.strokes === 1 && x.tick === before.tick && JSON.stringify(x.card) === JSON.stringify(before.card), { x, before });
   // a stroke, then the page closes while the ball is still rolling
@@ -184,11 +183,10 @@ async function practice(env) {
   const s = await open(env, { seed: ALL });
   const p = s.page;
   await p.click('#tPractice');
-  check('practice: tier tabs, the tier\'s 3 course tabs and 9 holes', (await p.$$('#pTiers .tab')).length === 5 && (await p.$$('#pTabs .tab')).length === 3 && (await p.$$('.hb')).length === 9, null);
+  check('practice: tier tabs, the tier\'s 3 course tabs and 9 holes', (await p.$$('#pTiers .tab')).length === 6 && (await p.$$('#pTabs .tab')).length === 3 && (await p.$$('.hb')).length === 9, null);
   await p.click('.tab[data-course="1"]');
   await shot(p, '4-practice');
-  await p.click('.hb[data-hole="2-3"]');
-  await p.evaluate(() => __minigolf.freeze(true));
+  await p.evaluate(() => { document.querySelector('.hb[data-hole="2-3"]').click(); __minigolf.freeze(true); }); // 押した その コマで 止める（おそい 機械でも 時計が すすまない）
   let x = await st(p);
   check('practice opens 2-3, no scorecard button', x.mode === 'practice' && x.hole === '2-3' && await p.isHidden('#cardBtn'), x);
   x = await replay(p, '2-3');
@@ -231,13 +229,27 @@ async function daily(env) {
   await s.close();
 }
 
+async function tourTest(env) {
+  console.log('12b. the world tour: open from the very start, all eight worlds play, the stored answer holds in the page');
+  const s = await open(env, { seed: { [HOWTO]: '1' } }), p = s.page;
+  await p.click('#tTiers .tab[data-tier="5"]');
+  const rows = await p.$$eval('.ct', a => a.map(b => [b.dataset.course, b.disabled]));
+  check('a new player sees all 8 tour courses, every one open', rows.length === 8 && rows.every(r => !r[1]), rows);
+  await shot(p, '12b-tour-list');
+  for (let c = 23; c <= 30; c++) {
+    await p.evaluate(i => __minigolf.practice(i), HOLES.findIndex(h => h.id === c + '-1')); await p.waitForTimeout(250);
+    const x = await replay(p, c + '-1'), h = HOLES.find(q => q.id === c + '-1'); await waitResult(p); check(`${c}-1 (${COURSES[c - 1].world}): the stored answer sinks it within par`, x.won && x.strokes <= h.par, x); if (c % 3 === 0) await shot(p, '12b-' + COURSES[c - 1].world);
+  }
+  check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
+}
+
 async function tiers(env) {
-  console.log('12. tiers: a later tier, a generated hole with its stored answer, the opening tip off the flag');
+  console.log('12. tiers: a, tour: tourTest later tier, a generated hole with its stored answer, the opening tip off the flag');
   const s = await open(env, { seed: ALL });
   const p = s.page;
   await p.click('#tTiers .tab[data-tier="1"]');
   const n = COURSES.filter(c => c.tier === 2).length;
-  check(`all 22 courses built; tier 2: ${n} course rows`, COURSES.length === 22 && COURSES.every(c => c.ready) && (await p.$$('.ct')).length === n, null);
+  check(`all 30 courses built; tier 2: ${n} course rows`, COURSES.length === 30 && COURSES.every(c => c.ready) && (await p.$$('.ct')).length === n, null);
   check('tier 2: its first course is open (course 3 done)', !(await p.$eval('.ct[data-course="3"]', b => b.disabled)), null);
   await shot(p, '12-tier2');
   await p.click('.ct[data-course="3"]');

@@ -117,3 +117,5 @@
 - brawl ゲスト参戦（2026-12-29）: ほかのゲームから8人（`kits.js` の `from:` つき。pip/usapip/pafu/takt/dott/unana/kinta/gatan）で58人。新しい技は `engine.js` の defineProj orbit・beat・laser・drone・uki・cargo・tare と defineKind swap・inhale・slip。ゲストのいる試合は、もとのゲームの曲（`GUEST_TUNE`）。`NETV`=8。強さは全員 25〜75%（`brawl-engine.test.js` の総当たり）。
 
 - 場面の曲（2026-12-29）: `KoboTunes.scene('使う曲の名まえ', () => 名まえ)` をページで呼ぶと、`data-tune` の曲のかわりに場面の曲が流れる（'' ならいつもの曲、null なら静か）。はじめの引数はテストとミュージックの一覧（`music/list.js` の GAMES）が使う。譜面は `tools/bgm/songs2.py`（型 ST＋旋律）。大乱闘はステージごと（`STAGE_TUNE`）、ぱふは世界ごと（`PUFF_TUNE`）、星わたりは2つめ・4つめのしごと（`show.js` の ALT）。
+
+- ゴルフ「世界めぐり」（2026-12-29）: コース23〜30（72ホール、`minigolf/holes-tour.js`）。`tools/minigolf-tour.js` が作り、答え・人のまね・形の近さで選ぶ。はじめから遊べる（`world:`）。タイトルの最初のタブは世界めぐり以外のいちばん先の段。

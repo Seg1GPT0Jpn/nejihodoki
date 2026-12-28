@@ -571,7 +571,7 @@
       id: 'minigolf', order: 17, path: 'minigolf/', added: '2026-11-06',
       title: { ja: 'ころがし工房ゴルフ', en: 'Workshop Mini Golf' },
       short: { ja: 'ころがし工房ゴルフ', en: 'Workshop Mini Golf' },
-      desc: { ja: '作業台の上のミニゴルフ。引っぱって、はなして、カップへ。定規の坂、回る歯車、ばね、パイプ、インクだまり。スイッチの扉とはね戸も。5つの段・22コース・198ホール、だんだんむずかしくなる。練習と今日のホール、オンライン対戦も。', en: 'Mini golf on the workbench. Pull back, let go, sink it. Ruler slopes, spinning gears, springs, pipes, ink puddles, switch doors and flap gates. 198 holes on 22 courses in 5 tiers that get really hard, plus practice and a daily hole.' },
+      desc: { ja: '作業台の上のミニゴルフ。引っぱって、はなして、カップへ。定規の坂、回る歯車、ばね、パイプ、インクだまり。スイッチの扉とはね戸も。氷・溶岩・惑星をめぐる「世界めぐり」も加わって、6つの段・30コース・270ホール。練習と今日のホール、オンライン対戦も。', en: 'Mini golf on the workbench. Pull back, let go, sink it. Ruler slopes, spinning gears, springs, pipes, ink puddles, switch doors and flap gates. 270 holes on 30 courses in 6 tiers, with a world tour over ice, lava and little planets, plus practice and a daily hole.' },
       label: { ja: 'ミニゴルフ', en: 'Mini golf' },
       genres: ['action'], tags: ['2d', 'physics', 'sports', 'stages', 'daily', 'versus'],
       keywords: { ja: ['ゴルフ', 'ミニゴルフ', 'パターゴルフ', 'パター', 'ボール', '物理', 'ホールインワン', '工房', '歯車'], en: ['golf', 'mini golf', 'minigolf', 'putt', 'putting', 'crazy golf', 'ball', 'physics', 'hole in one'] },
@@ -582,13 +582,13 @@
       // pause: true — the ball and the gears move in real time and stop while hidden or paused
       flags: { ranking: true, achievements: true, daily: true, versus: true, pause: true, stages: true },
       versus: 'common',
-      // stars over every hole (best of the course rounds): 1 holed out, 2 within par + 1, 3 within par. 22 courses × 9 holes × 3 = at most 594 (cap 1000).
+      // stars over every hole (best of the course rounds): 1 holed out, 2 within par + 1, 3 within par. 30 courses × 9 holes × 3 = at most 810 (cap 1000).
       // (until 2026-11 the ranking was "strokes under par"; the 3 old courses were re-tuned, so the new value starts from the new records)
       score: { unit: { ja: '星', en: 'stars' }, fmt: { ja: '★{n}', en: '★{n}' }, order: 'desc', cap: 1000, maxRate: null },
       rankSource: { key: 'kusoge.minigolf.save', paths: ['stars'], agg: 'first', offset: 0 },
       record: { key: 'kusoge.minigolf.save', paths: ['stars'], agg: 'first', min: 1, num: true, tpl: { ja: '★{n}', en: '★{n}' } },
       keys: {
-        'kusoge.minigolf.save': '{ v:2, c:{ c1〜c22:{ r（回った回数）, t（9ホールの最少打数）, s:{ "1"〜"9": ホールごとの最少打数 }, b・h（v1 の古いホールの記録。もう使わない） } }（回ったコースだけ）, stars（全ホールの星の合計＝ランキング。カップイン1・パー＋1以内2・パー以内3）, under（コースごとの「パー − t」（0未満は0）の合計）, done（回ったコースの数）, stats:{ rounds, holes, strokes, aces, birdies, ink, daily, under（パーより少なく回ったラウンド） }, tut }',
+        'kusoge.minigolf.save': '{ v:2, c:{ c1〜c30:{ r（回った回数）, t（9ホールの最少打数）, s:{ "1"〜"9": ホールごとの最少打数 }, b・h（v1 の古いホールの記録。もう使わない） } }（回ったコースだけ）, stars（全ホールの星の合計＝ランキング。カップイン1・パー＋1以内2・パー以内3）, under（コースごとの「パー − t」（0未満は0）の合計）, done（回ったコースの数）, stats:{ rounds, holes, strokes, aces, birdies, ink, daily, under（パーより少なく回ったラウンド） }, tut }',
         'kusoge.minigolf.run': 'とちゅうのラウンドか今日のホール（1打ごとに自動保存）{ v:2（v1 は古いホールなので読まない）, mode（course / daily）, ci, hi, card[], dk, seed, snap:{ tick, x, y, strokes, pen, lx, ly, open（開いた扉） }, pend（転がっている1打 [角度, 強さ]）, at }。この端末だけ（同期しない）。終わると消す',
         'kusoge.minigolf.howto': '遊び方を見た（\'1\'）',
       },
@@ -1593,6 +1593,7 @@
       { id: 'minigolf.t3', tier: 3, icon: 'trophy', title: { ja: '熟練の手', en: 'Skilled Hands' }, desc: { ja: '「熟練」の段のコースをすべて回る（12コース）', en: 'Finish every Craftsman course (12 courses in all)' }, when: { rec: { key: 'kusoge.minigolf.save', path: 'done' }, gte: 12 } },
       { id: 'minigolf.t4', tier: 4, icon: 'trophy', title: { ja: '名工', en: 'Master Craftsman' }, desc: { ja: '「名工」の段のコースをすべて回る（17コース）', en: 'Finish every Master course (17 courses in all)' }, when: { rec: { key: 'kusoge.minigolf.save', path: 'done' }, gte: 17 } },
       { id: 'minigolf.t5', tier: 4, icon: 'trophy', title: { ja: 'ゴルフ工房の親方', en: 'Grandmaster of the Links' }, desc: { ja: '22のコースをすべて回る', en: 'Finish a round on all 22 courses' }, when: { rec: { key: 'kusoge.minigolf.save', path: 'done' }, gte: 22 }, grantsTitle: { ja: 'ゴルフ工房の親方', en: 'Grandmaster of the Links' } },
+      { id: 'minigolf.world', tier: 4, icon: 'trophy', title: { ja: 'ゴルフ世界一周', en: 'Around the World in 270 Holes' }, desc: { ja: '30のコースをすべて回る', en: 'Finish a round on all 30 courses' }, when: { rec: { key: 'kusoge.minigolf.save', path: 'done' }, gte: 30 }, grantsTitle: { ja: '世界めぐりのゴルファー', en: 'World Tour Golfer' } },
       { id: 'minigolf.stars100', tier: 2, icon: 'star', title: { ja: '星あつめ', en: 'Star Collector' }, desc: { ja: '星を合わせて100個', en: 'Collect 100 stars' }, when: { rec: { key: 'kusoge.minigolf.save', path: 'stars' }, gte: 100 } },
       { id: 'minigolf.stars400', tier: 4, icon: 'star', title: { ja: '星の工房', en: 'Workshop of Stars' }, desc: { ja: '星を合わせて400個', en: 'Collect 400 stars' }, when: { rec: { key: 'kusoge.minigolf.save', path: 'stars' }, gte: 400 } },
       { id: 'minigolf.ace', tier: 2, icon: 'star', title: { ja: 'ホールインワン', en: 'Hole in One' }, desc: { ja: '1打でカップに入れる（練習はのぞく）', en: 'Make a hole in one (not in practice)' }, when: { rec: { key: 'kusoge.minigolf.save', path: 'stats.aces' }, gte: 1 } },
