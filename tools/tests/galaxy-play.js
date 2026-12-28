@@ -481,13 +481,13 @@ async function layouts(env) {
 const BOSSES = ['g1m5', 'g2m4', 'g3m3', 'g4m4', 'g5m4', 'g6m4', 'g7m4', 'g8m3', 'g9m3', 'g10m3', 'g11m3', 'g12m3', 'g13m5', 'g14m3', 'g15m3', 'g16m3', 'g17m3', 'g18m3', 'g19m3', 'g20m3', 'g21m3', 'g23m3'];
 async function boss(env) {
   console.log('12b. boss fights with the camera that is really drawn');
-  for (const spec of ['land', 'ip12']) { const s = await open(env, { vp: spec, touch: true }), p = s.page; for (const mid of BOSSES) {
+  for (const spec of ['land', 'ip12']) { const s = await open(env, { vp: spec, touch: true }), p = s.page; for (const mid of process.env.BOSS ? process.env.BOSS.split(',') : BOSSES) {
     const tag = `[${spec} ${mid}]`;
     const o = await p.evaluate(([mid, rec]) => {
       const A = __galaxy, E = GalaxyEngine, V = E.vec; A.unlockAll(); A.R.setQuality(0, true); A.manual(true); A.startMission(mid.match(/g\d+/)[0], mid, { noIntro: true }); A.skip(); A.G.intro = false;
       const S = A.G.S, e = S.L.ents[S.boss.i], asp = innerWidth / innerHeight, th = Math.tan(asp < 0.8 ? 0.625 : 0.5), W = [th * asp, th], O = { n: 0, w: 0, ws: 0, hid: 0, cam: 0 }; let i = 0;
       while (i < rec.length && !S.over && !(S.h.gb === e.bi && !S.h.lau && S.boss.met)) { A.runRec(rec.slice(i, i + 20)); i += 20; }
-      for (; i < rec.length && !S.over; i++) { A.runRec([rec[i]]); const bo = S.boss; if (bo.st === 'gone' || bo.st === 'dead' || S.h.lau) continue; const c = A.camOut(); O.n++; if (E.bossPose(S)) O.cam++; if (!E.camSees(S, c, V.add(S.h.x, V.mul(S.h.up, 0.4)), ...W)) O.hid++; if (bo.st === 'aim' || bo.st === 'jump') { O.w++; if (E.bossSeen(S, c, ...W)) O.ws++; } }
+      for (; i < rec.length && !S.over; i++) { A.runRec([rec[i]]); const bo = S.boss; if (bo.st === 'gone' || bo.st === 'dead' || S.h.lau) continue; const c = A.camOut(); O.n++; if (E.bossPose(S)) O.cam++; if (!E.camSees(S, c, V.add(S.h.x, V.mul(S.h.up, 0.4)), ...W)) O.hid++; if (bo.st === 'aim' || bo.st === 'jump' || S.L.gm.k.dre /* わるい ゆめ：ふりかぶらずに ずっと 追ってくる → 毎コマ 見えて いること */) { O.w++; if (E.bossSeen(S, c, ...W)) O.ws++; } }
       O.ok = !!(S.res && S.res.ok); return O;
     }, [mid, E.unrle(PROOFS[mid].rec)]);
     check(`${tag} the recorded fight runs to the end on the page`, o.ok && o.n > 600 && o.w > 30 && o.cam > o.n * 0.9, o); check(`${tag} the boss is on the picture while he winds up (${(o.ws / o.w).toFixed(3)} of ${o.w} frames)`, o.ws / o.w >= 0.95, o); check(`${tag} the hero is never hidden or off the picture`, o.hid === 0, o); check(`${tag} no page errors`, !s.log.pageErrors.length, s.log.pageErrors);
