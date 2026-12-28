@@ -897,6 +897,8 @@ KG() && KG().register({
 kick();
 
 // ---------- test hooks (?debug) ----------
+const PUFF_TUNE = { volcano: 'ember', ice: 'skate', sky: 'thunderhop', castle: 'sweetkeep', candy: 'sweetkeep', sea: 'lagoon', factory: 'cogwalk', mansion: 'hush', garden: 'stardew' }; // 世界ごとの 曲（はじめの 草原と 地図は dream）
+if (window.KoboTunes) KoboTunes.scene('ember skate thunderhop sweetkeep lagoon cogwalk hush stardew bigfoe', () => { if (!G || mode !== 'play' || !G.S) return ''; if (G.run || (G.def && G.def.boss)) return 'bigfoe'; return PUFF_TUNE[G.def && G.def.theme] || ''; });
 if (DEBUG) {
   const api = {
     ready: () => true,

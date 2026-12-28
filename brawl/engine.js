@@ -500,6 +500,28 @@
       else if (k.fl) { k.fl = 0; f.mf = m.s + m.a; }
     }
   }, ai(st, f, m, T, c) { return c.lvl >= 2 && c.adx > 100 && c.adx < 460 && c.ady < 140 && c.r < 0.3 ? { hold: (c.faceT > 0 ? B.R : B.L) | B.S, pt: 18 } : null; } });
+  // ---- ゲスト（ほかの ゲームから）：まわる星・拍で進む音・下りてくる子分・うき・行って もどる車両・たれ
+  defineProj('orbit', { update(st, p) { const O = st.fighters[p.o]; if (!O || O.s === 'dead' || O.s === 'out' || O.s === 'rez') { p.life = 0; return; } const a = V(p.t * 7), h = CH[O.ch].h / 2; p.vx = 0; p.vy = 0; p.x = rd(O.x + a[0] * 58 * p.face); p.y = rd(O.y - h + a[1] * 40); } });
+  defineProj('beat', { update(st, p) { if (p.pb === undefined) p.pb = p.vx; p.vx = p.t % 24 < 12 ? p.pb : 0; } });
+  defineProj('laser', {});
+  defineProj('drone', { update(st, p) { if (p.pb === undefined) p.pb = p.vx; if (p.t < 16) return; const q = (p.t - 16) % 60, side = ((p.t - 16) / 60 | 0) % 2 ? -1 : 1; p.vx = q < 44 && q % 11 < 5 ? side * p.pb * 1.6 : 0; p.vy = q >= 44 ? 2.6 : 0; } });
+  defineProj('uki', { update(st, p) { if (p.t < 18) { p.vx *= 0.92; p.vy += 0.3; } else { p.vx = 0; p.vy = p.t % 40 < 20 ? 0.35 : -0.35; } }, hit(st, A, D) { if (D.lv) D.lv = [0, -10.5]; } });
+  defineProj('cargo', { update(st, p) { if (p.t === 46) { p.vx = -p.vx; p.face = -p.face; } } });
+  defineProj('tare', { update: zoneUpdate });
+  defineKind('swap', { tick(st, f, C, m, fr) { // うらがえし：いちばん近い相手と 場所を 入れかえる（自分が ゆかに いる ときだけ：場外から 相手を 落とす 手には 使えない）
+    if (fr !== m.s || f.gr < 0) return; let b = null, bd = m.range;
+    for (const F of st.fighters) { if (F.i === f.i || (st.tm && st.tm[F.i] === st.tm[f.i]) || ['dead', 'out', 'rez', 'held', 'grab'].indexOf(F.s) >= 0 || F.inv > 0) continue; const d = hyp(F.x - f.x, F.y - f.y); if (d < bd) { bd = d; b = F; } }
+    if (!b) return; const x = f.x, y = f.y, g = f.gr; f.x = b.x; f.y = b.y; f.gr = b.gr; f.face = b.x >= x ? -1 : 1; b.x = x; b.y = y; b.gr = g; ev(st, { t: 'warp', i: f.i, x: f.x, y: f.y - C.h / 2 }); ev(st, { t: 'warp', i: b.i, x: b.x, y: b.y - 24 });
+    hitFighter(st, { A: f, D: b, p: { dmg: m.dmg, bkb: m.bkb, kbg: m.kbg, ang: m.ang }, m: null, x: b.x, y: b.y - 24, kind: 'proj', face: f.face });
+  }, ai(st, f, m, T, c) { return f.gr >= 0 && c.adx > 110 && c.adx < 240 && c.ady < 90 && c.r < 0.25 ? { hold: B.D } : null; } });
+  defineKind('inhale', { tick(st, f, C, m, fr, cx) { // すいこむ：おしている あいだ、まえの 相手を 引きよせる。はなすと ふきだす
+    const k = ksOf(f); if (fr === m.s) { if ((cx.inp & B.S) && (k.ih | 0) < m.cmax) { k.ih = (k.ih | 0) + 1; f.mf = m.s - 1; f.vx *= 0.7; for (const F of st.fighters) { if (F.i === f.i || (st.tm && st.tm[F.i] === st.tm[f.i]) || ['dead', 'out', 'rez', 'held', 'grab', 'ledge'].indexOf(F.s) >= 0 || F.inv > 0) continue; const dx = (F.x - f.x) * f.face; if (dx > 34 && dx < m.range && Math.abs(F.y - f.y) < 70) { F.vx = rd(F.vx - f.face * 0.9); if (F.gr < 0) F.vy = rd(F.vy * 0.9); } } } else k.ih = 0; }
+  }, boxes(A, m, fr) { return fr > m.s && fr <= m.s + m.a ? { hbs: m.hb, p: m, t: 0 } : null; },
+    ai(st, f, m, T, c) { return c.adx > 50 && c.adx < 180 && c.ady < 50 && c.r < 0.35 ? { hold: B.S, pt: 14 + c.r * 40 } : null; } });
+  defineKind('slip', { tick(st, f, C, m, fr, cx) { // ぬるり：当たらずに うしろへ すべり、とまった ところで しっぽを ふる
+    cx.free = true; if (fr >= m.s && fr < m.s + m.a) { f.vx = -f.face * m.v; f.inv = Math.max(f.inv, 2); if (f.gr < 0) { f.vy = 0.4; cx.grav = 0; } } else if (fr === m.s + m.a) { f.vx *= 0.1; f.mh = []; }
+  }, boxes(A, m, fr) { return fr >= m.s + m.a && fr < m.s + m.a + m.ha ? { hbs: m.hb, p: m, t: 0 } : null; },
+    ai(st, f, m, T, c) { return T && T.s === 'atk' && c.adx < 100 && c.r < 0.5 ? { hold: B.D } : null; } });
   defineKind('phase', { tick(st, f, C, m, fr, cx) { // おばけ：すりぬけて進み（当たらない）、出てきたところで はじく
     cx.free = true;
     if (fr >= m.s && fr < m.s + m.a) { f.vx = f.face * m.v; f.inv = Math.max(f.inv, 2); if (f.gr < 0) { f.vy = 0; cx.grav = 0; } }
@@ -1878,7 +1900,7 @@
   }
   const hashStr = st => { const h = hash(st); return h[0].toString(16).padStart(8, '0') + h[1].toString(16).padStart(8, '0'); };
   // NETV：決まった結果が変わる直しをしたら上げる。ちがう版どうしではオンライン対戦をしない（ずれてしまうので）
-  const NETV = 7;
+  const NETV = 8;
   // 種つきの入力（テスト用）：ランダムに押す
   function randInput(st, i) {
     const r = rnd(st); let b = 0;

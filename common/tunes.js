@@ -6,6 +6,7 @@
   'use strict';
   const TUNES = {
     hop: { f: 'hop-march.mp3', b: 1, loop: [6.1, 114.1], g: 0.5, ja: 'ピップの ぴょんぴょん こうしん', en: 'Pip\'s Hop Hop March' },
+    starhop: { dir: 'galaxy/bgm/', f: 'meadow.mp3', b: 1, loop: [9.623684, 135.939474], g: 0.42, ja: 'はじまりの そうげん', en: 'Meadow of Beginnings' },
     // pack（tools/bgm/songs.py の 曲）
     cozy: { f: 'cozy.mp3', b: 1, loop: [10.150000, 110.150000], g: 0.42, ja: 'のんびり ひより', en: 'Easy Afternoon' },
     puzzle: { f: 'puzzle.mp3', b: 1, loop: [9.038889, 97.927778], g: 0.36, ja: 'つみきの じかん', en: 'Block Time' },
@@ -65,7 +66,9 @@
     };
     tick(); return setInterval(tick, 250);
   }
+  // KoboTunes.scene('boss night', () => 名まえ) ：場面で 曲を 替える（'' なら いつもの 曲、null なら 静か）。はじめの 引数は 使う 曲の 一覧（テストが 読む）
+  let pick = null; const scene = (names, fn) => { pick = fn; };
   const tag = here && document.currentScript.getAttribute('data-tune'); // さわるまで 読みこまない（見ただけの 人の 通信を 使わない）
-  if (tag && TUNES[tag]) { let on = false; const go = () => { if (on) return; on = true; EV.forEach(e => root.removeEventListener(e, go, true)); follow(() => document.body && document.body.classList.contains('thumb') ? null : { k: tag }); }, EV = ['pointerdown', 'keydown', 'touchstart']; EV.forEach(e => root.addEventListener(e, go, { capture: true, passive: true })); if (root.KoboAudio && root.KoboAudio.bgm) root.KoboAudio.bgm.use(); }
-  const api = { TUNES, url, follow }; root.KoboTunes = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (tag && TUNES[tag]) { let on = false; const go = () => { if (on) return; on = true; EV.forEach(e => root.removeEventListener(e, go, true)); follow(() => { if (document.body && document.body.classList.contains('thumb')) return null; let k = tag; if (pick) { try { k = pick(); } catch (e) {} if (k === null) return null; if (!TUNES[k]) k = tag; } return { k }; }); }, EV = ['pointerdown', 'keydown', 'touchstart']; EV.forEach(e => root.addEventListener(e, go, { capture: true, passive: true })); if (root.KoboAudio && root.KoboAudio.bgm) root.KoboAudio.bgm.use(); }
+  const api = { TUNES, url, follow, scene }; root.KoboTunes = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

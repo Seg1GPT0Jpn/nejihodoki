@@ -1156,6 +1156,7 @@ KG() && KG().register({
 last = performance.now(); raf = requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- テスト用（?debug）
+if (window.KoboTunes) KoboTunes.scene('chance', () => { const q = game && game.S; return q && !q.over && (q.bases[1] || q.bases[2]) ? 'chance' : ''; });
 if (DEBUG) {
   const state = () => { const S = game ? game.S : null; return {
     ready: true, ut: ui.t, vt: view.t, screen: ovName || (game ? ui.p : 'none'), ov: ovOpen(), playing: isLive(), paused: !!(game && game.paused), over: !!(S && S.over), ui: ui.p, me: game ? game.me : -1, lvl: game ? game.lvl : 0,

@@ -1134,6 +1134,7 @@ $('iGame').textContent = L('麻雀工房', 'Mahjong Workshop'); $('iBest').textC
 }
 
 // ---------------------------------------------------------------- テスト用（?debug のときだけ）
+if (window.KoboTunes) KoboTunes.scene('riichi', () => G && !G.view && G.st && G.st.phase !== 'end' && G.st.riichi && G.st.riichi.some(Boolean) ? 'riichi' : '');
 if (DEBUG) {
   const sel = a => (a.sel);
   const api = {

@@ -642,6 +642,7 @@ reelBack(); renderHud(); raf = requestAnimationFrame(frame);
 }
 
 // ---------- test hooks (?debug) ----------
+if (window.KoboTunes) KoboTunes.scene('tug', () => S.st === 'fight' || S.st === 'net' ? 'tug' : '');
 if (DEBUG) {
   const api = { ready: () => true,
     state: () => ({ st: S.st, loc: S.loc, ov: S.ov, howto: !$('howto').hidden, menu: S.menu, coins: save.coins, zc: save.zc, t: S.tw, castDist: S.castDist, aim: S.aim, power: S.power, held: held.size,

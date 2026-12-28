@@ -1,7 +1,8 @@
 # できた曲（packlog/*.ok）を 検査して mp3 にし、show.js / tunes.js に 登録する。python3 install.py [--write]
 import json,os,re,subprocess,sys,wave,numpy as np
 from songs import S
-R='../showw/'; OWN=dict(cozy=.42,puzzle=.36,think=.36,jazz=.4,drive=.42,sport=.42,dream=.42,busy=.4,mystery=.4); OWN.update({k:.36 if k in('shogi','stone','regal','water','seed','mangan','fishing') else .42 for k in S if (S[k]['use'] or '').startswith('@')}); done=[]; bad=0
+R=os.environ.get('SITE','../showw')+'/'; # 書きこむ サイトの フォルダ
+OWN=dict(cozy=.42,puzzle=.36,think=.36,jazz=.4,drive=.42,sport=.42,dream=.42,busy=.4,mystery=.4); OWN.update({k:.36 if k in('shogi','stone','regal','water','seed','mangan','fishing') else .42 for k in S if (S[k]['use'] or '').startswith('@')}); done=[]; bad=0
 for k in S:
     if not os.path.exists(f'packlog/{k}.ok'): continue
     j=json.load(open(k+'.json')); w=wave.open(k+'.wav'); sr=w.getframerate(); x=np.frombuffer(w.readframes(w.getnframes()),'<i2').reshape(-1,w.getnchannels())/32768.; a,b=[int(t*sr) for t in j['loop']]
@@ -9,13 +10,13 @@ for k in S:
     flag=[] if pk<-.5 and jump<.08 and abs(np.log10(r1/r2))<.12 and -27<rms<-12 and min(secs)>max(secs)*.06 else ['CHECK']; bad+=len(flag)
     print(f"{k:8} peak {pk:5.1f} rms {rms:5.1f} loop {j['loop'][0]:.1f}-{j['loop'][1]:.1f} seam {20*np.log10(r1/r2):+.1f}dB jump {jump:.3f} quiet/loud {min(secs)/max(secs):.2f}",*flag); done.append(k)
     out=R+('common' if k in OWN else 'galaxy')+f'/bgm/{k}.mp3'
-    if '--write' in sys.argv and (not os.path.exists(out) or os.path.getmtime(out)<os.path.getmtime(k+'.wav')): subprocess.run(['ffmpeg','-y','-v','error','-i',k+'.wav','-t',str(j['loop'][1]+1.6),'-c:a','libmp3lame','-b:a','96k' if k in OWN else '128k','-joint_stereo','1','-map_metadata','-1',out],check=True,stdin=subprocess.DEVNULL)
+    if '--write' in sys.argv and (not os.path.exists(out) or k in sys.argv): subprocess.run(['ffmpeg','-y','-v','error','-i',k+'.wav','-t',str(j['loop'][1]+1.6),'-c:a','libmp3lame','-b:a','96k' if k in OWN else '128k','-joint_stereo','1','-map_metadata','-1',out],check=True,stdin=subprocess.DEVNULL)
 print(len(done),'done',bad,'to check')
 if bad and '--write' in sys.argv: sys.exit('fix first')
 if '--write' in sys.argv: # ゲームの ページの 曲
     for k in done:
         u=S[k]['use'] or ''
-        if u[:1]=='@':
+        if u[:1]=='@' and not S[k].get('scene'):
             p=R+u[1:]+'/index.html'; t0=t=open(p).read(); t=t.replace("{ k: 'cozy' }",f"{{ k: '{k}' }}") if u=='@trade' else t; n=re.sub(r'data-tune="\w+"',f'data-tune="{k}"',t); print('tune',u,k,'' if n!=t0 else 'NO CHANGE'); open(p,'w').write(n)
 if '--write' in sys.argv:
     q=lambda s:s.replace("'","\\'"); f=lambda k:json.load(open(k+'.json'))['loop']

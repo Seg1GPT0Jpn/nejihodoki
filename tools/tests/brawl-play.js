@@ -7,7 +7,7 @@
 // 7. 一時停止  8. 保存と再開（ラダー）  9. 英語  10. 全画面サイズ × ja/en（タイトル・設定・試合・結果）
 // 11. controls：本物のキーで ダッシュ・はじきジャンプ・はじき強攻撃・Cスティック・まもり・つかみ/なげ・空中よけ・ふち・うけ身・あいさつ
 // 12. gamepad：にせのゲームパッド（navigator.getGamepads）で アナログのはじき・ゆっくり押し・Cスティック・メニュー操作
-// 13. roster：50人のえらぶ画面（320px の ja/en・矢印キーで移動・勝ちで開く）  14. ctlpage：操作ページ（4つのタブ・キーの変更・オプション）  15. touchflick：スティックのはじき  16. multi：1台で2〜4人（HUD・カメラ・名前）・色ちがい・えらぶ画面の検索/絞りこみ/お気に入り・「よこ向きがおすすめ」
+// 13. roster：58人のえらぶ画面（320px の ja/en・矢印キーで移動・勝ちで開く）  14. ctlpage：操作ページ（4つのタブ・キーの変更・オプション）  15. touchflick：スティックのはじき  16. multi：1台で2〜4人（HUD・カメラ・名前）・色ちがい・えらぶ画面の検索/絞りこみ/お気に入り・「よこ向きがおすすめ」
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -333,15 +333,15 @@ async function gamepad(env) {
   check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
 }
 
-// ---- 13. the roster screen: 50 toys, 320px, ja/en, keyboard navigation, wins unlock more
+// ---- 13. the roster screen: 58 toys, 320px, ja/en, keyboard navigation, wins unlock more
 async function roster(env) {
-  console.log('13. roster screen: 50 toys, fits at 320px (ja/en), arrow keys, locked toys and unlocking by wins');
+  console.log('13. roster screen: 58 toys, fits at 320px (ja/en), arrow keys, locked toys and unlocking by wins');
   const ALL = { v: 1, best: 0, lw: 0, cl: 1, un: { c: { robo: 1, duck: 1, bear: 1 }, s: { bench: 1, box: 1 } }, stats: { wins: 99, plays: 99, kos: 99, block: 99, ledge: 99, grab: 99, counter: 99, smashKo: 99, flick: 99, maxCmb: 99, hard: 99, perfect: 99, spike: 99, ffa: 99, tech: 99, lad: 99, pshield: 99 } };
   for (const lang of ['ja', 'en']) {
     const s = await open(env, { vp: 'se1', lang, touch: true, seed: { [HOWTO]: '1', [SAVE]: ALL } }); const p = s.page;
     await p.click('#mSolo'); await p.waitForTimeout(250);
     const chips = await p.evaluate(() => [...document.querySelectorAll('#pickP1 .pk')].map(b => { const r = b.getBoundingClientRect(); return { dis: b.disabled, w: Math.round(r.width), h: Math.round(r.height), x: Math.round(r.left), nm: b.querySelector('.nm').textContent }; }));
-    check(`${lang}: 50 toys, all open once the ladder was cleared and the records are high`, chips.length === 50 && chips.every(c => !c.dis), chips.length);
+    check(`${lang}: 58 toys, all open once the ladder was cleared and the records are high`, chips.length === 58 && chips.every(c => !c.dis), chips.length);
     check(`${lang}: each tile is at least 44px at 320px wide`, chips.every(c => c.w >= 44 && c.h >= 44), chips.slice(0, 2));
     const cols = new Set(chips.map(c => c.x)).size; check(`${lang}: several columns at 320px (${cols})`, cols >= 4, cols);
     const r = await p.evaluate(`(${layoutProbe})()`); check(`${lang}: the roster fits (hscroll ${r.hscroll}, off ${r.offscreen.length})`, r.hscroll <= 1 && r.offscreen.length === 0 && r.primary.every(x => x.problems.length === 0), { off: r.offscreen.slice(0, 4), pr: r.primary.filter(x => x.problems.length) });
@@ -359,10 +359,10 @@ async function roster(env) {
   // locked toys and unlocking by wins
   const s = await open(env, { vp: 'se1', touch: true }); const p = s.page;
   await p.click('#mSolo'); await p.waitForTimeout(200);
-  const dis = await p.evaluate(() => [...document.querySelectorAll('#pickP1 .pk')].map(b => b.disabled)); check('a new player has 3 toys open and 47 locked', dis.filter(x => !x).length === 3 && dis.length === 50, dis);
-  check('a note says how far the next toy is', /あと 2 勝/.test(await p.textContent('#rNote')), await p.textContent('#rNote'));
+  const dis = await p.evaluate(() => [...document.querySelectorAll('#pickP1 .pk')].map(b => b.disabled)); check('a new player has 3 toys open and 55 locked', dis.filter(x => !x).length === 3 && dis.length === 58, dis);
+  check('a note says how far the next toy is', /あと 1 勝/.test(await p.textContent('#rNote')), await p.textContent('#rNote'));
   await p.click('#sGo'); await wait(p, () => __kb.state().playing); await p.evaluate(() => __brawl.skipCount()); await p.evaluate(() => __brawl.finish(0)); await wait(p, () => __kb.state().result, null, 6000);
-  let a = await st(p); check('one win: no new toy yet', Object.keys(a.save.un.c).length === 3, a.save.un.c);
+  let a = await st(p); check('the first win brings Pip, the guest from the galaxy game', a.save.un.c.pip === 1 && Object.keys(a.save.un.c).length === 4, a.save.un.c);
   await p.click('#rNext'); await wait(p, () => __kb.state().playing); await p.evaluate(() => __brawl.skipCount()); await p.evaluate(() => __brawl.finish(0)); await wait(p, () => __kb.state().result, null, 6000);
   a = await st(p); check('the second win unlocks the next toy (ninja) and says so', a.save.un.c.ninja === 1 && /オリガ/.test(await p.textContent('#rUnl')), { c: a.save.un.c, u: await p.textContent('#rUnl') }); await shot(p, '13-unlock');
   check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
@@ -631,7 +631,7 @@ async function recoveries(env) {
   V.VIEWPORTS.desk = { width: 1280, height: 720, dpr: 1, safe: { top: 0, bottom: 0, left: 0, right: 0 } };
   const s = await open(env, { vp: 'desk', touch: false }); const p = s.page;
   const ids = await p.evaluate(() => __brawl.E.CHAR_IDS.slice());
-  check('50 toys', ids.length === 50, ids.length);
+  check('58 toys', ids.length === 58, ids.length);
   let drawn = 0, back = 0;
   for (const id of ids) {
     const r = await p.evaluate((id) => {
@@ -645,8 +645,8 @@ async function recoveries(env) {
     const cpu = await p.evaluate((id) => { const E = __brawl.E, L = E.STAGES.bench.ledges[1], st = E.create({ seed: 11, stage: 'bench', fighters: [{ ch: id, lvl: 3 }, { ch: 'robo' }] }), a = st.fighters[0]; st.fighters[1].x = -250; a.x = L.x + 100; a.y = L.y + E.CH[id].h * 0.9 + 100; a.gr = -1; a.vy = 0; a.s = 'free'; for (let i = 0; i < 320; i++) { E.step(st, [E.cpu(st, 0), 0]); if (a.s === 'ledge' || a.gr >= 0) return true; if (a.s === 'dead') break; } return false; }, id);
     if (cpu) back++;
   }
-  check('the up special starts for all 50 toys in the page (' + drawn + ')', drawn === 50, drawn);
-  check('the CPU gets back from 100 px below for at least 46 of 50 toys (' + back + ')', back >= 46, back);
+  check('the up special starts for all 58 toys in the page (' + drawn + ')', drawn === 58, drawn);
+  check('the CPU gets back from 100 px below for at least 54 of 58 toys (' + back + ')', back >= 54, back);
   await shot(p, '19-recovery');
   check('no page errors while drawing every recovery', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
 }
