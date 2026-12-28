@@ -60,9 +60,9 @@
       [BG(SKY, R(0, 40, 64, 8, 0, '#7ccf6a') + P('M38 40V18a9 9 0 0 1 18 0v22z', '#8a5a2b') + C(51, 29, 1.6, '#ffc933') + ST(14, 28, 7) + ST(28, 18, 5)), 'ゴールの扉へ行けばクリア', 'とちゅうの星とメダルもさがそう', 'Get to the door to clear', 'Look for stars and medals on the way'],
     ],
     fishing: [
-      [BG('#2f6fa8', R(0, 0, 64, 18, 0, '#ffd2a0') + LN('M6 44L20 10', '#7d4b18', 3) + LN('M20 10Q44 6 46 26', '#fff', 1.5) + C(46, 27, 3.5, '#ff5a4c')), '長くおして、はなすと投げる', '長くおすほど遠くへ飛びます', 'Hold, then let go to cast', 'The longer you hold, the farther it goes'],
+      [BG('#2f6fa8', R(0, 0, 64, 18, 0, '#ffd2a0') + LN('M6 44L20 10', '#7d4b18', 3) + LN('M20 10Q44 6 46 26', '#fff', 1.5) + C(46, 27, 3.5, '#ff5a4c') + FISH(34, 37, '#14405f')), '魚の影をねらって、上へはじく', '近くに落とすと、その魚が寄ってきます', 'Flick up toward a fish shadow', 'Land near it and that fish swims over'],
       [BG('#2f6fa8', C(24, 22, 5, '#ff5a4c') + LN('M12 30q12 6 24 0', '#bfe4ff', 2) + T(48, 32, 26, '!', '#ffe27a')), 'ウキがしずんだら、すぐタップ', '早すぎても遅すぎても、にげられます', 'When the float sinks, tap at once', 'Too early or too late and it gets away'],
-      [BG('#2f6fa8', FISH(22, 32, '#ffb347') + R(10, 8, 44, 8, 4, '#fff') + R(10, 8, 22, 8, 4, '#4cc38a') + R(44, 8, 10, 8, 4, '#ff5a4c')), 'おしつづけて巻く。赤くなったら、はなす', '釣れた魚は「ずかん」に集まります', 'Hold to reel; let go when it turns red', 'Your catch is kept in the fish book'],
+      [BG('#2f6fa8', FISH(22, 32, '#ffb347') + R(10, 8, 44, 8, 4, '#fff') + R(10, 8, 22, 8, 4, '#4cc38a') + R(44, 8, 10, 8, 4, '#ff5a4c')), 'おしつづけて巻く。走ったら、矢印のほうへすべらせる', '赤くなったら、はなせばだいじょうぶ', 'Hold to reel; slide toward the arrow when it runs', 'If the bar turns red, just let go'],
     ],
     crates: [
       [BG('#8d94a8', R(4, 14, 56, 20, 2, '#f1e6cf') + C(14, 24, 6, '#3f7fd6') + EYES(15, 23) + CRATE(24, 17.5) + AR(41, 24, 56, 24, '#d2741a')), '箱は、押すだけ。引けません', '矢印・十字ボタン・盤をなぞって歩きます', 'You can push crates, never pull', 'Walk with arrows, the D-pad or a swipe'],

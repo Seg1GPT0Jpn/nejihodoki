@@ -51,12 +51,14 @@ async function catchOne(s, how, fi, speed) {
     if (how === 'keys') on ? await p.keyboard.down('Space') : await p.keyboard.up('Space');
     else if (how === 'mouse') { if (on) { await p.mouse.move(cx, box.y + box.height * 0.5); await p.mouse.down(); } else await p.mouse.up(); }
     else { cdp = cdp || await p.context().newCDPSession(p); await cdp.send('Input.dispatchTouchEvent', { type: on ? 'touchStart' : 'touchEnd', touchPoints: on ? [{ x: cx, y: box.y + box.height * 0.5 }] : [] }); } };
+  for (let tries = 0; tries < 6; tries++) { // たもを外したら、ゲームのとおり もう一度巻く
   while (Date.now() - t0 < 120000) {
     const a2 = await st(p); if (a2.st !== 'fight') break; const f = a2.fight; const safe = f.phase === 'rest' || f.phase === 'leap' || (f.phase === 'surge' && false);
     await press(f.phase === 'rest' && f.T < 0.8); await sleep(p, 40);
   }
   await press(false);
   const t1 = Date.now(); while (Date.now() - t1 < 15000) { const a3 = await st(p); if (a3.st !== 'net') break; const n = a3.fight && a3.fight.net; if (n && Math.abs(n.pos - n.c) < n.zw / 2 * 0.55) { if (how === 'keys') await p.keyboard.press('Space'); else if (how === 'mouse') { await p.mouse.move(cx, box.y + box.height * 0.5); await p.mouse.down(); await p.mouse.up(); } else await p.touchscreen.tap(cx, box.y + box.height * 0.5); await sleep(p, 100); } else await sleep(p, 20); }
+  const a4 = await st(p); if (a4.st !== 'fight') break; }
   await wait(p, () => __kb.state().ov === 'catch', null, 15000);
   await p.evaluate(() => __fishing.speed(1));
   return st(p);
@@ -95,9 +97,9 @@ async function castTest(env) {
 async function zukanTest(env) {
   console.log('6. the book opens, filters and shows details');
   const s = await open(env, {}); const p = s.page; await p.click('#nZk'); let a = await st(p);
-  check('book opens', a.ov === 'zukan', a.ov); const cards = await p.locator('#zkGrid .card').count(); check('150 cards in the book', cards === 150, cards);
-  const unk = await p.locator('#zkGrid .card.unk').count(); check('fixture shows caught and unknown cards', unk > 0 && unk < 150, unk);
-  await shot(p, '06-zukan'); await p.selectOption('#zkSel', '0'); const c0 = await p.locator('#zkGrid .card').count(); check('filter by place narrows the list', c0 > 5 && c0 < 150, c0);
+  check('book opens', a.ov === 'zukan', a.ov); const cards = await p.locator('#zkGrid .card').count(); check('250 cards in the book', cards === 250, cards);
+  const unk = await p.locator('#zkGrid .card.unk').count(); check('fixture shows caught and unknown cards', unk > 0 && unk < 250, unk);
+  await shot(p, '06-zukan'); await p.selectOption('#zkSel', '0'); const c0 = await p.locator('#zkGrid .card').count(); check('filter by place narrows the list', c0 > 5 && c0 < 250, c0);
   await p.locator('#zkGrid .card:not(.unk)').first().click(); check('a card opens its detail', (await p.textContent('#ovPanel')).length > 60 && await p.locator('#cDet').count() === 1);
   await shot(p, '06-detail'); await p.click('#dBack'); check('back to the book', await p.locator('#zkGrid').count() === 1);
   await p.keyboard.press('Escape'); a = await st(p); check('Esc closes the book', a.ov === '', a.ov); await s.close();
@@ -185,13 +187,36 @@ async function mapTest(env) {
   const k = await p.locator('#ovPanel [data-loc]:not([disabled])').first().getAttribute('data-loc'); await p.locator('#ovPanel [data-loc]:not([disabled])').first().click(); const a = await st(p); check('choosing a place changes it', a.loc === +k && a.ov === '', a.loc); await s.close();
 }
 
+// 水の中の影をねらう → その魚が来る。横へ走ったら逆へたおす。ぬしは2回あばれる
+async function shadowTest(env) {
+  console.log('14. shadows: aim at one and that fish comes; lean away from the run; combo; the lord');
+  for (const [how, vp] of [['mouse', 'se2'], ['touch', 'se1']]) {
+    const s = await open(env, { vp, touch: how === 'touch' }), p = s.page, cdp = how === 'touch' ? await p.context().newCDPSession(p) : null; await sleep(p, 300);
+    const box = await p.locator('#scene').boundingBox(), cx = box.x + box.width / 2, y0 = box.y + box.height * 0.85;
+    const to = async (x, y, kind) => { if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: kind === 'down' ? 'touchStart' : kind === 'up' ? 'touchEnd' : 'touchMove', touchPoints: kind === 'up' ? [] : [{ x, y }] }); else if (kind === 'down') { await p.mouse.move(x, y); await p.mouse.down(); } else if (kind === 'up') await p.mouse.up(); else await p.mouse.move(x, y); };
+    const want = await p.evaluate(() => { const S = __fishing.S, L = S.sh.list, E = __fishing.E, q = L[2]; L.forEach((o, k) => { if (k !== 2) { o.x = o.tx = -0.95; o.f = o.tf = 0.12; o.tt = 99; } }); q.x = q.tx = 0.5; q.f = q.tf = E.farOf(E.castDistance(0.7, __fishing.save.g.r)); q.tt = 99; q.a = 1; q.life = 99; q.gold = true; return { n: L.length, fi: q.fi, cm10: q.cm10 }; });
+    check(`${how}: five shadows swim in the water`, want.n === 5, want); await shot(p, '14-' + how + '-shadows');
+    await to(cx, y0, 'down'); for (let k = 1; k <= 6; k++) await to(cx + box.width * 0.3 * 0.5 * k / 6, y0 - box.height * 0.5 * 0.7 * k / 6, 'move'); await to(0, 0, 'up');
+    await wait(p, () => __kb.state().st === 'wait', null, 6000); const a = await st(p); check(`${how}: the fish I aimed at comes to the float`, a.plan.fi === want.fi && a.plan.cm10 === want.cm10, { want, plan: a.plan }); await sleep(p, 900); await shot(p, '14-' + how + '-coming');
+    await wait(p, () => __kb.state().st === 'bite', null, 20000); await to(cx, box.y + box.height * 0.5, 'down'); await to(0, 0, 'up'); await wait(p, () => __kb.state().st === 'fight', null, 4000);
+    await p.evaluate(() => { const f = __fishing.S.f; f.stam = 1; f.dist = Math.max(f.dist, 14); f.phase = 'rest'; f.pt = 0.4; }); let good = 0, slips = 0, x = cx, down = false, snap = false; const my = box.y + box.height * 0.5, t0 = Date.now();
+    while (Date.now() - t0 < 60000) { const b = await st(p); if (b.st !== 'fight') break; if (!down) { await to(cx, my, 'down'); x = cx; down = true; } const f = b.fight; slips = f.slips; if ((f.phase === 'warn' || f.phase === 'surge') && f.side && f.lean * f.side > -0.9) { x = Math.max(box.x + 6, Math.min(box.x + box.width - 6, x - f.side * 60)); await to(x, my, 'move'); } if (f.phase === 'surge' && f.lean * f.side < -0.3) { good++; if (!snap) { snap = true; await shot(p, '14-' + how + '-lean'); } } await sleep(p, 30); }
+    if (down) await to(0, 0, 'up'); const e = await st(p); check(`${how}: sliding the finger away from the run leans the rod while still reeling`, good > 0, { good, slips }); check(`${how}: the fight ends at the net`, e.st === 'net', e.st);
+    const t1 = Date.now(); while (Date.now() - t1 < 20000) { const b = await st(p); if (b.st === 'catch' || b.ov === 'catch') break; if (b.st === 'fight') { await p.evaluate(() => { __fishing.S.f.dist = 1.5; __fishing.S.f.stam = 0; }); await p.keyboard.down('Space'); await sleep(p, 300); await p.keyboard.up('Space'); continue; } const n = b.fight && b.fight.net; if (n && Math.abs(n.pos - n.c) < n.zw * 0.25) { await to(cx, my, 'down'); await to(0, 0, 'up'); await sleep(p, 120); } else await sleep(p, 16); }
+    await wait(p, () => __kb.state().ov === 'catch', null, 5000); const txt = await p.textContent('#ovPanel'); check(`${how}: the card names the golden shadow bonus`, /コイン3倍/.test(txt), txt.slice(0, 200)); await sleep(p, 300); await shot(p, '14-' + how + '-card'); await p.keyboard.press('Enter');
+    check(`${how}: no page errors`, s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
+  }
+  const s = await open(env, {}), p = s.page, L = E.FISH.findIndex(f => f.boss && f.loc[0] === 0); await p.evaluate(() => { __fishing.setSave(Object.assign(__fishing.save, { lc: 0, g: { r: 4, e: 4, n: 4, u: 0, a: [0, 0, 0, 0, 0], sb: 0, sl: -1 } })); });
+  let seen = 0; const cd = setInterval(() => p.evaluate(() => { const f = __fishing.S.f; window.__bu = Math.max(window.__bu || 0, f ? f.bursts : 0); }).catch(() => {}), 60); const a = await catchOne(s, 'keys', L, 3); clearInterval(cd); seen = await p.evaluate(() => Math.max(window.__bu, __fishing.S.f ? __fishing.S.f.bursts : 0)); check('the lord breaks away twice, then is landed', seen === 2 && a.last.fi === L, { seen, last: a.last }); check('the card says it is the lord', /ぬし/.test(await p.textContent('#ovPanel'))); await shot(p, '14-lord'); await s.close();
+}
+
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const srv = await server.start(); const browser = await B.launch();
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now();
   const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, keys: keysTest, cast: castTest, mouse: e => oneCatch(e, 'mouse', 'mouse (drag up to cast, click to hook, hold to reel)', 'se2', false), touch: e => oneCatch(e, 'touch', 'touch (tap, hold)', 'se1', true), kbcatch: e => oneCatch(e, 'keys', 'keyboard', 'se2', false), zukan: zukanTest, shop: shopTest, map: mapTest, orders: ordersTest, aquarium: aquariumTest, away: awayTest, english, themes, layouts };
+  const all = { first, keys: keysTest, cast: castTest, mouse: e => oneCatch(e, 'mouse', 'mouse (drag up to cast, click to hook, hold to reel)', 'se2', false), touch: e => oneCatch(e, 'touch', 'touch (tap, hold)', 'se1', true), kbcatch: e => oneCatch(e, 'keys', 'keyboard', 'se2', false), zukan: zukanTest, shop: shopTest, map: mapTest, orders: ordersTest, aquarium: aquariumTest, away: awayTest, english, themes, layouts, shadow: shadowTest };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

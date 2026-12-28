@@ -86,7 +86,7 @@
     return RW[f.r] * ((f.time >> env.t) & 1 ? 1 : 0.18) * ((f.wx >> env.wx) & 1 ? 1 : 0.45) * ((f.season >> env.season) & 1 ? 1 : 0.2) * dietMult(f, gear);
   }
   function biteTable(env, loc, gear) {
-    const out = []; for (const f of FISH) if (f.loc.includes(loc)) out.push({ i: f.i, w: fishWeight(f, env, gear) });
+    const out = []; for (const f of FISH) if (f.loc.includes(loc) && !f.boss) out.push({ i: f.i, w: fishWeight(f, env, gear) }); // ぬしは表に入らない（魚影でだけ現れる）
     return out;
   }
   function pickFish(rnd, env, loc, gear, maxR) {
@@ -114,6 +114,7 @@
     const lure = g.sl != null && g.sl >= 0 ? LURES[g.sl] : null;
     const cm10 = opt.cm10 || rollSize(r, f, lure ? lure.big : 0);
     let wait = (2.5 + r() * 6.5) * (lure ? lure.wait : 1) * (1 + 0.1 * (f.r - 1)); wait = Math.max(1.6, wait);
+    if (opt.swim != null) wait = opt.swim * (lure ? 0.5 + 0.5 * lure.wait : 1) + { n: 1.9, y: 3.2, s: 0.7, d: 0.25 }[f.bite]; // 魚影が寄ってくる時間＋つんつん
     const wide = opt.wide ? 2 : 1, rodP = (RODS[g.r | 0] || RODS[0]).power;
     const win = (HOOKWIN[f.bite] + 0.08 * (rodP - 1)) * wide;
     let taps = [];
@@ -121,6 +122,23 @@
     taps = taps.filter(t => t > 0.4);
     return { fi, cm10, wait, taps, winStart: wait, winEnd: wait + win, win, seed: (r() * 4294967296) >>> 0 };
   }
+  // ---------- 魚影（水の中に見えている魚。x -1〜1＝左右、f 0〜1＝手前〜沖） ----------
+  // 投げたウキの近く（SEE）にいる影が気づいて寄ってくる。形と大きさで何の魚か見当がつく。金色の影＝その魚の大物（コイン3倍）。
+  const SEE = 0.36, NUSHI_KINDS = 8, NUSHI_P = 0.07, GOLD_P = 0.045, farOf = d => clamp((d - 4) / 36, 0, 1);
+  const kindsAt = (s, loc) => { let n = 0; for (const f of FISH) if (!f.boss && f.loc.includes(loc) && zHas(s, f.i)) n++; return n; };
+  function shoalNew(seed, env, loc, gear, o) { o = o || {}; const sh = { rs: seed >>> 0, env, loc, gear, reach: Math.max(0.3, o.reach == null ? 1 : o.reach), nushi: !!o.nushi, list: [] }; for (let k = 0; k < (o.n || 5); k++) { shoalSpawn(sh); sh.list[k].a = 1; sh.list[k].life *= 0.4 + 0.6 * rnd(sh); } return sh; }
+  function shoalSpawn(sh, at) {
+    const boss = sh.nushi && !sh.list.some(q => FISH[q.fi].boss) && rnd(sh) < NUSHI_P, fi = boss ? FISH.findIndex(f => f.boss && f.loc.includes(sh.loc)) : pickFish(() => rnd(sh), sh.env, sh.loc, sh.gear), f = FISH[fi];
+    let cm10 = rollSize(() => rnd(sh), f, 0); const gold = !boss && rnd(sh) < GOLD_P; if (gold) cm10 = Math.round((f.min + (f.max - f.min) * (0.86 + 0.14 * rnd(sh))) * 10);
+    const u = Math.min(1, rnd(sh) * 0.85 + 0.06 * (f.r - 1)), q = { fi, cm10, gold, x: rnd(sh) * 2 - 1, f: 0.12 + u * (sh.reach - 0.12), tx: 0, tf: 0, tt: 0, dir: rnd(sh) < 0.5 ? 1 : -1, sp: 0.05 + 0.05 * rnd(sh), a: 0, life: 35 + 45 * rnd(sh), prey: false }; q.tx = q.x; q.tf = q.f;
+    if (at == null) sh.list.push(q); else sh.list[at] = q; return q;
+  }
+  function shoalStep(sh, dt) {
+    sh.list.forEach((q, k) => { if (q.prey) { q.a = Math.min(1, q.a + dt * 2); return; } q.life -= dt; q.a = clamp(q.a + (q.life < 0 ? -dt : dt) * 0.8, 0, 1); if (q.life < 0 && q.a <= 0) { shoalSpawn(sh, k); return; }
+      q.tt -= dt; if (q.tt <= 0) { q.tt = 2 + rnd(sh) * 4; q.tx = clamp(q.x + (rnd(sh) - 0.5) * 1.1, -1, 1); q.tf = clamp(q.f + (rnd(sh) - 0.5) * 0.3, 0.12, sh.reach); }
+      const dx = q.tx - q.x, df = q.tf - q.f, d = Math.hypot(dx, df); if (d > 0.02) { const v = q.sp * (q.flee ? 6 : 1) * dt; q.x += dx / d * Math.min(d, v * 1.6); q.f += df / d * Math.min(d, v); if (Math.abs(dx) > 0.03) q.dir = dx > 0 ? 1 : -1; } });
+  }
+  function shoalNear(sh, x, f) { let best = -1, bd = SEE; sh.list.forEach((q, k) => { if (q.a < 0.4 || q.life < 0) return; const d = Math.hypot((q.x - x) * 0.8, (q.f - f) * 1.2); if (d < bd) { bd = d; best = k; } }); return best < 0 ? null : { k: best, d: bd }; }
   // 合わせ：t は投げてからの秒。'early'（早すぎ）| 'hook' | 'late'
   function hookResult(plan, t) { if (t < plan.winStart - 0.12) return 'early'; if (t <= plan.winEnd) return 'hook'; return 'late'; }
 
@@ -132,7 +150,7 @@
     opt = opt || {}; const f = FISH[fi], g = gear || {}, rod = RODS[g.r | 0] || RODS[0], reel = REELS[g.e | 0] || REELS[0], line = LINES[g.n | 0] || LINES[0];
     const fr = sizeFrac(f, cm10), p = Math.min(10, f.pow + 1.5 * fr), fp = FIGHT[f.fight], wide = !!opt.wide;
     const d0 = clamp(opt.dist != null ? opt.dist : 12, 4, 40);
-    const st = { fi, cm10, p, wide, fight: f.fight, d0, dist: d0, maxDist: d0 * 1.6 + 8, stam: 1, load: 0, T: 0, phase: 'rest', pt: 0, t: 0, slips: 0, slipT: 0, guard: 0, rs: seed >>> 0, status: 'fight', net: null, reelOn: false,
+    const st = { fi, cm10, p, wide, fight: f.fight, d0, dist: d0, maxDist: d0 * 1.6 + 8, stam: 1, load: 0, T: 0, phase: 'rest', pt: 0, t: 0, slips: 0, slipT: 0, guard: 0, rs: seed >>> 0, seed: seed >>> 0, side: 0, lean: 0, nw: 0, boss: !!f.boss, bursts: 0, status: 'fight', net: null, reelOn: false,
       ls: line.str, rodP: rod.power, speed: 2.3 * reel.speed, reelF: 0.34 + 0.05 * rod.power, restF: 0.08 + 0.02 * p,
       surgeF: (0.28 + 0.1 * p) * (1 - 0.03 * rod.power) * fp.mult * (wide ? 0.88 : 1), runSpeed: 0.5 + 0.2 * p, drain: 0.12 * (1 + 0.12 * rod.power) / (1 + 0.09 * p) * fp.drain, nextRest: true };
     st.pt = 0.8; return st;
@@ -140,7 +158,7 @@
   function rnd(st) { st.rs = (st.rs + 0x6D2B79F5) >>> 0; let t = st.rs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
   function nextPhase(st, ev) {
     const fp = FIGHT[st.fight];
-    if (st.phase === 'rest') { st.phase = 'warn'; st.pt = fp.warn * (st.wide ? 1.8 : 1); ev.push('warn'); }
+    if (st.phase === 'rest') { st.phase = 'warn'; st.pt = fp.warn * (st.wide ? 1.8 : 1); st.side = hash32(st.seed + ':' + st.nw++) & 1 ? 1 : -1; ev.push('warn'); }
     else if (st.phase === 'warn') { st.phase = 'surge'; st.pt = fp.surge; ev.push('surge'); }
     else if (st.phase === 'surge' && fp.leap) { st.phase = 'leap'; st.pt = fp.leap; ev.push('leap'); }
     else { st.phase = 'rest'; st.pt = fp.rest[0] + rnd(st) * (fp.rest[1] - fp.rest[0]); ev.push('rest'); }
@@ -152,16 +170,20 @@
     if (st.slipT > 0) st.slipT -= dt; if (st.guard > 0) st.guard -= dt;
     const reel = !!held && st.slipT <= 0; st.reelOn = reel;
     const surge = st.phase === 'surge', leap = st.phase === 'leap';
-    const pull = surge ? st.surgeF : leap ? 0 : st.phase === 'warn' ? st.restF * 1.3 : st.restF;
+    // さおを、魚が走る向き（side）と逆へたおすと、引きを受けながら巻き続けられる
+    const good = surge && st.lean * st.side < -0.3; st.good = good;
+    const pull = good ? Math.max(0.1, Math.min(st.surgeF * 0.7, 0.86 * st.ls - (reel ? st.reelF : 0))) : surge ? st.surgeF : leap ? 0 : st.phase === 'warn' ? st.restF * 1.3 : st.restF;
     const target = pull + (reel ? (leap ? st.reelF * 0.2 : st.reelF) : 0);
     st.load += (target - st.load) * (1 - Math.exp(-7 * dt));
     if (st.guard > 0) st.load = Math.min(st.load, 0.9 * st.ls);
     st.T = st.load / st.ls;
     if (st.T >= 1) { st.slips++; st.load = 0.3 * st.ls; st.T = 0.3; st.slipT = st.wide ? 0.5 : 0.9; st.guard = 1.2; st.dist += st.wide ? 0.6 : 1.5; st.stam = Math.min(1, st.stam + 0.05); ev.push('slip'); }
-    if (reel && !leap) st.dist -= st.speed * (0.3 + 0.7 * (1 - st.stam)) * (surge ? 0.35 : 1) * dt;
-    if (surge) st.dist += st.runSpeed * (reel ? 0.55 : 1) * (st.wide ? 0.7 : 1) * dt;
-    if (reel && st.T > 0.2 && st.T < 0.92) st.stam = Math.max(0, st.stam - st.drain * (surge ? 1.4 : 1) * dt);
+    if (reel && !leap) st.dist -= st.speed * (0.3 + 0.7 * (1 - st.stam)) * (good ? 0.7 : surge ? 0.35 : 1) * dt;
+    if (surge) st.dist += st.runSpeed * (good ? 0.2 : reel ? 0.55 : 1) * (st.wide ? 0.7 : 1) * dt;
+    if (reel && st.T > 0.2 && st.T < 0.92) st.stam = Math.max(0, st.stam - st.drain * (good ? 2.4 : surge ? 1.4 : 1) * dt);
     else if (!reel) st.stam = Math.min(1, st.stam + 0.012 * dt);
+    // ぬしは、すくわれる前に2回あばれて沖へ走る
+    if (st.boss && st.bursts < 2 && st.dist <= NET_AT + 0.5) { st.bursts++; st.dist = Math.min(st.maxDist * 0.85, st.d0 * 0.5 + 3); st.stam = Math.min(1, st.stam + 0.4); st.phase = 'warn'; st.pt = 0.6; st.side = -(st.side || 1); ev.push('burst'); }
     if (st.dist <= NET_AT) { st.dist = NET_AT; st.status = 'net'; const zw = Math.max(0.22, 0.4 - 0.018 * st.p) * (st.wide ? 1.6 : 1); st.net = { pos: 0, dir: 1, c: 0.25 + rnd(st) * 0.5, zw, miss: 0 }; ev.push('net'); }
     else if (!st.wide && st.dist > st.maxDist) { st.status = 'escaped'; ev.push('escape'); }
     else if (st.wide && st.dist > st.maxDist) st.dist = st.maxDist;
@@ -319,7 +341,7 @@
   }
   function applyOffline(s, list) { let coins = 0, fresh = 0; for (const c of list) { const r = recordCatch(s, c.i, c.cm10, null, c.loc, OFF.sell); coins += r.coins; if (r.isNew) fresh++; s.stats.away++; } return { coins, fresh }; }
 
-  const api = { FISH, N, LOCATIONS, LOC_ORDER, RODS, REELS, LINES, BAITS, LURES, DECOR, hash32, rng, clamp, envAt, RW, biteTable, fishWeight, pickFish, fitNow, rollSize, sizeFrac, sellValue, castDistance, planBite, hookResult, HOOKWIN,
+  const api = { FISH, N, LOCATIONS, LOC_ORDER, RODS, REELS, LINES, BAITS, LURES, DECOR, hash32, rng, clamp, envAt, RW, biteTable, fishWeight, pickFish, fitNow, rollSize, sizeFrac, sellValue, castDistance, planBite, farOf, SEE, NUSHI_KINDS, kindsAt, shoalNew, shoalSpawn, shoalStep, shoalNear, hookResult, HOOKWIN,
     FIGHT, NET_AT, fightInit, fightStep, netTick, netPress, botHold, botFight, zHas, zSet, zCount, ZW, newSave, sanitize, derive, locUnlocked, gearOf, recordCatch, buy, ORDER_TYPES, dailyOrders, orderText, orderProgress, ensureOrders, orderDone, claimOrder,
     BOTS, TOUR_ROUNDS, TOUR_REWARD, weekKey, dayNum, dayKey, tournamentLoc, botScores, tournamentRank, finishTournament, OFF, offlineInterval, offlineCount, offlineCatches, applyOffline };
   if (typeof module === 'object' && module && module.exports) module.exports = api;

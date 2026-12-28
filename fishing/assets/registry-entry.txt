@@ -3,7 +3,7 @@
       id: 'fishing', order: 31, path: 'fishing/', added: '2026-11-26',
       title: { ja: 'のんびり釣り', en: 'Easy Fishing' },
       short: { ja: 'のんびり釣り', en: 'Easy Fishing' },
-      desc: { ja: '投げて、待って、合わせて、巻いて、たもですくう、のんびり釣りゲーム。12の釣り場（ため池・川・みなと・潮だまり・氷の穴・月夜の湖・さんご礁・深海…）で、時間・天気・季節によって釣れる魚がかわります。実在の魚をもとにした絵と短い解説つきの150種のずかんを集めよう（架空の生きものはそう書いてあります）。さお・リール・糸・えさ・ルアーを買いそろえ、毎日のオーダーと毎週のボット大会に挑戦、水そうで釣った魚をかざれます。るすの間も少し釣れます（上限あり）。', en: 'A relaxed fishing game: cast, wait, set the hook, reel, and net. Twelve places (pond, river, harbour, tide pools, ice hole, moonlit lake, coral reef, deep sea and more) where the real time of day, weather and season change what bites. Fill a 150-kind Fish Book with original art and short natural-history notes (invented creatures are clearly labelled). Upgrade rods, reels, lines, baits and lures, take daily orders and a weekly tournament against bots, and show off your catches in an aquarium. You even catch a few while away (capped).' },
+      desc: { ja: '投げて、待って、合わせて、巻いて、たもですくう、のんびり釣りゲーム。12の釣り場（ため池・川・みなと・潮だまり・氷の穴・月夜の湖・さんご礁・深海…）で、時間・天気・季節によって釣れる魚がかわります。実在の魚をもとにした絵と短い解説つきの250種のずかんを集めよう（架空の生きものはそう書いてあります）。さお・リール・糸・えさ・ルアーを買いそろえ、毎日のオーダーと毎週のボット大会に挑戦、水そうで釣った魚をかざれます。るすの間も少し釣れます（上限あり）。', en: 'A relaxed fishing game: cast, wait, set the hook, reel, and net. Twelve places (pond, river, harbour, tide pools, ice hole, moonlit lake, coral reef, deep sea and more) where the real time of day, weather and season change what bites. Fill a 250-kind Fish Book with original art and short natural-history notes (invented creatures are clearly labelled). Upgrade rods, reels, lines, baits and lures, take daily orders and a weekly tournament against bots, and show off your catches in an aquarium. You even catch a few while away (capped).' },
       label: { ja: '釣りずかん', en: 'Fishing & collecting' },
       genres: ['simulation'], tags: ['2d', 'relax', 'casual', 'idle', 'upgrades', 'daily', 'explore'],
       keywords: { ja: ['釣り', 'つり', 'フィッシング', '魚', 'ずかん', '図鑑', '放置', 'のんびり', 'さお', 'ルアー', '水族館', '水そう', '大会', '集める'], en: ['fishing', 'fish', 'angling', 'collection', 'fish book', 'zukan', 'idle', 'relaxing', 'rod', 'lure', 'aquarium', 'tournament', 'collect'] },
@@ -13,12 +13,12 @@
       // realtime (the float waits, the fight runs), so pause: true; away time is tallied once on return (capped). No online battle
       flags: { ranking: true, achievements: true, daily: true, versus: false, pause: true, stages: false },
       versus: null,
-      // ranking = kinds collected in the Fish Book (derived from the bitset every save), at most 150
-      score: { unit: { ja: '種', en: 'kinds' }, fmt: { ja: 'ずかん {n} / 150 種', en: 'Book {n} / 150' }, order: 'desc', cap: 150, maxRate: null },
+      // ranking = kinds collected in the Fish Book (derived from the bitset every save), at most 250
+      score: { unit: { ja: '種', en: 'kinds' }, fmt: { ja: 'ずかん {n} / 250 種', en: 'Book {n} / 250' }, order: 'desc', cap: 250, maxRate: null },
       rankSource: { key: 'kusoge.fishing.save', paths: ['zc'], agg: 'first', offset: 0 },
-      record: { key: 'kusoge.fishing.save', paths: ['zc'], agg: 'first', min: 1, num: true, tpl: { ja: 'ずかん {n}/150', en: 'Book {n}/150' } },
+      record: { key: 'kusoge.fishing.save', paths: ['zc'], agg: 'first', min: 1, num: true, tpl: { ja: 'ずかん {n}/250', en: 'Book {n}/250' } },
       keys: {
-        'kusoge.fishing.save': '{ v:1, zc（ずかんに載った種の数＝ランキング。z から毎回計算し直す）, z:[5つの整数]（ずかんのビット列。30ビットずつ、番号＝fish.js の並び順）, b:{ "<番号>": 自己ベストの大きさ（cm×10）}, coins, g:{ r（さお 0〜4）, e（リール 0〜4）, n（糸 0〜4）, u（ルアーのビット）, a:[えさの残り×5], sb（いまのえさ）, sl（いまのルアー -1=なし）}, lc（いまの釣り場）, lm（行ったことのある釣り場のビット）, q:{ k（日付 YYYYMMDD）, o:[[種類,必要数,引数,ほうび]×3], p（進み）, d（受け取り済み）, sp（きょう釣った種）}, tn:{ k（大会の週の月曜 YYYYMMDD）, loc, r（投げた回数）, s（合計 cm×10）, done（順位 0=まだ）, w（優勝回数）, bt（最高順位）}, aq:{ f:[水そうの魚の番号]（12まで）, d（かざりのビット）}, set:{ clk（時間 0=実時間 1=ゲーム時計 2〜5=朝昼夕夜）, sn（季節 0=実際 1〜4）, wide（ゆったり）, vib（バイブ）, off（るすの釣り）}, ts（最後に保存した時刻 ms。るすの間の釣りの計算に使う）, stats:{ catches, casts, big, rare, r5, night, rain, orders, earned, away, locs, bought }, tut }',
+        'kusoge.fishing.save': '{ v:1, zc（ずかんに載った種の数＝ランキング。z から毎回計算し直す）, z:[9つの整数]（ずかんのビット列。30ビットずつ、番号＝fish.js の並び順）, b:{ "<番号>": 自己ベストの大きさ（cm×10）}, coins, g:{ r（さお 0〜4）, e（リール 0〜4）, n（糸 0〜4）, u（ルアーのビット）, a:[えさの残り×5], sb（いまのえさ）, sl（いまのルアー -1=なし）}, lc（いまの釣り場）, lm（行ったことのある釣り場のビット）, q:{ k（日付 YYYYMMDD）, o:[[種類,必要数,引数,ほうび]×3], p（進み）, d（受け取り済み）, sp（きょう釣った種）}, tn:{ k（大会の週の月曜 YYYYMMDD）, loc, r（投げた回数）, s（合計 cm×10）, done（順位 0=まだ）, w（優勝回数）, bt（最高順位）}, aq:{ f:[水そうの魚の番号]（12まで）, d（かざりのビット）}, set:{ clk（時間 0=実時間 1=ゲーム時計 2〜5=朝昼夕夜）, sn（季節 0=実際 1〜4）, wide（ゆったり）, vib（バイブ）, off（るすの釣り）}, ts（最後に保存した時刻 ms。るすの間の釣りの計算に使う）, stats:{ catches, casts, big, rare, r5, night, rain, orders, earned, away, locs, bought }, tut }',
         'kusoge.fishing.howto': 'ルールを見た（\'1\'）',
       },
       // the book (bit sets), bests, coins, gear tiers, counters and the clock only grow (bor / max); the look in use, settings, daily orders and the equipped bait are whole values (newest)

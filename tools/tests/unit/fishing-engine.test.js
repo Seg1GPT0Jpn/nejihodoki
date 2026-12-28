@@ -11,9 +11,9 @@ const TZ = -540; // JST
 const at = (y, m, d, h) => Date.UTC(y, m - 1, d, h, 0) - TZ * 60000 * -1 * 0 + 0 - 0; // UTC ms（tz は envAt に渡す）
 const jst = (y, m, d, h) => Date.UTC(y, m - 1, d, h, 0) + TZ * 60000; // JST の壁時計 → ms
 
-test('data: exactly 150 fish with unique keys, ja/en names and notes, sane sizes/rarity/power, English has no Japanese, Japanese has Japanese', () => {
-  eq(FISH.length, 150); eq(F.COUNT, 150); const keys = new Set(FISH.map(f => f.key)); eq(keys.size, 150);
-  const enNames = new Set(FISH.map(f => f.en)), jaNames = new Set(FISH.map(f => f.ja)); eq(enNames.size, 150, 'English names are unique'); eq(jaNames.size, 150, 'Japanese names are unique');
+test('data: exactly 250 fish with unique keys, ja/en names and notes, sane sizes/rarity/power, English has no Japanese, Japanese has Japanese', () => {
+  eq(FISH.length, 250); eq(F.COUNT, 250); const keys = new Set(FISH.map(f => f.key)); eq(keys.size, 250);
+  const enNames = new Set(FISH.map(f => f.en)), jaNames = new Set(FISH.map(f => f.ja)); eq(enNames.size, 250, 'English names are unique'); eq(jaNames.size, 250, 'Japanese names are unique');
   FISH.forEach((f, i) => {
     eq(f.i, i); ok(/^[a-z]+$/.test(f.key), 'key ' + f.key); ok(f.ja && f.en && f.noteJa && f.noteEn, 'texts ' + f.key); ok(!JP.test(f.en + f.noteEn), 'English text has Japanese: ' + f.key); ok(JP.test(f.ja) && JP.test(f.noteJa), 'Japanese text: ' + f.key);
     ok(f.noteJa.length >= 12 && f.noteJa.length <= 120 && f.noteEn.length >= 25 && f.noteEn.length <= 220, 'note length ' + f.key + ' ' + f.noteJa.length + '/' + f.noteEn.length);
@@ -28,7 +28,7 @@ test('data: every fish has valid art parameters; the full art and the silhouette
   const full = new Set(), sil = new Set();
   for (const f of FISH) { const a = f.art; ok(SH.has(a.shape) && TAIL.has(a.tail) && FIN.has(a.fin) && EXT.has(a.ext) && PAT.has(a.pat), 'parts ' + f.key); ok(a.L >= 4 && a.L <= 30 && a.D >= 2 && a.D <= 14, 'proportions ' + f.key); for (const c of [a.c1, a.c2, a.c3]) ok(/^#[0-9a-f]{3}$/.test(c), 'colour ' + f.key + c);
     full.add(JSON.stringify(a)); sil.add([a.shape, a.L, a.D, a.tail, a.fin, a.ext].join()); }
-  eq(full.size, 150); eq(sil.size, 150, 'distinct silhouettes');
+  eq(full.size, 250); eq(sil.size, 250, 'distinct silhouettes');
   eq(new Set(FISH.map(f => f.art.shape)).size, 18, 'all 18 body plans are used');
 });
 test('data: fictional creatures are labelled and are not mistaken for real ones; "unverified" notes carry the marker; real notes make no hedged claim', () => {
@@ -48,7 +48,7 @@ test('locations: 12 places, each with >= 9 kinds; the unlock thresholds are reac
   // species reachable by only using places whose threshold is <= (kinds you could already have) — grow like a player would
   let have = new Set(); let guard = 0;
   while (guard++ < 40) { const open = E.LOCATIONS.map((l, i) => i).filter(i => have.size >= E.LOCATIONS[i].unlock); const before = have.size; for (const i of open) for (const f of per[i]) have.add(f.i); if (have.size === before) break; }
-  eq(have.size, 150, 'every kind can be reached');
+  eq(have.size, 250, 'every kind can be reached');
   for (const i of E.LOC_ORDER.slice(1)) { const need = E.LOCATIONS[i].unlock; const lower = new Set(); for (const j of E.LOC_ORDER) if (E.LOCATIONS[j].unlock < need) for (const f of per[j]) lower.add(f.i); ok(lower.size >= need + 2, E.LOCATIONS[i].id + ': ' + lower.size + ' kinds exist below its threshold ' + need); }
   eq(E.LOC_ORDER.length, 12); eq(new Set(E.LOC_ORDER).size, 12);
 });
@@ -132,28 +132,29 @@ test('reeling physics: a fish telegraphs (warn) before it pulls (surge); a jumpe
   const f = E.fightInit(0, 300, { r: 0, e: 0, n: 0 }, 1, { dist: 30 }); f.phase = 'rest'; f.pt = 99; const d0 = f.dist; for (let k = 0; k < 30; k++) E.fightStep(f, true, 1 / 30); const fresh = d0 - f.dist; f.stam = 0.1; const d1 = f.dist; for (let k = 0; k < 30; k++) E.fightStep(f, true, 1 / 30); ok(d1 - f.dist > fresh, 'a tired fish comes in faster');
   const g = E.fightInit(0, 300, { r: 0, e: 0, n: 0 }, 1, { dist: 30 }); g.phase = 'rest'; g.pt = 99; g.stam = 0.5; for (let k = 0; k < 60; k++) E.fightStep(g, false, 1 / 30); ok(g.stam > 0.5 && g.stam < 0.6, 'slow recovery ' + g.stam);
 });
-test('reeling: with the best gear the bot lands all 150 quickly; the starter gear lands the gentle ones; strong fish need a better line; wide mode is kinder; the net can be missed without loss', () => {
+test('reeling: with the best gear the bot lands all 250 quickly; the starter gear lands the gentle ones; strong fish need a better line; wide mode is kinder; the net can be missed without loss', () => {
   const best = { r: 4, e: 4, n: 4 }, start = { r: 0, e: 0, n: 0 }; let tmax = 0, startOk = 0, startLow = 0, startHigh = 0, lowN = 0, highN = 0;
   for (const f of FISH) { const cm = Math.round((f.min + f.max) / 2 * 10); const a = E.botFight(f.i, cm, best, f.i * 7 + 1); eq(a.status, 'landed', f.key + ' with the best gear'); tmax = Math.max(tmax, a.t); const b = E.botFight(f.i, cm, start, f.i * 7 + 1); if (b.status === 'landed') startOk++; if (f.pow <= 5) { lowN++; if (b.status === 'landed') startLow++; } if (f.pow >= 9) { highN++; if (b.status === 'landed') startHigh++; } }
-  ok(tmax < 40, 'best gear fights are short (' + tmax.toFixed(1) + 's)'); eq(startLow, lowN, 'power <= 5 are all landable with the starter gear'); ok(startHigh < highN, 'power >= 9 are not all landable with the starter gear'); ok(startOk >= 100 && startOk < 150, 'starter gear lands most but not all: ' + startOk);
+  ok(tmax < 40, 'best gear fights are short (' + tmax.toFixed(1) + 's)'); eq(startLow, lowN, 'power <= 5 are all landable with the starter gear'); ok(startHigh < highN, 'power >= 9 are not all landable with the starter gear'); ok(startOk >= 170 && startOk < 250, 'starter gear lands most but not all: ' + startOk);
   const mid = { r: 1, e: 1, n: 1 }; let wideBetter = 0, n = 0; for (const f of FISH.filter(x => x.pow >= 7)) { const cm = Math.round((f.min + f.max) / 2 * 10), a = E.botFight(f.i, cm, start, f.i + 3, {}), b = E.botFight(f.i, cm, start, f.i + 3, { wide: true }); n++; if (b.status === 'landed' || b.slips <= a.slips) wideBetter++; } ok(wideBetter >= n * 0.9, 'wide mode helps ' + wideBetter + '/' + n); void mid;
   const st = E.fightInit(2, 300, best, 4, { dist: 10 }); while (st.status === 'fight') E.fightStep(st, E.botHold(st), 1 / 30); eq(st.status, 'net'); st.net.pos = 0; st.net.c = 0.9; st.net.zw = 0.2; eq(E.netPress(st), 'miss'); eq(st.status, 'fight'); ok(st.dist > E.NET_AT, 'dragged back a little'); ok(st.stam <= 1);
   const w = E.fightInit(2, 300, best, 4, { dist: 10, wide: true }); while (w.status === 'fight') E.fightStep(w, E.botHold(w), 1 / 30); w.net.pos = 0; w.net.c = 0.9; w.net.zw = 0.1; eq(E.netPress(w), 'miss'); while (w.status === 'fight') E.fightStep(w, E.botHold(w), 1 / 30); w.net.pos = 0; w.net.c = 0.9; w.net.zw = 0.1; w.net.miss = 2; eq(E.netPress(w), 'landed', 'wide mode never fails the net twice');
   const ne = E.fightInit(2, 300, best, 4, { dist: 10 }); ne.status = 'net'; ne.net = { pos: 0, dir: 1, c: 0.5, zw: 0.3, miss: 0 }; for (let k = 0; k < 200; k++) { E.netTick(ne, 0.05); ok(ne.net.pos >= 0 && ne.net.pos <= 1); }
 });
 
-test('zukan bitset: set/has/count, 5 words of 30 bits, no overflow, recordCatch updates book, best size, coins and stats', () => {
-  const s = E.newSave(); eq(s.z.length, 5); for (let i = 0; i < 150; i += 7) E.zSet(s, i); eq(E.zCount(s), Math.ceil(150 / 7)); for (let i = 0; i < 150; i++) eq(E.zHas(s, i), i % 7 === 0); ok(s.z.every(w => w >= 0 && w < 2 ** 30), '30-bit words');
+test('zukan bitset: set/has/count, 9 words of 30 bits, no overflow, recordCatch updates book, best size, coins and stats', () => {
+  const s = E.newSave(); eq(s.z.length, 9); for (let i = 0; i < 250; i += 7) E.zSet(s, i); eq(E.zCount(s), Math.ceil(250 / 7)); for (let i = 0; i < 250; i++) eq(E.zHas(s, i), i % 7 === 0); ok(s.z.every(w => w >= 0 && w < 2 ** 30), '30-bit words');
   const t = E.newSave(); const r = E.recordCatch(t, 3, 55, { t: 3, wx: 2, season: 0 }, 4); ok(r.isNew && r.best && r.coins > 0); eq(t.zc, 1); eq(t.b[3], 55); eq(t.stats.catches, 1); eq(t.stats.night, 1); eq(t.stats.rain, 1); ok(t.lm & 16);
   const r2 = E.recordCatch(t, 3, 40, null, null); ok(!r2.isNew && !r2.best); eq(t.b[3], 55); const r3 = E.recordCatch(t, 3, 70, null, null); ok(r3.best && !r3.isNew); eq(t.b[3], 70); eq(t.zc, 1);
   const big = E.recordCatch(t, 4, FISH[4].max * 10, null, 0); ok(big.big); eq(t.stats.big, 1); const leg = E.newSave(), li = FISH.findIndex(f => f.r === 5); E.recordCatch(leg, li, 100, null, 0); eq(leg.stats.rare, 1); eq(leg.stats.r5, 1);
-  const all = E.newSave(); for (let i = 0; i < 150; i++) E.recordCatch(all, i, FISH[i].min * 10, null, null); eq(all.zc, 150); ok(E.LOCATIONS.every((l, i) => E.locUnlocked(all, i)));
+  const all = E.newSave(); for (let i = 0; i < 250; i++) E.recordCatch(all, i, FISH[i].min * 10, null, null); eq(all.zc, 250); ok(E.LOCATIONS.every((l, i) => E.locUnlocked(all, i)));
 });
 test('save: sanitize copes with junk, old/partial saves, out-of-range values; round-trips through JSON; ranking value zc is derived from the bitset', () => {
-  for (const bad of [null, undefined, 5, 'x', [], {}, { z: 'no' }, { z: [1, 2], b: { 999: 5, x: 3, 2: -4 }, coins: 'many', g: { r: 99, e: -3, u: 1e9, a: [1] }, set: { clk: 99 }, q: 7, tn: 'x', aq: { f: [1, 1, 200, 'a'] } }]) { const s = E.sanitize(bad); ok(s.v === 1 && s.z.length === 5 && s.coins >= 0 && s.g.r >= 0 && s.g.r <= 4 && s.set.clk >= 0 && s.set.clk <= 5 && s.aq.f.length <= 12, JSON.stringify(bad)); }
+  for (const bad of [null, undefined, 5, 'x', [], {}, { z: 'no' }, { z: [1, 2], b: { 999: 5, x: 3, 2: -4 }, coins: 'many', g: { r: 99, e: -3, u: 1e9, a: [1] }, set: { clk: 99 }, q: 7, tn: 'x', aq: { f: [1, 1, 200, 'a'] } }]) { const s = E.sanitize(bad); ok(s.v === 1 && s.z.length === 9 && s.coins >= 0 && s.g.r >= 0 && s.g.r <= 4 && s.set.clk >= 0 && s.set.clk <= 5 && s.aq.f.length <= 12, JSON.stringify(bad)); }
   const s = E.sanitize({ z: [3, 0, 0, 0, 0], b: { 5: 100 }, coins: 12.7, g: { r: 2, sl: 3 }, ts: 123 }); eq(s.zc, 3, 'the bit set and the bests both count: bit 0,1 + best of #5 -> 3'); eq(s.coins, 12); eq(s.g.sl, -1, 'a lure you do not own is not equipped'); eq(s.ts, 123);
   const t = E.newSave(); for (let i = 0; i < 20; i++) E.recordCatch(t, i * 3, 100 + i, null, i % 12); E.buy(t, 'rod', 1); const u = E.sanitize(JSON.parse(JSON.stringify(t))); deep(u, t);
-  const z = E.newSave(); z.z = [0x3fffffff, 0x3fffffff, 0x3fffffff, 0x3fffffff, 0x3fffffff]; E.derive(z); eq(z.zc, 150, 'the unused bits never count (only 150 kinds exist)');
+  const z = E.newSave(); z.z = new Array(9).fill(0x3fffffff); E.derive(z); eq(z.zc, 250, 'the unused bits never count (only 250 kinds exist)');
+  const old = E.sanitize({ v: 1, zc: 150, z: new Array(5).fill(0x3fffffff), b: { 149: 300 }, coins: 77 }); eq(old.zc, 150, 'a save from the 150-kind days keeps its whole book'); eq(old.z.length, 9); eq(old.coins, 77); ok(E.zHas(old, 149) && !E.zHas(old, 150));
 });
 test('shop: next tier only, coins are checked and nothing changes on a failed purchase, bait packs, lures, decor, one-time items', () => {
   const s = E.newSave(); s.coins = 5000; eq(E.buy(s, 'rod', 2).why, 'order'); eq(E.buy(s, 'rod', 0).why, 'owned'); ok(E.buy(s, 'rod', 1).ok); eq(s.g.r, 1); eq(s.coins, 5000 - E.RODS[1].price); const c0 = s.coins;
@@ -189,4 +190,23 @@ test('tournament: weeks start on Monday, the place is open to you, bots are fixe
   const s = E.newSave(); const rw = E.finishTournament(s, 1); eq(rw, 400); eq(s.tn.w, 1); eq(s.tn.bt, 1); eq(s.coins, 400); const rw2 = E.finishTournament(s, 6); ok(rw2 > 0 && rw2 < rw, 'last place still gets coins'); eq(s.tn.w, 1); eq(s.tn.bt, 1); eq(E.TOUR_REWARD.length, 7);
 });
 
+const ENV = { t: 1, hour: 12, season: 0, wx: 0 }, G0 = E.gearOf ? E.gearOf(E.newSave()) : { r: 0, e: 0, n: 0, sb: 0, sl: -1 };
+test('shoal: every shadow is a fish that lives there, stays on the water, is reproducible, and is replaced when it leaves', () => {
+  for (let loc = 0; loc < 12; loc++) { const a = E.shoalNew(5 + loc, ENV, loc, G0, { reach: 0.6 }), b = E.shoalNew(5 + loc, ENV, loc, G0, { reach: 0.6 }), seen = new Set(); eq(a.list.length, 5);
+    for (let k = 0; k < 6000; k++) { E.shoalStep(a, 1 / 30); E.shoalStep(b, 1 / 30); for (const q of a.list) { seen.add(q.fi); if (!FISH[q.fi].loc.includes(loc) || FISH[q.fi].boss || Math.abs(q.x) > 1.001 || q.f < 0.119 || q.f > 0.601 || q.a < 0 || q.a > 1) ok(false, 'bad shadow ' + JSON.stringify(q)); } }
+    deep(a, b); ok(seen.size >= 5, E.LOCATIONS[loc].id + ' shows changing fish ' + seen.size); }
+});
+test('shoal: a float near a shadow is noticed, a far one is not; the forced bite is that very fish and comes after the swim', () => {
+  const sh = E.shoalNew(9, ENV, 4, G0, { reach: 1 }); sh.list.forEach((q, k) => { q.x = -0.9 + k * 0.1; q.f = 0.9; }); eq(E.shoalNear(sh, 0.9, 0.2), null); const n = E.shoalNear(sh, -0.88, 0.88); eq(n.k, 0); ok(n.d < E.SEE);
+  for (let k = 0; k < 60; k++) { const q = sh.list[k % 5], p = E.planBite(k, ENV, 4, G0, { force: q.fi, cm10: q.cm10, swim: 2 }); eq(p.fi, q.fi); eq(p.cm10, q.cm10); ok(p.winStart > 2 && p.winStart < 9, 'bite time ' + p.winStart); p.taps.forEach(t => ok(t >= 0 && t < p.winStart)); }
+});
+test('lords: one in each place, never in the normal table, shown only when allowed, and they break away exactly twice', () => {
+  const L = FISH.filter(f => f.boss); eq(L.length, 12); eq(new Set(L.map(f => f.loc.join())).size, 12); L.forEach(f => eq(f.loc.length, 1));
+  for (let loc = 0; loc < 12; loc++) { ok(E.biteTable(ENV, loc, G0).every(e => !FISH[e.i].boss)); let seen = 0; for (let k = 0; k < 120; k++) { if (E.shoalNew(k, ENV, loc, G0, { nushi: true }).list.some(q => FISH[q.fi].boss && q.fi === L.find(f => f.loc[0] === loc).i)) seen++; } ok(seen > 5 && seen < 90, 'lord appears sometimes ' + seen); }
+  for (const f of L) { const st = E.fightInit(f.i, f.max * 9, { r: 4, e: 4, n: 4 }, 3, { dist: 20 }); let b = 0, g = 0; while (st.status === 'fight' && g++ < 6000) { st.lean = -st.side; b += E.fightStep(st, true, 1 / 30).filter(e => e === 'burst').length; } eq(b, 2, f.key); eq(st.status, 'net', f.key); }
+  const s = E.newSave(); eq(E.kindsAt(s, 0), 0); FISH.filter(f => f.loc.includes(0)).slice(0, 9).forEach(f => E.zSet(s, f.i)); ok(E.kindsAt(s, 0) >= E.NUSHI_KINDS);
+});
+test('leaning: against the run you can keep reeling without a slip and win sooner; with the run it is no better than before', () => {
+  let better = 0, n = 0; for (const f of FISH.filter(x => !x.boss && x.pow >= 3)) { const go = dir => { const st = E.fightInit(f.i, Math.round((f.min + f.max) * 5), { r: 2, e: 2, n: 2 }, f.i + 1, { dist: 24 }); let t = 0; while (st.status === 'fight' && t < 90) { st.lean = dir * st.side; E.fightStep(st, true, 1 / 30); t += 1 / 30; } return { t, slips: st.slips, st: st.status }; }; const a = go(-1), b = go(1), c = go(0); n++; eq(b.t, c.t, 'leaning the wrong way changes nothing'); if (a.st === 'net' && a.slips <= c.slips && (a.t < c.t || c.st !== 'net')) better++; } ok(better >= n * 0.95, better + '/' + n);
+});
 run('fishing-engine');

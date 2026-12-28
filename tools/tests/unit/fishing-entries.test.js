@@ -12,7 +12,7 @@ const ach = () => (0, eval)('({' + readText('fishing/assets/achievements-entry.t
 const fixture = () => JSON.parse(readText('tools/tests/fixtures/saves/fishing-save.json'));
 const saveOf = () => JSON.parse(fixture().storage['kusoge.fishing.save']);
 
-test('registry entry: documented fields, valid genre/tags/flags, icon paths, the SVG icon is the same as fishing/icon.svg, score cap = 150 kinds', () => {
+test('registry entry: documented fields, valid genre/tags/flags, icon paths, the SVG icon is the same as fishing/icon.svg, score cap = 250 kinds', () => {
   const g = entry(), { games: R } = fresh(); const genreIds = R.genres.map(x => x.id);
   eq(g.id, 'fishing'); eq(g.path, 'fishing/'); ok(fs.existsSync(path.join(ROOT, 'fishing/index.html')));
   for (const f of ['title', 'short', 'desc', 'label']) ok(g[f].ja && g[f].en, f); ok(!/[぀-ヿ一-龯]/.test(g.title.en + g.short.en + g.desc.en + g.label.en), 'English text has no Japanese');
@@ -23,7 +23,7 @@ test('registry entry: documented fields, valid genre/tags/flags, icon paths, the
   eq(g.tech === '3d', /three(\.min)?\.js/.test(readText('fishing/index.html')), 'tech matches the page (2D canvas)');
   for (const f of ['ranking', 'achievements', 'daily', 'versus', 'pause', 'stages']) eq(typeof g.flags[f], 'boolean', f);
   eq(g.flags.versus, false); eq(g.versus, null); eq(g.flags.ranking, true); eq(g.flags.daily, true);
-  ok(['desc', 'asc'].includes(g.score.order)); eq(g.score.cap, E.N); eq(g.score.cap, 150);
+  ok(['desc', 'asc'].includes(g.score.order)); eq(g.score.cap, E.N); eq(g.score.cap, 250);
   const svg = readText('fishing/icon.svg').trim().replace(' xmlns="http://www.w3.org/2000/svg"', '');
   eq(g.iconSvg.replace(' aria-hidden="true"', ''), svg, 'iconSvg = fishing/icon.svg'); ok(/<rect width="72" height="72" fill="#[0-9a-f]+"\/>/.test(g.iconSvg), 'bg rect the registry test reads');
   for (const k of Object.keys(g.sync)) ok(k in g.keys, 'sync key documented ' + k); ok(g.rankSource.key in g.keys && g.record.key in g.keys);
@@ -43,14 +43,14 @@ test('sync rule: two devices merge sensibly (book bits are a union, bests max, c
   for (const i of [1, 40, 90]) ok(E.zHas(r, i), 'book has ' + i); eq(r.b[1], 450, 'best size max'); eq(r.b[40], 200); eq(r.b[90], 500); eq(r.coins, 700); eq(r.g.r, 2); eq(r.g.u, 5); deep(r.g.a, [0, 5, 9, 0, 0]); eq(r.set.clk, 1, 'settings follow the newer side'); eq(r.ts, 9); eq(r.tn.w, 3); eq(r.tn.bt, 2); eq(r.aq.d, 7); eq(r.stats.catches, 10); eq(r.lm, 257);
   const clean = E.sanitize(r); eq(clean.zc, 3, 'the merged save is a valid save with 3 kinds');
 });
-test('rank/record: the ranking value is the number of kinds (zc), read from the real save shape, never above 150', () => {
+test('rank/record: the ranking value is the number of kinds (zc), read from the real save shape, never above 250', () => {
   const g = entry(), { platform: P } = fresh({ files: ['games', 'platform'] }); const R2 = globalThis.KOBO_REGISTRY, o2 = R2.byId; R2.byId = id => (id === 'fishing' ? g : o2.call(R2, id));
   const raw = k => (k === 'kusoge.fishing.save' ? JSON.stringify(saveOf()) : null);
   eq(P.rankValue('fishing', raw), 28); eq(P.recordValue('fishing', raw), 28); eq(P.rankValue('fishing', () => null), 0);
-  const all = E.newSave(); for (let i = 0; i < 150; i++) E.recordCatch(all, i, 100, null, null); eq(P.rankValue('fishing', () => JSON.stringify(all)), 150);
+  const all = E.newSave(); for (let i = 0; i < 250; i++) E.recordCatch(all, i, 100, null, null); eq(P.rankValue('fishing', () => JSON.stringify(all)), 250);
 });
 test('fixture save: zc equals the bit count, the book has the listed fish, it loads cleanly and nothing is lost on sanitize', () => {
-  const s = saveOf(), f = fixture(); eq(E.zCount(s), s.zc); eq(s.zc, 28); const c = E.sanitize(s); eq(c.zc, 28); eq(c.coins, s.coins); deep(c.b, s.b); deep(c.z, s.z);
+  const s = saveOf(), f = fixture(); eq(E.zCount(s), s.zc); eq(s.zc, 28); const c = E.sanitize(s); eq(c.zc, 28); eq(c.coins, s.coins); deep(c.b, s.b); deep(c.z, s.z.concat([0, 0, 0, 0])); // 150種の時代の5つの整数に、0 が足されるだけ
   for (const k of Object.keys(s.b)) ok(E.zHas(s, +k), 'best size implies the book entry ' + k);
   ok(E.LOCATIONS.filter((l, i) => E.locUnlocked(s, i)).length >= 4, 'several places are open in the fixture'); ok(Array.isArray(f.expect) && f.expect.length >= 3 && f.expect.every(e => e.key || e.text));
 });
@@ -64,10 +64,10 @@ test('achievements entry: ~20, unique ids <= 24 chars with the fishing. prefix, 
     ok(d.tier >= 1 && d.tier <= 4 && icons.has(d.icon), 'tier/icon ' + d.id); ok(d.when.rec && d.when.rec.key in g.keys && Number.isFinite(d.when.gte) && d.when.gte >= 1, 'condition ' + d.id);
     ok(get(fresh0, d.when.rec.path) !== undefined, 'path is part of the fresh save shape: ' + d.when.rec.path);
   }
-  const max = E.newSave(); for (let i = 0; i < 150; i++) E.recordCatch(max, i, FISH_MAX(i), { t: 3, wx: 2, season: 0 }, i % 12); max.lm = 4095; max.g = { r: 4, e: 4, n: 4, u: 31, a: [0, 0, 0, 0, 0], sb: 0, sl: -1 }; max.stats = Object.assign(max.stats, { catches: 999, orders: 99, away: 9 }); max.tn.w = 1; max.coins = 99999; E.derive(max);
+  const max = E.newSave(); for (let i = 0; i < 250; i++) E.recordCatch(max, i, FISH_MAX(i), { t: 3, wx: 2, season: 0 }, i % 12); max.lm = 4095; max.g = { r: 4, e: 4, n: 4, u: 31, a: [0, 0, 0, 0, 0], sb: 0, sl: -1 }; max.stats = Object.assign(max.stats, { catches: 999, orders: 99, away: 9 }); max.tn.w = 1; max.coins = 99999; E.derive(max);
   for (const d of list) ok(get(max, d.when.rec.path) >= d.when.gte, 'reachable ' + d.id);
   const got = list.filter(d => (get(s, d.when.rec.path) || 0) >= d.when.gte).length; ok(got >= 2 && got < list.length, 'the fixture unlocks some, not all (' + got + ')');
-  ok(list.some(d => d.when.rec.path === 'zc' && d.when.gte === 150), 'complete book'); eq(get(E.newSave(), 'stats.catches'), 0);
+  for (const n of [150, 250]) ok(list.some(d => d.when.rec.path === 'zc' && d.when.gte === n), 'book ' + n); eq(get(E.newSave(), 'stats.catches'), 0);
 });
 function FISH_MAX(i) { return E.FISH[i].max * 10; }
 
