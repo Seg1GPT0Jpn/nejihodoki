@@ -486,7 +486,7 @@ async function multi(env) {
     await p.click('#sGo'); await wait(p, () => __kb.state().playing);
     const pl = await p.evaluate(() => __brawl.G.pal.slice()); check('P1 keeps the wished colour, P2 (same toy) gets a different one automatically', pl[0] === 2 && pl[1] !== 2, pl);
     await p.evaluate(() => __brawl.showTitle()); await p.click('#mSolo'); await p.waitForTimeout(100);
-    check('the roster has a search box, type filters, a count', await p.evaluate(() => !!document.querySelector('#toolP1 .rq') && document.querySelectorAll('#toolP1 .fchips button').length === 13 && /50/.test(document.getElementById('rcount1').textContent)), null);
+    check('the roster has a search box, type filters, a count', await p.evaluate(() => !!document.querySelector('#toolP1 .rq') && document.querySelectorAll('#toolP1 .fchips button').length === 13 && /58/.test(document.getElementById('rcount1').textContent)), null);
     await p.fill('#toolP1 .rq', 'ギアン'); const v1 = await p.evaluate(() => [...document.querySelectorAll('#pickP1 .pk')].filter(b => !b.hidden).map(b => b.dataset.id)); check('searching by name narrows the grid', v1.length === 1 && v1[0] === 'robo', v1);
     await p.fill('#toolP1 .rq', 'gearo'); const v2 = await p.evaluate(() => [...document.querySelectorAll('#pickP1 .pk')].filter(b => !b.hidden).map(b => b.dataset.id)); check('searching in English works too', v2.length === 1 && v2[0] === 'robo', v2);
     await p.fill('#toolP1 .rq', 'ニンジャ'); const v3 = await p.evaluate(() => [...document.querySelectorAll('#pickP1 .pk')].filter(b => !b.hidden).length); check('a locked toy is not found by name', v3 === 0, v3);
@@ -497,7 +497,7 @@ async function multi(env) {
     await p.click('#toolP1 .fchips button[data-f="fav"]'); const v5 = await p.evaluate(() => [...document.querySelectorAll('#pickP1 .pk')].filter(b => !b.hidden).map(b => b.dataset.id)); check('the Favorites filter shows it', v5.length === 1 && v5[0] === 'duck', v5);
     await p.click('#toolP1 .fchips button[data-f="all"]');
     await p.click('#uaChk'); const allOpen = await p.evaluate(() => [...document.querySelectorAll('#pickP1 .pk')].every(b => !b.disabled) && __brawl.save.ua === 1 && Object.keys(__brawl.save.un.c).length === 3); check('"use every toy" opens all toys in the picker without touching the saved unlocks', allOpen, await p.evaluate(() => Object.keys(__brawl.save.un.c)));
-    await p.click('#sBack'); await p.click('#mLad'); const ladLocked = await p.evaluate(() => [...document.querySelectorAll('#pickP1 .pk')].filter(b => b.disabled).length); check('the ladder ignores that switch (still 47 locked)', ladLocked === 47, ladLocked);
+    await p.click('#sBack'); await p.click('#mLad'); const ladLocked = await p.evaluate(() => [...document.querySelectorAll('#pickP1 .pk')].filter(b => b.disabled).length); check('the ladder ignores that switch (still 55 locked)', ladLocked === 55, ladLocked);
     check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
   }
   // "landscape is nicer": portrait phones only, dismiss is remembered
@@ -524,7 +524,7 @@ async function newtoys(env) {
   V.VIEWPORTS.desk = { width: 1280, height: 720, dpr: 1, safe: { top: 0, bottom: 0, left: 0, right: 0 } };
   const s = await open(env, { vp: 'desk', touch: false, seed: { [HOWTO]: '1' } }); const p = s.page;
   const ids = await p.evaluate(() => __brawl.E.CHAR_IDS.filter(id => __brawl.E.K.LEGACY.indexOf(id) < 0));
-  check('32 newer toys', ids.length === 32, ids);
+  check('40 newer toys (32 + 8 guests)', ids.length === 40, ids);
   let drawn = 0;
   for (let i = 0; i < ids.length; i += 4) {
     const grp = ids.slice(i, i + 4);
@@ -548,7 +548,7 @@ async function newtoys(env) {
   await p.fill('#toolP1 .rq', 'dancer'); const f2 = await p.evaluate(() => [...document.querySelectorAll('#pickP1 .pk')].filter(b => !b.hidden).map(b => b.dataset.id)); check('searching "dancer" finds Belle (descriptions are searched too? no: name/tag only)', f2.length === 1 || f2.length === 0, f2);
   await p.fill('#toolP1 .rq', 'ひろい'); await p.fill('#toolP1 .rq', '');
   await p.click('#toolP1 .fchips button[data-f="trick"]'); const f3 = await p.evaluate(() => [...document.querySelectorAll('#pickP1 .pk')].filter(b => !b.hidden).length); check('the type filter works for the newer toys (trickster has several)', f3 >= 3, f3);
-  const open1 = await p.evaluate(() => [...document.querySelectorAll('#pickP1 .pk')].length); check('50 tiles', open1 === 50, open1);
+  const open1 = await p.evaluate(() => [...document.querySelectorAll('#pickP1 .pk')].length); check('58 tiles', open1 === 58, open1);
   check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors.slice(0, 3)); await s.close();
   // unlock texts of a fresh player: wins and records, ja and en
   for (const lang of ['ja', 'en']) {

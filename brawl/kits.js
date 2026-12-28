@@ -93,7 +93,7 @@
     cat: { id: 'cat', name: { ja: 'ぜんまいネコ タマ', en: 'Tama the Clockwork Cat' }, short: { ja: 'タマ', en: 'Tama' }, tag: { ja: 'すばやいラッシュ', en: 'Fast rushdown' },
       desc: { ja: '背中のぜんまいで走りまわるブリキのネコ。リーチは短いが、速くて手数が多い。「ひっかきの嵐」で連続ヒット。', en: 'A tin cat that never stops running. Short reach, but very fast with lots of hits. Its claw flurry is a multi-hit.' },
       color: '#e59a45', color2: '#fff3d6', w: 32, h: 44, weight: 86, run: 4.9, acc: 0.72, air: 3.3, aacc: 0.27, jump: 11.2, dj: 10.2, grav: 0.46, fall: 9.2, ff: 13.6, stats: { speed: 5, power: 2, weight: 1, reach: 1, recov: 3 },
-      kit: { reach: 0.95, sp: 0.8, pw: 0.97, rr: 1.05, fx: 'slash', ov: { jab: { sp: 0.7, fx: 'slash' }, nair: { fx: 'spin' }, dair: { fx: 'kick' }, utilt: { fx: 'slash' }, ftilt: { fx: 'slash' } } },
+      kit: { reach: 0.95, sp: 0.9, pw: 0.97, rr: 1.05, fx: 'slash', ov: { jab: { sp: 0.7, fx: 'slash' }, nair: { fx: 'spin' }, dair: { fx: 'kick' }, utilt: { fx: 'slash' }, ftilt: { fx: 'slash' } } },
       sp: {
         N: sp({ kind: 'spin', fx: 'slash', s: 5, a: 36, t: 58, rh: 6, dmg: 1.5, bkb: 6, kbg: 0, ang: 55, fin: { dmg: 4, bkb: 20, kbg: 22, ang: 50 }, hb: [[16, -24, 26, -24, 24]] }),
         S: sp({ kind: 'dash', fx: 'slash', s: 10, a: 10, t: 40, v: 8.4, dmg: 8, bkb: 18, kbg: 24, ang: 40, hb: [[26, -24, 46, -24, 16]] }),
@@ -621,7 +621,7 @@
   B1('usapip', { from: 'hop', name: T2('ぬいぐるみ うさピョン', 'Pyon the Patchwork Rabbit'), short: T2('うさピョン', 'Pyon'), tag: T2('ばしょが うらがえる', 'Swaps places'),
     desc: T2('「ぴょんぴょん冒険」から さんせん。下とくぎの「うらがえし」で、近くの相手と場所を入れかえる。はずむボタンを投げ、リボンを ふちに かけて もどる。', 'From "Hop Hop Adventure". Down-special "Inside Out" trades places with a rival nearby. Throws bouncing buttons and ropes the ledge with a ribbon.'),
     color: '#ffffff', color2: '#ff6fa0', w: 28, h: 60, weight: 76, run: 4.9, acc: 0.74, air: 3.7, aacc: 0.3, jump: 13.0, dj: 11.8, grav: 0.53, fall: 9.4, ff: 14.4, jmax: 2, stats: { speed: 5, power: 2, weight: 1, reach: 2, recov: 4 }, arch: 'trick', sig: 'swap-places', ul: { w: 3 },
-    kit: { tpl: 'swift', pw: 1.05, fx: 'kick', ov: { ftilt: { hb: [[18, -16, 52, -12, 14]] }, dair: { ang: -78, a: 9 }, bair: { reach: 1.25 }, dsmash: { hb: [[34, -8, 56, -8, 18], [-34, -8, -56, -8, 18]] } } },
+    kit: { tpl: 'swift', pw: 0.92, fx: 'kick', ov: { ftilt: { hb: [[18, -16, 52, -12, 14]] }, dair: { ang: -78, a: 9 }, bair: { reach: 1.25 }, dsmash: { hb: [[34, -8, 56, -8, 18], [-34, -8, -56, -8, 18]] } } },
     sp: {
       N: sp({ kind: 'proj', fx: 'cast', s: 9, a: 1, t: 28, proj: { sp: 6.4, vy: -3.4, g: 0.24, r: 9, life: 80, dmg: 4.4, bkb: 9, kbg: 8, ang: 50, kind: 'button', bounce: 1 } }),
       S: sp({ kind: 'spin', fx: 'spin', s: 7, a: 26, t: 46, v: 5.2, rh: 7, dmg: 1.8, bkb: 5, kbg: 0, ang: 60, hb: [[-16, -34, 18, -34, 19]], fin: { dmg: 4, bkb: 18, kbg: 20, ang: 42 } }),
@@ -632,8 +632,8 @@
       body: [{ t: 'ell', x: 0, y: -18, w: 23, h: 24, c: 'a' }, { t: 'box', x: -3, y: -14, w: 9, h: 9, r: 1, c: 'b', lw: 1.4 }, { t: 'ell', x: 1, y: -39, w: 30, h: 27, c: 'a' }, { t: 'line', x0: -9, y0: -50, x1: -4, y1: -44, w: 1.6, c: '#c9a27a' }, { t: 'ell', x: 11, y: -34, w: 5, h: 4, c: 'b', lw: 1.2 }], eyes: [{ x: -1, y: -40, r: 3.2 }, { x: 9, y: -41, r: 3.2 }] } });
   B1('pafu', { from: 'puff', name: T2('雲の子 ぱふ', 'Puff the Cloud Child'), short: T2('ぱふ', 'Puff'), tag: T2('すいこんで ふきとばす', 'Draws in, blows out'),
     desc: T2('「ふわふわ雲の子 ぱふ」から さんせん。とくぎボタンをおしているあいだ風で引きよせ、はなすと一気にふきだす。雲にのって、とどまれる。', 'From "Puff the Cloud Child". Hold Special to draw rivals in on the wind, let go to blow them away. Can rest on a cloud in the air.'),
-    color: '#ffffff', color2: '#ffb3cf', w: 42, h: 46, weight: 72, run: 2.6, acc: 0.44, air: 2.3, aacc: 0.17, jump: 8.6, dj: 7.8, grav: 0.27, fall: 4.8, ff: 8.4, jmax: 5, stats: { speed: 2, power: 3, weight: 1, reach: 2, recov: 5 }, arch: 'air', sig: 'draw-and-blow', ul: { w: 5 },
-    kit: { tpl: 'brawler', pw: 1.08, ov: { nair: { a: 16, rr: 1.35 }, uair: { a: 9, rr: 1.2 }, dsmash: { hb: [[30, -12, 46, -12, 22], [-30, -12, -46, -12, 22]] } } },
+    color: '#ffffff', color2: '#ffb3cf', w: 42, h: 46, weight: 104, run: 3.0, acc: 0.5, air: 2.3, aacc: 0.17, jump: 8.6, dj: 7.8, grav: 0.33, fall: 4.8, ff: 8.4, jmax: 5, stats: { speed: 2, power: 3, weight: 1, reach: 2, recov: 5 }, arch: 'air', sig: 'draw-and-blow', ul: { w: 5 },
+    kit: { tpl: 'brawler', pw: 1.4, ov: { nair: { a: 16, rr: 1.35 }, uair: { a: 9, rr: 1.2 }, dsmash: { hb: [[30, -12, 46, -12, 22], [-30, -12, -46, -12, 22]] } } },
     sp: {
       N: sp({ kind: 'inhale', fx: 'cast', s: 9, a: 6, t: 40, cmax: 60, range: 190, dmg: 5, bkb: 15, kbg: 14, ang: 36, hb: [[26, -24, 62, -24, 26]] }),
       S: sp({ kind: 'dash', fx: 'body', s: 15, a: 18, t: 52, v: 7.2, dmg: 9, bkb: 20, kbg: 24, ang: 44, hb: [[0, -24, 12, -24, 26]] }),
@@ -656,8 +656,8 @@
       body: [{ t: 'box', x: 0, y: -28, w: 24, h: 32, r: 8, c: 'a' }, { t: 'poly', pts: [2, -43, 11, -43, 8, -22], c: 'w', lw: 1.2 }, { t: 'poly', pts: [1, -42, 7, -39, 1, -36], c: 'b', lw: 1 }, { t: 'poly', pts: [13, -42, 7, -39, 13, -36], c: 'b', lw: 1 }, { t: 'circ', x: 1, y: -56, r: 14, c: '#ffe0bd' }, { t: 'poly', pts: [-14, -56, -19, -68, -8, -66, -6, -76, 3, -68, 12, -74, 12, -64, 4, -62], c: '#e6e6ee' }], eyes: [{ x: 1, y: -55, r: 2.8 }, { x: 10, y: -55, r: 2.8 }] } });
   B1('dott', { from: 'invade', name: T2('インベーダー ドット', 'Dott the Invader'), short: T2('ドット', 'Dott'), tag: T2('列をくんで 下りてくる', 'Marching drones'),
     desc: T2('「星空守備隊」から まさかの さんせん。子分のドットは、右へ左へ動きながら、だんだん下りてくる。円ばんでゆっくり浮く。', 'A surprise guest from "Night Sky Defense". Its little drones step side to side as they come down. Hovers on a saucer.'),
-    color: '#ff6fae', color2: '#6ff0c8', w: 44, h: 48, weight: 124, run: 2.4, acc: 0.38, air: 2.1, aacc: 0.13, jump: 9.6, dj: 8.8, grav: 0.35, fall: 6.4, ff: 10.2, jmax: 2, stats: { speed: 1, power: 4, weight: 4, reach: 3, recov: 4 }, arch: 'zone', sig: 'march-drone', ul: { w: 9 },
-    kit: { tpl: 'bulk', pw: 1.02, ov: { jab: { hb: [[24, -30, 40, -30, 13]] }, dtilt: { hb: [[20, -6, 52, -6, 12]] }, nair: { hb: [[-34, -24, 34, -24, 17]], a: 10 } } },
+    color: '#ff6fae', color2: '#6ff0c8', w: 44, h: 48, weight: 116, run: 2.4, acc: 0.38, air: 2.1, aacc: 0.13, jump: 9.6, dj: 8.8, grav: 0.35, fall: 6.4, ff: 10.2, jmax: 2, stats: { speed: 1, power: 4, weight: 4, reach: 3, recov: 4 }, arch: 'zone', sig: 'march-drone', ul: { w: 9 },
+    kit: { tpl: 'bulk', pw: 0.92, ov: { jab: { hb: [[24, -30, 40, -30, 13]] }, dtilt: { hb: [[20, -6, 52, -6, 12]] }, nair: { hb: [[-34, -24, 34, -24, 17]], a: 10 } } },
     sp: {
       N: sp({ kind: 'proj', fx: 'cast', s: 15, a: 1, t: 42, proj: { sp: 2.4, vy: -4.6, g: 0, r: 13, life: 190, dmg: 5.5, bkb: 12, kbg: 13, ang: 66, kind: 'drone' } }),
       S: sp({ kind: 'proj', fx: 'cast', s: 18, a: 1, t: 48, proj: { sp: 12.5, vy: 0, g: 0, r: 7, life: 34, dmg: 8, bkb: 15, kbg: 19, ang: 28, kind: 'laser' } }),
@@ -668,8 +668,8 @@
       body: [{ t: 'box', x: 0, y: -24, w: 44, h: 26, r: 1, c: 'a' }, { t: 'box', x: 0, y: -38, w: 30, h: 9, r: 1, c: 'a', lw: 0 }, { t: 'box', x: 2, y: -26, w: 24, h: 17, r: 1, c: 'w', lw: 1.8 }, { t: 'box', x: 6, y: -25, w: 9, h: 11, r: 1, c: 'k', lw: 0 }, { t: 'box', x: 8, y: -28, w: 3, h: 3, c: 'w', lw: 0 }, { t: 'box', x: -16, y: -14, w: 6, h: 4, c: 'b', lw: 0 }, { t: 'box', x: 16, y: -14, w: 6, h: 4, c: 'b', lw: 0 }], eyes: [] } });
   B1('unana', { from: 'hitsumabushi', name: T2('うなぎの ウナ', 'Una the Eel'), short: T2('ウナ', 'Una'), tag: T2('ぬるりと かわす', 'Slips away'),
     desc: T2('「ひつまぶし」から さんせん。下とくぎの「ぬるり」で、攻撃をすりぬけて うしろへ。あまい たれを ゆかに ぬると、相手の足が にぶる。', 'From the eel-bowl game. Down-special slips backward right through attacks, and a sweet sauce puddle slows feet down.'),
-    color: '#4a4038', color2: '#c98b4a', w: 26, h: 74, weight: 88, run: 3.9, acc: 0.34, air: 3.3, aacc: 0.27, jump: 10.2, dj: 10.4, grav: 0.38, fall: 8.8, ff: 13.0, jmax: 2, stats: { speed: 3, power: 2, weight: 2, reach: 4, recov: 4 }, arch: 'counter', sig: 'slip-back', ul: { w: 11 },
-    kit: { tpl: 'floaty', pw: 1.1, ov: { ftilt: { hb: [[20, -30, 92, -26, 11]] }, utilt: { hb: [[4, -70, 14, -118, 13]] }, dsmash: { hb: [[-72, -7, 72, -7, 11]] } } },
+    color: '#4a4038', color2: '#c98b4a', w: 26, h: 74, weight: 104, run: 3.9, acc: 0.34, air: 3.3, aacc: 0.27, jump: 10.2, dj: 10.4, grav: 0.38, fall: 8.8, ff: 13.0, jmax: 2, stats: { speed: 3, power: 2, weight: 2, reach: 4, recov: 4 }, arch: 'counter', sig: 'slip-back', ul: { w: 11 },
+    kit: { tpl: 'floaty', pw: 1.36, ov: { ftilt: { hb: [[20, -30, 92, -26, 11]] }, utilt: { hb: [[4, -70, 14, -118, 13]] }, dsmash: { hb: [[-72, -7, 72, -7, 11]] } } },
     sp: {
       N: sp({ kind: 'zone', fx: 'cast', s: 16, a: 1, t: 44, proj: { kind: 'tare', r: 46, rad: 78, life: 260, slow: 40, ox: 66, oy: 4, nohit: 1 } }),
       S: sp({ kind: 'melee', fx: 'spring', s: 12, a: 8, t: 44, dmg: 8, bkb: 18, kbg: 24, ang: 146, hb: [[24, -50, 112, -38, 13]] }),
@@ -681,7 +681,7 @@
   B1('kinta', { from: 'fishing', name: T2('きんぎょの キンタ', 'Kinta the Goldfish'), short: T2('キンタ', 'Kinta'), tag: T2('うきで つりあげる', 'Hooks foes upward'),
     desc: T2('「のんびり釣り」から さんせん。投げた「うき」は その場で ゆらゆら。ふれた相手は、すぽーんと 上へ つりあげられる。', 'From the fishing game. The float he throws bobs in place, and whoever touches it is reeled straight up.'),
     color: '#ff8a2a', color2: '#ffe08a', w: 46, h: 44, weight: 106, run: 3.6, acc: 0.56, air: 4.0, aacc: 0.36, jump: 9.9, dj: 12.2, grav: 0.48, fall: 7.6, ff: 11.0, jmax: 2, stats: { speed: 3, power: 3, weight: 3, reach: 3, recov: 4 }, arch: 'trap', sig: 'float-reel', ul: { w: 13 },
-    kit: { tpl: 'brawler', pw: 1.04, sp: 1.03, ov: { ftilt: { hb: [[16, -20, 58, -18, 18]] }, bair: { reach: 1.4, hb: [[-24, -24, -66, -24, 18]] }, usmash: { hb: [[-14, -46, 20, -78, 22]] }, dair: { ang: -74 } } },
+    kit: { tpl: 'brawler', pw: 0.95, sp: 1.03, ov: { ftilt: { hb: [[16, -20, 58, -18, 18]] }, bair: { reach: 1.4, hb: [[-24, -24, -66, -24, 18]] }, usmash: { hb: [[-14, -46, 20, -78, 22]] }, dair: { ang: -74 } } },
     sp: {
       N: sp({ kind: 'proj', fx: 'cast', s: 12, a: 1, t: 38, proj: { sp: 6.8, vy: -5.2, g: 0, r: 13, life: 210, dmg: 5, bkb: 20, kbg: 10, ang: 88, kind: 'uki' } }),
       S: sp({ kind: 'dash', fx: 'dash', s: 12, a: 14, t: 46, v: 10.4, dmg: 8, bkb: 18, kbg: 22, ang: 34, hb: [[0, -20, 30, -20, 18]] }),
@@ -692,8 +692,8 @@
       body: [{ t: 'ell', x: 2, y: -25, w: 48, h: 35, c: 'a' }, { t: 'ell', x: 6, y: -16, w: 34, h: 14, c: 'b', lw: 0 }, { t: 'line', x0: -9, y0: -33, x1: -12, y1: -18, w: 2, c: '#fff1d6' }, { t: 'line', x0: -2, y0: -35, x1: -5, y1: -17, w: 2, c: '#fff1d6' }, { t: 'ell', x: 25, y: -22, w: 6, h: 7, c: '#ffb3a0', lw: 1.4 }], eyes: [{ x: 14, y: -30, r: 5 }] } });
   B1('gatan', { from: 'train', name: T2('でんしゃの ガタン', 'Gatan the Train'), short: T2('ガタン', 'Gatan'), tag: T2('いって もどる 車両', 'Round-trip carriage'),
     desc: T2('「でんしゃで いこう」から さんせん。ゆかを走る車両は、とちゅうで 折りかえして もどってくる。重い体で、まっすぐ つっこむ。', 'From the train game. Sends a carriage along the floor that turns back halfway. Heavy, and charges straight ahead.'),
-    color: '#f2efe6', color2: '#d8342c', w: 48, h: 62, weight: 146, run: 3.7, acc: 0.26, air: 2.4, aacc: 0.11, jump: 9.2, dj: 8.4, grav: 0.52, fall: 10.8, ff: 14.8, jmax: 2, stats: { speed: 3, power: 5, weight: 5, reach: 3, recov: 2 }, arch: 'power', sig: 'round-trip', ul: { w: 15 },
-    kit: { tpl: 'bulk', pw: 1.1, ov: { ftilt: { hb: [[24, -34, 50, -28, 20]] }, fsmash: { a: 7, hb: [[30, -40, 72, -30, 25]] }, bair: { ang: 148 }, nair: { rr: 1.2 } } },
+    color: '#f2efe6', color2: '#d8342c', w: 48, h: 62, weight: 122, run: 3.7, acc: 0.26, air: 2.4, aacc: 0.11, jump: 9.2, dj: 8.4, grav: 0.52, fall: 10.8, ff: 14.8, jmax: 2, stats: { speed: 3, power: 5, weight: 5, reach: 3, recov: 2 }, arch: 'power', sig: 'round-trip', ul: { w: 15 },
+    kit: { tpl: 'bulk', pw: 0.95, ov: { ftilt: { hb: [[24, -34, 50, -28, 20]] }, fsmash: { a: 7, hb: [[30, -40, 72, -30, 25]] }, bair: { ang: 148 }, nair: { rr: 1.2 } } },
     sp: {
       N: sp({ kind: 'proj', fx: 'cast', s: 17, a: 1, t: 48, proj: { sp: 7.2, vy: 0, g: 0.5, r: 16, life: 110, dmg: 7, bkb: 17, kbg: 18, ang: 52, kind: 'cargo', pierce: 1, rh: 45 } }),
       S: sp({ kind: 'dash', fx: 'dash', s: 18, a: 20, t: 60, v: 9.8, dmg: 12, bkb: 24, kbg: 30, ang: 36, hb: [[0, -28, 30, -28, 26]] }),

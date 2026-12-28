@@ -34,7 +34,7 @@ test('the roster: 58 toys (18 + 32 newer + 8 guests from the other games) + a bo
     ok(c.tag.ja && c.tag.en && c.stats.speed >= 1 && c.stats.recov <= 5, id + ' tag and stats');
     ok(c.weight >= 60 && c.weight <= 170 && c.w >= 26 && c.h >= 30, id + ' body');
   }
-  eq(names.size, 51, 'distinct names');
+  eq(names.size, 59, 'distinct names');
   // every toy has its own role: no two toys share the same (kit, weight, run speed, jump) fingerprint
   const fp = new Set(E.CHAR_IDS.map(id => { const c = E.CH[id]; return [c.weight, c.run, c.jump, c.jmax || 1, c.kit.reach, c.sp.N.kind, c.sp.S.kind, c.sp.U.kind, c.sp.D.kind].join('/'); })); eq(fp.size, E.CHAR_IDS.length, 'distinct fingerprints');
   const kinds = new Set(); for (const id of E.CHAR_IDS) for (const k of ['N', 'S', 'U', 'D']) kinds.add(E.CH[id].sp[k].kind);
@@ -290,6 +290,7 @@ test('every move of every toy hits a toy standing where its hitbox is (and every
       const cands = [];
       for (const h of m.kind === 'pound' ? m.land.hb : (m.hb || [])) cands.push([h[0] + (h[2] - h[0]) * 0.5, h[1] + (h[3] - h[1]) * 0.5]);
       if (m.kind === 'proj' || m.kind === 'ammo' || m.kind === 'charge') cands.push([160, -30], [90, -30]);
+      if (m.proj && m.proj.kind === 'orbit') cands.push([58, -27], [-58, -27]); // まわりを 回る星
       if (E.KINDS[m.kind] && !m.hb.length && ['stance', 'reload', 'absorb', 'zone', 'summon', 'glide', 'grow', 'cloak', 'detonate', 'channel'].indexOf(m.kind) >= 0) { checkEffect(id, k, m, bits[k]); continue; }
       if (m.kind === 'proj' && m.proj && (m.proj.vy || m.proj.g)) { let px = 24, py = -30, vy = m.proj.vy || 0; for (let q = 0; q < Math.min(m.proj.life || 30, 60); q++) { px += m.proj.sp || 0; py += vy; vy += m.proj.g || 0; if (q % 3 === 0) cands.push([px, py]); } }   // lobbed/falling shots: try along the arc
       if (m.kind === 'mine') cands.push([30, -6]);
