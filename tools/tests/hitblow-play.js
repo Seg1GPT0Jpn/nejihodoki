@@ -238,7 +238,7 @@ async function duel(env) {
   check('and read back', (await st(p)).x.r.every(n => n >= 1));
   // every screen size, Japanese and English: the hand and the keys fit
   for (const [w, h] of [[320, 568], [360, 640], [390, 844], [667, 375], [768, 1024], [1280, 720]]) {
-    await p.setViewportSize({ width: w, height: h });
+    await p.setViewportSize({ width: w, height: h }); await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 60)))));
     const f = await p.evaluate(() => {
       const H = __hitblow; H.setCpuDelay(0); H.start('duel', { i: 7, seed: 5 }); H.type('01234'); H.submit(); H.guess('56789'); H.guess('13579');
       const bad = [...document.querySelectorAll('#hand button, #pad button, #goBtn, #delBtn, #slots button')].filter(b => { const r = b.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5 || r.height < 43.5; }).length;
