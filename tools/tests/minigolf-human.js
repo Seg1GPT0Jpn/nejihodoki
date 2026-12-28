@@ -9,7 +9,7 @@ const path = require('path');
 const MG = require(path.join(__dirname, '..', '..', 'minigolf/engine.js'));
 
 // 段（tier）ごとの腕前：先の段ほど、うまくなった人を考える（角度 ±a 度・強さ ±p・打つ時刻 ±w 刻み、一様）
-const NOISE = { 1: { a: 3, p: 0.08, w: 4 }, 2: { a: 2.5, p: 0.07, w: 4 }, 3: { a: 2, p: 0.06, w: 3 }, 4: { a: 1.75, p: 0.05, w: 3 }, 5: { a: 1.5, p: 0.04, w: 2 }, 6: { a: 2, p: 0.06, w: 3 } }; // 6：世界めぐり（熟練と同じ腕前）
+const NOISE = { 1: { a: 3, p: 0.08, w: 4 }, 2: { a: 2.5, p: 0.07, w: 4 }, 3: { a: 2, p: 0.06, w: 3 }, 4: { a: 1.75, p: 0.05, w: 3 }, 5: { a: 1.5, p: 0.04, w: 2 } };
 
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (Math.imul(s ^ (s >>> 15), 0x2c1b3c6d) + 0x6d2b79f5) >>> 0; s ^= s >>> 13; return (s >>> 0) / 4294967296; }; }
 function hashStr(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
@@ -18,7 +18,6 @@ function hashStr(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h
 function period(h) {
   const P = MG.prep(h), per = [];
   P.rulers.forEach(r => per.push(r.per * 60));
-  P.winds.forEach(w => per.push(w.per * 60));
   P.gears.forEach(g => per.push(2 * Math.PI / (g.n * Math.abs(g.w)) * 60));
   if (!per.length) return 0;
   for (let T = 30; T <= 1200; T++) if (per.every(p => { const k = T / p; return Math.abs(k - Math.round(k)) * p < 1.5 && Math.round(k) >= 1; })) return T;
@@ -134,7 +133,7 @@ function raster(h) {
     const px = x + C / 2, py = y + C / 2;
     let k = 0;
     if (MG.inPoly(h.poly, px, py)) {
-      k = P.belts.some(b => MG.inPoly(b.p, px, py)) ? 8 : P.ice.some(b => MG.inPoly(b.p, px, py)) ? 9 : P.winds.some(b => MG.inPoly(b.p, px, py)) ? 10 : P.discs.some(d => (px - d.x) ** 2 + (py - d.y) ** 2 < d.r * d.r) ? 11 : P.wells.some(w => (px - w[0]) ** 2 + (py - w[1]) ** 2 < w[2] * w[2] / 4) ? 12 : 1;
+      k = 1;
       if ((h.blocks || []).concat(h.doors || []).some(b => MG.inPoly(b, px, py))) k = 2;
       else if ((h.ink || []).some(b => MG.inPoly(b, px, py))) k = 3;
       else if ((h.sand || []).some(b => MG.inPoly(b, px, py))) k = 4;

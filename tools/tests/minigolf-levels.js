@@ -67,7 +67,7 @@ function trial(G, w, a, p) {
 }
 function solve(h, o = {}) {
   const dist = stateDist(h);
-  const moving = (h.gears || []).length + (h.rulers || []).length + (h.winds || []).length > 0;
+  const moving = (h.gears || []).length + (h.rulers || []).length > 0;
   const WAITS = moving ? [0, 13, 26, 39, 52, 65] : [0];
   const maxStrokes = o.max || h.par;
   const score = g => (g.st === 'sunk' ? -100 : dist(g)) + g.strokes * 4;
@@ -151,7 +151,7 @@ if (require.main !== module) {
   const check = (name, cond, info) => { if (cond) pass++; else { fail++; console.log('  FAIL ' + name + (info !== undefined ? '  ' + JSON.stringify(info).slice(0, 300) : '')); } };
   const t0 = Date.now();
   const ready = COURSES.filter(c => c.ready).length;
-  check('30 courses in 6 tiers (the last is the world tour), the built ones first, 9 holes each', COURSES.length === 30 && COURSES.every(c => c.tier >= 1 && c.tier <= 6) && HOLES.length === ready * 9 && COURSES.every((c, k) => c.ready === k < ready) && COURSES.slice(0, ready).every((c, k) => HOLES.filter(h => h.course === k).length === 9), [HOLES.length, ready]);
+  check('22 courses in 5 tiers, the built ones first, 9 holes each', COURSES.length === 22 && COURSES.every(c => c.tier >= 1 && c.tier <= 5) && HOLES.length === ready * 9 && COURSES.every((c, k) => c.ready === k < ready) && COURSES.slice(0, ready).every((c, k) => HOLES.filter(h => h.course === k).length === 9), [HOLES.length, ready]);
   check('course ids are c1… in order (saves depend on them)', COURSES.every((c, k) => c.id === 'c' + (k + 1)));
   check('hole ids are unique and <course>-<no>', new Set(HOLES.map(h => h.id)).size === HOLES.length && HOLES.every(h => h.id === (h.course + 1) + '-' + h.no));
   let sumAce = 0;
@@ -185,21 +185,22 @@ if (require.main !== module) {
   // default: a fixed sample of 6 holes per tier (seeded by the hole id, the same every run; ~1–2 min). --full: every hole
   const N = +process.env.MG_HUMAN_N || 12, FULL = process.argv.includes('--full');
   const hid = id => { let x = 2166136261; for (const c of 'mg|' + id) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; } return x; };
-  const sample = FULL ? HOLES : [].concat(...[1, 2, 3, 4, 5, 6].map(t => HOLES.filter(h => COURSES[h.course].tier === t).sort((a, b) => hid(a.id) - hid(b.id)).slice(0, 6)));
+  const sample = FULL ? HOLES : [].concat(...[1, 2, 3, 4, 5].map(t => HOLES.filter(h => COURSES[h.course].tier === t).sort((a, b) => hid(a.id) - hid(b.id)).slice(0, 6)));
   (async () => {
     const ids = sample.map(h => h.id), k = 4, chunks = Array.from({ length: k }, (_, c) => ids.filter((_, i) => i % k === c));
     const res = Object.assign({}, ...(await Promise.all(chunks.map(ch => new Promise((ok, bad) => { const w = fork(__filename, ['--human']); w.on('message', ok); w.on('error', bad); w.send({ ids: ch, n: N }); })))));
-    const BANDS = { 1: [0.75, 1], 2: [0.4, 0.92], 3: [0.25, 0.72], 4: [0.12, 0.45], 5: [0.03, 0.25], 6: [0.35, 0.95] };
+    const BANDS = { 1: [0.75, 1], 2: [0.4, 0.92], 3: [0.25, 0.72], 4: [0.12, 0.45], 5: [0.03, 0.25] };
     console.log(FULL ? '  every hole:' : '  a fixed sample of 6 holes per tier (--full: every hole):');
     console.log('  tier  holes  noise(±deg/±%)  within par  aces(noisy)  random-shot aces  par(avg)');
     let prev = 2;
-    for (let t = 1; t <= 6; t++) {
+    for (let t = 1; t <= 5; t++) {
       const hs = sample.filter(h => COURSES[h.course].tier === t); if (!hs.length) continue;
       const m = f => hs.reduce((s, h) => s + f(h), 0) / hs.length;
       const rate = m(h => res[h.id].rate), ace = m(h => res[h.id].ace), rand = m(h => res[h.id].rand), par = m(h => h.par);
       console.log(`  ${t}     ${String(hs.length).padStart(3)}    ${HU.NOISE[t].a} / ${Math.round(HU.NOISE[t].p * 100)}           ${(rate * 100).toFixed(0).padStart(3)}%        ${(ace * 100).toFixed(0).padStart(3)}%          ${(rand * 100).toFixed(1)}%          ${par.toFixed(1)}`);
       check(`tier ${t}: noisy human within par ${(rate * 100).toFixed(0)}% is in ${BANDS[t].map(x => x * 100).join('–')}%`, rate >= BANDS[t][0] && rate <= BANDS[t][1], rate);
-      if (t <= 5) { check(`tier ${t} is harder than the tier before`, rate < prev, [rate, prev]); prev = rate; } // the world tour (6) stands beside the five workshop tiers and is open from the start
+      check(`tier ${t} is harder than the tier before`, rate < prev, [rate, prev]);
+      prev = rate;
       if (t >= 2) { const bad = hs.filter(h => res[h.id].rand > 0.01).map(h => h.id + ' ' + res[h.id].rand); check(`tier ${t}: random shots almost never ace (≤1% per hole)`, !bad.length, bad); }
     }
     if (process.env.MG_HUMAN_DUMP) console.log(JSON.stringify(res));
@@ -209,7 +210,7 @@ if (require.main !== module) {
 }
 function mirror(h) {
   const W = MG.prep(h).bb.x0 + MG.prep(h).bb.x1, f = p => [W - p[0], p[1]], fp = P => P.map(f);
-  return { poly: fp(h.poly), ice: (h.ice || []).map(fp), belts: (h.belts || []).map(b => ({ p: fp(b.p), v: [-b.v[0], b.v[1]] })), discs: (h.discs || []).map(d => Object.assign({}, d, { x: W - d.x, w: -d.w })), wells: (h.wells || []).map(q => [W - q[0], q[1], q[2], q[3]]), winds: (h.winds || []).map(w => Object.assign({}, w, { p: fp(w.p), g: [-w.g[0], w.g[1]] })), blocks: (h.blocks || []).map(fp), doors: (h.doors || []).map(fp), ink: (h.ink || []).map(fp), sand: (h.sand || []).map(fp), slopes: (h.slopes || []).map(s => ({ p: fp(s.p), g: [-s.g[0], s.g[1]] })),
+  return { poly: fp(h.poly), blocks: (h.blocks || []).map(fp), doors: (h.doors || []).map(fp), ink: (h.ink || []).map(fp), sand: (h.sand || []).map(fp), slopes: (h.slopes || []).map(s => ({ p: fp(s.p), g: [-s.g[0], s.g[1]] })),
     gears: (h.gears || []).map(g => Object.assign({}, g, { x: W - g.x })), rulers: (h.rulers || []).map(r => Object.assign({}, r, { a: f(r.a), b: f(r.b) })), bumpers: (h.bumpers || []).map(q => [W - q[0], q[1], q[2]]), posts: (h.posts || []).map(q => [W - q[0], q[1], q[2]]), tee: f(h.tee), cup: f(h.cup) };
 }
 

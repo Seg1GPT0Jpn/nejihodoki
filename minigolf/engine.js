@@ -18,7 +18,6 @@
   var BALL_R = 0.17, CUP_R = 0.27, VMAX = 11;
   var FR = 1.6, DRAG = 0.3;              // フェルト：一定の減速（マス/秒²）と速さに比べた減速（1/秒）
   var FR_SAND = 8, DRAG_SAND = 2.4;      // おがくず
-  var FR_ICE = 0.35, DRAG_ICE = 0.12;    // 氷（世界めぐりのコースから）
   var E_WALL = 0.72, E_POST = 0.62, E_MOVE = 0.75, E_BUMP = 1.1, BUMP_MIN = 3.6, TAN_KEEP = 0.97;
   var SINK_V = 4.4;                      // これより遅くカップに来たら入る
   var REST_V = 0.07, REST_TICKS = 12, MAX_ROLL = 60 * 25, PIPE_TICKS = 24, PIPE_MIN = 3;
@@ -79,12 +78,6 @@
       sand: hole.sand || [], ink: hole.ink || [], slopes: (hole.slopes || []).map(function (s) { return { p: s.p, gx: s.g[0], gy: s.g[1], bb: bbox(s.p) }; }),
       bb: bbox(hole.poly),
     };
-    // 世界めぐりのコースの しかけ：ice 氷（多角形）/ belts 流れる床 { p, v:[vx,vy] } / discs 回る台 { x, y, r, w }（まん中は くい）/ winds 突風 { p, g, per, ph } / wells 引力 [x, y, 届く半径, 強さ]
-    p.ice = (hole.ice || []).map(function (q) { return { p: q, bb: bbox(q) }; });
-    p.belts = (hole.belts || []).map(function (q) { return { p: q.p, vx: q.v[0], vy: q.v[1], bb: bbox(q.p) }; });
-    p.discs = hole.discs || []; p.wells = hole.wells || [];
-    p.winds = (hole.winds || []).map(function (q) { return { p: q.p, gx: q.g[0], gy: q.g[1], per: q.per, ph: q.ph || 0, bb: bbox(q.p) }; });
-    p.more = !!(p.ice.length || p.belts.length || p.discs.length || p.wells.length || p.winds.length);
     p.sandBB = p.sand.map(bbox); p.inkBB = p.ink.map(bbox);
     Object.defineProperty(hole, '_p', { value: p, enumerable: false, configurable: true });
     return p;
@@ -98,8 +91,6 @@
     var cx = r.ax + (r.bx - r.ax) * s, cy = r.ay + (r.by - r.ay) * s;
     return { cx: cx, cy: cy, x1: cx - r.hx, y1: cy - r.hy, x2: cx + r.hx, y2: cy + r.hy, vx: (r.bx - r.ax) * ds, vy: (r.by - r.ay) * ds };
   }
-  // 突風の強さ（0〜1）：半分は なぎ、半分は ふくらんで しぼむ
-  function gust(w, t) { var s = dsin(TAU * (t / w.per + w.ph)); return s > 0 ? s : 0; }
   function gearAngle(g, t) { return g.ph + g.w * t; }
   function gearArms(g, t) {
     var out = [], th = gearAngle(g, t);
@@ -137,14 +128,7 @@
     var P = this.P, sand = false, gx = 0, gy = 0;
     for (var i = 0; i < P.sand.length; i++) if (inBB(P.sandBB[i], x, y) && inPoly(P.sand[i], x, y)) { sand = true; break; }
     for (var j = 0; j < P.slopes.length; j++) { var s = P.slopes[j]; if (inBB(s.bb, x, y) && inPoly(s.p, x, y)) { gx += s.gx; gy += s.gy; } }
-    if (!P.more) return { sand: sand, gx: gx, gy: gy };
-    var ice = false, bx = 0, by = 0, k, q, dx, dy, d2, t = this.tick * DT;
-    for (k = 0; k < P.ice.length; k++) if (inBB(P.ice[k].bb, x, y) && inPoly(P.ice[k].p, x, y)) { ice = true; break; }
-    for (k = 0; k < P.belts.length; k++) { q = P.belts[k]; if (inBB(q.bb, x, y) && inPoly(q.p, x, y)) { bx += q.vx; by += q.vy; } }
-    for (k = 0; k < P.discs.length; k++) { q = P.discs[k]; dx = x - q.x; dy = y - q.y; if (dx * dx + dy * dy < q.r * q.r) { bx += -q.w * dy; by += q.w * dx; } }
-    for (k = 0; k < P.winds.length; k++) { q = P.winds[k]; if (inBB(q.bb, x, y) && inPoly(q.p, x, y)) { d2 = gust(q, t); gx += q.gx * d2; gy += q.gy * d2; } }
-    for (k = 0; k < P.wells.length; k++) { q = P.wells[k]; dx = q[0] - x; dy = q[1] - y; d2 = Math.sqrt(dx * dx + dy * dy); if (d2 < q[2] && d2 > 0.01) { d2 = q[3] * (1 - d2 / q[2]) / d2; gx += dx * d2; gy += dy * d2; } }
-    return { sand: sand, ice: ice, gx: gx, gy: gy, bx: bx, by: by };
+    return { sand: sand, gx: gx, gy: gy };
   };
   // 線分（太さ th）との当たり。sv = 線分の上の点の速さ（動く障害物）
   Game.prototype.hitSeg = function (ax, ay, dx, dy, l2, th, e, svx, svy) {
@@ -279,11 +263,7 @@
       var fr = gr.sand ? FR_SAND : FR, dr = gr.sand ? DRAG_SAND : DRAG;
       this.vx += gr.gx * H; this.vy += gr.gy * H;
       var sp = Math.sqrt(this.vx * this.vx + this.vy * this.vy), dec = (fr + dr * sp) * H;
-      if (P.more) { // 氷は よくすべり、流れる床と回る台は 球を 自分の速さへ 引っぱる
-        if (gr.ice) { fr = FR_ICE; dr = DRAG_ICE; }
-        var rx = this.vx - gr.bx, ry = this.vy - gr.by, rs = Math.sqrt(rx * rx + ry * ry), de = (fr * (gr.bx || gr.by ? 1.8 : 1) + dr * rs) * H, ff = rs <= de ? 0 : (rs - de) / rs;
-        this.vx = gr.bx + rx * ff; this.vy = gr.by + ry * ff;
-      } else if (sp <= dec) { this.vx = 0; this.vy = 0; } else { var f = (sp - dec) / sp; this.vx *= f; this.vy *= f; }
+      if (sp <= dec) { this.vx = 0; this.vy = 0; } else { var f = (sp - dec) / sp; this.vx *= f; this.vy *= f; }
       this.x += this.vx * H; this.y += this.vy * H;
       if (this.statics()) touched = true;
       if ((P.gears.length || P.rulers.length) && this.movers(t)) touched = true;
@@ -323,8 +303,8 @@
     this.roll++;
     var spd = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
     if (spd < REST_V) this.slow++; else this.slow = 0;
-    var g = this.ground(this.x, this.y), gm2 = g.gx * g.gx + g.gy * g.gy, frr = g.sand ? FR_SAND : g.ice ? FR_ICE : FR;
-    if ((this.slow >= REST_TICKS && ((gm2 <= frr * frr && !g.bx && !g.by) || touched)) || this.roll > MAX_ROLL) { this.toRest(this.x, this.y); this.afterRest(); }
+    var g = this.ground(this.x, this.y), gm2 = g.gx * g.gx + g.gy * g.gy, frr = g.sand ? FR_SAND : FR;
+    if ((this.slow >= REST_TICKS && (gm2 <= frr * frr || touched)) || this.roll > MAX_ROLL) { this.toRest(this.x, this.y); this.afterRest(); }
   };
   // 止まっているときの状態（自動保存）
   Game.prototype.snap = function () { return { v: 1, tick: this.tick, x: this.x, y: this.y, strokes: this.strokes, pen: this.pen, lx: this.lx, ly: this.ly, open: this.open }; };
@@ -391,7 +371,7 @@
     vsPoints: vsPoints,
     DT: DT, SUB: SUB, BALL_R: BALL_R, CUP_R: CUP_R, VMAX: VMAX, SINK_V: SINK_V, GEAR_HUB: GEAR_HUB, GEAR_TH: GEAR_TH, RULER_TH: RULER_TH,
     dsin: dsin, dcos: dcos, qa: qa, qp: qp, inPoly: inPoly, bbox: bbox, prep: prep,
-    rulerAt: rulerAt, gust: gust, gearAngle: gearAngle, gearArms: gearArms,
+    rulerAt: rulerAt, gearAngle: gearAngle, gearArms: gearArms,
     create: create, restore: restore, settle: settle, play: play, scoreName: scoreName, Game: Game,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
