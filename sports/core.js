@@ -85,7 +85,7 @@
 
   // ---------- 保存 ----------
   const STAT_KEYS = ['plays', 'daily', 'twop', 'wins2p', 'stars3', 'strikes', 'spares', 'turkey', 'perfect', 'bulls', 'hio', 'birdie', 'swish', 'catches', 'parry', 'ace', 'jumpM', 'canoeW', 'cycW', 'rallyW', 'streak', 'tiltOn', 'tutAll', 'clears', 'flights', 'photos', 'rings', 'landings', 'pops', 'matchW', 'stamps', 'airs', 'duelWins', 'thumbW', 'kinds', 'skateW', 'skateC', 'boxW'];
-  function newSave() { return { v: 1, rv: REV, pts: 0, b: {}, x: {}, dl: { k: 0, id: '', sc: 0, st: 0 }, stats: {}, set: { sens: 1, tilt: 0, vib: 1, who: 0, lp: 0, gh: 9, av: null, av2: null, last: {} }, fl: { b: [0, 0, 0], ph: 0, n: 0 }, gf: { b: [0, 0, 0], m: 0 }, vb: {}, bk: { n: 0, w: 0 }, tm: 0, tu: 0, tut: 0 }; }
+  function newSave() { return { v: 1, rv: REV, pts: 0, b: {}, x: {}, dl: { k: 0, id: '', sc: 0, st: 0 }, stats: {}, set: { sens: 1, tilt: 0, vib: 1, who: 0, lp: 0, gh: 9, av: null, av2: null, last: {} }, fl: { b: [0, 0, 0], ph: 0, n: 0 }, gf: { b: [0, 0, 0], m: 0 }, vb: {}, bk: { n: 0, w: 0, s: 0 }, tm: 0, tu: 0, tut: 0 }; }
   function sanitize(o) {
     const s = newSave();
     if (!o || typeof o !== 'object') return s;
@@ -102,10 +102,10 @@
       s.set.who = clamp(Math.floor(num(o.set.who, 0)), 0, 3);
       if (o.set.last && typeof o.set.last === 'object') for (const sp of SPORTS) { const v = o.set.last[sp.id]; if (v === 0 || v === 1 || v === 2) s.set.last[sp.id] = v; }
     }
-    if (o.fl && typeof o.fl === 'object') { const b = Array.isArray(o.fl.b) ? o.fl.b : []; s.fl = { b: [0, 1, 2].map(i => Math.max(0, Math.min(999999, Math.floor(num(b[i], 0))))), ph: Math.max(0, Math.floor(num(o.fl.ph, 0))) & 0xffff, n: Math.max(0, Math.min(99999999, Math.floor(num(o.fl.n, 0)))) }; }
+    if (o.fl && typeof o.fl === 'object') { const b = Array.isArray(o.fl.b) ? o.fl.b : []; s.fl = { b: [0, 1, 2].map(i => Math.max(0, Math.min(999999, Math.floor(num(b[i], 0))))), ph: Math.max(0, Math.floor(num(o.fl.ph, 0))) & 0x7ffff, n: Math.max(0, Math.min(99999999, Math.floor(num(o.fl.n, 0)))) }; }
     if (o.gf && typeof o.gf === 'object') { const b = Array.isArray(o.gf.b) ? o.gf.b : []; s.gf = { b: [0, 1, 2].map(i => Math.max(0, Math.min(999999, Math.floor(num(b[i], 0))))), m: Math.max(0, Math.min(99999999, Math.floor(num(o.gf.m, 0)))) }; }
     if (o.vb && typeof o.vb === 'object') for (const k of Object.keys(VARIANTS)) { const b = o.vb[k]; if (Array.isArray(b)) s.vb[k] = [0, 1, 2].map(i => Math.max(0, Math.min(999999, Math.floor(num(b[i], 0))))); }
-    if (o.bk && typeof o.bk === 'object') s.bk = { n: Math.max(0, Math.floor(num(o.bk.n, 0))) & 0xff, w: Math.max(0, Math.floor(num(o.bk.w, 0))) & 0xf };
+    if (o.bk && typeof o.bk === 'object') s.bk = { n: Math.max(0, Math.floor(num(o.bk.n, 0))) & 0xff, w: Math.max(0, Math.floor(num(o.bk.w, 0))) & 0xf, s: Math.max(0, Math.floor(num(o.bk.s, 0))) & 0x7ff };
     if (!(num(o.rv, 0) >= 1)) for (const k of Object.keys(OLD)) { const b = VARIANTS[k] ? s.vb[k] : s.b[k]; if (b) for (let i = 0; i < 3; i++) b[i] = fromOld(k, i, b[i]); }
     s.tm = Math.max(0, Math.floor(num(o.tm, 0))) & BITS; s.tu = Math.max(0, Math.floor(num(o.tu, 0))) & BITS; s.tut = o.tut ? 1 : 0;
     derive(s);
@@ -137,7 +137,8 @@
   function dayNumber(dateKey) { const y = Math.floor(dateKey / 10000), m = Math.floor(dateKey / 100) % 100, d = dateKey % 100; return Math.floor(Date.UTC(y, m - 1, d) / 86400000); }
   function dailyOf(dateKey) {
     dateKey = Math.floor(num(dateKey, 20260101));
-    const n = dayNumber(dateKey), idx = ((n * 5 + (hash32('sports-day:' + (n >> 3)) % SPORTS.length)) % SPORTS.length + SPORTS.length) % SPORTS.length;
+    // 8日ごとの くぎりで きのうと おなじ 種目に なったら ひとつ ずらす
+    const L = SPORTS.length, raw = k => ((k * 5 + (hash32('sports-day:' + (k >> 3)) % L)) % L + L) % L, n = dayNumber(dateKey), idx = (n & 7) === 0 && raw(n) === raw(n - 1) ? (raw(n) + 1) % L : raw(n);
     const sport = SPORTS[idx].id;
     return { dateKey, sport, diff: 1, seed: hash32('sports:' + dateKey + ':' + sport) };
   }

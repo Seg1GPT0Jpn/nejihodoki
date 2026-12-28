@@ -165,6 +165,7 @@ body.thumb #app { display: flex !important; flex-direction: column; max-width: n
 <script src="air.js"></script>
 <script src="art.js"></script>
 <script src="gl.js"></script>
+<script src="isle.js"></script>
 <script src="fly.js"></script>
 <script src="../galaxy/shade.js"></script>
 <script src="../galaxy/gl.js"></script>
@@ -447,7 +448,7 @@ function beginTurn() { S.kind = avatarOf(S.cur === 0 ? 0 : 1); venue.start(); if
 function makeEnv() {
   return { highlight, L, set: save.set, sfx, tone, noise, buzz, status: setStatus, hud: setHudText, stat: bumpStat, setButtons, tilt: () => ({ on: !!(save.set.tilt && Tilt.on), x: Tilt.x, y: Tilt.y }),
     get diff() { return S.diff; }, get seed() { return S.seed; }, get players() { return S.players; }, get versusMode() { return S.mode === 'pass' ? 'pass' : S.mode === 'versus' ? 'versus' : 'solo'; }, get kind() { return S.kind; }, get kind2() { return avatarOf(1); }, get practice() { return S.practice; },
-    get flightMode() { return S.flightMode; }, get opts() { return S.opts || {}; }, glCanvas: $('gl'), get gl3d() { return !!view3d && !!(S && S.gl); }, panel(html) { openOv(html + '<button class="btn sub" id="ovClose" type="button">' + L('とじる', 'Close') + '</button>', 'panel'); $('ovClose').onclick = closeOv; }, relaxed: false, photo: addPhoto, done: res => onDone(res) };
+    get flightMode() { return S.flightMode; }, get opts() { return S.opts || {}; }, glCanvas: $('gl'), get gl3d() { return !!view3d && !!(S && S.gl); }, panel(html) { openOv(html + '<button class="btn sub" id="ovClose" type="button">' + L('とじる', 'Close') + '</button>', 'panel'); $('ovClose').onclick = closeOv; }, relaxed: false, photo: addPhoto, sight: addSight, done: res => onDone(res) };
 }
 function onDone(res) {
   if (!S) return; res = res || {}; if (S.flight) { finishFlight(res); return; }
@@ -545,7 +546,7 @@ function showStory(id) {
   const t = I.STORIES[id]; if (!t) return; openOv('<h2>' + esc(view3d ? view3d.spotName(id, EN) : id) + '</h2><p style="font-size:14px;line-height:1.7;color:var(--kb-ink)">' + esc(L(t[0], t[1])) + '</p><div class="row2"><button class="btn" id="stFly" type="button">' + L('ひこうきで見にいく', 'Fly there') + '</button><button class="btn sub" id="ovClose" type="button">' + L('とじる', 'Close') + '</button></div>', 'story'); $('ovClose').onclick = closeOv; $('stFly').onclick = () => showFlight();
 }
 function showStamps() {
-  const L2 = I.stampList(save), got = L2.filter(x => x.got).length, groups = [['play', L('あそぶ', 'Play')], ['star', L('★3', '3 stars')], ['photo', L('さつえい', 'Photos')], ['npc', L('島の人', 'Islanders')], ['wild', L('いきもの', 'Wildlife')], ['var', L('あそびかた', 'Formats')]];
+  const L2 = I.stampList(save), got = L2.filter(x => x.got).length, groups = [['play', L('あそぶ', 'Play')], ['star', L('★3', '3 stars')], ['photo', L('さつえい', 'Photos')], ['npc', L('島の人', 'Islanders')], ['wild', L('いきもの', 'Wildlife')], ['sight', L('空の名所', 'Sights from the air')], ['var', L('あそびかた', 'Formats')]];
   openOv('<h2>' + L('スタンプ帳', 'Stamp book') + '</h2><p>' + got + ' / ' + L2.length + '</p><div class="scroll">' + groups.map(gr => '<div class="og"><div class="ol">' + gr[1] + ' ' + L2.filter(x => x.group === gr[0] && x.got).length + '/' + L2.filter(x => x.group === gr[0]).length + '</div><div class="stg">' + L2.filter(x => x.group === gr[0]).map(x => '<span class="stp' + (x.got ? ' got' : '') + '" title="' + esc(L(x.ja, x.en)) + '" aria-label="' + esc(L(x.ja, x.en)) + (x.got ? '' : L('（まだ）', ' (not yet)')) + '">' + (x.got ? '★' : '·') + '</span>').join('') + '</div></div>').join('') + '</div><button class="btn sub" id="ovClose" type="button">' + L('とじる', 'Close') + '</button>', 'stamps'); $('ovClose').onclick = closeOv;
 }
 function showGuide() {
@@ -553,12 +554,13 @@ function showGuide() {
   openOv('<h2>' + esc(L(I.GUIDE.ja, I.GUIDE.en)) + '</h2>' + avCanvasHtml('guideCv') + '<div class="scroll"><div class="rows">' + tips.map((t, i) => '<button class="row" type="button" data-i="' + i + '"><span class="tx">' + esc(L(t.ja, t.en)) + '</span></button>').join('') + '</div></div><button class="btn sub" id="ovClose" type="button">' + L('ありがとう', 'Thanks') + '</button>', 'guide');
   paintAvatar('guideCv', I.GUIDE.av, '#ffe9b8'); $('ovClose').onclick = closeOv; $('ovPanel').querySelectorAll('.row').forEach(b => b.onclick = () => { const a = tips[+b.dataset.i].act; closeOv(); if (a.type === 'sport') hubWalkTo(SP.findIndex(x => x.id === a.id), true); else if (a.type === 'daily') startDaily(); else if (a.type === 'flight') showFlight(); else showStamps(); });
 }
+function addSight(id) { const i = I.SIGHTS.findIndex(q => q.id === id); if (i < 0 || save.bk.s & (1 << i)) return false; save.bk.s |= 1 << i; writeSave(); return true; }
 const ALBUM_KEY = 'kusoge.sports.album';
 function loadAlbum() { try { const o = JSON.parse(store.get(ALBUM_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
 function saveAlbum(a) { store.set(ALBUM_KEY, JSON.stringify(a)); }
 const popcount = n => { let c = 0; while (n) { c += n & 1; n >>= 1; } return c; };
 function addPhoto(id, url) {
-  const al = loadAlbum(); const idx = C.SPORT_IDS.concat(['town', 'lighthouse', 'harbor', 'airstrip', 'volcano']).indexOf(id); const first = idx >= 0 && !(save.fl.ph & (1 << idx)); al[id] = url; saveAlbum(al);
+  const al = loadAlbum(); const idx = I.PHOTO_IDS.indexOf(id); const first = idx >= 0 && !(save.fl.ph & (1 << idx)); al[id] = url; saveAlbum(al);
   if (idx >= 0) save.fl.ph |= 1 << idx; C.setMax(save, 'photos', popcount(save.fl.ph)); writeSave(); toast(first ? L('アルバムに新しい写真！ ', 'New photo in the album! ') + view3d.spotName(id, EN) : L('撮りなおしました ', 'Retaken: ') + view3d.spotName(id, EN)); if (first) sfx('win');
 }
 function showAlbum() {
@@ -590,7 +592,7 @@ function finishFlight(res) {
   const d = res.detail || {}, ss = S; bumpStat('flights'); C.setMax(save, 'rings', d.rings || 0); if (d.landed) { bumpStat('landings'); save.fl.n++; } let html;
   const airKey = AIRK[d.air];
   if (airKey) { const vv = save.vb[airKey] || (save.vb[airKey] = [0, 0, 0]), stv = C.variantStars(airKey, S.diff, res.score), bestv = res.score > vv[S.diff]; if (bestv) vv[S.diff] = res.score; bumpStat('airs'); if (d.won) bumpStat('duelWins'); html = '<h2>' + L(C.VARIANTS[airKey].ja, C.VARIANTS[airKey].en) + ' · ' + dname(S.diff) + '</h2><div class="big">' + res.score + '</div><div>' + starsHtml(stv) + '</div>' + (bestv ? '<span class="newrec">' + L('ベスト更新！', 'New best!') + '</span>' : '') + '<p>' + (d.air === 'glider' ? L('ゲート ', 'Gates ') + d.gates + '/6 · ' + (d.landed ? L('着陸せいこう', 'Landed') : d.crashed ? L('ぶつかった', 'Crashed') : L('着陸なし', 'No landing')) : d.air === 'formation' ? L('つながった ', 'Linked ') + d.links + ' · ' + (d.landed ? L('着地まで ', 'Landed ') + d.dist + 'm' : L('着地できず', 'No landing')) : L('わった風船 ', 'Balloons popped ') + d.pops + ' · ' + (d.won ? L('しょうり！', 'Victory!') : L('まけ', 'Defeat'))) + '</p>'; }
-  else if (d.mode === 'free') html = '<h2>' + L('ゆったり遊覧', 'Free sightseeing') + '</h2><p>' + L('風船 ', 'Balloons ') + d.pops + ' · ' + L('写真 ', 'Photos ') + popcount(save.fl.ph) + '/16</p>';
+  else if (d.mode === 'free') html = '<h2>' + L('ゆったり遊覧', 'Free sightseeing') + '</h2><p>' + L('風船 ', 'Balloons ') + d.pops + ' · ' + L('写真 ', 'Photos ') + popcount(save.fl.ph) + '/' + I.PHOTO_IDS.length + ' · ' + L('名所 ', 'Sights ') + popcount(save.bk.s) + '/' + I.SIGHTS.length + '</p>';
   else { const stars = window.SportsWorld.fstars(S.diff, res.score), best = res.score > save.fl.b[S.diff]; if (best) save.fl.b[S.diff] = res.score; html = '<h2>' + L('リングレース', 'Ring race') + ' · ' + dname(S.diff) + '</h2><div class="big">' + res.score + '</div><div>' + starsHtml(stars) + '</div>' + (best ? '<span class="newrec">' + L('ベスト更新！', 'New best!') + '</span>' : '') + '<p>' + L('リング ', 'Rings ') + d.rings + '/12 · ' + L('風船 ', 'Balloons ') + d.pops + ' · ' + (d.landed ? L('着陸せいこう', 'Landed') : d.crashed ? L('ぶつかった', 'Crashed') : L('時間ぎれ', 'Time up')) + '</p>'; }
   writeSave(); emit('play_end', { mode: 'normal', score: res.score | 0, reason: d.landed || d.won || d.mode === 'free' ? 'clear' : 'over' }); S.ended = true; sfx('clear');
   openOv(html + '<div class="row2"><button class="btn" id="again" type="button">' + L('もういちど', 'Again') + '</button><button class="btn sub" id="toHub" type="button">' + L('島にもどる', 'Back to island') + '</button></div>', 'result');
