@@ -153,6 +153,105 @@ async function daily(env) {
   check('?daily=today opens today\'s challenge', x.mode === 'daily' && x.dk === today && await s3.page.evaluate(() => __hitblow.answer()) === a, x);
   await s3.close();
 }
+async function duel(env) {
+  console.log('10. card duel: rivals, cards, a full ladder');
+  const s = await open(env, { seed: SEEN });
+  const p = s.page;
+  await p.evaluate(() => { __hitblow.setCpuDelay(0); __hitblow.title(); });
+  await p.click('#tRiv');
+  check('eight rivals, only the first is open', await p.$$eval('#vList .mc', a => a.length === 8 && a.filter(b => !b.classList.contains('lock')).length === 1));
+  await shot(p, '10-rivals');
+  await p.click('#vList .mc:nth-child(2)', { force: true });
+  check('a locked rival does not start', (await st(p)).kind !== 'cpu');
+  await p.click('#vList .mc:nth-child(1)');
+  let x = await st(p);
+  check('starts by choosing your answer, three cards each', x.duel && x.cpu.phase === 'secret' && x.duel.you.length === 3 && x.duel.cpu.length === 3, x.duel);
+  await p.click('#redeal'); check('a new hand only once', await p.$('#redeal') === null);
+  await p.click('#hand button'); check('before the start a card is only explained', await p.isVisible('#ovCard') && !(await p.isVisible('#cUse')));
+  await p.keyboard.press('Escape'); check('Escape closes the card', !(await p.isVisible('#ovCard')));
+  // every card through the real sheet
+  for (const k of ['ask', 'half', 'span', 'sum', 'twice', 'mix', 'swap']) {
+    await p.evaluate(k => { __hitblow.start('duel', { i: 3 }); const G = __hitblow.G; G.duel.you = [k]; G.duel.dealt = null; G.duel.cpu = []; G.secret = '4719'; __hitblow.type('2068'); __hitblow.submit(); }, k);
+    const b = await st(p);
+    await p.click('#hand button');
+    if (['ask', 'twice', 'mix', 'swap'].includes(k)) check(k + ': needs a choice first', await p.isDisabled('#cUse'));
+    if (k === 'ask') await p.click('#cBody [data-d="1"]');
+    if (k === 'twice') await p.click('#cBody [data-p="2"]');
+    if (k === 'mix') { await p.click('#cBody [data-p="0"]'); await p.click('#cBody [data-p="3"]'); }
+    if (k === 'swap') { await p.click('#cBody [data-p="0"]'); check('swap: only unused digits of the same half', await p.$$eval('#cBody [data-d]:not(:disabled)', a => a.map(e => e.dataset.d).join('')) === '134'); await p.click('#cBody [data-d="3"]'); }
+    if (k === 'ask' || k === 'swap') await shot(p, '10-card-' + k);
+    await p.click('#cUse');
+    x = await st(p);
+    const L = x.duel.log[0];
+    check(k + ': used once, one card a turn', x.duel.you.length === 0 && x.duel.used && x.duel.log.length === 1 && await p.isDisabled('#hand button'), x.duel);
+    if (k === 'ask') check('ask: 1 is in place 3, also in the memo', L.f.p === 2 && x.memo.p[1 * 4 + 2] === 2 && x.duel.youN < b.duel.youN, L);
+    if (k === 'half') check('half', L.f.v === '0101', L);
+    if (k === 'span') check('span', L.f.v === 8, L);
+    if (k === 'sum') check('sum', L.f.v === 21, L);
+    if (k === 'mix') check('mix: your answer changed its order', x.cpu.mine === '8062', x.cpu.mine);
+    if (k === 'swap') check('swap: your answer changed one digit', x.cpu.mine === '3068', x.cpu.mine);
+    await p.evaluate(() => __hitblow.guess('5832'));
+    x = await st(p);
+    if (k === 'twice') { check('twice: still your turn, the rival saw one place', x.cpu.rows.length === 0 && x.duel.again === false && L.f.d === '6', x.duel); await p.evaluate(() => __hitblow.guess('5830')); x = await st(p); }
+    check(k + ': then the rival answers', x.over || (x.cpu.rows.length === 1 && x.duel.turn === 1), x.duel);
+  }
+  // the rival's protecting cards: the clues stay true, the old guess may be tried again
+  for (const k of ['mix', 'swap', 'twice']) {
+    const r = await p.evaluate(k => {
+      let n = 0;
+      for (let t = 0; t < 30; t++) {
+        __hitblow.start('duel', { i: 7 }); const H = __hitblow, G = H.G; G.duel.cpu = [k]; H.type('20689'); H.submit();
+        for (let i = 0; i < 10 && !G.over; i++) {
+          G.cur = ''; H.type(H.E.pick(G.duel.youC, Math.random)); const w = G.cur; H.submit();
+          if (!G.duel.youC.includes(G.secret)) return 'secret lost'; if (!G.cpu.cands.includes(G.cpu.mine)) return 'yours lost';
+          if (!G.rows.some(r => r.g === w)) return 'guess lost';
+        }
+        n += G.duel.log.some(l => l.by === 'cpu' && l.f.card === k) ? 1 : 0;
+      }
+      return n;
+    }, k);
+    check(`rival plays ${k}: possible answers stay true`, r > 0, r);
+  }
+  // up the whole ladder: real play with cards until each rival is beaten once
+  for (let i = 0; i < 8; i++) {
+    const r = await p.evaluate(i => {
+      const H = __hitblow;
+      for (let t = 1; t <= 60; t++) {
+        H.start('duel', { i }); const G = H.G; __kb.step(1);
+        for (let n = 0; n < 40 && !G.over; n++) {
+          const d = G.duel, k = d.used ? null : H.E.cpuCard(d.you, d.youC.length, G.cpu.cands.length, 2, d.turn, Math.random), m = G.cpu.mine;
+          if (k) { const q = [...m].findIndex((_, a) => H.E.swapChoices(m, a).length); H.useCard(k, { d: k === 'swap' ? H.E.swapChoices(m, q)[0] : H.E.bestAsk(d.youC, G.cfg), p: k === 'swap' ? q : 0, to: [...m].reverse().join('') }); }
+          G.cur = ''; H.type(H.E.pick(d.youC, Math.random)); H.submit();
+        }
+        if (G.cpu.result === 'win') return { t, turns: d_(G) };
+        if (!G.over) return 'did not end';
+      }
+      function d_(G) { return G.duel.turn; }
+      return 'never won';
+    }, i);
+    check(`rival ${i + 1} can be beaten`, !!r.t, r);
+    if (i === 4) { await p.waitForFunction(() => __kb.state().result, null, { timeout: 5000 }); await shot(p, '10-result'); check('the next rival is offered', await p.isVisible('#rNext')); }
+  }
+  x = await st(p);
+  check('the wins are saved', x.x.r.every(n => n >= 1), x.x.r);
+  await p.reload(); await p.waitForFunction(() => window.__kb && __kb.ready());
+  check('and read back', (await st(p)).x.r.every(n => n >= 1));
+  // every screen size, Japanese and English: the hand and the keys fit
+  for (const [w, h] of [[320, 568], [360, 640], [390, 844], [667, 375], [768, 1024], [1280, 720]]) {
+    await p.setViewportSize({ width: w, height: h });
+    const f = await p.evaluate(() => {
+      const H = __hitblow; H.setCpuDelay(0); H.start('duel', { i: 7, seed: 5 }); H.type('01234'); H.submit(); H.guess('56789'); H.guess('13579');
+      const bad = [...document.querySelectorAll('#hand button, #pad button, #goBtn, #delBtn, #slots button')].filter(b => { const r = b.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5 || r.height < 43.5; }).length;
+      const cut = [...document.querySelectorAll('#hand button span')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.parentNode.clientHeight + 1).length;
+      const over = document.getElementById('main').getBoundingClientRect(), sl = document.getElementById('slots').getBoundingClientRect(), side = sl.left >= over.right;
+      return { bad, cut, lap: !side && over.bottom > sl.top + 1, main: document.getElementById('main').clientHeight };
+    });
+    check(`${w}x${h}: hand and keys fit, history visible`, !f.bad && !f.cut && !f.lap && f.main >= 60, f);
+    if (w === 390 || w === 320 || w === 667) await shot(p, '10-play-' + w);
+  }
+  check('no page errors', !s.errors || !s.errors.length, s.errors);
+  await s.close();
+}
 
 async function cpu(env) {
   console.log('4. CPU battle to the end (weak, normal, strong)');
@@ -541,7 +640,7 @@ async function missionsEnglish(env) {
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now();
   const only = process.argv[2] ? process.argv[2].split(',') : null;
-  for (const f of [tutorialAndWin, lose, daily, cpu, reload, english, online, missions, keysAndTouch, compat, missionsEnglish]) {
+  for (const f of [tutorialAndWin, lose, daily, cpu, duel, reload, english, online, missions, keysAndTouch, compat, missionsEnglish]) {
     if (only && !only.includes(f.name)) continue;
     try { await f(env); } catch (e) { check(f.name + ' crashed', false, String(e && e.stack || e).slice(0, 600)); }
   }

@@ -148,21 +148,95 @@
     return clamp((m.max - tries + 1) / (m.max - m.par[1] + 1), 0, 1);
   }
 
+  // ---------- the card duel ----------
+  // Both sides hide a row of digits and hold three cards; a card is used before a guess, one in a turn, once in a duel.
+  // Instead of a list of clues each side keeps the set of answers that are still possible, so that a card may also undo knowledge.
+  const CARDS = {
+    ask: { def: 0 }, half: { def: 0 }, span: { def: 0 }, sum: { def: 0 }, twice: { def: 0 },   // to learn more
+    mix: { def: 1 }, swap: { def: 1 },                                                            // to protect your own answer
+  };
+  const CARD_IDS = Object.keys(CARDS);
+  // three cards: always one that protects and two that learn
+  function deal(r) {
+    const def = CARD_IDS.filter(k => CARDS[k].def), att = CARD_IDS.filter(k => !CARDS[k].def);
+    return sample(att, 2, r).concat(pick(def, r));
+  }
+  const half = ch => (idxOf(ch) >= 5 ? 1 : 0);
+  const digits = c => Array.from(c, idxOf);
+  // what a learning card tells about the answer
+  function reveal(card, secret, arg) {
+    if (card === 'ask') return { card, d: arg, p: secret.indexOf(arg) };
+    if (card === 'half') return { card, v: Array.from(secret, half).join('') };
+    if (card === 'span') { const a = digits(secret); return { card, v: Math.max(...a) - Math.min(...a) }; }
+    if (card === 'sum') return { card, v: digits(secret).reduce((a, b) => a + b, 0) };
+    return null;
+  }
+  const fits = (c, f) => { const x = reveal(f.card, c, f.d); return f.card === 'ask' ? x.p === f.p : x.v === f.v; };
+  const learn = (cands, f) => cands.filter(c => fits(c, f));
+  const seePlace = (cands, p, ch) => cands.filter(c => c[p] === ch);
+  // the other side changed its order: only which digits it has is still known
+  const sorted = c => Array.from(c).sort().join('');
+  function afterMix(cands, cfg) { const k = new Set(cands.map(sorted)); return allCodes(cfg).filter(c => k.has(sorted(c))); }
+  // the other side replaced the digit at place p by another one of the same half
+  const hole = (c, p) => c.slice(0, p) + (half(c[p]) ? 'H' : 'L') + c.slice(p + 1);
+  function afterSwap(cands, cfg, p) { const k = new Set(cands.map(c => hole(c, p))); return allCodes(cfg).filter(c => k.has(hole(c, p))); }
+  const canSwap = (code, p, ch) => p >= 0 && p < code.length && code.indexOf(ch) < 0 && half(ch) === half(code[p]);
+  function swapChoices(code, p) { const o = []; for (let i = 0; i < 10; i++) if (canSwap(code, p, chOf(i))) o.push(chOf(i)); return o; }
+  const canMix = (code, to) => to !== code && sorted(code) === sorted(to);
+  // the digit to ask about: the one whose answer leaves the fewest possibilities on average
+  function bestAsk(cands, cfg) {
+    let best = '0', bv = Infinity;
+    for (let d = 0; d < cfg.n; d++) {
+      const ch = chOf(d), n = new Array(cfg.len + 1).fill(0);
+      for (const c of cands) n[c.indexOf(ch) + 1]++;
+      const v = n.reduce((a, b) => a + b * b, 0);
+      if (v < bv) { bv = v; best = ch; }
+    }
+    return best;
+  }
+  // which card the CPU plays now (null = none). `mine` = how many answers it still thinks possible, `theirs` = how many you do
+  // (everybody at the table can work that out from the open clues).
+  function cpuCard(hand, mine, theirs, level, turn, r) {
+    if (!hand.length) return null;
+    if (level === 1) return r() < 0.35 ? pick(hand, r) : null;
+    const def = hand.filter(k => CARDS[k].def), info = hand.filter(k => !CARDS[k].def && k !== 'twice');
+    const danger = theirs <= (level === 3 ? 6 : 3);
+    if (hand.includes('twice') && mine >= 2 && mine <= (level === 3 ? 14 : 8)) return 'twice';
+    if (danger && mine > 1 && def.length) return pick(def, r);
+    if (info.length && mine > 12 && (level === 3 ? turn >= 1 : r() < 0.6)) return level === 3 && info.includes('ask') ? 'ask' : pick(info, r);
+    return null;
+  }
+  // the rivals of the ladder: length of the row, strength, how often they misread the clues, and the card each of them always brings
+  const RIVALS = [
+    { id: 'rabbit', d: 'e', level: 1, card: 'ask', slip: .65 }, { id: 'tanuki', d: 'e', level: 2, card: 'swap', slip: .5 },
+    { id: 'cat', d: 'n', level: 1, card: 'mix', slip: .5 }, { id: 'bear', d: 'n', level: 2, card: 'sum', slip: .3 },
+    { id: 'fox', d: 'n', level: 2, card: 'swap', slip: .2 }, { id: 'crow', d: 'n', level: 3, card: 'half', slip: .2 },
+    { id: 'wolf', d: 'h', level: 2, card: 'twice', slip: .12 }, { id: 'owl', d: 'h', level: 3, card: 'ask', slip: 0 },
+  ];
+  function rivalHand(i, r) {
+    const k = RIVALS[i].card, h = deal(r).filter(x => x !== k && !!CARDS[x].def !== !!CARDS[k].def);
+    const same = CARD_IDS.filter(x => x !== k && CARDS[x].def === CARDS[k].def && !h.includes(x));
+    while (h.length < 2) h.push(pick(CARD_IDS.filter(x => x !== k && !h.includes(x)), r));
+    return CARDS[k].def ? [k].concat(h.slice(0, 2)) : [k, pick(same, r), h.find(x => CARDS[x].def) || 'mix'];
+  }
+
   // ---------- kusoge.hitblow.x ----------
   const natural = (v, hi) => { v = Number(v); return isFinite(v) ? clamp(Math.floor(v), 0, hi) : 0; };
   function readX(raw) {
     let o = raw;
     if (typeof raw === 'string') { try { o = JSON.parse(raw); } catch (e) { o = null; } }
-    const x = { v: 1, s: new Array(COUNT).fill(0), b: new Array(COUNT).fill(0), ws: 0, wm: 0 };
+    const x = { v: 1, s: new Array(COUNT).fill(0), b: new Array(COUNT).fill(0), ws: 0, wm: 0, r: new Array(RIVALS.length).fill(0) };
     if (!o || typeof o !== 'object' || Array.isArray(o)) return x;
     for (let i = 0; i < COUNT; i++) {
       x.s[i] = Array.isArray(o.s) ? natural(o.s[i], 3) : 0;
       x.b[i] = Array.isArray(o.b) ? natural(o.b[i], 99) : 0;
       if (!x.s[i]) x.b[i] = 0;
     }
+    for (let i = 0; i < RIVALS.length; i++) x.r[i] = Array.isArray(o.r) ? natural(o.r[i], 9999) : 0; // wins against each rival
     x.ws = natural(o.ws, 9999); x.wm = Math.max(natural(o.wm, 9999), x.ws);
     return x;
   }
+  const rivalOpen = (x, i) => i >= 0 && i < RIVALS.length && (i === 0 || x.r[i - 1] >= 1);
   const open = (x, i) => i >= 0 && i < COUNT && (i === 0 || x.s[i - 1] >= 1);
   const totalStars = x => x.s.reduce((a, b) => a + b, 0);
   // returns true when anything improved
@@ -180,5 +254,6 @@
   }
 
   return { DIFFS, MISSIONS, WORLDS, COUNT, mkCfg, cfgOf, chOf, idxOf, mkRng, hb, judge, fbKey, allCodes, makeSecret, validCode, filterBy, scoreOf, pick, sample, minimax,
-    info, build, starsFor, progress, readX, open, totalStars, recordMission, recordSolo };
+    info, build, starsFor, progress, readX, open, totalStars, recordMission, recordSolo,
+    CARDS, CARD_IDS, RIVALS, deal, reveal, learn, seePlace, afterMix, afterSwap, canSwap, swapChoices, canMix, bestAsk, cpuCard, rivalHand, rivalOpen };
 });

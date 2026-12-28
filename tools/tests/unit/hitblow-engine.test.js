@@ -113,4 +113,49 @@ test('the page uses engine.js (no second copy of the rules) and the cache lists 
   ok(/'\.\/hitblow\/engine\.js'/.test(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8')));
 });
 
+// ---------- the card duel ----------
+const N4 = E.mkCfg('num', 'n', false);
+test('cards: what each card tells', () => {
+  deep(E.reveal('ask', '4719', '1'), { card: 'ask', d: '1', p: 2 });
+  eq(E.reveal('ask', '4719', '5').p, -1);
+  eq(E.reveal('half', '4719').v, '0101'); eq(E.reveal('span', '4719').v, 8); eq(E.reveal('sum', '4719').v, 21);
+});
+test('cards: the true answer is never ruled out, whatever is played', () => {
+  const r = E.mkRng(77);
+  for (let n = 0; n < 60; n++) {
+    let secret = E.makeSecret(N4, r), c = E.allCodes(N4);
+    for (let k = 0; k < 8; k++) {
+      const id = E.CARD_IDS[Math.floor(r() * 7)], before = c.length;
+      if (id === 'mix') { const to = E.sample(Array.from(secret), 4, r).reverse().join(''); secret = to; c = E.afterMix(c, N4); ok(c.length >= before); }
+      else if (id === 'swap') { const p = Math.floor(r() * 4), ch = E.pick(E.swapChoices(secret, p), r); ok(E.canSwap(secret, p, ch)); secret = secret.slice(0, p) + ch + secret.slice(p + 1); c = E.afterSwap(c, N4, p); ok(c.length >= before); }
+      else if (id === 'twice') { const p = Math.floor(r() * 4); c = E.seePlace(c, p, secret[p]); ok(c.length <= before); }
+      else { c = E.learn(c, E.reveal(id, secret, id === 'ask' ? E.bestAsk(c, N4) : undefined)); ok(c.length <= before); }
+      const g = E.makeSecret(N4, r), j = E.judge(secret, g); c = E.filterBy(c, [{ g, h: j.h, b: j.b }]);
+      ok(c.includes(secret), 'still possible after ' + id);
+    }
+  }
+});
+test('cards: swapping keeps the half and never repeats a digit; mixing keeps the digits', () => {
+  deep(E.swapChoices('4719', 0), ['0', '2', '3']);
+  ok(!E.canSwap('4719', 0, '1')); ok(!E.canSwap('4719', 0, '8')); ok(!E.canSwap('4719', 4, '2'));
+  ok(E.canMix('4719', '9174')); ok(!E.canMix('4719', '4719')); ok(!E.canMix('4719', '4718'));
+});
+test('cards: every hand has three different cards with one that protects; a rival always brings their own card', () => {
+  const r = E.mkRng(5);
+  for (let n = 0; n < 300; n++) for (const h of [E.deal(r)].concat(E.RIVALS.map((_, i) => E.rivalHand(i, r)))) {
+    eq(new Set(h).size, 3); ok(h.every(k => E.CARDS[k])); ok(h.some(k => E.CARDS[k].def)); ok(h.some(k => !E.CARDS[k].def));
+  }
+  E.RIVALS.forEach((v, i) => ok(E.rivalHand(i, r).includes(v.card)));
+});
+test('cards: the CPU only plays cards it holds, and protects itself when you are close', () => {
+  const r = E.mkRng(9);
+  for (let n = 0; n < 400; n++) { const h = E.deal(r).slice(0, n % 4), k = E.cpuCard(h, 1 + n * 7, 1 + n % 40, 1 + n % 3, n % 5, r); ok(k === null || h.includes(k)); }
+  eq(E.cpuCard(['span', 'mix'], 200, 2, 3, 3, r), 'mix');
+});
+test('rivals: open one after another, wins are read back', () => {
+  const x = E.readX(null); ok(E.rivalOpen(x, 0)); ok(!E.rivalOpen(x, 1)); x.r[0] = 2;
+  const y = E.readX(JSON.stringify(x)); eq(y.r[0], 2); ok(E.rivalOpen(y, 1)); ok(!E.rivalOpen(y, 2)); ok(!E.rivalOpen(y, 8));
+  eq(E.readX({ r: ['x', -3, 1e9] }).r.join(), '0,0,9999,0,0,0,0,0');
+});
+
 run();

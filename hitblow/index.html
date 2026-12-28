@@ -18,6 +18,91 @@
 <script src="../common/i18n.js"></script>
 <script>
 KoboI18n.add({ en: {
+  // the card duel
+  'カード対戦': 'Card duel',
+  'ライバル一覧': 'Rivals',
+  'ライバル': 'Rivals',
+  '相手のカード {n}枚': 'Their cards: {n}',
+  '{n}勝': '{n} wins',
+  '{n}人に勝利': '{n} beaten',
+  '数字を当て合いながら、3枚の道具カードで調べたり守ったり。1人に勝つと次のライバルが出てきます。': 'Guess each other\'s digits while three cards help you investigate or protect yourself. Beat one rival to meet the next.',
+  '前のライバルに勝つと出てきます': 'Beat the previous rival first',
+  'とくいなカード：{c}': 'Signature card: {c}',
+  '聞きこみ': 'Ask Around',
+  '半分メモ': 'Half Notes',
+  'ものさし': 'Ruler',
+  '足し算': 'Adding Up',
+  '連続推理': 'Double Guess',
+  'ならべかえ': 'Rearrange',
+  'すりかえ': 'Switcheroo',
+  '数字を1つ選ぶと、それが相手の答えの何番目にあるか（ないか）がわかる。': 'Choose a digit: you learn where it is in their answer, or that it is not there.',
+  '相手の答えの どの場所が 0〜4 で、どの場所が 5〜9 かが、ぜんぶわかる。': 'You learn which places of their answer hold 0–4 and which hold 5–9.',
+  '相手の答えの、いちばん大きい数字と小さい数字の差がわかる。': 'You learn the largest digit minus the smallest digit of their answer.',
+  '相手の答えの数字を、ぜんぶ足した合計がわかる。': 'You learn the sum of all digits of their answer.',
+  'この番だけ2回つづけて推理できる。そのかわり、自分の答えを1か所 相手に見せる。': 'Guess twice this turn, but show your rival one place of your own answer.',
+  '自分の答えの順番を入れかえる。相手が知っている「場所」の情報は役に立たなくなる。': 'Change the order of your answer. What your rival knows about places becomes useless.',
+  '自分の答えの1つを、同じ半分（0〜4 か 5〜9）の別の数字に取りかえる。どの場所を取りかえたかは相手に伝わる。': 'Replace one of your digits by another of the same half (0–4 or 5–9). Your rival is told which place changed.',
+  '調べる': 'Learn',
+  '守る': 'Protect',
+  'つかう': 'Use it',
+  'やめておく': 'Not now',
+  '配りなおす': 'New hand',
+  '配りなおしは1回だけ': 'One new hand per duel',
+  '調べる数字': 'Digit to ask about',
+  '見せる場所': 'Place to show',
+  '入れかえる2つを順にタップ': 'Tap two places to exchange them',
+  '取りかえる場所と、新しい数字': 'Place to change, and its new digit',
+  'カードは1つの番に1枚まで': 'One card per turn',
+  'あなたの番': 'Your turn',
+  'もう1回 推理できます': 'You may guess once more',
+  'あなたのカード': 'Your card',
+  '{w}のカード': '{w}\'s card',
+  '{d} は {p}番目にある': '{d} is in place {p}',
+  '{d} は ない': 'there is no {d}',
+  '差は {n}': 'the difference is {n}',
+  '合計は {n}': 'the sum is {n}',
+  '{p}番目は {d}': 'place {p} is {d}',
+  '順番が変わった。ここより上は「ある・ない」だけが手がかり': 'the order changed; above this line only "in the answer or not" still counts',
+  '{p}番目の数字が変わった（同じ半分のまま）': 'the digit in place {p} changed (same half)',
+  '小': 'low',
+  '大': 'high',
+  'あなた': 'You',
+  '対戦した回数だけ、相手の手がかりを見て守りどきを考えよう': 'Watch what your rival knows and choose when to protect yourself',
+  '次のライバル': 'Next rival',
+  'カード対戦：3枚の道具カードを使って、8人のライバルに順に挑む。カードは推理の前に、1つの番に1枚まで': 'Card duel: use three cards against eight rivals in turn. Play a card before your guess, at most one per turn',
+  '相手の手がかりに合う答え：{n}通り': 'Answers that fit what your rival knows: {n}',
+  'ぴょんた': 'Hopkin',
+  'ぽんきち': 'Tanny',
+  'ミケ': 'Calico',
+  'くまのすけ': 'Bruno',
+  'こんざえもん': 'Foxworth',
+  'やたろう': 'Corvin',
+  'ろうじろう': 'Lupin Grey',
+  'ふくろう教授': 'Professor Hoot',
+  'きょうは まけないぞ！': 'I will not lose today!',
+  'あれれ、ばれちゃった！': 'Oh no, you found it!',
+  'やったー！': 'Hooray!',
+  'ばけるのは とくいだぽん。': 'I am good at disguises.',
+  'ばけのかわが はがれた…': 'My disguise came off…',
+  'だまされたぽん？': 'Did I fool you?',
+  'ならべかえて あそぼ。': 'Let us shuffle things around.',
+  'にゃんてこった。': 'What a cat-astrophe.',
+  'ひるねの まえに かっちゃった。': 'I won before my nap.',
+  'じっくり いくぞう。': 'Slowly and carefully.',
+  'まいった、はちみつを あげよう。': 'You win. Have some honey.',
+  'ちからより あたまだな。': 'Brains beat brawn.',
+  'わたしの答え、当ててごらん。': 'Go on, guess my answer.',
+  'こんなに あっさりと…': 'So easily…',
+  'ふふ、読めていたよ。': 'Heh, I saw through you.',
+  '上から ぜんぶ 見えている。': 'I see everything from up here.',
+  'カァ…見おとしたか。': 'Caw… I missed something.',
+  '見えていると言っただろう。': 'I told you I could see it.',
+  '一気に しとめる。': 'I will finish this quickly.',
+  'いい牙を している。': 'You have sharp teeth.',
+  'おそかったな。': 'Too slow.',
+  'では、講義を はじめよう。': 'Let the lecture begin.',
+  'みごと。満点を あげよう。': 'Splendid. Full marks.',
+  '復習が ひつようですな。': 'You should review your notes.',
   'ヒットアンドブロー': 'Hit & Blow', 'ゲーム一覧へ戻る': 'Back to games', 'ゲーム一覧へ': 'Back to games', 'メニュー': 'Menu', 'サウンド': 'Sound',
   'サウンド オン': 'Sound on', 'サウンド オフ': 'Sound off', '遊び方': 'How to play', '言語 / Language': 'Language', 'ノート': 'Notebook',
   // modes and settings
@@ -232,6 +317,41 @@ h1 { flex: 1; min-width: 0; margin: 0; text-align: center; font-family: var(--kb
 .misbar .hintnote .sym { width: 28px; height: 28px; font-size: 16px; border-radius: 7px; box-shadow: inset 0 0 0 2px var(--hb-hit); }
 
 /* tabs and the notebook */
+/* the card duel */
+.hand { flex: none; display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 6px; }
+.hand button { min-width: 0; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 2px 5px; border-radius: 11px; border: 1.5px solid var(--cc); color: var(--kb-ink); background: linear-gradient(160deg, color-mix(in srgb, var(--cc) 26%, var(--kb-surface)), var(--kb-surface) 70%); box-shadow: 0 2px 0 color-mix(in srgb, var(--cc) 55%, #000 20%); font: 800 12px/1.15 var(--kb-font-body); cursor: pointer; touch-action: manipulation; }
+.hand button svg { flex: none; width: 22px; height: 22px; color: var(--cc); }
+.hand button:disabled { opacity: .45; box-shadow: none; cursor: default; }
+.hand button.gone { border-style: dashed; opacity: .28; }
+.hand button:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
+.hand button:focus-visible, .cs button:focus-visible { outline: 2px solid var(--kb-focus); outline-offset: 2px; }
+.att { --cc: #3f8fd8; } .def { --cc: #d8743f; } .re { --cc: var(--kb-dim); }
+.hist .note { display: flex; align-items: center; gap: 7px; margin: 3px 4px; padding: 5px 8px; border-radius: 10px; border-left: 4px solid var(--cc); background: color-mix(in srgb, var(--cc) 13%, transparent); font-size: 12.5px; line-height: 1.35; }
+.hist .note svg { flex: none; width: 20px; height: 20px; color: var(--cc); }
+.hist .note b { font-weight: 800; }
+.row.stale { opacity: .55; }
+/* the rival's last guess */
+.cpubar .last { display: inline-flex; align-items: center; gap: 6px; }
+.cpubar .rv { width: 32px; height: 32px; flex: none; }
+.cpubar .cc3 { display: inline-flex; gap: 2px; }
+.cpubar .cc3 i { width: 10px; height: 15px; border-radius: 3px; border: 1px solid var(--hb-line); background: repeating-linear-gradient(45deg, #7a5cc0 0 2px, #9a80d8 2px 4px); }
+.cpubar .cc3 i.off { background: none; border-style: dashed; }
+.cs { text-align: center; }
+.cs .ci { width: 74px; height: 96px; margin: 2px auto 8px; display: grid; place-items: center; border-radius: 13px; color: #fff; background: linear-gradient(155deg, color-mix(in srgb, var(--cc) 78%, #fff), var(--cc) 55%, color-mix(in srgb, var(--cc) 72%, #000)); box-shadow: 0 5px 14px rgba(0, 0, 0, .28), inset 0 0 0 3px rgba(255, 255, 255, .45); }
+.cs .ci svg { width: 44px; height: 44px; }
+.cs .kind { display: inline-block; margin-bottom: 6px; padding: 2px 10px; border-radius: 99px; color: #fff; background: color-mix(in srgb, var(--cc) 72%, #000); font-size: 11.5px; font-weight: 800; }
+.cs .al { margin: 10px 0 6px; font-size: 12.5px; font-weight: 800; color: var(--kb-dim); }
+.cs .ch { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.cs .ch button { min-width: 0; min-height: 46px; border-radius: 11px; border: 1.5px solid var(--hb-line); color: var(--hb-tile-ink); background: var(--hb-tile); font: 800 19px var(--kb-font-body); cursor: pointer; }
+.cs .ch button[aria-pressed="true"] { border-color: var(--cc); box-shadow: inset 0 0 0 2px var(--cc); }
+.cs .ch button:disabled { opacity: .3; }
+.mc.riv .rv { flex: none; width: 48px; height: 48px; }
+.mc.riv.lock .rv > :not(:first-child) { filter: brightness(0); opacity: .45; }
+@media (max-width: 340px) { .hand button { font-size: 11px; gap: 3px; padding: 2px 3px; } .hand button svg { width: 18px; height: 18px; } }
+@media (max-height: 640px) and (orientation: portrait) { .cpubar.duel .last { display: none; } .cpubar.duel .rv { width: 26px; height: 26px; } }
+.rvbig { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 6px; text-align: left; }
+.rvbig .rv { width: 64px; height: 64px; flex: none; }
+.rvbig span { position: relative; padding: 9px 12px; border-radius: 13px; border: 1px solid var(--hb-line); background: var(--hb-panel); font-size: 13px; font-weight: 700; }
 .tabs { flex: none; display: flex; gap: 4px; padding: 2px; border-radius: 14px; background: var(--hb-panel); border: 1px solid var(--hb-line); }
 .tab { flex: 1; min-height: 44px; border: 0; border-radius: 11px; background: transparent; color: var(--kb-dim); font: 800 13px var(--kb-font-body); cursor: pointer; position: relative; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tab[aria-selected="true"] { background: var(--kb-surface); color: var(--kb-ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
@@ -474,6 +594,7 @@ body.thumb .icon, body.thumb #vsSlot, body.thumb .back, body.thumb .kb-layer, bo
       </div>
       <div class="cpubar" id="cpuBar" hidden aria-live="polite"></div>
       <div class="misbar" id="misBar" hidden></div>
+      <div class="hand" id="hand" hidden></div>
       <div class="tabs" role="tablist" aria-label="ノート" data-i18n-attr="aria-label">
         <button class="tab" id="tabHist" type="button" role="tab" data-tab="hist" aria-controls="hist" aria-selected="true"><span data-i18n>推理</span></button>
         <button class="tab" id="tabCpu" type="button" role="tab" data-tab="cpu" aria-controls="cpuHist" aria-selected="false" hidden><span data-i18n>CPUの推理</span></button>
@@ -521,7 +642,7 @@ body.thumb .icon, body.thumb #vsSlot, body.thumb .back, body.thumb .kb-layer, bo
     <div class="foot">
       <button class="btn" id="tPlay" type="button"></button>
       <div class="row3">
-        <div class="row2"><button class="btn sub" id="tMis" type="button"></button></div>
+        <div class="row2"><button class="btn sub" id="tMis" type="button"></button><button class="btn sub" id="tRiv" type="button"></button></div>
         <div class="row2"><button class="btn sub" id="tDaily" type="button"></button><button class="btn sub" id="tCpu" type="button" data-i18n>CPUと対戦</button></div>
         <div class="row2"><span class="vs-wrap" id="tVs"></span><button class="btn sub" id="tHow" type="button" data-i18n>遊び方</button></div>
       </div>
@@ -535,6 +656,7 @@ body.thumb .icon, body.thumb #vsSlot, body.thumb .back, body.thumb .kb-layer, bo
     <h2 id="rTitle"></h2>
     <div class="scroll">
       <p id="rSub"></p>
+      <div id="rSay" class="rvbig" hidden></div>
       <div id="rAns"></div>
       <div class="big" id="rScore"></div>
       <div id="rNew" class="newrec" hidden data-i18n>ベスト更新！</div>
@@ -554,6 +676,24 @@ body.thumb .icon, body.thumb #vsSlot, body.thumb .back, body.thumb .kb-layer, bo
     <p id="mSum"></p>
     <div class="scroll mlist" id="mList"></div>
     <button class="btn sub" id="mBack" type="button" data-i18n>タイトルへ</button>
+  </div>
+</div>
+
+<div class="overlay" id="ovRiv" hidden role="dialog" aria-modal="true" aria-labelledby="vTitle">
+  <div class="card">
+    <h2 id="vTitle" data-i18n>カード対戦</h2>
+    <p id="vSum"></p>
+    <div class="scroll mlist" id="vList"></div>
+    <button class="btn sub" id="vBack" type="button" data-i18n>タイトルへ</button>
+  </div>
+</div>
+
+<div class="overlay" id="ovCard" hidden role="dialog" aria-modal="true" aria-labelledby="cTitle">
+  <div class="card">
+    <h2 id="cTitle"></h2>
+    <div class="scroll cs" id="cBody"></div>
+    <button class="btn" id="cUse" type="button" data-i18n>つかう</button>
+    <button class="btn sub" id="cNo" type="button" data-i18n>やめておく</button>
   </div>
 </div>
 
@@ -709,6 +849,7 @@ function writeX() {
     xs.s[i] = Math.max(xs.s[i], cur.s[i]);
     if (cur.b[i] && (!xs.b[i] || cur.b[i] < xs.b[i])) xs.b[i] = cur.b[i];
   }
+  for (let i = 0; i < E.RIVALS.length; i++) xs.r[i] = Math.max(xs.r[i], cur.r[i]);
   xs.wm = Math.max(xs.wm, cur.wm, xs.ws);
   store.set(X_KEY, JSON.stringify(xs));
 }
@@ -779,7 +920,7 @@ function toast(msg, type) { if (UI) UI.toast(msg, { type: type || null, ms: 1800
 function say(msg) { $('live').textContent = msg; }
 
 // ---------- rendering ----------
-const OVERLAYS = ['ovTitle', 'ovResult', 'howto', 'ovMis'];
+const OVERLAYS = ['ovTitle', 'ovResult', 'howto', 'ovMis', 'ovRiv', 'ovCard'];
 const anyOverlay = () => OVERLAYS.some(id => !$(id).hidden) || !!document.querySelector('.kb-layer:not([hidden])');
 function hideOverlays() { OVERLAYS.forEach(id => { $(id).hidden = true; }); }
 let padKey = '';
@@ -799,14 +940,15 @@ function renderInfo() {
   const iMode = $('iMode'), iTurn = $('iTurn'), iTime = $('iTime'), iBest = $('iBest');
   iTurn.classList.remove('low');
   if (!G) { iMode.textContent = cfgName(cfg); iTurn.textContent = T('{n}/{m}回', { n: 0, m: cfg.max }); iTime.textContent = fmtTime(0); iBest.textContent = bestText(cfg); return; }
-  const used = G.kind === 'cpu' && G.cpu.phase === 'secret' ? 0 : tries(G);
+  const used = G.kind === 'cpu' && G.cpu.phase === 'secret' ? 0 : G.duel ? G.duel.turn : tries(G);
   iTurn.textContent = T('{n}/{m}回', { n: used, m: G.cfg.max });
   if (!G.over && G.cfg.max - used <= 2 && used > 0) iTurn.classList.add('low');
   iTime.textContent = fmtTime(G.ms);
   if (G.kind === 'vs') { iMode.textContent = T('問題 {n}', { n: G.vs.idx }) + SEP + cfgName(G.cfg); iBest.textContent = T('{n}点', { n: fmtN(G.vs.score) }); return; }
   if (G.kind === 'mission') { iMode.textContent = T('ミッション {n}', { n: G.mi + 1 }) + SEP + cfgName(G.cfg); iBest.textContent = starsText(xs.s[G.mi]); return; }
   iMode.textContent = (G.kind === 'daily' ? T('今日のチャレンジ') + SEP : G.kind === 'practice' ? T('練習') + SEP : '') + cfgName(G.cfg);
-  if (G.kind === 'cpu') iBest.textContent = T('CPU：{l}', { l: T(CPU_NAMES[G.cpu.level]) });
+  if (G.duel) { iMode.textContent = T('カード対戦') + SEP + cfgName(G.cfg); iBest.textContent = T(RV[G.duel.i].name); }
+  else if (G.kind === 'cpu') iBest.textContent = T('CPU：{l}', { l: T(CPU_NAMES[G.cpu.level]) });
   else if (G.kind === 'daily' || G.kind === 'practice') iBest.textContent = dkText(G.dk);
   else iBest.textContent = bestText(G.cfg);
 }
@@ -819,14 +961,15 @@ function rowHTML(cfg, r, i, win, fb, nGiven) {
 }
 function renderHist() {
   const el = $('hist');
-  if (!G || !G.rows.length) {
+  if (G && G.duel && (G.rows.length || G.duel.log.some(l => l.side === 'you'))) el.innerHTML = duelRows(G.rows, 'you');
+  else if (!G || !G.rows.length) {
     const msg = !G ? '' : G.kind === 'cpu' && G.cpu.phase === 'secret' ? T('まず、CPUに当てさせる「あなたの答え」を決めます') : T('まだ推理がありません。下のキーで並びを作って「決定」');
     el.innerHTML = msg ? '<li class="empty">' + esc(msg) + '</li>' : '';
   } else el.innerHTML = G.rows.map((r, i) => rowHTML(G.cfg, r, i, r.h === G.cfg.len, G.fb, G.given)).join('');
   if (tab === 'hist') { const m = $('main'); m.scrollTop = m.scrollHeight; }
   const c = $('cpuHist');
   if (G && G.kind === 'cpu') {
-    c.innerHTML = G.cpu.rows.length ? G.cpu.rows.map((r, i) => rowHTML(G.cfg, r, i, r.h === G.cfg.len, 'full', 0)).join('') : '<li class="empty">' + esc(T('CPUはまだ推理していません')) + '</li>';
+    c.innerHTML = G.duel && (G.cpu.rows.length || G.duel.log.some(l => l.side === 'cpu')) ? duelRows(G.cpu.rows, 'cpu') : G.cpu.rows.length ? G.cpu.rows.map((r, i) => rowHTML(G.cfg, r, i, r.h === G.cfg.len, 'full', 0)).join('') : '<li class="empty">' + esc(T('CPUはまだ推理していません')) + '</li>';
     if (tab === 'cpu') { const m = $('main'); m.scrollTop = m.scrollHeight; }
   }
 }
@@ -856,7 +999,7 @@ function renderEntry() {
 function renderCpuBar() {
   const bar = $('cpuBar'), sb = $('setBar');
   const on = !!(G && G.kind === 'cpu');
-  $('tabCpu').hidden = !on;
+  $('tabCpu').hidden = !on; renderHand();
   if (!on) { bar.hidden = true; sb.hidden = true; if (tab === 'cpu') setTab('hist'); return; }
   const c = G.cpu, cfg = G.cfg;
   sb.hidden = c.phase !== 'secret';
@@ -866,8 +1009,10 @@ function renderCpuBar() {
   const last = c.rows[c.rows.length - 1];
   let h = '<span class="lbl">' + esc(T('あなたの答え')) + '</span><span class="code">' + codeHTML(cfg, c.mine) + '</span><span class="sep"></span>';
   if (c.thinking) h += '<span class="think">' + esc(T('CPUが考え中…')) + '</span>';
-  else if (last) h += '<span class="lbl">' + esc(T('CPU')) + '</span><span class="code">' + codeHTML(cfg, last.g) + '</span>' + hbHTML(last.h, last.b);
+  else if (last) h += '<span class="last">' + '<span class="lbl">' + esc(T('CPU')) + '</span><span class="code">' + codeHTML(cfg, last.g) + '</span>' + hbHTML(last.h, last.b) + '</span>';
   else h += '<span class="lbl">' + esc(T('あなたが先攻')) + '</span>';
+  bar.classList.toggle('duel', !!G.duel);
+  if (G.duel) h = face(E.RIVALS[G.duel.i].id) + '<span class="cc3" role="img" aria-label="' + esc(T('相手のカード {n}枚', { n: G.duel.cpu.length })) + '">' + [0, 1, 2].map(i => '<i' + (i < G.duel.cpu.length ? '' : ' class="off"') + '></i>').join('') + '</span>' + h;
   bar.innerHTML = h;
 }
 function renderMisBar() {
@@ -904,6 +1049,7 @@ document.querySelector('.tabs').addEventListener('click', e => { const b = e.tar
 let candCache = { k: '', n: 0 };
 function candCount() {
   const k = G.secret + ':' + G.rows.length + ':' + cfgKey(G.cfg) + G.cfg.n + G.fb;
+  if (G.duel) return G.duel.youC.length;
   if (candCache.k !== k) candCache = { k, n: filterBy(allCodes(G.cfg), G.rows, G.fb).length };
   return candCache.n;
 }
@@ -979,7 +1125,7 @@ function submit() {
   if (g.length !== cfg.len) { shake(); sfx('error'); toast(T('{n}つ えらんでください', { n: cfg.len })); return null; }
   if (!validCode(cfg, g)) { shake(); sfx('error'); toast(T('同じ記号は1回しか使えません')); return null; }
   if (G.kind === 'cpu' && G.cpu.phase === 'secret') { cpuSetSecret(g); return { secret: g }; }
-  if (G.rows.some(r => r.g === g)) { shake(); sfx('error'); toast(T('その並びは もう試しました')); return null; }
+  if (G.rows.slice(G.duel ? G.duel.fresh : 0).some(r => r.g === g)) { shake(); sfx('error'); toast(T('その並びは もう試しました')); return null; }
   const r = judge(G.secret, g), row = { g, h: r.h, b: r.b, t: Date.now() };
   G.rows.push(row); G.cur = '';
   const solved = r.h === cfg.len;
@@ -989,6 +1135,12 @@ function submit() {
   if (G.tut && G.tutStep <= 1) tutNext(2);
   if (tab !== 'hist' && tab !== 'memo') setTab('hist');
   if (G.kind === 'vs') { vsAfter(solved); renderAll(); return row; }
+  if (G.duel) {
+    const d = G.duel;
+    d.youC = filterBy(d.youC, [row]);
+    if (d.again && !solved) { d.again = false; toast(T('もう1回 推理できます')); renderAll(); return row; }
+    d.again = false; d.used = false; d.turn++;
+  }
   if (G.kind === 'cpu') { renderAll(); cpuSchedule(); return row; }
   if (solved) finish(true);
   else if (tries(G) >= cfg.max) finish(false);
@@ -1002,7 +1154,9 @@ document.addEventListener('keydown', e => {
   if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA' || document.querySelector('.kb-layer:not([hidden])')) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'Escape') {
-    if (!$('howto').hidden) { e.preventDefault(); $('howtoAlt').click(); }
+    if (!$('ovCard').hidden) { e.preventDefault(); closeCard(); }
+    else if (!$('ovRiv').hidden) { e.preventDefault(); showTitle(); }
+    else if (!$('howto').hidden) { e.preventDefault(); $('howtoAlt').click(); }
     else if (!$('ovMis').hidden) { e.preventDefault(); showTitle(); }
     else if (!anyOverlay() && !(VS && VS.active())) { e.preventDefault(); openMenu(); }
     return;
@@ -1147,6 +1301,7 @@ function showResult() {
   if (!G || !G.over) return;
   const cfg = G.cfg, o = $('ovResult');
   let title, sub = '', note = '', again = T('もう一度'), share = false, nextMis = false;
+  $('rNext').textContent = T(G.duel ? '次のライバル' : '次のミッション'); $('rSay').hidden = !G.duel;
   if (G.kind === 'mission') {
     title = G.won ? (G.stars >= 3 ? T('かんぺき！') : T('クリア！')) : T('ざんねん…');
     sub = G.won ? T('{n}回で当てました', { n: tries(G) }) : T('{n}回では当てられませんでした', { n: cfg.max });
@@ -1159,6 +1314,7 @@ function showResult() {
     title = r === 'win' ? T('あなたの勝ち！') : r === 'lose' ? T('CPUの勝ち') : T('引き分け');
     sub = T('CPU（{l}）との対戦', { l: T(CPU_NAMES[G.cpu.level]) });
     again = T('もう一度 対戦');
+    if (G.duel) { const v = RV[G.duel.i]; $('rSay').innerHTML = face(E.RIVALS[G.duel.i].id) + '<span>' + esc(T(r === 'win' ? v.lose : r === 'lose' ? v.win : v.hi)) + '</span>'; sub = T(v.name); nextMis = E.rivalOpen(xs, G.duel.i + 1); }
   } else {
     title = G.won ? (G.rows.length === 1 ? T('一発で正解！') : T('正解！')) : T('ざんねん…');
     sub = G.won ? T('{n}回で当てました', { n: G.rows.length }) : T('{n}回では当てられませんでした', { n: G.cfg.max });
@@ -1179,7 +1335,7 @@ function showResult() {
   $('rNew').hidden = !(G.newBest && (G.kind === 'solo' || G.kind === 'mission'));
   let rows = '<div>' + esc(T('手数')) + '<b>' + (G.kind === 'cpu' ? G.rows.length + ' : ' + G.cpu.rows.length : tries(G) + '/' + cfg.max) + '</b></div>';
   rows += '<div>' + esc(T('タイム')) + '<b>' + fmtTime(G.ms) + '</b></div>';
-  if (G.kind === 'cpu') rows += '<div>' + esc(T('CPUに勝った')) + '<b>' + fmtN(save.stats['cpu' + G.cpu.level]) + '</b></div>';
+  if (G.kind === 'cpu') rows += '<div>' + esc(T('CPUに勝った')) + '<b>' + fmtN(G.duel ? xs.r[G.duel.i] : save.stats['cpu' + G.cpu.level]) + '</b></div>';
   else if (G.kind === 'daily') rows += '<div>' + esc(T('連続')) + '<b>' + T('{n}日', { n: save.daily.streak }) + '</b></div>';
   else if (G.kind === 'mission') rows += '<div>' + esc(T('ベストの回数')) + '<b>' + (xs.b[G.mi] || '—') + '</b></div>';
   else { const b = save.bests[cfgKey(cfg)]; rows += '<div>' + esc(T('この設定のベスト')) + '<b>' + (b && b.s ? fmtN(b.s) : '—') + '</b></div>'; }
@@ -1188,7 +1344,7 @@ function showResult() {
   $('rAgain').textContent = again;
   $('rShare').hidden = !share;
   $('rNext').hidden = !nextMis;
-  $('rTitleBtn').textContent = G.kind === 'mission' ? T('ミッション一覧') : T('タイトルへ');
+  $('rTitleBtn').textContent = G.kind === 'mission' ? T('ミッション一覧') : G.duel ? T('ライバル一覧') : T('タイトルへ');
   $('rTitleBtn').hidden = again === T('タイトルへ');
   hideOverlays(); o.hidden = false;
   try { $('rAgain').focus({ preventScroll: true }); } catch (e) {}
@@ -1197,11 +1353,12 @@ $('rAgain').addEventListener('click', () => {
   if (!G) { showTitle(); return; }
   if (G.kind === 'solo') startSolo({ cfg: G.cfg });
   else if (G.kind === 'mission') startMission(G.mi);
+  else if (G.duel) startDuel(G.duel.i);
   else if (G.kind === 'cpu') startCpu();
   else showTitle();
 });
-$('rNext').addEventListener('click', () => { if (G && G.kind === 'mission') startMission(G.mi + 1); });
-$('rTitleBtn').addEventListener('click', () => { if (G && G.kind === 'mission') { G = null; renderAll(); showMissions(); } else showTitle(); });
+$('rNext').addEventListener('click', () => { if (G && G.duel) startDuel(G.duel.i + 1); else if (G && G.kind === 'mission') startMission(G.mi + 1); });
+$('rTitleBtn').addEventListener('click', () => { if (G && G.duel) { G = null; renderAll(); showRivals(); } else if (G && G.kind === 'mission') { G = null; renderAll(); showMissions(); } else showTitle(); });
 $('rShare').addEventListener('click', () => {
   const r = save.daily.res; if (!r) return;
   const text = shareText(r);
@@ -1251,6 +1408,7 @@ function renderTitle() {
   $('tSample').innerHTML = cfg.sym === 'num' ? Array.from({ length: cfg.len }, () => '<span class="sym q">?</span>').join('') : codeHTML(cfg, sample.slice(0, cfg.len).padEnd(cfg.len, '4'));
   const st2 = resumable();
   $('tPlay').innerHTML = st2 ? esc(T('つづきから')) + ' <small>' + esc((st2.kind === 'daily' ? T('今日のチャレンジ') : st2.kind === 'mission' ? T('ミッション {n}', { n: st2.mi + 1 }) : cfgName(st2.cfg)) + SEP + T('{n}/{m}回', { n: tries(st2), m: st2.cfg.max })) + '</small>' : esc(T('ひとりで あそぶ'));
+  $('tRiv').innerHTML = esc(T('カード対戦')) + ' <small>' + xs.r.filter(n => n > 0).length + '/' + E.RIVALS.length + '</small>';
   $('tMis').innerHTML = esc(T('ミッション')) + ' <small>' + esc('★ ' + E.totalStars(xs) + '/' + E.COUNT * 3) + '</small>';
   $('tStreak').textContent = xs.ws >= 2 ? T('{n}連勝中！（最高 {m}）', { n: xs.ws, m: xs.wm }) : xs.wm >= 2 ? T('最高の連勝：{n}', { n: xs.wm }) : '';
   $('tStreak').hidden = !$('tStreak').textContent;
@@ -1289,6 +1447,7 @@ $('tDaily').addEventListener('click', () => startDaily(todayKey()));
 $('tCpu').addEventListener('click', () => startCpu());
 $('tHow').addEventListener('click', () => showHowto(false));
 $('tMis').addEventListener('click', () => showMissions());
+$('tRiv').addEventListener('click', () => showRivals());
 
 // ---------- mission list ----------
 const fbLabel = fb => (fb === 'hit' ? T('ヒットだけ') : fb === 'blow' ? T('ブローだけ') : '');
@@ -1349,6 +1508,7 @@ function renderHowto() {
     '<li>' + esc(T('点数：（のこりの回数＋1）×100 ＋ 時間ボーナス（4分まで）に、むずかしさの倍率（×1／×2／×3）')) + '</li>' +
     '<li>' + esc(T('今日のチャレンジ：全員に同じ答え（数字4つ）。1日1回、日本時間の0時に変わります')) + '</li>' +
     '<li>' + esc(T('CPUと対戦：おたがいの答えを交互に当て合う。あなたが先攻で、CPUにも同じ回数の番があります')) + '</li>' +
+    '<li>' + esc(T('カード対戦：3枚の道具カードを使って、8人のライバルに順に挑む。カードは推理の前に、1つの番に1枚まで')) + '</li>' +
     '<li>' + esc(T('オンライン対戦：2〜4人で4分間。全員に同じ答えが同じ順番で出て、少ない回数で当てるほど高得点')) + '</li>' +
     '<li>' + esc(T('ミッション：12の特別な問題。ヒットだけ・ブローだけが見える、はじめからヒントが出ている、などのルール。少ない回数で当てると★が増え、★を1つとると次が開く。「ひらめき」（H キー）で1か所だけ教えてもらえる（★は2まで）。ランキングには入りません')) + '</li>' +
     '<li>' + esc(T('キーボード：数字キー（いろは 1〜8 か R O Y G S B P W）、Enter で決定、Backspace で消す、M でメモ')) + '</li>' +
@@ -1419,7 +1579,7 @@ function cpuSetSecret(code) {
 function cpuSchedule() {
   const c = G.cpu; c.thinking = true; renderAll();
   const g = G;
-  const go = () => { if (G === g && !G.over) cpuTurn(); };
+  const go = () => { if (G === g && !G.over) (G.duel ? duelTurn : cpuTurn)(); };
   if (cpuDelay <= 0) go(); else cpuTimer = setTimeout(go, cpuDelay + Math.random() * 300);
 }
 const { pick, sample } = E;
@@ -1461,11 +1621,225 @@ function cpuEnd(result, gaveUp) {
   save.stats.cpuPlays++;
   if (G.won) save.stats['cpu' + c.level]++;
   writeSave();
+  if (G.duel && G.won) { xs.r[G.duel.i]++; writeX(); }
   emit('play_end', { mode: 'versus', score: G.score, durationMs: Math.round(G.sessMs), reason: G.won ? 'clear' : 'over', stats: { cpu: c.level, result, guesses: G.rows.length, gaveUp: gaveUp ? 1 : 0 } });
   if (G.won) { sfx('win'); burst(); } else sfx(result === 'draw' ? 'ok' : 'over');
   renderAll();
   const g = G;
   setTimeout(() => { if (G === g) showResult(); }, G.won ? 900 : 600);
+}
+
+// ---------- the card duel: a ladder of rivals; each side holds three cards ----------
+const RV = [
+  { name: 'ぴょんた', hi: 'きょうは まけないぞ！', lose: 'あれれ、ばれちゃった！', win: 'やったー！' },
+  { name: 'ぽんきち', hi: 'ばけるのは とくいだぽん。', lose: 'ばけのかわが はがれた…', win: 'だまされたぽん？' },
+  { name: 'ミケ', hi: 'ならべかえて あそぼ。', lose: 'にゃんてこった。', win: 'ひるねの まえに かっちゃった。' },
+  { name: 'くまのすけ', hi: 'じっくり いくぞう。', lose: 'まいった、はちみつを あげよう。', win: 'ちからより あたまだな。' },
+  { name: 'こんざえもん', hi: 'わたしの答え、当ててごらん。', lose: 'こんなに あっさりと…', win: 'ふふ、読めていたよ。' },
+  { name: 'やたろう', hi: '上から ぜんぶ 見えている。', lose: 'カァ…見おとしたか。', win: '見えていると言っただろう。' },
+  { name: 'ろうじろう', hi: '一気に しとめる。', lose: 'いい牙を している。', win: 'おそかったな。' },
+  { name: 'ふくろう教授', hi: 'では、講義を はじめよう。', lose: 'みごと。満点を あげよう。', win: '復習が ひつようですな。' },
+];
+const CARD = {
+  ask: { name: '聞きこみ', text: '数字を1つ選ぶと、それが相手の答えの何番目にあるか（ないか）がわかる。', icon: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M9.5 9a2.5 2.5 0 1 1 3 2.4V13"/>' },
+  half: { name: '半分メモ', text: '相手の答えの どの場所が 0〜4 で、どの場所が 5〜9 かが、ぜんぶわかる。', icon: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16M7 10l1.5-2L10 10M14 14l1.5 2 1.5-2"/>' },
+  span: { name: 'ものさし', text: '相手の答えの、いちばん大きい数字と小さい数字の差がわかる。', icon: '<rect x="2.5" y="8" width="19" height="8" rx="1.5"/><path d="M6.5 8v3M10 8v4M13.5 8v3M17 8v4"/>' },
+  sum: { name: '足し算', text: '相手の答えの数字を、ぜんぶ足した合計がわかる。', icon: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/>' },
+  twice: { name: '連続推理', text: 'この番だけ2回つづけて推理できる。そのかわり、自分の答えを1か所 相手に見せる。', icon: '<path d="M4 6l7 6-7 6zM13 6l7 6-7 6z"/>' },
+  mix: { name: 'ならべかえ', text: '自分の答えの順番を入れかえる。相手が知っている「場所」の情報は役に立たなくなる。', icon: '<path d="M3 7h4l9 10h5M3 17h4l3-3.3M13 9.5L16 7h5M18.5 4.5L21 7l-2.5 2.5M18.5 14.5L21 17l-2.5 2.5"/>' },
+  swap: { name: 'すりかえ', text: '自分の答えの1つを、同じ半分（0〜4 か 5〜9）の別の数字に取りかえる。どの場所を取りかえたかは相手に伝わる。', icon: '<path d="M3 11c0-3 4-5 9-3 5-2 9 0 9 3 0 5-4 7-6 5l-3-2-3 2c-2 2-6 0-6-5z"/><path d="M7 11.5h2.5M14.5 11.5H17"/>' },
+};
+const cardIcon = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + CARD[k].icon + '</svg>';
+const cardCls = k => (E.CARDS[k].def ? 'def' : 'att');
+// the rivals: small painted portraits of animals with detective hats
+const FACE = {
+  rabbit: { bg: '#cfe8d8', a: '#f6efe6', b: '#e9b9b4', hat: '#b85a4a', ears: '<path d="M21 26C15 8 20 2 23 3c4 1 6 12 5 22zM43 26C49 8 44 2 41 3c-4 1-6 12-5 22z" fill="A"/><path d="M23 22c-3-9-1-15 0-15s3 7 2.5 15zM41 22c3-9 1-15 0-15s-3 7-2.5 15z" fill="B"/>' },
+  tanuki: { bg: '#d9e2c0', a: '#b08a62', b: '#5d4636', hat: '#5d8a58', ears: '<circle cx="17" cy="25" r="6.5" fill="B"/><circle cx="47" cy="25" r="6.5" fill="B"/>', mask: '<path d="M14 40c2-7 11-7 15-1-3 6-13 7-15 1zM50 40c-2-7-11-7-15-1 3 6 13 7 15 1z" fill="B"/>' },
+  cat: { bg: '#f3dcc0', a: '#fbf4e8', b: '#d98a4a', hat: '#4f6fa8', ears: '<path d="M14 34l1-17 13 9zM50 34l-1-17-13 9z" fill="B"/>', mask: '<path d="M32 26c8-2 18 3 17 13-8-1-13-5-17-13z" fill="B"/>' },
+  bear: { bg: '#e6d6c4', a: '#8a5f42', b: '#d9b894', hat: '#3f5d4a', ears: '<circle cx="16" cy="24" r="7.5" fill="A"/><circle cx="48" cy="24" r="7.5" fill="A"/><circle cx="16" cy="24" r="4" fill="B"/><circle cx="48" cy="24" r="4" fill="B"/>' },
+  fox: { bg: '#d3dcee', a: '#e08a44', b: '#fff3e2', hat: '#6a4a86', ears: '<path d="M12 36l1-23 15 12zM52 36l-1-23-15 12z" fill="A"/><path d="M16 27l.5-8 6 5zM48 27l-.5-8-6 5z" fill="#4a332c"/>', mask: '<path d="M13 41c8-1 15 3 19 13C22 58 14 50 13 41zM51 41c-8-1-15 3-19 13 10 4 18-4 19-13z" fill="B"/>' },
+  crow: { bg: '#e9d3c6', a: '#3b4058', b: '#e0a83e', hat: '#8a2f3c', ears: '', beak: 1, eye: '#f7f2dc' },
+  wolf: { bg: '#c9d3e4', a: '#7b879c', b: '#e6eaf2', hat: '#2f3a52', ears: '<path d="M13 36l3-22 13 12zM51 36l-3-22-13 12z" fill="A"/>', mask: '<path d="M14 43c9-3 15 1 18 10-9 5-16 0-18-10zM50 43c-9-3-15 1-18 10 9 5 16 0 18-10z" fill="B"/>', stern: 1 },
+  owl: { bg: '#dccfe6', a: '#a47c52', b: '#f4e6cb', hat: '#26304a', ears: '<path d="M14 32l-1-14 12 9zM50 32l1-14-12 9z" fill="A"/>', beak: 1, wide: 1 },
+};
+function face(id) {
+  const f = FACE[id], c = x => (x || '').replace(/"A"/g, '"' + f.a + '"').replace(/"B"/g, '"' + f.b + '"'), ink = '#2a2430';
+  const eye = x => (f.wide ? '<circle cx="' + x + '" cy="40" r="8" fill="' + f.b + '" stroke="#7a5836" stroke-width="1.5"/>' : '') + (f.eye ? '<circle cx="' + x + '" cy="40" r="4.5" fill="' + f.eye + '"/>' : '') +
+    '<ellipse cx="' + x + '" cy="40" rx="2.9" ry="' + (f.stern ? 2.4 : 3.5) + '" fill="' + ink + '"/><circle cx="' + (x + 1) + '" cy="38.7" r="1" fill="#fff"/>' + (f.stern ? '<path d="M' + (x - 5) + ' ' + (x < 32 ? 34 : 37) + 'L' + (x + 5) + ' ' + (x < 32 ? 37 : 34) + '" stroke="' + ink + '" stroke-width="2" stroke-linecap="round"/>' : '');
+  const nose = f.beak ? '<path d="M27.5 43h9L32 52z" fill="#e0a83e" stroke="#a9761f" stroke-width="1"/>' : '<ellipse cx="32" cy="45.5" rx="3" ry="2.2" fill="' + ink + '"/><path d="M32 47.5c0 3-4 4-6 2M32 47.5c0 3 4 4 6 2" fill="none" stroke="' + ink + '" stroke-width="1.5" stroke-linecap="round"/>';
+  return '<svg class="rv" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="' + f.bg + '"/>' + c(f.ears) +
+    '<ellipse cx="32" cy="41" rx="20" ry="18" fill="' + f.a + '"/>' + c(f.mask) + (id === 'bear' ? '<ellipse cx="32" cy="48" rx="9" ry="7" fill="' + f.b + '"/>' : '') + eye(23) + eye(41) + nose +
+    '<path d="M18 25c0-13 5-17 14-17s14 4 14 17z" fill="' + f.hat + '"/><path d="M18 21h28v4H18z" fill="#000" opacity=".28"/><ellipse cx="32" cy="26" rx="21" ry="4" fill="' + f.hat + '"/><path d="M22 13c2-3 5-4 9-4" stroke="#fff" stroke-width="1.8" opacity=".35" fill="none" stroke-linecap="round"/><circle cx="32" cy="32" r="30.5" fill="none" stroke="rgba(0,0,0,.18)"/></svg>';
+}
+function showRivals() {
+  if (vsSnap) return;
+  if (G && G.kind === 'cpu' && !G.over) { quitCurrent(); G = null; }
+  if (G && G.over) G = null;
+  if (G && G.started && !G.over) persist();
+  menuOpen = false;
+  $('vSum').textContent = T('数字を当て合いながら、3枚の道具カードで調べたり守ったり。1人に勝つと次のライバルが出てきます。');
+  $('vList').innerHTML = E.RIVALS.map((v, i) => {
+    const op = E.rivalOpen(xs, i), nm = op ? T(RV[i].name) : '？？？';
+    return '<button type="button" class="mc riv' + (op ? '' : ' lock') + '" data-i="' + i + '"' + (op ? '' : ' aria-disabled="true"') + '>' + face(v.id) + '<span class="mt"><b>' + esc(nm) + '</b><small>' +
+      esc(op ? T('{n}桁', { n: DIFFS[v.d].len }) + SEP + T('とくいなカード：{c}', { c: T(CARD[v.card].name) }) : T('前のライバルに勝つと出てきます')) + '</small></span><span class="ms3">' + (xs.r[i] ? esc(T('{n}勝', { n: fmtN(xs.r[i]) })) : '') + '</span></button>';
+  }).join('');
+  hideOverlays(); $('ovRiv').hidden = false;
+  const op = [...document.querySelectorAll('#vList .mc:not(.lock)')], el = op[op.length - 1];
+  try { el.focus(); el.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+}
+$('vList').addEventListener('click', e => { const b = e.target.closest('.mc'); if (!b) return; const i = +b.dataset.i; if (!E.rivalOpen(xs, i)) { sfx('error'); toast(T('前のライバルに勝つと出てきます')); return; } sfx('select'); startDuel(i); });
+$('vBack').addEventListener('click', () => showTitle());
+
+function startDuel(i) {
+  const v = E.RIVALS[i]; if (!v) return;
+  const cfg = Object.assign(mkCfg('num', v.d, false), { max: 12 }), r = rnd();
+  const g = newG('cpu', cfg, makeSecret(cfg, r), { cpu: { level: v.level, phase: 'secret', mine: '', rows: [], cands: null, thinking: false, result: null, rnd: r, again: false } });
+  g.duel = { i, you: E.deal(r), cpu: E.rivalHand(i, r), redeal: true, youC: allCodes(cfg), log: [], used: false, again: false, cpuUsed: false, turn: 0, fresh: 0 };
+  begin(g);
+  toast(T(RV[i].name) + (EN ? ': ' : '「') + T(RV[i].hi) + (EN ? '' : '」'));
+}
+function renderHand() {
+  const el = $('hand'), d = G && G.duel; el.hidden = !d; if (!d) return;
+  const pre = G.cpu.phase === 'secret', all = d.dealt || (d.dealt = d.you.slice());
+  if (pre) d.dealt = d.you.slice();
+  let h = (pre ? d.you : all).map((k, i) => { const gone = !d.you.includes(k); return '<button type="button" class="' + cardCls(k) + (gone ? ' gone' : '') + '" data-c="' + k + '"' + (gone || (!pre && (!canInput() || d.used)) ? ' disabled' : '') + '>' + cardIcon(k) + '<span>' + esc(T(CARD[k].name)) + '</span></button>'; }).join('');
+  if (pre && d.redeal) h += '<button type="button" class="re" id="redeal" title="' + esc(T('配りなおしは1回だけ')) + '">' + esc(T('配りなおす')) + '</button>';
+  el.innerHTML = h; el.style.gridTemplateColumns = pre && d.redeal ? '' : 'repeat(3, 1fr)';
+}
+$('hand').addEventListener('click', e => {
+  const b = e.target.closest('button'), d = G && G.duel; if (!b || !d) return;
+  if (b.id === 'redeal') { d.redeal = false; d.you = E.deal(G.cpu.rnd); sfx('move'); renderHand(); return; }
+  sfx('tap'); openCard(b.dataset.c);
+});
+// the sheet that explains a card and lets you choose what it needs
+let sheet = null;
+function openCard(k) { sheet = { k, d: null, p: null, to: G.cpu.mine }; renderCard(); $('ovCard').hidden = false; try { $('cNo').focus({ preventScroll: true }); } catch (e) {} }
+function closeCard() { sheet = null; $('ovCard').hidden = true; renderAll(); }
+function cardReady() {
+  const s = sheet; if (!G.duel || G.cpu.phase !== 'play' || G.duel.used) return false;
+  return s.k === 'ask' ? s.d != null : s.k === 'twice' ? s.p != null : s.k === 'mix' ? E.canMix(G.cpu.mine, s.to) : s.k === 'swap' ? s.p != null && s.d != null : true;
+}
+function renderCard() {
+  const s = sheet, k = s.k, play = G.cpu.phase === 'play' && !G.duel.used, mine = G.cpu.mine;
+  $('cTitle').textContent = T(CARD[k].name);
+  const btn = (kind, v, on, dis) => '<button type="button" data-' + kind + '="' + v + '" aria-pressed="' + !!on + '"' + (dis ? ' disabled' : '') + '>' + (kind === 'd' ? v : (k === 'mix' ? s.to : mine)[v]) + '</button>';
+  const row = (lbl, x, n) => '<p class="al">' + esc(T(lbl)) + '</p><div class="ch"' + (n ? ' style="grid-template-columns:repeat(' + n + ',1fr)"' : '') + '>' + x + '</div>';
+  const digits = ok => Array.from({ length: 10 }, (_, i) => btn('d', i, s.d === String(i), ok && !ok(String(i)))).join('');
+  const places = () => Array.from(mine, (_, i) => btn('p', i, s.p === i)).join('');
+  let h = '<div class="' + cardCls(k) + '"><div class="ci">' + cardIcon(k) + '</div><span class="kind">' + esc(T(E.CARDS[k].def ? '守る' : '調べる')) + '</span><p>' + esc(T(CARD[k].text)) + '</p>';
+  if (play) {
+    if (k === 'ask') h += row('調べる数字', digits());
+    if (k === 'twice') h += row('見せる場所', places(), mine.length);
+    if (k === 'mix') h += row('入れかえる2つを順にタップ', places(), mine.length);
+    if (k === 'swap') h += row('取りかえる場所と、新しい数字', places(), mine.length) + '<div class="ch" style="margin-top:8px">' + digits(ch => s.p != null && E.canSwap(mine, s.p, ch)) + '</div>';
+  } else h += '<p class="al">' + esc(T('カードは1つの番に1枚まで')) + '</p>';
+  $('cBody').innerHTML = h + '</div>';
+  $('cUse').hidden = !play; $('cUse').disabled = !cardReady();
+}
+$('cBody').addEventListener('click', e => {
+  const b = e.target.closest('button'), s = sheet; if (!b || !s) return;
+  let keep = null;
+  if (b.dataset.d != null) { s.d = b.dataset.d; keep = '[data-d="' + s.d + '"]'; }
+  else {
+    const p = +b.dataset.p; keep = '[data-p="' + p + '"]';
+    if (s.k === 'mix' && s.p != null) { const a = Array.from(s.to); [a[p], a[s.p]] = [a[s.p], a[p]]; s.to = a.join(''); s.p = null; }
+    else { s.p = p; if (s.k === 'swap') s.d = null; }
+  }
+  sfx('tap'); renderCard(); const f = $('cBody').querySelector(keep); if (f) f.focus({ preventScroll: true });
+});
+$('cNo').addEventListener('click', () => { sfx('tap'); closeCard(); });
+$('cUse').addEventListener('click', () => { const s = sheet; if (!s || !cardReady()) return; closeCard(); useCard(s.k, s); });
+
+// your card. o: d = digit, p = place, to = the new order
+function useCard(k, o) {
+  const d = G && G.duel, c = G && G.cpu; o = o || {};
+  if (!d || !canInput() || c.phase !== 'play' || d.used || !d.you.includes(k)) return false;
+  const cfg = G.cfg, at = G.rows.length, cat = c.rows.length;
+  if (k === 'mix') {
+    if (!E.canMix(c.mine, o.to)) return false;
+    c.mine = o.to; c.cands = E.afterMix(c.cands, cfg); d.log.push({ side: 'cpu', by: 'you', at: cat, f: { card: k } });
+  } else if (k === 'swap') {
+    if (!E.canSwap(c.mine, o.p, o.d)) return false;
+    c.mine = c.mine.slice(0, o.p) + o.d + c.mine.slice(o.p + 1); c.cands = E.afterSwap(c.cands, cfg, o.p); d.log.push({ side: 'cpu', by: 'you', at: cat, f: { card: k, p: o.p } });
+  } else if (k === 'twice') {
+    if (!(o.p >= 0 && o.p < cfg.len)) return false;
+    d.again = true; c.cands = E.seePlace(c.cands, o.p, c.mine[o.p]); d.log.push({ side: 'cpu', by: 'you', at: cat, f: { card: k, p: o.p, d: c.mine[o.p] } });
+  } else {
+    const f = E.reveal(k, G.secret, k === 'ask' ? String(o.d) : undefined);
+    if (k === 'ask' && !/^[0-9]$/.test(f.d)) return false;
+    d.youC = E.learn(d.youC, f); d.log.push({ side: 'you', by: 'you', at, f }); note(f);
+    toast(noteText(f), 'ok');
+  }
+  d.used = true; d.you = d.you.filter(x => x !== k);
+  sfx('select'); setTab(E.CARDS[k].def || k === 'twice' ? 'cpu' : 'hist'); renderAll();
+  return true;
+}
+// what a card told goes into the memo by itself
+function note(f) {
+  const m = G.memo, L = G.cfg.len;
+  if (f.card === 'ask') { const i = idxOf(f.d); m.s[i] = f.p < 0 ? 1 : 2; if (f.p >= 0) m.p[i * L + f.p] = 2; }
+  if (f.card === 'half') for (let i = 0; i < 10; i++) for (let p = 0; p < L; p++) if ((i >= 5 ? '1' : '0') !== f.v[p]) m.p[i * L + p] = 1;
+}
+function noteText(f) {
+  if (f.card === 'ask') return f.p < 0 ? T('{d} は ない', { d: f.d }) : T('{d} は {p}番目にある', { d: f.d, p: f.p + 1 });
+  if (f.card === 'half') return Array.from(f.v, x => T(x === '1' ? '大' : '小')).join(EN ? ' ' : '・');
+  if (f.card === 'span') return T('差は {n}', { n: f.v });
+  if (f.card === 'sum') return T('合計は {n}', { n: f.v });
+  if (f.card === 'twice') return T('{p}番目は {d}', { p: f.p + 1, d: f.d });
+  return f.card === 'mix' ? T('順番が変わった。ここより上は「ある・ない」だけが手がかり') : T('{p}番目の数字が変わった（同じ半分のまま）', { p: f.p + 1 });
+}
+// the guesses of one side with what the cards told in between; clues from before a protecting card are dimmed
+function duelRows(rows, side) {
+  const log = G.duel.log.filter(l => l.side === side), last = Math.max(0, ...log.filter(l => E.CARDS[l.f.card].def).map(l => l.at));
+  const notes = i => log.filter(l => l.at === i).map(l => '<li class="note ' + cardCls(l.f.card) + '">' + cardIcon(l.f.card) + '<span><b>' + esc(T(CARD[l.f.card].name)) + '</b><small>（' + esc(l.by === 'you' ? T('あなた') : T(RV[G.duel.i].name)) + '）</small> ' + esc(noteText(l.f)) + '</span></li>').join('');
+  let h = notes(0);
+  rows.forEach((r, i) => { const x = rowHTML(G.cfg, r, i, r.h === G.cfg.len, 'full', 0); h += (i < last ? x.replace('class="row', 'class="row stale') : x) + notes(i + 1); });
+  return h;
+}
+function duelLater(fn) {
+  const g = G; renderAll();
+  if (cpuDelay <= 0) fn(); else cpuTimer = setTimeout(() => { if (G === g && !G.over) fn(); }, cpuDelay + 700);
+}
+// the rival's turn: perhaps a card, then the guess (two of them with the double guess)
+function duelTurn() {
+  const c = G.cpu, d = G.duel, cfg = G.cfg, v = E.RIVALS[d.i], r = c.rnd;
+  const you = G.rows[G.rows.length - 1].h === cfg.len;
+  if (!d.cpuUsed) {
+    d.cpuUsed = true;
+    const k = E.cpuCard(d.cpu, c.cands.length, you ? 9999 : d.youC.length, c.level, d.turn, r);
+    if (k && duelCard(k)) { toast(T(RV[d.i].name) + (EN ? ': ' : '：') + T(CARD[k].name)); say(T('{w}のカード', { w: T(RV[d.i].name) }) + ' ' + T(CARD[k].name)); sfx('pop'); duelLater(duelTurn); return; }
+  }
+  const all = allCodes(cfg), loose = c.rows.length > 1 && r() < v.slip;   // now and then a clue is misread
+  let g;
+  if (loose) g = pick(filterBy(all, c.rows.slice(-1)), r);
+  else if (c.level === 3 && c.rows.length && c.cands.length > 2) g = E.minimax(c.cands, cfg, new Set(c.rows.map(x => x.g)), r, 'full');
+  else g = pick(c.cands, r);
+  const j = judge(c.mine, g), row = { g, h: j.h, b: j.b, t: Date.now() };
+  c.rows.push(row); c.cands = filterBy(c.cands, [row]);
+  const cpu = j.h === cfg.len;
+  sfx(cpu ? 'fail' : 'select'); say(T(RV[d.i].name) + ' ' + codeText(cfg, g) + ' ' + hbText(j.h, j.b));
+  if (c.again && !cpu) { c.again = false; duelLater(duelTurn); return; }
+  c.again = false; c.thinking = false; d.cpuUsed = false;
+  if (tab !== 'cpu') { const t = $('tabCpu'); if (!t.querySelector('.dot')) t.insertAdjacentHTML('beforeend', '<span class="dot" aria-hidden="true"></span>'); }
+  if (you && cpu) cpuEnd('draw'); else if (you) cpuEnd('win'); else if (cpu) cpuEnd('lose'); else if (d.turn >= cfg.max) cpuEnd('draw');
+  renderAll();
+}
+function duelCard(k) {
+  const c = G.cpu, d = G.duel, cfg = G.cfg, r = c.rnd, s = G.secret, at = G.rows.length;
+  if (k === 'mix') {
+    let to = s; for (let i = 0; i < 40 && to === s; i++) to = sample(Array.from(s), s.length + 1, r).map(ch => [r(), ch]).sort((a, b) => a[0] - b[0]).map(x => x[1]).join('');
+    if (!E.canMix(s, to)) return false;
+    G.secret = to; d.youC = E.afterMix(d.youC, cfg); d.fresh = at; G.memo.p.fill(0); d.log.push({ side: 'you', by: 'cpu', at, f: { card: k } });
+  } else if (k === 'swap') {
+    const ps = Array.from(s, (_, p) => p).filter(p => E.swapChoices(s, p).length); if (!ps.length) return false;
+    const p = pick(ps, r); G.secret = s.slice(0, p) + pick(E.swapChoices(s, p), r) + s.slice(p + 1);
+    d.youC = E.afterSwap(d.youC, cfg, p); d.fresh = at; G.memo = freshMemo(cfg); d.log.push({ side: 'you', by: 'cpu', at, f: { card: k, p } });
+  } else if (k === 'twice') {
+    const p = Math.floor(r() * cfg.len); c.again = true; d.youC = E.seePlace(d.youC, p, s[p]); G.memo.p[idxOf(s[p]) * cfg.len + p] = 2; G.memo.s[idxOf(s[p])] = 2;
+    d.log.push({ side: 'you', by: 'cpu', at, f: { card: k, p, d: s[p] } });
+  } else { const f = E.reveal(k, c.mine, k === 'ask' ? E.bestAsk(c.cands, cfg) : undefined); c.cands = E.learn(c.cands, f); d.log.push({ side: 'cpu', by: 'cpu', at: c.rows.length, f }); }
+  d.cpu = d.cpu.filter(x => x !== k);
+  return true;
 }
 
 // ---------- online battle (common/versus.js): everyone gets the same answers in the same order ----------
@@ -1614,6 +1988,7 @@ if (DEBUG) {
       kind: G ? G.kind : null, mode: G ? modeOf(G) : 'title', started: !!(G && G.started), over: !!(G && G.over), won: !!(G && G.won), score: G ? (G.kind === 'vs' ? G.vs.score : G.score) : 0,
       cfg: G ? { sym: G.cfg.sym, len: G.cfg.len, dup: G.cfg.dup, max: G.cfg.max } : null, rows: G ? G.rows.map(r => [r.g, r.h, r.b]) : [], cur: G ? G.cur : '', ms: G ? Math.round(G.ms) : 0, dk: G ? G.dk : null,
       cpu: G && G.cpu ? { level: G.cpu.level, phase: G.cpu.phase, mine: G.cpu.mine, rows: G.cpu.rows.map(r => [r.g, r.h, r.b]), thinking: G.cpu.thinking, result: G.cpu.result } : null,
+      duel: G && G.duel ? { i: G.duel.i, you: G.duel.you.slice(), cpu: G.duel.cpu.slice(), turn: G.duel.turn, used: G.duel.used, again: G.duel.again, youN: G.duel.youC.length, cpuN: G.cpu.cands ? G.cpu.cands.length : 0, log: JSON.parse(JSON.stringify(G.duel.log)) } : null,
       vs: G && G.vs ? { idx: G.vs.idx, score: G.vs.score, solved: G.vs.solved } : null,
       mis: G && G.kind === 'mission' ? { i: G.mi, fb: G.fb, given: G.given, tries: tries(G), hinted: !!G.hinted, hint: G.hint, stars: G.stars == null ? null : G.stars } : null,
       x: JSON.parse(JSON.stringify(xs)), missions: !$('ovMis').hidden,
@@ -1635,7 +2010,8 @@ if (DEBUG) {
       o = o || {};
       const cfg = o.sym || o.d || o.dup != null ? mkCfg(o.sym || 'num', o.d || 'n', !!o.dup) : undefined;
       if (o.seed != null) seedNext = o.seed >>> 0;
-      if (kind === 'mission') startMission(o.i | 0);
+      if (kind === 'duel') startDuel(o.i | 0);
+      else if (kind === 'mission') startMission(o.i | 0);
       else if (kind === 'daily') startDaily(o.dateKey || todayKey(), !!o.practice);
       else if (kind === 'cpu') startCpu({ cfg, level: o.level });
       else startSolo({ cfg, tut: !!o.tut });
@@ -1643,8 +2019,8 @@ if (DEBUG) {
     },
     type(s) { for (const ch of String(s)) press(idxOf(ch)); return G ? G.cur : ''; },
     guess(s) { if (!G) return null; G.cur = ''; for (const ch of String(s)) press(idxOf(ch)); return submit(); },
-    submit, press, delOne, clearCur, botStep, solve() { let g = 0; while (canInput() && g++ < 40) botStep(); return api.state(); },
-    cpuNow() { if (G && G.cpu && G.cpu.thinking && !G.over) { clearTimeout(cpuTimer); cpuTurn(); } return api.state(); },
+    useCard, showRivals, submit, press, delOne, clearCur, botStep, solve() { let g = 0; while (canInput() && g++ < 40) botStep(); return api.state(); },
+    cpuNow() { if (G && G.cpu && G.cpu.thinking && !G.over) { clearTimeout(cpuTimer); (G.duel ? duelTurn : cpuTurn)(); } return api.state(); },
     addMs(ms) { if (G) { G.ms += ms; G.sessMs += ms; renderInfo(); } },
     title: showTitle, howto: () => showHowto(false), setTab, showResult,
     thumbScene() { // a game halfway through, colors mode, for the hub thumbnail
