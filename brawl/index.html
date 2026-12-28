@@ -835,7 +835,7 @@ const playing = () => !!(G && G.mode !== 'demo' && !G.over && !G.st.over);
 // 曲は ぜんぶ 同じ 主題の 編曲：メニュー・おはなし・たたかい・けっせん（ボスと サドンデス）・けいこ・結果
 const GUEST_TUNE = { galaxy: 'starhop', hop: 'hop', puff: 'dream', orchestra: 'regal', invade: 'invade', hitsumabushi: 'unagi', fishing: 'fishing', train: 'train' }; // ゲストが いる たたかいは、その 子の ゲームの 曲
 const STAGE_TUNE = { box: 'toyfunk', track: 'gearfight', clock: 'gearfight', shelf: 'skyduel', kitchen: 'toyfunk', bath: 'skyduel', arcade: 'sparks', desk: 'sparks' }; // ステージごとの 曲。のこりは rumble
-if (window.KoboTunes) KoboTunes.scene('sparks toyfunk skyduel gearfight starhop', null);
+if (window.KoboTunes) KoboTunes.scene('sparks toyfunk skyduel gearfight', null);
 function guestTune() { const f = G && G.st && G.st.fighters.find(f => E.CH[f.ch] && E.CH[f.ch].from); return f ? GUEST_TUNE[E.CH[f.ch].from] : ''; }
 function sceneTune() {
   if (document.body.classList.contains('thumb')) return null;

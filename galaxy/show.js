@@ -55,6 +55,10 @@
     trial: { f: 'trial.mp3', b: 1, loop: [6.550000, 70.550000], g: 0.5, ja: 'あかい すいせい', en: 'Red Comet' },
     boss3b: { f: 'boss3b.mp3', b: 1, loop: [8.044737, 86.992105], g: 0.5, ja: 'ふかみの ぬし・いかり', en: 'Lord of the Depths, Enraged' },
     boss4b: { f: 'boss4b.mp3', b: 1, loop: [9.121963, 98.841589], g: 0.5, ja: 'やまが うごく・いかり', en: 'The Mountain Moves, Enraged' },
+    skylark: { f: 'skylark.mp3', b: 1, loop: [7.769048, 99.197619], g: 0.5, ja: 'あおぞら さんぽ', en: 'Blue Sky Stroll' },
+    engine: { f: 'engine.mp3', b: 1, loop: [7.314179, 93.284328], g: 0.5, ja: 'ほしの きかいしつ', en: 'Engine Room of the Stars' },
+    drift: { f: 'drift.mp3', b: 1, loop: [11.578571, 148.721429], g: 0.5, ja: 'まいごの ほしくず', en: 'Lost Stardust' },
+    dashlight: { f: 'dashlight.mp3', b: 1, loop: [6.225949, 79.137342], g: 0.5, ja: 'ひかりの おいかけっこ', en: 'Chasing the Light' },
     // /pack
   };
   const url = k => 'bgm/' + TUNES[k].f + '?b=' + TUNES[k].b;

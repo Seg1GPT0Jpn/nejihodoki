@@ -72,6 +72,7 @@
   const buzz = ms => { if (prefs.hap && root.navigator && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } };
 
   // ---------------------------------------------------------------- 読み上げ（ブラウザの speechSynthesis。なければ何もしない）
+  if (root.KoboTunes) root.KoboTunes.scene('', () => (root.speechSynthesis && root.speechSynthesis.speaking ? null : '')); // 読み上げの あいだは 曲を 止める
   const canSpeak = () => !!(root.speechSynthesis && root.SpeechSynthesisUtterance) && !!prefs.say;
   function speak(text, lang, rate) {
     if (!canSpeak()) return false;
