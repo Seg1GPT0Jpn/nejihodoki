@@ -1,4 +1,4 @@
-// のんびり釣り：生きもの150種のデータ（ずかんの中身）。pure（DOM なし）。
+// のんびり釣り：生きもの250種のデータ（ずかんの中身）。pure（DOM なし）。
 // 並び順＝ずかんの番号（ビット位置）。あとから並べ替えない・途中に入れない（末尾にだけ足す）。
 // 1行 = key|ja|en|rarity|minCm|maxCm|場所|時間|天気|季節|えさ|あたり|ひき|力|絵|kind|ja解説|en解説
 //  場所 P池 R川 S渓流 E河口 H港 T潮だまり K磯 O沖 C さんご礁 D深海 I氷の穴 N夜の湖
@@ -160,6 +160,106 @@ willowwisp|ヤナギノヒウオ|Willow Wisp Fish|3|12|25|N|n|ro|SU|f|y|a|3|fus,
 lanterngoby|ランタンハゼ|Lantern Goby|2|5|9|N|n|x|x|b|n|a|1|cat,7,4,fan,two,spot,glow,563,9d8,ff9|f|【架空の生きもの】頭の上に小さなあかりをともす、おとなしいハゼ。|[Fictional creature] A gentle goby that carries a small light on its head.
 frostminnow|ガラスコオリウオ|Frost Glass Minnow|3|6|12|I|d|c|W|f|y|a|2|fus,9,3,fork,low,-,none,cef,fff,9cf|f|【架空の生きもの】氷のかけらのように透きとおる、冬の穴のなかの小魚。|[Fictional creature] A winter minnow clear as a shard of ice, found in the ice hole.
 auroracharr|オーロラチャー|Aurora Char|5|40|90|I|n|c|W|p|d|e|8|fus,13,7,rnd,sail,-,grad,5c9,bef,c6f|f|【架空の生きもの】冬の夜、オーロラの色に体がゆれて光る氷の下の主。|[Fictional creature] The lord beneath the ice, shimmering with aurora colours on winter nights.
+medaka|メダカ|Japanese Rice Fish|1|2|4|PR|d|x|SUA|f|n|a|1|fus,5,2,rnd,low,-,none,cc9,ffd,aa8|r|田んぼや小川の水面近くを群れで泳ぐ、日本でいちばん小さな部類の魚。|One of Japan's smallest fish. It swims in schools near the surface of rice paddies and brooks.
+herabuna|ゲンゴロウブナ|Japanese White Crucian Carp|2|20|50|PRN|x|co|x|f|y|d|3|dee,11,9,fork,long,-,scale,abb,eee,788|r|琵琶湖・淀川の水系がもとのすみか。釣り人には「ヘラブナ」の名で親しまれる。|Native to the Lake Biwa and Yodo River system. Anglers in Japan know it as "herabuna".
+grasscarp|ソウギョ|Grass Carp|4|60|130|PRN|ad|c|U|o|s|c|7|lon,16,7,fork,low,-,scale,897,dda,675|r|水草をたくさん食べる大きなコイの仲間。中国などから持ちこまれた。|A giant carp relative that eats huge amounts of water plants. It was introduced from mainland Asia.
+silvercarp|ハクレン|Silver Carp|4|60|110|RN|ae|x|SU|f|s|e|7|fus,13,9,fork,low,hump,none,abc,eef,99a|r|えらで植物プランクトンをこしとって食べる。いっせいに大ジャンプすることで有名。|It filters plant plankton with its gills and is famous for leaping out of the water in groups.
+kamatsuka|カマツカ|Pike Gudgeon|2|12|22|R|ne|c|SUA|b|n|b|2|lon,11,3,fork,mid,barb,saddle,ca8,fed,864|r|砂底にすみ、おどろくと砂にもぐって目だけを出す。|It lives on sandy bottoms and, when startled, dives into the sand leaving only its eyes out.
+nigoi|ニゴイ|Barbel Steed|2|30|60|RE|x|x|x|b|n|d|4|lon,14,6,fork,mid,barb,none,998,eed,876|r|コイに似るが体は細長く、口は下向き。底の虫や貝をすいこんで食べる。|It resembles a carp but is slimmer, with a down-turned mouth for sucking up insects and shellfish.
+kawamutsu|カワムツ|Dark Chub|1|8|18|RS|d|x|SUA|i|n|a|1|fus,9,4,fork,mid,-,line,a96,fe9,446|r|体の横に太いこい青のすじが走る。木かげのある川の淵が好き。|A thick dark-blue band runs along its side. It likes shaded pools in small rivers.
+aburahaya|アブラハヤ|Oily Minnow|1|6|14|RS|x|x|x|o|n|a|1|fus,8,3,fork,low,-,line,a93,ed9,653|r|うろこが細かく、さわるとぬるっとしている。すんだ冷たい流れにすむ。|Its tiny scales make it feel slippery. It lives in clear, cool streams.
+hasu|ハス|Three-lips Carp|3|18|30|RN|ad|c|SU|p|d|a|4|lon,13,4,fork,low,hump,none,9ab,eee,c86|r|コイの仲間ではめずらしい魚食性。への字に曲がった口で小魚をとらえる。|A rare fish-eating member of the carp family. Its bent mouth grips small fish firmly.
+donko|ドンコ|Dark Sleeper|2|10|25|R|n|x|SUA|p|s|b|3|cat,9,6,fan,two,-,saddle,764,ba8,432|r|頭と口が大きい夜行性の川魚。オスは石の下で卵を守る。|A nocturnal river fish with a big head and mouth. The male guards the eggs under a stone.
+yoshinobori|ヨシノボリ|Freshwater Goby|1|4|10|PRS|d|x|x|b|n|a|1|cat,6,3,fan,two,-,mott,a86,dc9,c64|r|腹びれが吸盤になっていて、流れの中の石にぴたっとはりつく。|Its pelvic fins form a sucker that lets it cling to stones in the current.
+shimadojo|シマドジョウ|Striped Spined Loach|2|6|12|RS|ne|x|x|b|y|c|1|eel,12,2,rnd,mid,barb,spot,dc9,ffe,764|r|砂から顔だけを出していることが多い。体の横に点がならぶ。|It often rests with only its face out of the sand. A row of spots runs along its side.
+gigi|ギギ|Gigi Bagrid Catfish|3|15|30|RN|n|ro|SU|b|d|b|4|cat,12,5,fork,two,barb,none,763,ba6,432|r|胸びれのとげの付け根をこすって「ギーギー」と音を出す。とげに注意。|It makes a creaking sound by rubbing the base of its pectoral spines. Mind those spines.
+akaza|アカザ|Reddish Bullhead|3|6|10|S|n|c|SUA|i|y|b|1|cat,8,3,rnd,low,barb,none,b53,d86,832|r|赤い体の小さなナマズの仲間。きれいな渓流の石のすき間にすむ。|A small red catfish relative that hides among stones in clean mountain streams.
+suppon|スッポン|Chinese Softshell Turtle|4|15|35|PRN|d|c|UA|c|d|b|6|tur,10,5,none,none,tube,none,785,ddb,563|r|こうらがやわらかいカメ。長い首をのばし、かむ力がとても強い。|A turtle with a soft shell, a long neck and a very strong bite.
+kusagame|クサガメ|Reeves' Turtle|2|12|28|PR|d|co|SUA|o|y|c|2|tur,9,8,none,mid,-,scale,543,ba6,cc5|r|こうらに3本のすじがある。危険を感じるとくさいにおいを出す。|Three ridges run along its shell. When threatened it gives off a bad smell.
+sujiebi|スジエビ|Lake Prawn|1|3|5|PRN|en|x|x|o|n|a|1|shr,7,3,fan,none,-,bars,cdc,eee,543|r|すきとおった体に黒いすじ。夜になるとさかんに動く。|A see-through prawn with dark stripes. It becomes lively after dark.
+mokuzugani|モクズガニ|Japanese Mitten Crab|2|5|9|RE|n|x|A|c|n|d|2|cra,9,9,none,none,-,mott,664,bb9,886|r|はさみに毛がふさふさ生えている。秋に川を下り、海で卵を産む。|Its claws are covered in fluffy hair. In autumn it walks down the river to breed in the sea.
+biwamasu|ビワマス|Biwa Trout|4|30|60|N|ae|c|UA|p|d|e|6|fus,15,7,fork,two,-,spot,8ac,eef,667|r|琵琶湖だけがもとのすみかのサケの仲間。産卵のとき湖から川へのぼる。|A salmon relative native only to Lake Biwa. It climbs rivers from the lake to spawn.
+himemasu|ヒメマス|Kokanee|3|20|40|NI|ad|c|SUW|f|n|e|4|fus,11,6,fork,two,-,none,7ac,eff,57a|r|海へ下らず湖で一生をおくるベニザケ。産卵のころ体が赤くなる。|A sockeye salmon that spends its whole life in a lake. It turns red when it is time to spawn.
+amago|アマゴ|Red-spotted Masu Trout|3|15|30|S|ae|co|SU|i|s|a|3|fus,12,7,fork,two,-,bars,9a8,eed,e53|r|ヤマメによく似るが、体に赤い点がちらばる。西日本の渓流にすむ。|Much like the yamame trout but sprinkled with red dots. It lives in streams of western Japan.
+dollyvarden|オショロコマ|Dolly Varden|4|15|35|SI|d|c|UA|i|s|a|4|fus,11,4,fork,two,-,spot,686,edb,e64|r|日本では北海道の冷たい川にすむイワナの仲間。体の横に赤い点がある。|A char found in Japan only in the cold rivers of Hokkaido. Red dots line its sides.
+chumsalmon|サケ|Chum Salmon|4|55|85|REO|x|x|A|p|d|c|7|fus,15,7,fork,two,hump,bars,789,dde,a56|r|川で生まれて海で育ち、数年後に生まれた川へ帰ってくる。|Born in a river and raised in the ocean, it returns to its home river after several years.
+pinksalmon|カラフトマス|Pink Salmon|3|40|60|RE|d|x|UA|f|d|e|6|fus,13,8,fork,two,hump,spot,8a9,eee,554|r|産卵のころ、オスの背中が大きく盛り上がる。2年で一生を終える。|Breeding males grow a tall hump on the back. Its whole life lasts just two years.
+lamprey|カワヤツメ|Arctic Lamprey|4|30|60|RE|n|x|WS|b|s|c|4|eel,18,3,rnd,two,-,none,567,bbc,345|r|あごがなく、吸盤のような丸い口をもつ。目の横にえらの穴が7つならぶ。|It has no jaws, just a round sucker mouth, with seven gill holes behind each eye.
+swampeel|タウナギ|Asian Swamp Eel|3|30|80|P|n|x|UA|p|s|b|4|eel,17,4,fil,none,-,mott,a73,ec8,642|r|ひれがほとんどない。口から空気をすって呼吸し、田んぼのあぜに穴をほる。|It has almost no fins, breathes air through its mouth and digs burrows in paddy banks.
+tilapia|ナイルティラピア|Nile Tilapia|2|20|50|PE|d|c|UA|o|n|d|4|dee,12,9,rnd,spin,-,bars,998,ddc,665|r|アフリカ原産。母親が口の中で卵と子どもを守る。|From Africa. The mother protects her eggs and babies inside her mouth.
+perch|ヨーロピアンパーチ|European Perch|2|15|40|NI|ad|x|x|p|d|d|3|dee,11,7,fork,two,-,bars,794,dd9,e63|r|緑の体に黒いしま、赤いひれ。冬の氷の下でもよくえさを食べる。|Green with dark bars and red fins. It keeps feeding even under winter ice.
+marutaugui|マルタ|Maruta Dace|2|30|55|E|x|x|SA|o|n|c|4|fus,14,5,fork,low,-,line,788,eee,e74|r|ウグイの仲間で、ふだんは河口や海にすみ、春に川をのぼって産卵する。|A dace that lives in estuaries and the sea, then climbs rivers in spring to spawn.
+sappa|サッパ|Japanese Sardinella|1|8|20|EH|d|c|UA|f|n|a|1|dee,9,5,fork,low,-,none,8ac,eef,468|r|河口や内湾に群れる。岡山では「ママカリ」とよばれる。|It schools in bays and river mouths. In Okayama it is called "mamakari".
+konoshiro|コノシロ|Dotted Gizzard Shad|2|15|30|EH|ad|x|x|f|n|a|2|dee,11,6,fork,low,-,spot,79a,eef,345|r|すし屋では若い魚を「コハダ」とよぶ。えらの後ろに黒い点がある。|Sushi shops call the young ones "kohada". A dark spot sits behind the gill cover.
+hiiragi|ヒイラギ|Silver Ponyfish|1|6|14|EH|n|x|UA|f|n|a|1|dee,7,8,fork,spin,-,glow,bcc,fff,8ab|r|口がのびちぢみする。体の中に発光する細菌をすまわせている。|Its mouth stretches out like a tube, and it carries glowing bacteria inside its body.
+shimaisaki|シマイサキ|Fourstriped Grunter|2|15|30|EH|ad|c|UA|c|d|d|3|dee,10,6,fork,spin,-,line,aaa,eee,333|r|体に黒いたてじま。うきぶくろを使って「グーグー」と鳴く。|Dark stripes run along its body. It grunts using its swim bladder.
+kibire|キチヌ|Yellowfin Seabream|3|25|45|E|ne|x|UA|c|n|d|5|dee,12,8,fork,spin,-,scale,9a9,eee,dc4|r|クロダイの仲間で、腹びれと尻びれが黄色い。川の水がまざる場所が好き。|A black-seabream relative with yellow lower fins. It likes brackish water.
+magochi|マゴチ|Bartail Flathead|3|30|60|EH|d|c|U|p|s|b|5|cat,15,4,fan,two,-,spot,986,edc,543|r|上からつぶしたように平たい。砂にかくれて小魚を待ちぶせる。|Flat as if pressed from above. It hides in sand and ambushes small fish.
+ishigarei|イシガレイ|Stone Flounder|3|25|50|EH|d|x|WS|b|s|b|4|fla,13,8,rnd,long,-,mott,765,eed,a97|r|体に石のようなかたい板がならぶ。冬に岸の近くで産卵する。|Hard, stone-like plates line its body. It spawns near shore in winter.
+mutsugoro|ムツゴロウ|Great Blue-spotted Mudskipper|3|10|18|E|d|c|SU|f|y|a|2|cat,10,4,fan,sail,-,spot,665,997,4cf|r|日本では有明海と八代海の干潟にすむ。泥の上をはね、藻を食べる。|In Japan it lives on the mudflats of the Ariake and Yatsushiro Seas, hopping over mud and eating algae.
+warasubo|ワラスボ|Eel Goby|4|20|40|E|n|x|UA|p|d|b|3|eel,15,3,fil,long,hump,none,86a,cac,547|r|日本では有明海にすむハゼの仲間。目はほとんどなく、するどい歯がならぶ。|A goby found in Japan in the Ariake Sea. It has tiny eyes and a mouth full of sharp teeth.
+shiomaneki|シオマネキ|Fiddler Crab|2|2|4|E|d|c|SU|b|n|a|1|cra,6,6,none,none,horn,none,765,a98,e85|r|オスの片方のはさみだけがとても大きい。それをふってメスをよぶ。|The male has one giant claw, which he waves to attract females.
+akame|アカメ|Japanese Barramundi|5|60|130|E|n|ro|U|p|d|e|9|dee,15,8,rnd,two,hump,scale,889,dde,d33|r|高知や宮崎などの河口にすむ大型魚。暗いところで目が赤く光って見える。|A giant of river mouths in Kochi and Miyazaki. Its eyes shine red in the dark.
+katakuchi|カタクチイワシ|Japanese Anchovy|1|6|15|HO|x|x|x|f|n|a|1|lon,9,3,fork,low,-,none,57a,eef,346|r|下あごが短く、口が片方だけに見えることが名前の由来。だしの煮干しになる。|Its short lower jaw gives it a one-sided look. Dried, it makes Japanese soup stock.
+kawahagi|カワハギ|Thread-sail Filefish|3|15|30|HK|d|c|UA|c|y|d|3|dee,9,8,fan,mid,horn,mott,a96,edb,764|r|えさをとるのがとても上手で、釣り人は「えさ取り名人」とよぶ。|So good at stealing bait that anglers call it the master bait thief.
+umazura|ウマヅラハギ|Black Scraper|2|20|35|H|d|x|x|o|y|d|3|dee,13,6,fan,mid,horn,mott,889,bba,478|r|馬のように長い顔をしたカワハギの仲間。クラゲも食べる。|A filefish with a long, horse-like face. It even eats jellyfish.
+makogarei|マコガレイ|Marbled Flounder|2|20|45|H|d|x|AWS|b|s|b|3|fla,12,7,rnd,long,-,spot,875,eed,653|r|ヒラメとは逆に、ふつう目が体の右側にある。ゴカイなどを食べる。|Unlike the olive flounder, its eyes are normally on the right side. It eats worms.
+ishimochi|シログチ|Silver Croaker|2|20|35|HE|n|o|UA|b|n|d|3|fus,12,8,rnd,two,-,none,bbb,eee,998|r|「イシモチ」とも。頭の中に大きな耳石があり、うきぶくろで鳴く。|Also called "ishimochi" for the large ear stones in its head. It croaks with its swim bladder.
+tachiuo|タチウオ|Largehead Hairtail|4|70|130|HO|en|x|UA|p|s|c|6|eel,20,4,none,long,-,none,cde,fff,9ab|r|刀のような銀色の体。水の中で頭を上にして立つように泳ぐ。|Silver and shaped like a sword. It often hovers upright in the water, head up.
+sayori|サヨリ|Japanese Halfbeak|2|20|38|H|d|c|WS|f|n|a|2|lon,15,3,fork,low,bill,line,7ab,eff,e64|r|下あごだけが長くつき出る。水面のすぐ下を群れで泳ぐ。|Only its lower jaw sticks out. Schools glide just beneath the surface.
+nezumigochi|ネズミゴチ|Richardson's Dragonet|1|10|22|H|d|x|SUA|b|n|b|1|cat,9,3,fil,two,-,mott,ba8,eec,875|r|砂地で口をのばして虫をつまむ。体はぬるぬるで、えらに小さなとげがある。|It picks worms from the sand with a stretchy mouth. Slimy, with small spines by the gills.
+okoze|オニオコゼ|Devil Stinger|4|15|28|HK|n|x|UA|p|s|b|4|cat,10,7,rnd,spin,horn,mott,854,ca8,632|r|ごつごつした顔で岩になりきる。背びれのとげに毒があるので、さわらないこと。|Its lumpy face makes it look like a rock. The back spines are venomous: never touch them.
+haokoze|ハオコゼ|Redfin Velvetfish|2|5|10|HT|x|x|x|c|n|a|1|rou,7,6,rnd,spin,horn,mott,c64,eb8,732|r|防波堤でよく見る小さな魚。背びれに毒のとげがあるので注意。|A small fish common around piers. Careful: its back fin has venomous spines.
+gonzui|ゴンズイ|Striped Eel Catfish|2|10|25|HT|n|x|UA|b|n|c|2|eel,13,4,fil,two,barb,line,432,ddb,ee9|r|若い魚はボールのようにかたまって泳ぐ。ひれのとげに毒がある。|Young ones swim packed in a ball. The spines on its fins are venomous.
+kouika|コウイカ|Golden Cuttlefish|3|10|20|H|ne|x|SW|c|s|d|3|squ,9,8,rnd,none,-,bars,a86,ecb,753|r|体の中に船のような形のかたい甲をもつ。どうの長さで大きさをはかる。|It has a hard, boat-shaped cuttlebone inside. Its size is measured along the mantle.
+iidako|イイダコ|Ocellated Octopus|2|10|20|H|n|x|AW|c|n|d|2|oct,7,6,none,none,spot,none,a75,db9,ec6|r|卵がごはんつぶに似ることが名前の由来。うでの付け根に金色の輪がある。|Named for eggs that look like rice grains. It has gold rings near the base of its arms.
+torafugu|トラフグ|Tiger Puffer|4|30|70|HO|d|x|WS|c|d|d|6|rou,14,9,rnd,mid,-,spot,445,fff,223|r|強い毒をもつので、調理には免許などの資格がいる。えらの後ろの大きな黒い点が目印。|It is highly poisonous, so only qualified cooks may prepare it. A large black spot marks its side.
+houbou|ホウボウ|Red Gurnard|3|20|40|HO|d|x|AWS|b|s|d|3|cat,13,6,fork,two,barb,none,d54,fed,3a8|r|羽のような青緑の胸びれを広げ、指のようなひれで海底を歩く。|It spreads wing-like blue-green fins and walks along the seabed on finger-like rays.
+sawara|サワラ|Japanese Spanish Mackerel|4|50|100|OH|ad|c|SA|p|d|a|7|lon,17,6,lun,long,-,spot,68a,eef,456|r|成長すると名前がかわる出世魚。するどい歯で糸を切ることもある。|A fish whose Japanese name changes as it grows. Its sharp teeth can cut a line.
+kamasu|アカカマス|Red Barracuda|3|20|40|HO|ae|c|UA|p|d|a|4|lon,14,4,fork,two,beak,none,b86,fed,975|r|とがった口とするどい歯。群れで小魚を追いかける。|A pointed mouth with sharp teeth. Schools of them chase small fish.
+kaeruuo|カエルウオ|Rockskipper|2|8|15|T|d|x|UA|f|y|a|1|eel,9,4,rnd,long,horn,mott,776,bbb,554|r|岩の藻をこすりとって食べる。おどろくと水たまりから水たまりへはねて逃げる。|It scrapes algae off rocks and hops from pool to pool when startled.
+amefurashi|アメフラシ|Sea Hare|2|15|35|TK|x|r|SU|f|s|d|2|jel,12,7,none,none,horn,spot,643,a86,dc9|r|つつくと紫色の汁を出す、貝の仲間。海藻をもりもり食べる。|A shell-less mollusc that squirts purple ink when poked. It munches on seaweed.
+umeboshi|ウメボシイソギンチャク|Beadlet Anemone|1|2|4|T|x|x|x|c|n|d|1|jel,5,7,none,none,-,none,c23,e54,f87|r|しおが引くとしょくしゅをしまい、赤い梅ぼしのように見える。|When the tide goes out it pulls in its tentacles and looks like a red pickled plum.
+kobudai|コブダイ|Asian Sheepshead Wrasse|4|50|100|K|d|x|x|c|d|b|8|dee,15,9,rnd,long,hump,none,b65,dba,843|r|オスは頭に大きなこぶができる。生まれたときはメスで、のちにオスになる。|Males grow a huge bump on the head. It starts life as a female and later turns male.
+ishigakidai|イシガキダイ|Spotted Knifejaw|4|30|70|K|d|c|UA|c|d|b|7|dee,13,9,fork,spin,beak,mott,ddc,eee,333|r|石垣のようなまだらもよう。くちばしのような歯でウニや貝をかみくだく。|Patterned like a stone wall. Its beak-like teeth crush urchins and shellfish.
+kue|クエ|Longtooth Grouper|5|60|130|K|n|x|UA|p|s|b|10|dee,16,9,rnd,spin,hump,saddle,765,ba9,543|r|岩穴にすむハタの大物。釣り人のあこがれで、力がとても強い。|A giant grouper of rocky caves. Tremendously strong, it is a dream catch for anglers.
+takanohadai|タカノハダイ|Spottedtail Morwong|2|20|40|KT|d|x|x|b|n|d|3|dee,12,7,fork,spin,barb,bars,ba9,eee,864|r|ななめのしまもようがタカの羽に似る。尾びれには白い点がある。|Its slanted stripes resemble a hawk's feather, and its tail has white dots.
+hyoumondako|ヒョウモンダコ|Blue-ringed Octopus|4|5|12|TC|n|x|UA|c|y|d|5|oct,6,5,none,none,spot,spot,cb7,ed9,27e|r|青い輪のもようが光るように目立つ。かまれると命にかかわる毒があり、ぜったいにさわらない。|Its blue rings flash as a warning. Its bite is deadly venomous: never, ever touch one.
+kanpachi|カンパチ|Greater Amberjack|4|60|150|OK|ad|c|UA|p|d|a|9|tor,15,7,fork,mid,-,line,b97,eed,cb5|r|正面から見ると、目の上に漢字の「八」の字のようなすじがある。|Seen from the front, dark bands above its eyes form the Japanese character for eight.
+tobiuo|トビウオ|Japanese Flying Fish|3|20|35|O|d|c|SU|f|n|e|3|fus,12,4,fork,low,horn,none,46a,eef,9cf|r|大きな胸びれを広げ、水面の上を100m以上も飛ぶことがある。|Spreading its huge fins, it can glide over 100 metres above the waves.
+binnaga|ビンナガ|Albacore|4|60|120|O|ad|c|SU|p|d|a|8|tor,14,8,lun,mid,bill,none,358,eef,99a|r|とても長い胸びれをもつマグロ。ツナ缶の材料としてよく使われる。|A tuna with extra-long side fins. It is often used for canned tuna.
+aozame|アオザメ|Shortfin Mako|5|150|350|O|x|x|UA|p|d|e|10|sha,18,6,lun,mid,-,none,36a,eef,247|r|サメの中でいちばん速く泳ぐといわれ、水面から高くジャンプする。|Said to be the fastest of all sharks, it can leap high out of the water.
+shumokuzame|シュモクザメ|Hammerhead Shark|5|150|350|OC|x|c|U|p|d|c|9|sha,17,5,fil,high,horn,none,898,eee,665|r|かなづちのような形の頭のはしに目がある。ときに大きな群れをつくる。|Its eyes sit at the ends of a hammer-shaped head. It sometimes gathers in large schools.
+madara|マダラ|Pacific Cod|3|50|100|DO|x|x|WS|p|s|b|6|fus,16,8,rnd,two,barb,mott,a97,eed,765|r|大きな口でなんでも食べる。冬に浅い海へ来て、たくさんの卵を産む。|It eats almost anything with its big mouth. In winter it comes to shallower water to spawn.
+nishin|ニシン|Pacific Herring|1|20|35|HO|x|x|WS|f|n|a|2|fus,11,7,fork,low,-,none,57a,eef,346|r|春に海藻へ卵を産みに岸へ来る。その卵が「かずのこ」。|In spring it comes ashore to lay eggs on seaweed. Those eggs are "kazunoko".
+hokke|ホッケ|Okhotsk Atka Mackerel|2|25|50|HK|x|x|SA|o|n|d|3|lon,13,6,fork,long,-,bars,876,eec,654|r|アイナメの仲間。若いころは青緑色で、群れをつくって泳ぐ。|A greenling relative. The young are blue-green and swim in schools.
+takaashigani|タカアシガニ|Japanese Spider Crab|5|20|40|D|x|x|x|c|s|c|7|cra,14,7,none,none,horn,spot,d64,fc9,a43|r|世界最大のカニ。あしを広げると3mをこえることもある。大きさは甲らの長さ。|The largest crab in the world: its legs can span over 3 metres. Size here is shell length.
+gurukun|タカサゴ|Double-lined Fusilier|2|15|30|C|d|x|x|f|n|a|2|fus,10,4,fork,long,-,line,5ac,eef,fd5|r|沖縄では「グルクン」とよばれる県の魚。大きな群れで泳ぐ。|Okinawa's prefectural fish, known there as "gurukun". It swims in big schools.
+nishikiteguri|ニシキテグリ|Mandarinfish|4|4|7|C|e|c|x|c|y|a|1|cat,5,4,fan,sail,-,mott,27c,3cc,f73|r|青とオレンジの派手なもよう。体はねばりのある液でおおわれ、うろこがない。|Dressed in vivid blue and orange. It has no scales, just a coat of slime.
+aobudai|アオブダイ|Knobsnout Parrotfish|3|40|80|CK|d|x|x|c|d|d|6|dee,14,8,fan,long,hump,scale,38a,6bc,e97|r|かたい歯でサンゴや岩の藻をかじる。毒をもつことがあり、食べない方がよい。|Its hard teeth scrape algae and coral. It can carry a dangerous poison, so it is best not eaten.
+herayagara|ヘラヤガラ|Trumpetfish|3|40|80|C|d|x|x|p|y|a|2|lon,18,3,fan,two,tube,line,a75,ec9,543|r|大きな魚の背にぴったりくっついて、かくれながら小魚に近づく。|It hides behind bigger fish and sneaks up on its prey.
+oniokoze|オニダルマオコゼ|Reef Stonefish|4|20|40|C|x|x|x|p|s|b|5|rou,12,8,fan,spin,horn,mott,765,a98,b54|r|石とそっくりで、とても強い毒のとげをもつ。海ではぜったいにふまないこと。|A perfect copy of a stone, armed with extremely venomous spines. Never step on one.
+hamafuefuki|ハマフエフキ|Spangled Emperor|3|40|80|C|ne|x|x|c|d|b|7|dee,13,8,fork,spin,-,scale,ba7,eec,6be|r|口をとがらせた顔が口ぶえをふくように見える。沖縄では「タマン」とよぶ。|Its pointed lips look as if it is whistling. In Okinawa it is called "taman".
+kinmedai|キンメダイ|Splendid Alfonsino|3|25|50|D|x|x|x|p|s|d|4|dee,11,8,lun,mid,-,none,e33,f98,fc5|r|深い海で金色に光る大きな目。体はまっ赤で、水の中では目立ちにくい。|Its big eyes shine gold. Its bright red body is actually hard to see in deep water.
+nodoguro|アカムツ|Blackthroat Seaperch|3|20|40|D|x|x|UA|p|s|d|4|dee,10,7,fork,two,-,none,d54,fcb,733|r|口の中が黒いので「ノドグロ」ともよばれる。脂がのった高級魚。|Also called "nodoguro" because the inside of its mouth is black. A rich, prized fish.
+mizuuo|ミズウオ|Longnose Lancetfish|4|80|150|D|n|x|x|p|d|c|4|eel,19,4,fork,sail,-,none,99b,cce,557|r|帆のような大きな背びれ。胃の中のものがあまり消化されないので、調査に役立つ。|It has a sail-like fin. Food stays whole in its stomach, which helps scientists study the deep sea.
+mendako|メンダコ|Flapjack Octopus|4|10|20|D|x|x|x|c|y|d|2|oct,8,3,none,none,horn,none,e65,fa8,c43|r|うでの間の膜が広く、まるくて平たい。頭の上のひれをぱたぱたさせて泳ぐ。|Round and flat, with webbed arms. It swims by flapping the little fins on its head.
+sakuraebi|サクラエビ|Sakura Shrimp|2|3|5|D|n|c|SA|f|n|a|1|shr,6,2,fan,none,-,glow,f9a,fdd,c56|r|日本では駿河湾でとれることで有名。夜になると浅いところへ上がってくる。|Famous in Japan's Suruga Bay. It rises to shallower water at night.
+itoyo|イトヨ|Three-spined Stickleback|2|4|9|RI|d|x|WS|i|n|a|1|fus,7,3,fan,spin,-,bars,8a9,ddd,d44|r|背中にとげが3本。春、オスは水草で巣をつくって子育てをする。|It has three spines on its back. In spring the male builds a nest and raises the young.
+komai|コマイ|Saffron Cod|2|20|40|IH|x|x|W|b|n|d|2|lon,12,5,fork,two,barb,mott,875,edc,654|r|冬、氷の下で釣れるタラの仲間。北海道では干物にする。|A cod relative caught beneath the winter ice. In Hokkaido it is dried and eaten.
+matoudai|マトウダイ|John Dory|3|25|50|DH|x|x|AW|p|s|d|4|dee,12,10,fan,sail,spot,none,997,ddc,333|r|体の横に、弓の的のような黒い丸がある。口を前にのばして小魚をすいこむ。|A round black spot like an archery target marks its side. It shoots its mouth forward to suck in small fish.
+nushipond|ハスヌシ|Old Lotus Lord|5|90|160|P|x|x|x|o|s|c|8|dee,17,10,fan,long,barb,scale,574,cd8,e9a|f|【架空の生きもの】ため池のぬし。背中にハスが根をはり、100年ぶんの花を咲かせてきた。|[Fictional creature] Lord of the pond. A lotus has rooted on its back and bloomed for a hundred years.
+nushiriver|カワナガレノオオナマズ|Great River Whisker|5|120|220|R|x|x|x|p|d|b|9|cat,18,8,fan,long,barb,bars,654,db8,e84|f|【架空の生きもの】川のぬし。ひげで川上の雨を感じとり、大水の前に小魚を逃がすという。|[Fictional creature] Lord of the river. Its whiskers feel far-off rain, and it leads small fish to safety.
+nushistream|ミネノシラヌシ|White Lord of the Peaks|5|70|120|S|x|x|x|p|d|e|9|fus,17,7,fan,sail,-,grad,dee,fff,8cf|f|【架空の生きもの】渓流のぬし。雪どけ水から生まれたといわれる、まっ白な大マス。|[Fictional creature] Lord of the stream. A pure white giant trout said to be born from melting snow.
+nushiestuary|シオヒキノミコ|Tide-calling Priestess|5|100|180|E|x|x|x|p|s|e|9|lon,20,7,fan,sail,barb,line,7bb,fee,e66|f|【架空の生きもの】河口のぬし。長いひれをふると、しおが満ちはじめるという。|[Fictional creature] Lord of the river mouth. The tide is said to rise when it waves its long fins.
+nushiharbour|オオイカリダイ|Old Anchor Bream|5|80|150|H|x|x|x|c|d|b|9|dee,18,11,lun,spin,horn,scale,456,abc,c84|f|【架空の生きもの】港のぬし。むかし沈んだ船のいかりを、頭にのせたまま泳いでいる。|[Fictional creature] Lord of the harbour. It swims with the anchor of a long-lost ship on its head.
+nushitide|シオダマリノタイコウ|Emperor of the Pools|5|40|70|T|x|x|x|c|s|d|7|cra,15,12,none,none,horn,grad,a3c,fbe,fd5|f|【架空の生きもの】潮だまりのぬし。こうらに小さな海をひとつ背負うカニ。|[Fictional creature] Lord of the tide pools. A crab that carries a tiny sea on its shell.
+nushirocky|アラナミダイオウ|Storm-wave King|5|100|190|K|x|x|x|p|d|b|10|dee,19,12,rnd,sail,hump,bars,234,89a,eef|f|【架空の生きもの】磯のぬし。体あたりで大波をはね返すという、岩のような大魚。|[Fictional creature] Lord of the rocky shore. This boulder of a fish is said to knock back great waves.
+nushiopen|テンカイマグロ|Sky-sea Tuna|5|200|400|O|x|x|x|p|d|a|10|tor,20,10,lun,sail,-,spot,136,bdf,fe8|f|【架空の生きもの】沖のぬし。背中に星空がうつり、夜の海では空と見分けがつかない。|[Fictional creature] Lord of the open sea. Stars mirror on its back until sea and sky look the same.
+nushireef|サンゴノオオジョウ|Coral Queen|5|80|140|C|x|x|x|f|s|e|9|ang,16,13,fan,sail,-,grad,f6a,fde,5de|f|【架空の生きもの】さんご礁の女王。ひれのふちに、小さな生きたサンゴがさいている。|[Fictional creature] Queen of the reef. Tiny living corals bloom along the edges of her fins.
+nushideep|ワダツミノトモシビ|Lamp of the Abyss|5|150|300|D|x|x|x|g|s|c|10|lon,24,9,fil,sail,lure,glow,124,358,8ff|f|【架空の生きもの】深海のぬし。まよった船を、頭のあかりで港まで送るという。|[Fictional creature] Lord of the deep. Its lamp is said to guide lost ships home.
+nushiice|ヒョウガノコキュウ|Glacier's Breath|5|90|170|I|x|x|x|p|s|b|9|sha,16,8,fan,sail,-,grad,9df,fff,69c|f|【架空の生きもの】氷の下のぬし。息をはくたび、湖の氷が大きな音で鳴る。|[Fictional creature] Lord beneath the ice. Each breath it takes makes the lake ice sing.
+nushinight|ツキヨミノウロコ|Moonlit Elder|5|100|200|N|n|x|x|f|s|c|9|fus,18,9,fil,sail,barb,glow,225,88c,fea|f|【架空の生きもの】夜の湖のぬし。水にうつった月を食べて、月と同じように満ち欠けする。|[Fictional creature] Lord of the night lake. It eats the moon's reflection and waxes and wanes with it.
 `;
   const SEASON = { S: 0, U: 1, A: 2, W: 3 }, TIMES = { a: 0, d: 1, e: 2, n: 3 }, WX = { c: 0, o: 1, r: 2 };
   const LOCS = 'PRSEHTKOCDIN';
@@ -175,7 +275,7 @@ auroracharr|オーロラチャー|Aurora Char|5|40|90|I|n|c|W|p|d|e|8|fus,13,7,r
       loc: f[6].split('').map(ch => LOCS.indexOf(ch)), time: maskOf(f[7], TIMES, 4), wx: maskOf(f[8], WX, 3), season: maskOf(f[9], SEASON, 4),
       diet: f[10], bite: f[11], fight: f[12], pow: +f[13],
       art: { shape: a[0], L: +a[1], D: +a[2], tail: a[3], fin: a[4], ext: a[5], pat: a[6], c1: '#' + a[7], c2: '#' + a[8], c3: '#' + a[9] },
-      kind: f[15], noteJa: f[16], noteEn: f[17],
+      boss: f[0].startsWith('nushi'), kind: f[15], noteJa: f[16], noteEn: f[17],
     });
   });
   const api = { FISH, LOCS, SHAPES, COUNT: FISH.length };
