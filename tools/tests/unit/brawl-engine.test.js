@@ -278,8 +278,19 @@ function checkEffect(id, k, m, bit) {
   if (m.kind === 'cloak') ok(a.ks && a.ks.cl > 0 && a.ks.pow > 0, id + ' cloaks');
   if (m.kind === 'detonate') { const s3 = duel({ a: id, b: 'robo', bx: 300 }); s3.fighters[1].ks = { mk: 200, mkby: 0 }; go(s3, 1, bit, 0); go(s3, m.s + 4, 0, 0); ok(s3.fighters[1].pct > 0 && s3.fighters[1].ks.mk === 0, id + ' detonates a marked foe from far away'); }
   if (m.kind === 'channel') { const s4 = duel({ a: id, b: 'robo', bx: 400 }); s4.fighters[0].pct = 30; go(s4, 1, bit, 0); go(s4, 40, B.S, 0); ok(s4.fighters[0].pct < 30, id + ' heals while held'); }
+  if (m.kind === 'windup') { const s5 = duel({ a: id, b: 'robo', bx: 400 }), f = s5.fighters[0]; for (let n = 1; n < 6; n++) { go(s5, 1, bit, 0); go(s5, m.t + 2, 0, 0); eq(f.ks.gw, Math.min(3, n), id + ' winds a gear, three at most'); }
+    const hurt = gw => { const s = duel({ a: id, b: 'robo', ax: 0, bx: 46 }); if (gw) s.fighters[0].ks = { gw }; go(s, 1, B.S | B.R, 0); go(s, 60, 0, 0); return [s.fighters[1].pct, s.fighters[0].ks ? s.fighters[0].ks.gw | 0 : 0]; }; ok(hurt(3)[0] > hurt(0)[0] + 5 && hurt(3)[1] === 0, id + ' spends the gears on a harder ram'); }
+  if (m.kind === 'fanflame') { const s6 = duel({ a: id, b: 'robo', bx: 260 }), D = s6.fighters[1]; go(s6, 1, B.S, 0); go(s6, 70, 0, 0); const e = s6.pr.filter(p => p.k === 'ember' && p.on); ok(e.length >= 2, id + ' embers spread on the floor: ' + e.length); D.x = e[e.length - 1].x + 20; go(s6, 1, bit, 0); go(s6, m.s + 4, 0, 0); ok(D.pct >= m.dmg * 0.9, id + ' fans them into bursts: ' + D.pct); }
   if (m.kind === 'zone' || m.kind === 'summon') ok(st.pr.some(p => p.o === 0 && p.k === m.proj.kind), id + ' ' + m.kind + ' places ' + m.proj.kind);
 }
+test('friends from the stars: the lamp blinks, the bookworm copies the rival\'s shot, the star seed glows brighter when hurt, the night orb pulls, the star king lifts rivals with him', () => {
+  const lamp = duel({ a: 'tomori', b: 'robo', bx: 400 }); go(lamp, 1, B.S | B.D, 0); const rs = new Set(); for (let i = 0; i < 90; i++) { go(lamp, 1, 0, 0); if (lamp.pr[0]) rs.add(lamp.pr[0].r); } eq([...rs].sort((x, y) => x - y).join(), '9,32');
+  for (const [foe, k] of [['tin', E.MOVES.tin.spN.proj.kind], ['bear', E.MOVES.bear.spN.kind === 'proj' ? E.MOVES.bear.spN.proj.kind : 'letter'], ['takt', 'beat'], ['katatsu', 'gear']]) { const s = duel({ a: 'yomu', b: foe, bx: 400 }); go(s, 1, B.S, 0); go(s, 16, 0, 0); ok(s.pr.some(p => p.o === 0 && p.k === k), 'copies ' + foe + ': ' + k); }
+  const glow = pct => { const s = duel({ a: 'hika', b: 'robo', ax: 0, bx: 62 }); s.fighters[0].pct = pct; go(s, 1, B.S | B.D, 0); go(s, 30, 0, 0); return s.fighters[1].pct; }; eq(glow(0), 0); ok(glow(130) > 8, 'reaches further when hurt');
+  const orb = duel({ a: 'hoshiou', b: 'robo', bx: 120 }), D = orb.fighters[1]; go(orb, 1, B.S, 0); go(orb, 40, 0, 0); ok(D.x < 112, 'pulled in: ' + D.x);
+  const up = duel({ a: 'hoshiou', b: 'robo', bx: 90 }), F = up.fighters[1]; F.gr = -1; F.y = -40; go(up, 1, B.S | B.U, 0); let top = F.y; for (let i = 0; i < 44; i++) { go(up, 1, 0, 0); top = Math.min(top, F.y); } ok(top < -70, 'lifted: ' + top);
+});
+
 test('every move of every toy hits a toy standing where its hitbox is (and every projectile, mine and special does its job)', () => {
   const bits = { jab: B.A, ftilt: B.A | B.R, utilt: B.A | B.U, dtilt: B.A | B.D, fsmash: B.M | B.R, usmash: B.M | B.U, dsmash: B.M | B.D, nair: B.A, fair: B.A | B.R, bair: B.A | B.L, uair: B.A | B.U, dair: B.A | B.D, spN: B.S, spS: B.S | B.R, spU: B.S | B.U, spD: B.S | B.D };
   for (const id of E.CHAR_IDS.concat(['junk'])) {
@@ -289,11 +300,12 @@ test('every move of every toy hits a toy standing where its hitbox is (and every
       // try the dummy at a few distances in front of / around the attacker (the move's own hitbox decides)
       const cands = [];
       for (const h of m.kind === 'pound' ? m.land.hb : (m.hb || [])) cands.push([h[0] + (h[2] - h[0]) * 0.5, h[1] + (h[3] - h[1]) * 0.5]);
-      if (m.kind === 'proj' || m.kind === 'ammo' || m.kind === 'charge') cands.push([160, -30], [90, -30]);
+      if (m.kind === 'proj' || m.kind === 'ammo' || m.kind === 'charge' || m.kind === 'copy') cands.push([160, -30], [90, -30]);
       if (m.proj && m.proj.kind === 'orbit') cands.push([58, -27], [-58, -27]); // まわりを 回る星
-      if (E.KINDS[m.kind] && !m.hb.length && ['stance', 'reload', 'absorb', 'zone', 'summon', 'glide', 'grow', 'cloak', 'detonate', 'channel'].indexOf(m.kind) >= 0) { checkEffect(id, k, m, bits[k]); continue; }
+      if (E.KINDS[m.kind] && !m.hb.length && ['stance', 'reload', 'absorb', 'zone', 'summon', 'glide', 'grow', 'cloak', 'detonate', 'channel', 'windup', 'fanflame'].indexOf(m.kind) >= 0) { checkEffect(id, k, m, bits[k]); continue; }
       if (m.kind === 'proj' && m.proj && (m.proj.vy || m.proj.g)) { let px = 24, py = -30, vy = m.proj.vy || 0; for (let q = 0; q < Math.min(m.proj.life || 30, 60); q++) { px += m.proj.sp || 0; py += vy; vy += m.proj.g || 0; if (q % 3 === 0) cands.push([px, py]); } }   // lobbed/falling shots: try along the arc
       if (m.kind === 'mine') cands.push([30, -6]);
+      if (m.kind === 'ballast') cands.push([44, -28], [64, -28]);
       if (m.kind === 'buff') { const st = duel({ a: id, b: 'robo', bx: 400 }); go(st, 1, bits[k], 0); go(st, 30, 0, 0); ok(st.fighters[0].buff > 0, id + ' buff'); continue; }
       if (m.proj && m.proj.fz) { // a fuse bomb: harmless in flight, then the blast hits a toy standing where it went off
         const st = duel({ a: id, b: 'robo', bx: 200 }); go(st, 1, bits[k], 0); let n = 0; while (!(st.pr[0] && st.pr[0].t >= m.proj.fz - 1) && n++ < 200) go(st, 1, 0, 0);

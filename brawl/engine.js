@@ -515,13 +515,13 @@
   defineProj('letter', {});
   defineProj('gear', { update(st, p) { const fb = floorBelow(st, p.x, p.y - p.r); if (fb != null && p.y + p.r >= fb && p.vy >= 0) { p.y = fb - p.r; p.vy = 0; if (Math.abs(p.vx) < 11) p.vx = rd(p.vx * 1.035); } } }); // ゆかを ころがるほど 速くなる
   defineProj('seedling', { update(st, p) { if (p.gw) { p.vx = 0; p.vy = 0; if (p.gw < 20) { p.gw++; p.r = rd(p.r + 0.6); } return; } const fb = floorBelow(st, p.x, p.y - p.r); if (fb != null && p.y + p.r >= fb - 1 && p.vy >= 0) { p.gw = 1; p.g = 0; p.vy = 0; p.vx = 0; p.y = fb - p.r - 14; p.life = 150; ev(st, { t: 'tick', x: p.x, y: p.y }); } } }); // おちた ところで 芽が 出る
-  defineProj('dusk', { update(st, p) { p.r = Math.min(30, p.r + 0.16); zoneUpdate(st, p); } }); // 夜の玉：進むほど 大きくなって、引きよせる
+  defineProj('dusk', { update(st, p) { p.r = Math.min(30, p.r + 0.16); zoneUpdate(st, p); for (const F of st.fighters) if (F.i !== p.o && F.gr >= 0 && (F.s === 'free' || F.s === 'shield' || F.s === 'lag')) { const dx = p.x - F.x; if (Math.abs(dx) > 8 && hyp(dx, p.y - F.y + 30) < p.rad) F.x = rd(F.x + (dx > 0 ? 1 : -1) * p.pw); } } }); // 夜の玉：進むほど 大きくなって、引きよせる
   defineProj('ember', { update(st, p) { // 火の粉：ゆかに おちると、前へ ひとつずつ 燃えうつる
     if (!p.on) { const fb = floorBelow(st, p.x, p.y - p.r); if (fb != null && p.y + p.r >= fb - 1 && p.vy >= 0) { p.on = 1; p.g = 0; p.vy = 0; p.vx = 0; p.y = fb - p.r - 1; p.life = 80; } return; }
-    p.on++; if (p.on === 16 && (p.gn | 0) < 2) { const x = p.x + p.face * 34, fb = floorBelow(st, x, p.y - p.r); if (fb != null && Math.abs(fb - p.y - p.r) < 12) st.pr.push(Object.assign({}, p, { x, y: fb - p.r - 1, on: 1, gn: (p.gn | 0) + 1, t: 0, life: 80 })); }
+    p.on++; if (p.on === 16 && (p.gn | 0) < 2) { const x = p.x + p.face * 34, fb = floorBelow(st, x, p.y - p.r); if (fb != null && Math.abs(fb - p.y - p.r) < 12) st.pr.push(Object.assign({}, p, { x, y: fb - p.r - 1, on: 1, gn: (p.gn | 0) + 1, t: 0, life: 80, hl: {} })); }
   } });
   defineKind('ballast', { tick(st, f, C, m, fr) { // すな袋を 下へ おとす。かるくなって、ふわっと うく
-    if (fr !== m.s) return; spawnProj(st, f, C, m); const p = st.pr[st.pr.length - 1]; if (f.gr >= 0) { p.vx = f.face * 3.4; p.vy = -3.2; } else { p.x = f.x; p.y = f.y + 4; } else if (!ksOf(f).bl) { f.vy = -m.rv; f.ks.bl = 50; } },
+    if (fr !== m.s) return; spawnProj(st, f, C, m); const p = st.pr[st.pr.length - 1]; if (f.gr >= 0) { p.vx = f.face * 3.4; p.vy = -3.2; } else { p.x = f.x; p.y = f.y + 4; if (!ksOf(f).bl) { f.vy = -m.rv; f.ks.bl = 50; } } },
     ai(st, f, m, T, c) { return f.gr < 0 && T && T.y > f.y + 50 && c.adx < 40 && c.r < 0.5 || f.gr >= 0 && c.adx > 70 && c.adx < 170 && c.r < 0.12 ? { hold: B.D } : null; } });
   defineKind('copy', { tick(st, f, C, m, fr) { // よんで まねる：いちばん近い相手の、ふつうの とくぎの 飛び道具を まねる（まねできなければ 手紙）
     if (fr !== m.s) return; let b = null, bd = 1e9; for (const F of st.fighters) { if (F.i === f.i || (st.tm && st.tm[F.i] === st.tm[f.i]) || F.s === 'dead' || F.s === 'out') continue; const d = hyp(F.x - f.x, F.y - f.y); if (d < bd) { bd = d; b = F; } }
@@ -537,7 +537,7 @@
     if (fr < m.s || fr >= m.s + m.a) return null; const q = Math.min(1, A.pct / 130), h = -CH[A.ch].h / 2; return { hbs: [[0, h, 0, h, rd(m.r0 + q * m.r1)]], p: Object.assign({}, m, { dmg: rd(m.dmg + q * 6), bkb: rd(m.bkb + q * 6), kbg: rd(m.kbg + q * 8) }), t: 0 }; },
     ai(st, f, m, T, c) { return c.adx < 44 + Math.min(1, f.pct / 130) * 40 && c.ady < 60 && c.r < 0.35 ? { hold: B.D } : null; } });
   defineKind('fanflame', { tick(st, f, C, m, fr) { // あおぐ：自分の 火の粉が、いっせいに 大きく はじける
-    if (fr !== m.s) return; for (const p of st.pr) if (p.o === f.i && p.k === 'ember' && !p.dead && !p.bg) { p.bg = 1; p.r = 34; p.y -= 14; p.life = 9; p.on = 40; p.gn = 9; p.dmg = m.dmg; p.bkb = m.bkb; p.kbg = m.kbg; p.ang = m.ang; delete p.hs; ev(st, { t: 'tick', x: p.x, y: p.y }); } },
+    if (fr !== m.s) return; for (const p of st.pr) if (p.o === f.i && p.k === 'ember' && !p.dead && !p.bg) { p.bg = 1; p.r = 34; p.y -= 14; p.life = 9; p.on = 40; p.gn = 9; p.dmg = m.dmg; p.bkb = m.bkb; p.kbg = m.kbg; p.ang = m.ang; delete p.hl; ev(st, { t: 'tick', x: p.x, y: p.y }); } },
     ai(st, f, m, T, c) { if (!T) return null; for (const p of st.pr) if (p.o === f.i && p.k === 'ember' && p.on && !p.bg && Math.abs(p.x - T.x) < 48 && Math.abs(p.y - T.y) < 60) return c.r < 0.6 ? { hold: B.D } : null; return null; } });
   defineKind('swap', { tick(st, f, C, m, fr) { // うらがえし：いちばん近い相手と 場所を 入れかえる（自分が ゆかに いる ときだけ：場外から 相手を 落とす 手には 使えない）
     if (fr !== m.s || f.gr < 0) return; let b = null, bd = m.range;
@@ -1582,7 +1582,7 @@
   function tickStatus(st) {
     for (const f of st.fighters) {
       const k = f.ks; if (!k) continue;
-      if (k.slow > 0) { k.slow--; f.vx *= 0.8; if (f.gr < 0 && f.vy > 0) f.vy *= 0.97; }
+      if (k.bl > 0) k.bl--; if (k.slow > 0) { k.slow--; f.vx *= 0.8; if (f.gr < 0 && f.vy > 0) f.vy *= 0.97; }
       if (k.root > 0) { k.root--; f.vx = 0; if (f.gr >= 0) f.vy = 0; }
       if (k.abs > 0) k.abs--;
       if (k.stT > 0 && --k.stT === 0) k.st = 0;

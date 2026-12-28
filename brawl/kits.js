@@ -767,9 +767,9 @@
   B1('hoshiou', { from: 'galaxy', name: T2('よるの ほしの おうさま', 'The Star King of Night'), short: T2('おうさま', 'Star King'), tag: T2('夜の玉が 引きよせる', 'Night orb that pulls'),
     desc: T2('「ぐるぐる星わたり」から さんせん。大きくて とても重い、夜の王さま。ゆっくり進む 夜の玉は、だんだん 大きくなって 相手を 引きよせる。のぼる ときは、近くの相手も いっしょに つれていく。', 'From "Round and Round the Stars". The huge, heavy king of the night. His slow night orb swells and draws rivals in, and when he rises he lifts anyone nearby along with him.'),
     color: '#6b4ba8', color2: '#ffd24a', w: 58, h: 80, weight: 138, run: 2.7, acc: 0.3, air: 1.9, aacc: 0.12, jump: 9.8, dj: 8.2, grav: 0.44, fall: 9.0, ff: 13.0, jmax: 2, stats: { speed: 1, power: 5, weight: 5, reach: 3, recov: 2 }, arch: 'power', sig: 'night-pull', ul: { w: 14 },
-    kit: { tpl: 'bulk', pw: 1.05, ov: { jab: { hb: [[32, -44, 52, -44, 16]] }, ftilt: { hb: [[34, -46, 66, -40, 20]] }, usmash: { hb: [[-24, -92, 24, -92, 26]] }, bair: { reach: 1.2 }, dsmash: { hb: [[-62, -10, 62, -10, 17]] } } },
+    kit: { tpl: 'bulk', pw: 1.05, ov: { jab: { hb: [[32, -44, 52, -44, 16]] }, ftilt: { hb: [[34, -46, 66, -40, 20]] }, usmash: { hb: [[34, -44, -8, -108, 27]] }, bair: { reach: 1.2 }, dsmash: { hb: [[-62, -10, 62, -10, 17]] } } },
     sp: {
-      N: sp({ kind: 'proj', fx: 'cast', s: 16, a: 1, t: 46, proj: { sp: 2.6, vy: 0, g: 0, r: 12, life: 130, dmg: 8, bkb: 18, kbg: 20, ang: 50, kind: 'dusk', rad: 120, pw: 0.45 } }),
+      N: sp({ kind: 'proj', fx: 'cast', s: 16, a: 1, t: 46, proj: { sp: 2.6, vy: 0, g: 0, r: 12, life: 130, dmg: 8, bkb: 18, kbg: 20, ang: 50, kind: 'dusk', rad: 130, pw: 1.1 } }),
       S: sp({ kind: 'dash', fx: 'body', s: 19, a: 16, t: 58, v: 6.8, arm: 10, dmg: 12, bkb: 23, kbg: 28, ang: 40, hb: [[4, -40, 28, -40, 30]] }),
       U: sp({ rr: 200, kind: 'gravwell', fx: 'cast', s: 11, a: 34, t: 54, rv: 7.0, dv: 2.4, rad: 130, dmg: 0, hb: [] }),
       D: sp({ kind: 'pound', fx: 'body', s: 18, t: 60, fv: 13.4, dmg: 12, bkb: 20, kbg: 26, ang: -72, hb: [[0, 6, 0, 6, 32]], land: { a: 7, dmg: 11, bkb: 22, kbg: 24, ang: 74, hb: [[54, -8, 54, -8, 26], [-54, -8, -54, -8, 26]] } }),
