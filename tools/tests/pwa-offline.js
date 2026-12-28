@@ -232,12 +232,12 @@ async function runBase(browser, base) {
       const dom = await pg.evaluate(() => ({ title: document.title, offlinePage: !!document.querySelector('#retry') && /offline|オフライン/i.test(document.title), home: document.getElementById('home') && document.getElementById('home').href, canvas: document.querySelectorAll('canvas').length, cards: document.querySelectorAll('#games .game, #games a').length, body: (document.body && document.body.innerText || '').length })).catch(() => ({}));
       if (wantFallback) check(G, label, status === 200 && dom.offlinePage && dom.home === site, JSON.stringify(dom));
       else {
-        const okDom = p.id === 'hub' ? dom.cards >= REG.games.length : p.id === 'ranking' || p.id === 'profile' ? dom.body > 20 : dom.canvas > 0 || dom.body > 50;
+        const okDom = p.id === 'hub' ? dom.cards >= REG.games.length : p.id === 'ranking' || p.id === 'profile' || p.id === 'music' ? dom.body > 20 : dom.canvas > 0 || dom.body > 50;
         check(G, label, status === 200 && !dom.offlinePage && okDom && !log.errors.length && !log.failed.length, [JSON.stringify(dom)].concat(log.errors, log.failed).join(' | '));
       }
       await pg.close();
     };
-    const pages = [{ id: 'hub', path: '' }, { id: 'ranking', path: 'ranking/' }, { id: 'profile', path: 'profile/' }].concat(GAMES.map(g => ({ id: g.id, path: g.path, three: g.tech === '3d' })));
+    const pages = [{ id: 'hub', path: '' }, { id: 'ranking', path: 'ranking/' }, { id: 'profile', path: 'profile/' }, { id: 'music', path: 'music/' }].concat(GAMES.map(g => ({ id: g.id, path: g.path, three: g.tech === '3d' })));
     // ---- offline before any game was opened: a game shows the offline page
     await ctx.setOffline(true);
     if (GAMES[0]) await openOffline({ id: GAMES[0].id, path: GAMES[0].path }, `offline: ${GAMES[0].id} never opened → offline.html (link to the top)`, true);

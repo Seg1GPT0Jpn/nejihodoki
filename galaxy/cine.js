@@ -133,6 +133,7 @@
       case 'set': { const to = st[2], d = st[3] || 0; for (const k in to) { const from = a[k], v = to[k]; if (typeof v === 'number' && d > 0) { const f0 = typeof from === 'number' ? from : (k === 's' || k === 'flame' || k === 'a' ? 1 : 0); this.tween(d, q => { a[k] = f0 + (v - f0) * q; }); } else a[k] = k === 'col' ? col(v) : v; } break; }
       case 'hide': delete this.ac[st[1]]; break;
       case 'fx': this.out.push(['fx', st[1], this.pos(st[2]), col(st[3]), st[4] || 16, this.A.up]); break;
+      case 'music': this.cue = st[1]; break; // この先の 曲（'' ＝ 音楽なし）
       case 'snd': this.out.push(['snd', st[1]]); break;
       case 'shake': this.shk = st[1]; break;
       case 'fade': { this.dark = { a: this.dark.a, from: this.dark.a, to: st[1], t: 0, d: st[2] || 0.6, col: st[3] || this.dark.col }; this.wait = st[2] || 0.6; this.line = null; break; }

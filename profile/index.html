@@ -124,7 +124,7 @@ label.lab { display: block; font-size: 11px; letter-spacing: .06em; color: var(-
 /* records */
 .glist { display: flex; flex-direction: column; gap: 6px; }
 .grow { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; align-items: center; background: var(--kb-surface); border: 1px solid var(--kb-line); border-radius: 12px; padding: 6px 10px 6px 6px; text-decoration: none; color: inherit; min-height: 52px; }
-.grow .ic { width: 40px; height: 40px; border-radius: 10px; overflow: hidden; }
+.grow .ic { position: relative; width: 40px; height: 40px; border-radius: 10px; overflow: hidden; }
 .grow .ic svg, .grow .ic img { width: 100%; height: 100%; display: block; }
 .grow b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grow small { display: block; font-size: 11.5px; color: var(--kb-dim); overflow-wrap: anywhere; }
@@ -354,7 +354,7 @@ details.grp[open] > summary::after { content: '▴'; }
     const box = $('glist'); box.textContent = '';
     for (const g of GAMES) {
       const s = all[g.id] || {}; plays += s.plays || 0; ms += s.ms || 0; if (s.plays > 0) played++;
-      const ic = el('span', { class: 'ic', style: 'background:' + (g.iconBg || '') }); ic.innerHTML = g.iconSvg || '';
+      const ic = el('span', { class: 'ic', style: 'background:' + (g.iconBg || '') }); ic.innerHTML = KoboPlatform.iconHtml(g, '../');
       const bits = [s.plays > 0 ? T('遊んだ回数') + ' ' + T('{n} 回', { n: num(s.plays) }) + ' · ' + dur(s.ms || 0) : T('まだ遊んでいません')];
       const bg = sum && sum.byGame[g.id]; if (bg) bits.push(T('実績 {n}/{t}', { n: bg.got, t: bg.total }));
       box.append(el('a', { class: 'grow', href: '../' + g.path }, [ic, el('span', { style: 'min-width:0' }, [el('b', { text: L(g.title) }), el('small', { text: bits.join(' · ') })]),

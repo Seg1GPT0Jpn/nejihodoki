@@ -46,6 +46,7 @@ test('every actor, animation, face, sound and step name exists', () => {
       case 'say': ok(st[1] === 'BOSS' || on.has(st[1]), w + ' says ' + st[1]); an(st[4].a, w); ey(st[4].e, w); break;
       case 'go': case 'anim': case 'face': case 'set': case 'hide': has(st[1], w); if (st[0] === 'anim') { an(st[2], w); ey(st[3], w); } if (st[0] === 'hide') on.delete(st[1]); if (st[0] === 'face' && typeof st[2] === 'string') has(st[2], w); if (st[0] === 'go' && st[4] && typeof st[4].face === 'string') has(st[4].face, w); break;
       case 'cam': if (typeof st[1] === 'string') { const p = st[1].split(':'); ok(['wide', 'two', 'close', 'mid', 'full', 'low', 'over'].indexOf(p[0]) >= 0, w + ' cam ' + st[1]); if (p[1]) p[1].split(',').forEach(k => has(k, w)); ok(p[0] === 'wide' || p[1], w); } else if (typeof st[1].l === 'string' && st[1].l[0] !== '@') has(st[1].l, w); break;
+      case 'music': ok(st[1] === '' || require('../../../galaxy/show.js').TUNES[st[1]], w + ' music ' + st[1]); break;
       case 'snd': ok(new RegExp('[ {,]' + st[1] + ': ').test(snd), w + ' sound ' + st[1]); break;
       case 'fx': ok(st[1] === 'burst' || st[1] === 'ring', w); if (typeof st[2] === 'string' && st[2][0] !== '@') has(st[2], w); ok(typeof st[3] !== 'string' || CI.COL[st[3]], w + ' colour ' + st[3]); break;
       case 'stage': on.clear(); break; case 'title': case 'nar': case 'wait': case 'fade': case 'shake': case 'stars': case 'flash': break; default: throw new Error(w + ' step ' + st[0]); } }); }

@@ -7,18 +7,18 @@
   // ---------- 曲 ----------
   // f ファイル, b 中身の 番号（sw.js が 写しを ずっと 使えるように）, loop くり返す ところ（秒）, g 大きさ
   const TUNES = {
-    over: { f: 'overture.mp3', b: 1, loop: [20.439855, 100.439855], g: 0.85 },
-    main: { f: 'main-theme.mp3', b: 1, loop: null, g: 1 },
-    egg: { f: 'meadow.mp3', b: 1, loop: [9.623684, 135.939474], g: 0.55 },
-    box: { f: 'music-box.mp3', b: 1, loop: [6.816667, 113.483333], g: 0.6 },
-    deck1: { f: 'station-1.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55 },
-    deck2: { f: 'station-2.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55 },
-    deck3: { f: 'station-3.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55 },
-    boss1: { f: 'boss-1.mp3', b: 1, loop: [9.263924, 70.023418], g: 0.6 },
-    boss2: { f: 'boss-2.mp3', b: 1, loop: [8.331818, 62.877273], g: 0.6 },
-    toy: { f: 'toy-march.mp3', b: 1, loop: [7.422727, 138.331818], g: 0.55 },
-    rock: { f: 'fortress.mp3', b: 1, loop: [10.150000, 130.150000], g: 0.55 },
-    wind: { f: 'wind-garden.mp3', b: 1, loop: [16.15, 163.35], g: 0.55 },
+    over: { f: 'overture.mp3', b: 1, loop: [20.439855, 100.439855], g: 0.85, ja: 'じょきょく「ほしの あいだへ」', en: 'Overture: Among the Stars' },
+    main: { f: 'main-theme.mp3', b: 1, loop: null, g: 1, ja: 'メインテーマ', en: 'Main Theme' },
+    egg: { f: 'meadow.mp3', b: 1, loop: [9.623684, 135.939474], g: 0.55, ja: 'はじまりの そうげん', en: 'First Meadow' },
+    box: { f: 'music-box.mp3', b: 1, loop: [6.816667, 113.483333], g: 0.6, ja: 'ねむりぼしの うた', en: 'Song of the Sleeping Star' },
+    deck1: { f: 'station-1.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55, ja: 'ほしみ台の ワルツ 1', en: 'Station Waltz I' },
+    deck2: { f: 'station-2.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55, ja: 'ほしみ台の ワルツ 2', en: 'Station Waltz II' },
+    deck3: { f: 'station-3.mp3', b: 1, loop: [13.007143, 81.578571], g: 0.55, ja: 'ほしみ台の ワルツ 3', en: 'Station Waltz III' },
+    boss1: { f: 'boss-1.mp3', b: 1, loop: [9.263924, 70.023418], g: 0.6, ja: 'あばれる ちからもち', en: 'Rampage' },
+    boss2: { f: 'boss-2.mp3', b: 1, loop: [8.331818, 62.877273], g: 0.6, ja: 'あばれる ちからもち・いかり', en: 'Rampage, Enraged' },
+    toy: { f: 'toy-march.mp3', b: 1, loop: [7.422727, 138.331818], g: 0.55, ja: 'おもちゃの ぴょんぴょん こうしん', en: 'Toy Hop March' },
+    rock: { f: 'fortress.mp3', b: 1, loop: [10.150000, 130.150000], g: 0.55, ja: 'いわの とりで', en: 'Fortress of Stone' },
+    wind: { f: 'wind-garden.mp3', b: 1, loop: [16.15, 163.35], g: 0.55, ja: 'かぜの にわ', en: 'Garden of Wind' },
     // pack（tools/bgm/songs.py の 曲）
     ice: { f: 'ice.mp3', b: 1, loop: [8.721429, 94.435714], g: 0.5, ja: 'こおりの すず', en: 'Ice Bells' },
     lava: { f: 'lava.mp3', b: 1, loop: [7.106522, 76.671739], g: 0.5, ja: 'ぐつぐつ ドラム', en: 'Boiling Drums' },
@@ -39,6 +39,22 @@
     fair: { f: 'fair.mp3', b: 1, loop: [6.465789, 69.623684], g: 0.5, ja: 'ゆうえんちの ファンファーレ', en: 'Fairground Parade' },
     chalk: { f: 'chalk.mp3', b: 1, loop: [5.864286, 74.435714], g: 0.5, ja: 'ひとふで アスレチック', en: 'One-Stroke Dash' },
     dawn: { f: 'dawn.mp3', b: 1, loop: [11.059091, 120.150000], g: 0.5, ja: 'あさやけの みち', en: 'Road to Daybreak' },
+    fest: { f: 'fest.mp3', b: 1, loop: [8.150000, 104.150000], g: 0.5, ja: 'ほしまつりの よる', en: 'Night of the Star Festival' },
+    fall: { f: 'fall.mp3', b: 1, loop: [9.380769, 101.688462], g: 0.5, ja: 'ゆらぐ そら', en: 'The Sky Gives Way' },
+    raid: { f: 'raid.mp3', b: 1, loop: [7.422727, 80.150000], g: 0.5, ja: 'くろい ふねの むれ', en: 'The Black Fleet' },
+    wish: { f: 'wish.mp3', b: 1, loop: [12.781579, 139.097368], g: 0.5, ja: 'ほしの ねがい', en: 'A Star\'s Wish' },
+    voyage: { f: 'voyage.mp3', b: 1, loop: [6.816667, 73.483333], g: 0.5, ja: 'はじめての とびたち', en: 'First Flight' },
+    home: { f: 'home.mp3', b: 1, loop: [10.584783, 114.932609], g: 0.5, ja: 'あかりが かえる', en: 'The Lights Come Home' },
+    map: { f: 'map.mp3', b: 1, loop: [9.750000, 86.550000], g: 0.5, ja: 'ほしの ちず', en: 'Star Map' },
+    boss3: { f: 'boss3.mp3', b: 1, loop: [8.845652, 95.802174], g: 0.5, ja: 'ふかみの ぬし', en: 'Lord of the Depths' },
+    boss4: { f: 'boss4.mp3', b: 1, loop: [10.584783, 114.932609], g: 0.5, ja: 'やまが うごく', en: 'The Mountain Moves' },
+    final: { f: 'final.mp3', b: 1, loop: [9.623684, 72.781579], g: 0.5, ja: 'ぎんがの まんなかで', en: 'At the Heart of the Galaxy' },
+    hunt: { f: 'hunt.mp3', b: 1, loop: [5.864286, 97.292857], g: 0.5, ja: 'まてまて！', en: 'Wait Up!' },
+    race: { f: 'race.mp3', b: 1, loop: [6.148639, 66.148639], g: 0.5, ja: 'かぜより はやく', en: 'Faster than the Wind' },
+    cave: { f: 'cave.mp3', b: 1, loop: [10.150000, 90.150000], g: 0.5, ja: 'ほしの おくそこ', en: 'Deep Inside the Star' },
+    trial: { f: 'trial.mp3', b: 1, loop: [6.550000, 70.550000], g: 0.5, ja: 'あかい すいせい', en: 'Red Comet' },
+    boss3b: { f: 'boss3b.mp3', b: 1, loop: [8.044737, 86.992105], g: 0.5, ja: 'ふかみの ぬし・いかり', en: 'Lord of the Depths, Enraged' },
+    boss4b: { f: 'boss4b.mp3', b: 1, loop: [9.121963, 98.841589], g: 0.5, ja: 'やまが うごく・いかり', en: 'The Mountain Moves, Enraged' },
     // /pack
   };
   const url = k => 'bgm/' + TUNES[k].f + '?b=' + TUNES[k].b;
@@ -47,13 +63,25 @@
   const DECK = [5, 12], deckOf = n => n >= DECK[1] ? 'deck3' : n >= DECK[0] ? 'deck2' : 'deck1';
   // オルゴールの 曲「ねむりぼしの うた」：絵本と、かなしい 場面
   const SAD = ['flicker', 'truth', 'climax', 'nightmare', 'room6', 'dawn'];
-  // いま 流す曲。q = { scene 場面の music, sid 場面の id, book 絵本か, saved すくった 銀河の 数, opened タイトルを さわったか, mode, gid, boss 0 なし 1 たたかい 2 おこった }
+  // ボスの 曲：[ふつう, おこった]。深い所・ふしぎな もの＝boss3、山の ように 大きい もの＝boss4、王さまと さいごの 銀河＝final、ほかは boss1
+  const DEEP = ['tide', 'queen', 'levi', 'puppeteer', 'eel', 'moth'], HUGE = ['magma', 'golem', 'gale', 'cat', 'horse'];
+  const bossOf = (gid, look) => gid === 'g8' || gid === 'g23' ? ['final', 'final'] : DEEP.indexOf(look) >= 0 ? ['boss3', 'boss3b'] : HUGE.indexOf(look) >= 0 || gid === 'g3' ? ['boss4', 'boss4b'] : ['boss1', 'boss2'];
+  // しごとの 種類の 曲：すいせい・かくれルミ・ひみつの 星・へんしん
+  const KIND = { comet: 'trial', hunt: 'hunt', secret: 'cave', variant: 'race' };
+  // お話の 曲。とちゅうで かわる 所は story.js の ['music', 曲]
+  const STORY = { prologue: 'fest', first: 'wish', shadow: '', ending: 'home', epilogue: 'voyage', road: 'wish' };
+  const isStory = k => k === 'fest' || k === 'fall' || k === 'raid' || k === 'wish' || k === 'home' || k === 'voyage';
+  // いま 流す曲。q = { cue 場面の とちゅうの 曲, kind しごとの 種類, look ボスの 見た目, scene 場面の music, sid 場面の id, book 絵本か, saved すくった 銀河の 数, opened タイトルを さわったか, mode, gid, boss 0 なし 1 たたかい 2 おこった }
   function tuneFor(q) {
     if (q.scene) return { k: q.scene, g: 1, fade: 0 };
+    if (q.cue != null) return q.cue ? { k: q.cue, g: 1 } : null;
     if (q.book || SAD.indexOf(q.sid) >= 0) return { k: 'box', g: 1 };
+    if (STORY[q.sid]) return { k: STORY[q.sid], g: 1 };
     if (q.mode === 'title' || q.mode === 'files') return q.opened ? { k: 'over', g: 1 } : null;
+    if (q.mode === 'sky') return { k: 'map', g: 0.9 };
     if (q.gid === 'hub') return { k: deckOf(q.saved | 0), g: 0.8 };
-    if (q.boss) return { k: q.boss > 1 ? 'boss2' : 'boss1', g: 1 }; // 2 = おこった（のこりの たいりょくが 半分）：半音 上がって 速くなる
+    if (q.boss) return { k: bossOf(q.gid, q.look)[q.boss > 1 ? 1 : 0], g: 1 }; // 2 = おこった（のこりの たいりょくが 半分）：半音 上がって 速くなる
+    if (KIND[q.kind]) return { k: KIND[q.kind], g: 1 };
     return GAL_TUNE[q.gid] ? { k: GAL_TUNE[q.gid], g: 1 } : null;
   }
 
@@ -111,6 +139,6 @@
       [93.25, 999, L('おしまい', 'The End'), [L('あそんでくれて ありがとう！', 'Thank you for playing!')], 'logo'],
     ].map(c => ({ a: M(c[0]), b: M(c[1]), h: c[2], p: c[3], k: c[4] || '' }));
   }
-  const GalaxyShow = { TUNES, url, tuneFor, deckOf, SAD, OPENING, ROLL, cards, M, LEN: 169 };
+  const GalaxyShow = { TUNES, GAL_TUNE, url, tuneFor, isStory, deckOf, SAD, OPENING, ROLL, cards, M, LEN: 169 };
   if (typeof module !== 'undefined' && module.exports) module.exports = GalaxyShow; else root.GalaxyShow = GalaxyShow;
 })(typeof window !== 'undefined' ? window : globalThis);
