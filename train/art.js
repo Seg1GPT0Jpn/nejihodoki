@@ -206,7 +206,7 @@
     if (r > 3.5) { c.fillStyle = '#222'; c.font = '800 ' + Math.round(r * 1.05) + 'px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(kmh), p.x, cy + r * 0.04); }
   }
   // ホームと停止位置
-  function drawStation(c, S, x0, night, tick) {
+  function drawStation(c, S, x0, night, tick, only2d) { // only2d：3D の けしきの 上に、駅名と 停止位置だけ かく
     const z0 = S.x - x0, name = CFG.en ? S.name.en : S.name.ja;
     const zNear = Math.max(z0 - 110, 3.5), zFar = z0 + 6;
     if (zFar < 3.5 || zNear > R.view) return;
@@ -214,6 +214,7 @@
     const A = proj(zNear, lo, hh), B = proj(zNear, hi, hh), C = proj(zFar, hi, hh), D = proj(zFar, lo, hh);
     const A0 = proj(zNear, lo, 0), D0 = proj(zFar, lo, 0);
     c.globalAlpha = fogA(z0);
+    if (!only2d) {
     c.fillStyle = lit('#7f8790'); c.beginPath(); c.moveTo(A0.x, A0.y); c.lineTo(A.x, A.y); c.lineTo(D.x, D.y); c.lineTo(D0.x, D0.y); c.fill();
     c.fillStyle = lit(S.stop ? '#c9c2b3' : '#bdb7aa'); c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); c.lineTo(C.x, C.y); c.lineTo(D.x, D.y); c.fill();
     // 点字ブロックの黄色い線
@@ -234,6 +235,7 @@
       c.fillStyle = lit(['#e0603a', '#3a7ac8', '#4aa86a', '#d9b43a', '#8a5ac8'][i % 5]); c.fillRect(p.x - 0.22 * s, p.y - 1.1 * s, 0.44 * s, 0.8 * s);
       c.fillStyle = lit('#f0cfa8'); c.beginPath(); c.arc(p.x, p.y - 1.3 * s, 0.2 * s, 0, TAU); c.fill();
       c.fillStyle = lit('#3a3a48'); c.fillRect(p.x - 0.17 * s, p.y - 0.3 * s, 0.34 * s, 0.3 * s);
+    }
     }
     // 駅名の看板（ホームのはし）
     const sp = proj(Math.max(z0 - 4, 3.6), -3.8, 3.3), sw = 4.2 * sp.s;
@@ -259,11 +261,11 @@
     }
   }
 
-  function drawWorld(c, W, H, st, t) {
+  function drawWorld(c, W, H, st, t, only2d) {
     const x0 = R.x0, night = R.route.tod === 'night', th = R.th, P = E.plan(st.route);
     const items = [];
     const cell = 22, n0 = Math.floor(x0 / cell) - 1, n1 = Math.ceil((x0 + R.view) / cell);
-    for (let n = n1; n >= n0; n--) {
+    for (let n = n1; n >= n0 && !only2d; n--) {
       const z = n * cell + cell / 2 - x0; if (z < 3.2) continue;
       const th2 = E.themeAt(n * cell);
       for (let side = -1; side <= 1; side += 2) {
@@ -291,9 +293,10 @@
       else if (it.kind === 'pole') drawPole(c, z, night);
       else if (it.kind === 'sig') drawSignal(c, z, it.a, it.sk, night);
       else if (it.kind === 'lim') drawLimitSign(c, z, it.kmh, it.up);
-      else if (it.kind === 'stn') { c.globalAlpha = 1; drawStation(c, it.S, x0, night, t); }
+      else if (it.kind === 'stn') { c.globalAlpha = 1; drawStation(c, it.S, x0, night, t, only2d); }
       c.globalAlpha = 1;
     }
+    if (only2d) return;
     // 架線
     c.strokeStyle = lit('#2b2f33'); c.lineWidth = 1; c.beginPath(); let first = true;
     for (let z = 4; z < Math.min(R.view, 420); z += 12) { const p = proj(z, 0, 5.4); if (first) { c.moveTo(p.x, p.y); first = false; } else c.lineTo(p.x, p.y); }
@@ -479,12 +482,16 @@
     buildCurve(x);
     c.save();
     c.beginPath(); c.rect(0, 0, W, sceneH); c.clip();
-    sky(c, W, R.hy, rt.tod, rt.weather, t, st);
-    hills(c, W, R.hy, R.th, st);
-    ground(c, W, sceneH, R.hy, x, R.th, t);
-    drawWorld(c, W, sceneH, st, t);
-    tunnel(c, W, sceneH, R.hy, st);
-    headlight(c, W, sceneH, R.hy);
+    const S3 = root.TrainScene, dpr = c.getTransform ? c.getTransform().a || 1 : 1, img = S3 && S3.on && !CFG.flat ? S3.render({ rt, x, t: st.t, W, H: sceneH, dpr, hy: R.hy, f: R.f, cx: R.cx, camH: R.camH, sway: R.sway, shift: shiftAt, time: CFG.reduced ? 0 : t / 1000 }) : null;
+    if (img) { c.drawImage(img, 0, 0, W, sceneH); drawWorld(c, W, sceneH, st, t, true); }
+    else {
+      sky(c, W, R.hy, rt.tod, rt.weather, t, st);
+      hills(c, W, R.hy, R.th, st);
+      ground(c, W, sceneH, R.hy, x, R.th, t);
+      drawWorld(c, W, sceneH, st, t);
+      tunnel(c, W, sceneH, R.hy, st);
+      headlight(c, W, sceneH, R.hy);
+    }
     weather(c, W, sceneH, R.hy, st, t);
     // ATS・夜のかげ
     if (st.ats && st.ats.on) { c.fillStyle = 'rgba(255,40,30,' + (0.12 + 0.08 * Math.sin(t * 0.02)) + ')'; c.fillRect(0, 0, W, sceneH); }
@@ -494,7 +501,7 @@
     if (!o.noHud) hud(c, W, H, st, o);
   }
   root.TrainArt = {
-    init(o) { E = o.E; if (o.cfg) Object.assign(CFG, o.cfg); },
+    init(o) { E = o.E; if (o.cfg) Object.assign(CFG, o.cfg); if (root.TrainScene) root.TrainScene.start({ E }); },
     setCfg(o) { Object.assign(CFG, o); },
     draw, notchName, fmtT, mix,
   };
