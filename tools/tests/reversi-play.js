@@ -329,8 +329,8 @@ async function layouts(env) {
       await wait(p, () => __kb.state().human);
       await clickCell(p, (await st(p)).legal[0]); await wait(p, () => __kb.state().human);
       r = await p.evaluate(`(${layoutProbe})()`);
-      const box = await p.evaluate(() => { const b = document.getElementById('board').getBoundingClientRect(), c = document.getElementById('ctl').getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), left: b.left, right: b.right, top: b.top, bottom: b.bottom, ctlBottom: c.bottom, ih: innerHeight, iw: innerWidth }; });
-      check(`${tag} ${n}x${n}: board is square, inside the window (${box.w}px), the buttons are on screen`, Math.abs(box.w - box.h) <= 1 && box.left >= 0 && box.right <= box.iw && box.bottom <= box.ih && box.ctlBottom <= box.ih + 1 && box.w >= 200, box);
+      const box = await p.evaluate(() => { const b = document.getElementById('board').getBoundingClientRect(), c = document.getElementById('ctl').getBoundingClientRect(); const e = document.getElementById('board'); return { w: Math.round(b.width), h: Math.round(b.height), sq: Math.abs(e.offsetWidth - e.offsetHeight), left: b.left, right: b.right, top: b.top, bottom: b.bottom, ctlBottom: c.bottom, ih: innerHeight, iw: innerWidth }; });
+      check(`${tag} ${n}x${n}: board is square, inside the window (${box.w}px), the buttons are on screen`, box.sq <= 1 && box.left >= 0 && box.right <= box.iw && box.bottom <= box.ih && box.ctlBottom <= box.ih + 1 && box.w >= 200, box);
       check(`${tag} ${n}x${n}: fits (hscroll ${r.hscroll}, off ${r.offscreen.length})`, r.hscroll <= 1 && r.offscreen.length === 0, { off: r.offscreen.slice(0, 4) });
       if (lang === 'ja' && n === 8 && ['se1', 'land', 'ip12'].includes(vp)) await shot(p, `9-${vp}-game`);
       if (lang === 'en') { const jp = await p.evaluate(`(${jpScan})(true)`); check(`${tag} ${n}x${n}: no Japanese`, jp.length === 0, jp.slice(0, 5)); }

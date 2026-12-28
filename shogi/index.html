@@ -39,7 +39,7 @@ KoboI18n.add({ en: {
   '成りますか？': 'Promote?', '成る': 'Promote', '成らない': 'Don\'t promote',
   '投了しますか？': 'Resign this game?', '投了する': 'Resign', 'やめる': 'Cancel',
   '対局を終えてタイトルに戻りますか？': 'Leave this game and go back to the title?', '戻る（投了）': 'Leave (resign)', 'タイトルへ': 'Title',
-  'つづける': 'Resume', '入玉宣言': 'Declare (entering king)', '動きのガイド': 'Move guide', 'オン': 'On', 'オフ': 'Off', '新しい対局': 'New game',
+  'つづける': 'Resume', '入玉宣言': 'Declare (entering king)', '動きのガイド': 'Move guide', '立体の盤': '3D board', 'オン': 'On', 'オフ': 'Off', '新しい対局': 'New game',
   '入玉宣言の条件を満たしていません（駒{p}枚・{pt}点 / {need}点）': 'You cannot declare yet ({p} pieces, {pt} of {need} points)',
   // results
   'あなたの勝ち': 'You win', 'あなたの負け': 'You lose', '引き分け': 'Draw', '先手の勝ち': 'Black wins', '後手の勝ち': 'White wins',
@@ -362,6 +362,7 @@ body.thumb header.bar, body.thumb #panel { display: none !important; }
       <button class="kb-btn kb-btn--primary" id="mResume" type="button" data-i18n>つづける</button>
       <button class="kb-btn" id="mDeclare" type="button" data-i18n>入玉宣言</button>
       <button class="kb-btn" id="mGuide" type="button"></button>
+      <button class="kb-btn" id="m3d" type="button"></button>
       <button class="kb-btn" id="mHowto" type="button" data-i18n>遊び方・駒の動き</button>
       <button class="kb-btn" id="mSettings" type="button" data-i18n>設定</button>
       <button class="kb-btn" id="mTitle" type="button" data-i18n>タイトルへ</button>
@@ -375,6 +376,7 @@ body.thumb header.bar, body.thumb #panel { display: none !important; }
   <div class="foot"><button class="kb-btn kb-btn--primary" id="howtoOk" type="button" data-i18n>とじる</button></div></div>
 </div>
 
+<script src="../common/table.js"></script>
 <script src="engine.js"></script>
 <script src="puzzles.js"></script>
 <script src="../common/game.js"></script>
@@ -392,7 +394,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} },
 };
-const SAVE_KEY = 'kusoge.shogi.save', GAME_KEY = 'kusoge.shogi.game', HOWTO_KEY = 'kusoge.shogi.howto', ROOMS_KEY = 'kusoge.shogi.rooms', GUIDE_KEY = 'kusoge.shogi.guide';
+const SAVE_KEY = 'kusoge.shogi.save', GAME_KEY = 'kusoge.shogi.game', HOWTO_KEY = 'kusoge.shogi.howto', ROOMS_KEY = 'kusoge.shogi.rooms', GUIDE_KEY = 'kusoge.shogi.guide', FLAT_KEY = 'kusoge.shogi.flat';
 const LV_NAMES = ['', '入門', '初級', '中級', '上級', '最強'];
 const HC = [['hirate', '平手'], ['kyo', '香落ち'], ['kaku', '角落ち'], ['hisha', '飛車落ち'], ['nimai', '二枚落ち'], ['yon', '四枚落ち'], ['roku', '六枚落ち']];
 const LV_DESC = ['', 'よく見落とす。はじめての人向け', 'ときどき見落とす。ルールを覚えたら', '2〜3手先を読む。ふつうの力', '6手先まで読む。かなり手ごわい', '時間いっぱい深く読む。全力'];
@@ -425,7 +427,7 @@ let flipped = false;      // true: gote at the bottom
 let sel = null;           // { kind: 'b', sq } | { kind: 'h', t }
 let targets = [];         // legal moves (ints) of the selection
 let thinking = false, cpuToken = 0, worker = null;
-let anim = null, dirty = true, guide = store.get(GUIDE_KEY) === '1';
+let anim = null, dirty = true, guide = store.get(GUIDE_KEY) === '1', flat = store.get(FLAT_KEY) === '1';
 let ended = false, startedAt = 0;
 let tsume = null;         // { pr, idx, wrong, hints }
 let hint = null;          // { from, drop, to, stage } highlighted suggestion (not saved)
@@ -471,7 +473,7 @@ function layout() {
   }
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
-  cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+  cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; KoboTable.tilt(cv, !flat, W - 4, land ? H - 6 : ch * 1.04);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   dirty = true;
 }
@@ -501,20 +503,43 @@ function readPal() {
     pedge: g('--s-pedge') || '#7a5524', ink: g('--s-ink') || '#1b1209', red: g('--s-red') || '#b3151a', sel: g('--s-sel'), dot: g('--s-dot'), last: g('--s-last'), check: g('--s-check'),
     stand: g('--s-stand') || '#3a2f22', standInk: g('--s-stand-ink') || '#fff', accent: g('--kb-accent') || '#e7a93f', hint: g('--s-hint') || 'rgba(60, 190, 120, .55)' };
 }
+// 盤・駒台・駒の 木目（1ど だけ 作って つかい回す）
+let TEX = null;
+const PC = new Map();
+function tex() {
+  if (TEX) return TEX; const KT = window.KoboTable, d = KT.isDark();
+  return TEX = { board: KT.wood(620, 660, { a: d ? '#d9ab62' : '#efcb86', b: d ? '#a3742f' : '#cf9d50', n: 16, k: 0.6, seed: 12 }), stand: KT.wood(620, 200, { a: d ? '#5d4129' : '#a87545', b: d ? '#332113' : '#754a26', n: 7, k: 0.8, across: 1, seed: 4 }), piece: KT.wood(260, 260, { a: '#f8e2ae', b: '#d8ac62', n: 11, k: 0.7, seed: 17 }) };
+}
+KoboTable.desk(document.body); KoboTable.onTheme(() => { TEX = null; PC.clear(); dirty = true; });
+function drawStand(g, x, y, w, h, r) { // 駒台：厚みと つや
+  g.save(); g.shadowColor = 'rgba(30,14,0,.5)'; g.shadowBlur = 8; g.shadowOffsetY = 3; g.fillStyle = '#4a2c14'; roundRect(g, x, y + 2, w, h, r); g.fill(); g.restore(); g.save(); roundRect(g, x, y, w, h, r); g.clip(); g.drawImage(tex().stand, 0, 0, Math.min(620, w * 1.4), Math.min(200, h * 1.4), x, y, w, h); g.fillStyle = 'rgba(255,235,200,.28)'; g.fillRect(x, y, w, 1.5); g.restore();
+}
+function drawBoard(g, bx, by, bs, c, m) { // 盤：1枚の 厚い 板。m＝線の 外の ふち（左・上・右・下）
+  const x = bx - m[0], y = by - m[1], w = bs + m[0] + m[2], h = bs + m[1] + m[3]; g.save(); g.shadowColor = 'rgba(30,14,0,.55)'; g.shadowBlur = c * 0.35; g.shadowOffsetY = c * 0.12; g.fillStyle = '#8a5a26'; roundRect(g, x, y + c * 0.07, w, h, c * 0.07); g.fill(); g.restore();
+  g.save(); roundRect(g, x, y, w, h, c * 0.07); g.clip(); g.drawImage(tex().board, x, y, w, h); const l = g.createLinearGradient(x, y, x + w, y + h); l.addColorStop(0, 'rgba(255,250,225,.3)'); l.addColorStop(0.5, 'rgba(255,250,225,0)'); l.addColorStop(1, 'rgba(90,45,0,.2)'); g.fillStyle = l; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(255,248,220,.55)'; g.fillRect(x, y, w, 1.4); g.restore();
+}
 const FONT = "'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', 'YuMincho', serif";
-function drawPiece(g, cx, cy, size, t, upside, o) {
-  o = o || {};
+function drawPiece(g, cx, cy, size, t, upside, o) { // 駒は 1まいずつ 絵に して おぼえておく（木目・ななめの 面・影）
+  o = o || {}; const k = [t, upside ? 1 : 0, Math.round(size * 4), o.king || '', o.guide ? 1 : 0].join(), R = Math.min(3, window.devicePixelRatio || 1), S = Math.ceil(size * 1.3);
+  let c = PC.get(k); if (!c) { if (PC.size > 260) PC.clear(); c = document.createElement('canvas'); c.width = c.height = S * R; const q = c.getContext('2d'); q.scale(R, R); paintPiece(q, S / 2, S / 2, size, t, upside, o, R); PC.set(k, c); }
+  g.save(); if (o.alpha != null) g.globalAlpha = o.alpha; g.drawImage(c, cx - S / 2, cy - S / 2, S, S); g.restore();
+}
+function paintPiece(g, cx, cy, size, t, upside, o, R) {
   const w = size * 0.84, h = size * 0.92, s = t > 8 ? 1 : 0.97;
   g.save(); g.translate(cx, cy); if (upside) g.rotate(Math.PI);
   g.scale(s, s);
   g.beginPath();
   g.moveTo(0, -h / 2); g.lineTo(w * 0.40, -h * 0.30); g.lineTo(w / 2, h / 2); g.lineTo(-w / 2, h / 2); g.lineTo(-w * 0.40, -h * 0.30); g.closePath();
-  const gr = g.createLinearGradient(0, -h / 2, 0, h / 2); gr.addColorStop(0, PAL.piece); gr.addColorStop(1, PAL.piece2);
-  g.fillStyle = gr; g.globalAlpha = o.alpha == null ? 1 : o.alpha; g.fill();
-  g.lineWidth = Math.max(1, size * 0.03); g.strokeStyle = PAL.pedge; g.stroke();
+  const up = upside ? -1 : 1, P = [[0, -h / 2], [w * 0.40, -h * 0.30], [w / 2, h / 2], [-w / 2, h / 2], [-w * 0.40, -h * 0.30]], I = P.map(([x, y]) => [x * 0.87, (y - h * 0.03) * 0.87 + h * 0.03]);
+  g.shadowColor = 'rgba(40,18,0,.6)'; g.shadowBlur = size * 0.09 * R; g.shadowOffsetY = size * 0.06 * R; g.fillStyle = PAL.pedge; g.fill(); g.shadowColor = 'transparent';
+  g.save(); g.clip(); g.drawImage(tex().piece, (t * 37) % 120, (t * 53) % 120, 130, 130, -w / 2, -h / 2, w, h);
+  const HI = 'rgba(255,250,225,.75)', MI = 'rgba(255,250,225,.5)', LO = 'rgba(110,60,10,.22)', DK = 'rgba(110,60,10,.42)', LT = upside ? [DK, MI, HI, LO, DK] : [LO, LO, DK, HI, HI]; // ふちの 面：光は いつも 画面の 左上から
+  for (let i = 0; i < 5; i++) { const n = (i + 1) % 5; g.beginPath(); g.moveTo(...P[i]); g.lineTo(...P[n]); g.lineTo(...I[n]); g.lineTo(...I[i]); g.closePath(); g.fillStyle = LT[i]; g.fill(); }
+  g.restore(); g.beginPath(); P.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.lineWidth = Math.max(0.7, size * 0.018); g.strokeStyle = PAL.pedge; g.stroke();
   const ch = t === 8 && o.king ? o.king : CHAR[t];
   g.fillStyle = t > 8 ? PAL.red : PAL.ink;
   g.font = '700 ' + Math.round(size * 0.52) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.save(); g.globalAlpha = 0.55; g.fillStyle = '#fff6da'; g.fillText(ch, up * size * 0.012, h * 0.08 + up * size * 0.018); g.restore(); // 彫った字：下がわに 光
   g.fillText(ch, 0, h * 0.08);
   if (o.guide) {
     // small dots for each direction it can step; bars for directions it slides
@@ -557,14 +582,13 @@ function draw() {
   g.clearRect(0, 0, LY.W, LY.H);
   // stands
   for (const r of [LY.topHand, LY.botHand]) {
-    g.fillStyle = PAL.stand; roundRect(g, r.x, r.y, r.w, r.h, c * 0.18); g.fill();
+    drawStand(g, r.x, r.y, r.w, r.h - 8, c * 0.12);
   }
   // board
   const bx = LY.bx, by = LY.by, bs = 9 * c;
-  const gr = g.createLinearGradient(bx, by, bx + bs, by + bs); gr.addColorStop(0, PAL.board); gr.addColorStop(1, PAL.board2);
-  g.fillStyle = gr; g.fillRect(bx, by, bs, bs);
+  drawBoard(g, bx, by, bs, c, [c * 0.08, c * 0.42, c * 0.46, c * 0.1]);
   // coordinates
-  g.fillStyle = PAL.standInk === '#fff' ? '#ddd' : getComputedStyle(document.body).color;
+  g.fillStyle = '#4a2c0e';
   g.font = '700 ' + Math.round(c * 0.3) + 'px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (let i = 0; i < 9; i++) {
     const f = flipped ? i + 1 : 9 - i, r = flipped ? 9 - i : i + 1;
@@ -755,7 +779,7 @@ $('prYes').addEventListener('click', () => promoCb && promoCb(true));
 $('prNo').addEventListener('click', () => promoCb && promoCb(false));
 $('ovPromo').addEventListener('click', e => { if (e.target.id === 'ovPromo') { $('ovPromo').hidden = true; promoCb = null; clearSel(); } });
 
-function evPoint(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function evPoint(e) { return KoboTable.toLocal(cv, e.clientX, e.clientY); }
 function hitHand(x, y) { return LY.hands.find(h => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) || null; }
 cv.addEventListener('pointerdown', e => {
   if (!LY || !game) return;
@@ -1179,10 +1203,11 @@ function openMenu() {
   const d = game && !ended ? game.declareInfo() : null;
   $('mDeclare').hidden = !game || ended || cfg.mode === 'tsume';
   $('mDeclare').dataset.ok = d && d.ok ? '1' : '';
-  $('mGuide').textContent = T('動きのガイド') + (EN ? ': ' : '：') + T(guide ? 'オン' : 'オフ');
+  $('mGuide').textContent = T('動きのガイド') + (EN ? ': ' : '：') + T(guide ? 'オン' : 'オフ'); $('m3d').textContent = T('立体の盤') + (EN ? ': ' : '：') + T(flat ? 'オフ' : 'オン');
   show('ovMenu');
 }
 $('mResume').addEventListener('click', () => hideAll());
+$('m3d').addEventListener('click', () => { flat = !flat; store.set(FLAT_KEY, flat ? '1' : '0'); $('m3d').textContent = T('立体の盤') + (EN ? ': ' : '：') + T(flat ? 'オフ' : 'オン'); layout(); });
 $('mGuide').addEventListener('click', () => { guide = !guide; store.set(GUIDE_KEY, guide ? '1' : '0'); $('mGuide').textContent = T('動きのガイド') + (EN ? ': ' : '：') + T(guide ? 'オン' : 'オフ'); dirty = true; });
 $('mHowto').addEventListener('click', () => showHowto('ovMenu'));
 $('mSettings').addEventListener('click', () => { if (UI) UI.openSettings(); });
@@ -1264,9 +1289,7 @@ function drawReview() {
   const rg = E.Game.fromMoves(game.start, game.usi.slice(0, rv.i), true);
   const pos = rg.pos, bs = flipped ? 1 : 0;
   const bx = c * 0.2, by = hh + c * 0.25;
-  g.fillStyle = PAL.stand; roundRect(g, bx, 0, 9 * c, hh, c * 0.15); g.fill(); roundRect(g, bx, by + 9 * c + c * 0.05, 9 * c, hh, c * 0.15); g.fill();
-  const gr = g.createLinearGradient(bx, by, bx + 9 * c, by + 9 * c); gr.addColorStop(0, PAL.board); gr.addColorStop(1, PAL.board2);
-  g.fillStyle = gr; g.fillRect(bx, by, 9 * c, 9 * c);
+  drawStand(g, bx, 0, 9 * c, hh, c * 0.12); drawBoard(g, bx, by, 9 * c, c, [0, 0, 0, 0]); drawStand(g, bx, by + 9 * c + c * 0.05, 9 * c, hh, c * 0.12);
   const sq2 = sq => { let col = sq % 9, row = (sq / 9) | 0; if (flipped) { col = 8 - col; row = 8 - row; } return [bx + col * c, by + row * c]; };
   if (rv.i > 0) { const inf = E.info(game.moves[rv.i - 1]); g.fillStyle = PAL.last; for (const s of [inf.to, inf.from]) if (s >= 0) { const [x, y] = sq2(s); g.fillRect(x, y, c, c); } }
   g.strokeStyle = PAL.line; g.lineWidth = 1; g.beginPath();
@@ -1893,7 +1916,7 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { di
 
 // ---------------------------------------------------------------- test hooks (?debug)
 if (DEBUG) {
-  const pt = (x, y) => { const r = cv.getBoundingClientRect(); return [r.left + x, r.top + y]; };
+  const pt = (x, y) => KoboTable.toScreen(cv, x, y);
   window.__shogi = {
     E, get game() { return game; }, get cfg() { return cfg; }, net: NET, get save() { return readSave(); },
     ready: () => !!LY,

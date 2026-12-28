@@ -34,7 +34,7 @@
   --kb-scrim: rgba(6, 6, 10, .8); --kb-toast-bg: rgba(12, 12, 18, .95); --kb-focus: #ffe08a;
   --kb-shadow: 0 12px 40px rgba(0, 0, 0, .55);
   --ch-sq1: #c9b690; --ch-sq2: #84613f; --ch-frame: #5a3f27; --ch-frame2: #3f2b18; --ch-rim: rgba(255, 220, 160, .28);
-  --ch-panel: rgba(235, 232, 250, .06); --ch-line: rgba(200, 196, 225, .16); --ch-card: linear-gradient(#2a2933, #1f1e27);
+  --ch-panel: #302e39; --ch-line: rgba(200, 196, 225, .16); --ch-card: linear-gradient(#2a2933, #1f1e27);
   --ch-go: linear-gradient(#ffd77d, #efa83a); --ch-go-ink: #2b1d00; --ch-go-shadow: #94620f;
   --ch-key: linear-gradient(#35343f, #2a2933); --ch-key-shadow: #0b0a10;
   --ch-title: linear-gradient(90deg, #ffd98a, #c9b0f0 55%, #f2f2f2);
@@ -49,7 +49,7 @@
     --kb-scrim: rgba(31, 42, 46, .45); --kb-toast-bg: rgba(31, 42, 46, .95); --kb-focus: #1f6fbf;
     --kb-shadow: 0 12px 32px rgba(31, 42, 46, .2);
     --ch-sq1: #f0e2c4; --ch-sq2: #b58a5a; --ch-frame: #a97c50; --ch-frame2: #8a6238; --ch-rim: rgba(255, 255, 255, .5);
-    --ch-panel: rgba(31, 42, 46, .05); --ch-line: #d8d0bd; --ch-card: linear-gradient(#ffffff, #f6f2e9);
+    --ch-panel: #f7efdf; --ch-line: #d8d0bd; --ch-card: linear-gradient(#ffffff, #f6f2e9);
     --ch-go: linear-gradient(#e0a02f, #b8730a); --ch-go-ink: #ffffff; --ch-go-shadow: #7a4b05;
     --ch-key: linear-gradient(#ffffff, #f1ece0); --ch-key-shadow: #c3b9a2;
     --ch-title: linear-gradient(90deg, #8a5300, #5b3d9a 55%, #3a3a3a);
@@ -64,7 +64,7 @@
   --kb-scrim: rgba(31, 42, 46, .45); --kb-toast-bg: rgba(31, 42, 46, .95); --kb-focus: #1f6fbf;
   --kb-shadow: 0 12px 32px rgba(31, 42, 46, .2);
   --ch-sq1: #f0e2c4; --ch-sq2: #b58a5a; --ch-frame: #a97c50; --ch-frame2: #8a6238; --ch-rim: rgba(255, 255, 255, .5);
-  --ch-panel: rgba(31, 42, 46, .05); --ch-line: #d8d0bd; --ch-card: linear-gradient(#ffffff, #f6f2e9);
+  --ch-panel: #f7efdf; --ch-line: #d8d0bd; --ch-card: linear-gradient(#ffffff, #f6f2e9);
   --ch-go: linear-gradient(#e0a02f, #b8730a); --ch-go-ink: #ffffff; --ch-go-shadow: #7a4b05;
   --ch-key: linear-gradient(#ffffff, #f1ece0); --ch-key-shadow: #c3b9a2;
   --ch-title: linear-gradient(90deg, #8a5300, #5b3d9a 55%, #3a3a3a);
@@ -117,10 +117,9 @@ h1 { flex: 1; min-width: 0; margin: 0; text-align: center; font-family: var(--kb
 #evalbar .wh { position: absolute; left: 0; right: 0; bottom: 0; background: #f6ecd3; transition: height .3s; }
 #evalbar b { position: absolute; left: 0; right: 0; font: 800 9px var(--kb-font-body); text-align: center; color: #888; pointer-events: none; }
 #evalbar b.top { top: 2px; } #evalbar b.bot { bottom: 2px; }
-#board { position: relative; flex: none; width: var(--bs, 300px); height: var(--bs, 300px); box-sizing: border-box; padding: clamp(3px, 1.6%, 9px); border-radius: clamp(8px, 3%, 16px); background: linear-gradient(145deg, var(--ch-frame), var(--ch-frame2)); box-shadow: 0 6px 18px rgba(0, 0, 0, .35), inset 0 0 0 1px var(--ch-rim); }
+#board { position: relative; flex: none; width: var(--bs, 300px); height: var(--bs, 300px); box-sizing: border-box; padding: calc(var(--bs, 300px) * .036); border-radius: clamp(5px, 1.6%, 10px); background: linear-gradient(145deg, var(--ch-frame), var(--ch-frame2)); box-shadow: 0 2px 2px rgba(40, 20, 5, .5), 0 5px 0 -1px #4a2e16, 0 16px 26px rgba(30, 14, 0, .45); }
 #grid { position: relative; width: 100%; height: 100%; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); touch-action: none; outline-offset: 3px; border-radius: 3px; overflow: hidden; }
-.cell { position: relative; box-sizing: border-box; background: var(--ch-sq1); cursor: default; outline: none; }
-.cell.dk { background: var(--ch-sq2); }
+.cell { position: relative; box-sizing: border-box; background: transparent; cursor: default; outline: none; }
 .cell.dk::before, .cell.dk::after { color: var(--ch-lab); }
 .cell[data-rl]::before { content: attr(data-rl); position: absolute; left: 2px; top: 0; font: 800 clamp(7px, 2.3vw, 10px) var(--kb-font-body); color: var(--ch-lab2); pointer-events: none; z-index: 1; }
 .cell[data-fl]::after { content: attr(data-fl); position: absolute; right: 2px; bottom: 0; font: 800 clamp(7px, 2.3vw, 10px) var(--kb-font-body); color: var(--ch-lab2); pointer-events: none; z-index: 1; }
@@ -138,11 +137,13 @@ body.nocoord .cell::before, body.nocoord .cell::after { content: none; }
 body.kbd .cell.cur .hl { box-shadow: inset 0 0 0 3px var(--kb-focus); }
 .cell.shake { animation: shake .3s; }
 #pcs { position: absolute; inset: 0; pointer-events: none; }
-.pc { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%)); transition: transform .2s ease-out; filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, .35)); will-change: transform; z-index: 2; }
+.pc { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%)); transition: transform .2s ease-out; filter: drop-shadow(0 3px 2px rgba(20, 8, 0, .5)); will-change: transform; z-index: 2; }
 .pc.w { --pf: #f6ecd3; --ps: #3b2a17; --pa: #b79d6a; } .pc.b { --pf: #4a4658; --ps: #13111a; --pa: #9a94b0; }
 .pc.drag { transition: none; z-index: 6; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .45)); }
 .pc.cap { transition: opacity .2s, transform .2s; opacity: 0; z-index: 1; }
 .pc.pop { animation: pop .3s ease-out; }
+.b3d #grid, .b3d #pcs { transform-style: preserve-3d; overflow: visible; } #board { --slab: #4a2c16; } /* 立体：駒は マスの 上に まっすぐ 立てる */
+.b3d .pc { transform-origin: 50% 90%; transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100% - 6%)) rotateX(calc(var(--ta) * -1)) scale(var(--zz, 1.04)); filter: drop-shadow(2px 2px 1.5px rgba(20, 8, 0, .5)); }
 #board.inst .pc { transition: none !important; animation: none !important; }
 #arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
 #arrows line { stroke-linecap: round; } #arrows path { stroke-linejoin: round; }
@@ -231,7 +232,7 @@ body.thumb h1, body.thumb .icon, body.thumb .back, body.thumb .kb-layer, body.th
 @keyframes rise { from { transform: translateY(14px) scale(.97); opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes shake { 20%, 60% { transform: translateX(-3px); } 40%, 80% { transform: translateX(3px); } }
-@keyframes pop { 40% { transform: translate(calc(var(--x) * 100%), calc(var(--y) * 100%)) scale(1.15); } }
+@keyframes pop { 40% { scale: 1.15; } }
 @media (prefers-reduced-motion: reduce) { .pc { transition-duration: .01s !important; } .panel, .overlay, .pc.pop { animation: none !important; } }
 @media (max-height: 600px) { .panel { padding: 10px 12px 8px; } .panel h2.logo { font-size: 22px; } .btn { min-height: 46px; margin-top: 6px; } .og { margin-top: 5px; } }
 @media (max-width: 379px) { h1 { visibility: hidden; } .pl .nm small em { display: none; } #mvIn { width: 84px; } }
@@ -360,6 +361,7 @@ body.thumb h1, body.thumb .icon, body.thumb .back, body.thumb .kb-layer, body.th
   </div>
 </div>
 <div class="sr" id="live" role="status" aria-live="polite"></div>
+<script src="../common/table.js"></script>
 <script src="art.js"></script>
 <script src="engine.js"></script>
 <script src="ai.js"></script>
@@ -384,7 +386,7 @@ KoboI18n.add({ en: {
   '白': 'White', '黒': 'Black', '白（先手）': 'White (first)', '黒（後手）': 'Black (second)', 'おまかせ': 'Random', 'あなた': 'You', 'CPU': 'CPU', 'プレイヤー': 'Player',
   'ひよこ': 'Chick', 'くいしんぼう': 'Gobbler', 'みならい': 'Apprentice', 'ふつう': 'Regular', 'つよい': 'Strong', 'めいじん': 'Master', 'CPUの強さ': 'CPU strength', 'あなたの色': 'Your color', '持ち時間': 'Time control',
   'なし': 'None', '3分＋2秒': '3 min + 2 s', '5分': '5 min', '10分': '10 min', '15分＋10秒': '15 min + 10 s', 'ブリッツ': 'Blitz', 'ラピッド': 'Rapid',
-  '動ける場所を見せる': 'Show legal moves', '点と輪でおしえます': 'Dots and rings on the board', 'プロモーションは自動でクイーン': 'Promote to queen automatically', '選ぶ画面を出しません': 'Skips the picker', 'プレムーブ': 'Premove', '相手の番に、つぎの手をあらかじめ指せます': 'Queue your next move on the opponent\'s turn',
+  '盤を立体で見る': '3D board', 'ななめ上から見た盤にします': 'See the board at an angle', '動ける場所を見せる': 'Show legal moves', '点と輪でおしえます': 'Dots and rings on the board', 'プロモーションは自動でクイーン': 'Promote to queen automatically', '選ぶ画面を出しません': 'Skips the picker', 'プレムーブ': 'Premove', '相手の番に、つぎの手をあらかじめ指せます': 'Queue your next move on the opponent\'s turn',
   'CPUをはやく進める': 'Speed up the CPU', 'CPUの待ち時間を短くします': 'Shortens the CPU\'s waiting time', '駒を図形の記号で書く': 'Figurine notation', '♘f3 のように棋譜に駒の絵文字を使います': 'Uses ♘f3 style pieces in the move list', '盤の文字（a〜h・1〜8）': 'Board coordinates (a–h, 1–8)',
   'ふたりのとき、番ごとに盤を回す': 'Flip the board each turn (two players)', '1台でふたりが向かい合って遊べます': 'Handy when two people face each other',
   '{p}回あそんで{w}回勝ち': 'Played {p}, won {w}', 'まだ記録がありません': 'No record yet', '★ {n}': '★ {n}',
@@ -519,14 +521,14 @@ function fit() {
   const st = $('stage'), eb = $('evalbar'), ew = eb.hidden ? 0 : 22;
   const w = st.clientWidth - ew, h = st.clientHeight;
   B.bs = Math.max(120, Math.floor(Math.min(w, h)));
-  boardEl.style.setProperty('--bs', B.bs + 'px');
+  boardEl.style.setProperty('--bs', B.bs + 'px'); boardEl.classList.add('slab'); KoboTable.tilt(boardEl, !save.set.flat, w, h, 27);
   eb.style.height = B.bs + 'px';
 }
 function placeEl(el, sq) { const v = vis(sq); el.style.setProperty('--x', v.c); el.style.setProperty('--y', v.r); }
 function mkPiece(code, sq) {
   const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   el.setAttribute('viewBox', '0 0 100 100'); el.setAttribute('class', 'pc ' + (code >> 3 ? 'b' : 'w')); el.dataset.p = code;
-  el.innerHTML = '<use href="#cp-' + (code & 7) + '"/>';
+  el.innerHTML = '<use href="#cp-' + (code & 7) + '"/>'; el.style.setProperty('--zz', (code & 7) === 1 ? .9 : (code & 7) > 4 ? 1.12 : 1.02); // 立体の ときの 背の高さ
   placeEl(el, sq); pcsEl.appendChild(el); return el;
 }
 // make the piece layer match board b; if mv (a move) is given, animate it (slide, capture fades, castling rook, promotion)
@@ -855,11 +857,12 @@ function applyMove(m, byHuman) {
 
 // ---------- input: tap, drag, keyboard, text ----------
 function squareAt(x, y) {
-  const r = gridEl.getBoundingClientRect(); const c = Math.floor((x - r.left) / (r.width / 8)), rw = Math.floor((y - r.top) / (r.height / 8));
+  const [lx, ly] = gridXY(x, y), c = Math.floor(lx), rw = Math.floor(ly + (save.set.flat ? 0 : .1)); // 立体の ときは 駒の あたまが すこし 上の マスに かかる
   if (c < 0 || c > 7 || rw < 0 || rw > 7) return -1;
   return B.flipped ? rw * 8 + (7 - c) : (7 - rw) * 8 + c;
 }
-const sqCenter = sq => { const r = gridEl.getBoundingClientRect(), v = vis(sq); return { x: r.left + (v.c + .5) * r.width / 8, y: r.top + (v.r + .5) * r.height / 8 }; };
+const sqCenter = sq => { const v = vis(sq), g = gridEl.offsetWidth / 8, [x, y] = KoboTable.toScreen(boardEl, gridEl.offsetLeft + (v.c + .5) * g, gridEl.offsetTop + (v.r + .5) * g); return { x, y }; };
+function gridXY(x, y) { const p = KoboTable.toLocal(boardEl, x, y), g = gridEl.offsetWidth / 8; return [(p[0] - gridEl.offsetLeft) / g, (p[1] - gridEl.offsetTop) / g]; } // 画面の 点 → 盤の マス（0〜8）
 function ownPiece(sq) { const g = G(); if (!g || sq < 0) return false; const p = g.pos.b[sq]; return !!p && (p >> 3) === pieceSide(); }
 function pieceSide() { return S.mode === 'online' ? S.myc : S.mode === 'cpu' || S.mode === 'puzzle' ? S.me : G().pos.side; }
 const canPremove = () => !!S && !S.over && !S.menu && !anyOverlay() && save.set.pre && ((S.mode === 'cpu' && S.game.pos.side !== S.me) || (S.mode === 'online' && S.game.pos.side !== S.myc));
@@ -884,7 +887,7 @@ gridEl.addEventListener('pointerdown', e => {
 gridEl.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
   if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) { drag.moved = true; const el = B.els[drag.sq]; if (el) { el.classList.add('drag'); drag.el = el; } }
-  if (drag.moved && drag.el) { const r = gridEl.getBoundingClientRect(), s = r.width / 8; drag.el.style.setProperty('--x', (e.clientX - r.left) / s - .5); drag.el.style.setProperty('--y', (e.clientY - r.top) / s - .5); }
+  if (drag.moved && drag.el) { const [gx, gy] = gridXY(e.clientX, e.clientY); drag.el.style.setProperty('--x', gx - .5); drag.el.style.setProperty('--y', gy - .5); }
 });
 function endDrag(e, cancel) {
   if (!drag || (e && e.pointerId !== drag.id)) return;
@@ -1476,12 +1479,13 @@ function renderTitle() {
   let h = '<div class="og"><div class="ol">' + esc(T('CPUの強さ')) + '</div>' + segHTML([1, 2, 3, 4, 5, 6].map(n => [n, LV_NAME[n]]), save.set.level, 'Lv', true) + '</div>';
   h += '<div class="og"><div class="ol">' + esc(T('あなたの色')) + '</div>' + segHTML([['w', T('白（先手）')], ['b', T('黒（後手）')], ['r', T('おまかせ')]], save.set.me, 'Me') + '</div>';
   h += '<div class="og"><div class="ol">' + esc(T('持ち時間')) + '</div>' + segHTML([0, 1, 2, 3, 4].map(i => [i, TC_NAME(i), i === 0 ? '' : i <= 2 ? T('ブリッツ') : T('ラピッド')]), save.set.tc, 'Tc', true) + '</div>';
-  h += togHTML('optLegal', T('動ける場所を見せる'), T('点と輪でおしえます'), save.set.legal) + togHTML('optAuq', T('プロモーションは自動でクイーン'), T('選ぶ画面を出しません'), save.set.auq) + togHTML('optPre', T('プレムーブ'), T('相手の番に、つぎの手をあらかじめ指せます'), save.set.pre) +
+  h += togHTML('opt3d', T('盤を立体で見る'), T('ななめ上から見た盤にします'), !save.set.flat) + togHTML('optLegal', T('動ける場所を見せる'), T('点と輪でおしえます'), save.set.legal) + togHTML('optAuq', T('プロモーションは自動でクイーン'), T('選ぶ画面を出しません'), save.set.auq) + togHTML('optPre', T('プレムーブ'), T('相手の番に、つぎの手をあらかじめ指せます'), save.set.pre) +
     togHTML('optFast', T('CPUをはやく進める'), T('CPUの待ち時間を短くします'), save.set.fast) + togHTML('optFig', T('駒を図形の記号で書く'), T('♘f3 のように棋譜に駒の絵文字を使います'), save.set.fig) + togHTML('optCoords', T('盤の文字（a〜h・1〜8）'), '', save.set.coords) + togHTML('optAf', T('ふたりのとき、番ごとに盤を回す'), T('1台でふたりが向かい合って遊べます'), save.set.af);
   o.innerHTML = h;
   const set = (key, f) => o.querySelectorAll('[data-' + key + ']').forEach(b => b.addEventListener('click', () => { f(b.dataset[key]); writeSave(); sfx('tap'); renderTitle(); }));
   set('lv', v => { save.set.level = +v; }); set('me', v => { save.set.me = v; }); set('tc', v => { save.set.tc = +v; });
   const tg = (id, k) => $(id).addEventListener('click', () => { save.set[k] = save.set[k] ? 0 : 1; writeSave(); sfx('tap'); if (k === 'coords') document.body.classList.toggle('nocoord', !save.set.coords); renderTitle(); });
+  $('opt3d').addEventListener('click', () => { save.set.flat = save.set.flat ? 0 : 1; writeSave(); sfx('tap'); renderTitle(); fit(); });
   tg('optLegal', 'legal'); tg('optAuq', 'auq'); tg('optPre', 'pre'); tg('optFast', 'fast'); tg('optFig', 'fig'); tg('optCoords', 'coords'); tg('optAf', 'af');
   const d = dailyInfo(), db = $('tDaily');
   db.hidden = !d;
@@ -1841,6 +1845,17 @@ if (DEBUG) {
 }
 })();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js').catch(() => {});
+</script>
+<script>
+// 盤の 絵：1マスずつ ちがう 木を はめこんだ 盤（明るい かえで・こい くるみ）。まわりは 木の ふち
+KoboTable.desk(document.body);
+KoboTable.onTheme(d => {
+  const KT = KoboTable, px = 720, q = px / 8, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = px;
+  const L = [0, 1].map(k => KT.wood(px, px, Object.assign({ n: 7, k: 0.75, seed: 31 + k * 9 }, k ? (d ? { a: '#94683f', b: '#583619' } : { a: '#b98452', b: '#7c4e29' }) : (d ? { a: '#d8bd8d', b: '#a98654' } : { a: '#f6e6c4', b: '#d3b27c' }))));
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const k = (x + y) & 1, r = (x * 5 + y * 3) % 8; g.save(); g.translate(x * q + q / 2, y * q + q / 2); if ((x * 3 + y) % 4 === 0) g.rotate(Math.PI); g.drawImage(L[k], r * q, ((x * 3 + y * 7) % 8) * q, q, q, -q / 2, -q / 2, q, q); g.restore(); g.fillStyle = 'rgba(255,245,220,.22)'; g.fillRect(x * q, y * q, q, 1.4); g.fillRect(x * q, y * q, 1.4, q); g.fillStyle = 'rgba(40,18,0,.28)'; g.fillRect(x * q, y * q + q - 1.4, q, 1.4); g.fillRect(x * q + q - 1.4, y * q, 1.4, q); }
+  const l = g.createRadialGradient(px * 0.4, px * 0.28, 40, px / 2, px / 2, px * 0.82); l.addColorStop(0, 'rgba(255,250,225,.24)'); l.addColorStop(0.6, 'rgba(255,250,225,0)'); l.addColorStop(1, 'rgba(40,16,0,.28)'); g.fillStyle = l; g.fillRect(0, 0, px, px);
+  document.getElementById('grid').style.background = KT.url(c, 0.9) + ' 0 0 / 100% 100%'; document.getElementById('board').style.background = KT.url(KT.frame(720, 0.036, d ? { a: '#6e4526', b: '#381f0e', n: 7, seed: 5 } : { a: '#8f5c34', b: '#532f15', n: 7, seed: 5 }), 0.9) + ' 0 0 / 100% 100%';
+});
 </script>
 <script src="../firebase-config.js"></script>
 <script src="../common/cloud.js"></script>

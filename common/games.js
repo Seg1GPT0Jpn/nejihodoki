@@ -459,6 +459,7 @@
         'kusoge.shogi.cpuPick': 'CPU 戦の設定 { lv, side, hc }（同期しない）',
         'kusoge.shogi.tc': 'オンラインの持ち時間の選択 0〜2（同期しない）',
         'kusoge.shogi.guide': '動きのガイド（\'1\' / \'0\'。同期しない）',
+        'kusoge.shogi.flat': '盤を 平面で 見る（\'1\' / \'0\'。同期しない）',
         'kusoge.shogi.rooms': 'この端末で最近入ったオンライン部屋（最大8件の { r, t }。同期しない）',
       },
       // records only grow (max, per level and field); the rating goes up and down (newest); solved puzzles: union.

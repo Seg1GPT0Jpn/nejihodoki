@@ -373,7 +373,7 @@ function fit() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   VW = { w, h, dpr };
   cv.style.width = w + 'px'; cv.style.height = h + 'px';
-  const k = is3() ? Math.min(1, 560 / (w * dpr)) : 1;
+  const k = is3() ? Math.min(1, (ART.sharp3 ? 1080 : 560) / (w * dpr)) : 1;
   cv.width = Math.round(w * dpr * k); cv.height = Math.round(h * dpr * k); VW.k = k;
   V.dirty = true; kick();
 }
