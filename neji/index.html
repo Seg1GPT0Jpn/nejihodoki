@@ -71,17 +71,28 @@ header { display: flex; align-items: center; gap: 6px; min-width: 0; }
   background: radial-gradient(120% 90% at 50% 35%, #34495a 0%, #22313d 60%, #1a2630 100%);
   border: 1px solid var(--rail);
 }
+#bg { position: absolute; left: 0; top: 0; display: flex; will-change: transform; pointer-events: none; }
+#bg canvas { height: 100%; width: auto; flex: none; display: block; margin-right: -1px; }
+#stage::before { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 #prog { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: rgba(255,255,255,.08); z-index: 1; pointer-events: none; }
 #prog i { display: block; height: 100%; width: 0; background: var(--brass); border-radius: 0 4px 4px 0; transition: width .25s; }
 .levels button { position: relative; }
 .levels button small { position: absolute; left: 0; right: 0; bottom: 1px; font-size: 8px; line-height: 1; color: var(--brass-text); letter-spacing: 0; font-weight: 800; }
 .levels button.cur small { color: var(--brass-ink); }
+/* one picture per toy (tools/neji-toys.js): 26 cells, 6 in a row */
+.toy { background: url(toys.webp) 0 0 / 600% 500% no-repeat; }
+.levels { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)) !important; }
+.levels button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 74px !important; padding: 3px 2px 13px !important; border-radius: 13px !important; background: linear-gradient(#fff7e6, #ecd3a6) !important; color: #4a3216 !important; }
+.levels button .toy { width: 46px; height: 46px; display: block; margin-bottom: -3px; }
+.levels button small { color: #b06a00 !important; font-size: 10px !important; bottom: 2px !important; }
+.levels button.cur { outline: 3px solid var(--brass); outline-offset: -1px; }
+#winToy { width: 132px; height: 132px; margin: -6px auto -8px; }
 .starsum { font-size: 13px; color: var(--chalk-dim); text-align: left; margin: -4px 0 0; }
 #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
 .hint-line {
-  position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 11px; color: #9fb1bd;
-  pointer-events: none; opacity: .8; padding: 0 8px;
+  position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 11px; font-weight: 700; color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .75), 0 0 8px rgba(0, 0, 0, .5); pointer-events: none; padding: 0 8px;
 }
 .tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; flex: none; }
 .tool {
@@ -175,7 +186,7 @@ input[type="text"], .kc-nick input {
 #acctBox .kc-nick input { flex: 1; min-width: 0; text-transform: none; letter-spacing: .02em; }
 #loading {
   position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display);
-  color: #9fb1bd; font-size: 15px; letter-spacing: .1em; pointer-events: none;
+  color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); font-size: 15px; letter-spacing: .1em; pointer-events: none;
 }
 #nogl { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; text-align: center; color: #eef2f4; }
 #nogl div { max-width: 300px; display: flex; flex-direction: column; gap: 10px; }
@@ -207,6 +218,7 @@ input[type="text"], .kc-nick input {
   </header>
   <div id="tray"></div>
   <div id="stage">
+    <div id="bg" aria-hidden="true"><canvas></canvas><canvas></canvas><canvas></canvas></div>
     <canvas id="gl"></canvas>
     <div id="prog" aria-hidden="true"><i id="progBar"></i></div>
     <div id="vsSlot"></div>
@@ -244,6 +256,7 @@ input[type="text"], .kc-nick input {
 <div class="overlay" id="ovWin" hidden>
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="winTitle">
     <h2 id="winTitle" data-i18n>クリア！</h2>
+    <div class="toy" id="winToy" aria-hidden="true"></div>
     <div class="stars" id="winStars" role="img" aria-label="評価" data-i18n-attr="aria-label"></div>
     <p id="winText" data-i18n>すべての部品を外しました。</p>
     <p class="note" id="winNote"></p>
@@ -294,6 +307,8 @@ input[type="text"], .kc-nick input {
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="look.js"></script>
+<script src="models.js"></script>
 <script src="../common/game.js"></script>
 <script src="../firebase-config.js" onerror="window.NEJI_FIREBASE = null"></script>
 <script src="../common/cloud.js"></script>
@@ -332,6 +347,8 @@ KoboI18n.add({ en: {
   'このレベルを最初から': 'Restart this level', '閉じる': 'Close',
   'ふた部屋の家': 'Two-Room House', 'ロボット': 'Robot', 'ボールの中のボール': 'Balls in a Ball', 'トラック': 'Truck', '風車': 'Windmill',
   '灯台': 'Lighthouse', 'ロケット': 'Rocket', 'タンス': 'Dresser', '置き時計': 'Mantel Clock', '飛行機': 'Airplane',
+  'おいわいケーキ': 'Party Cake', '潜水艦': 'Submarine', 'グランドピアノ': 'Grand Piano', 'メリーゴーランド': 'Merry-go-round', 'おとぎの城': 'Fairy-tale Castle', '空とぶ気球': 'Hot-air Balloon', '蒸気機関車': 'Steam Engine', 'クラシックカメラ': 'Classic Camera',
+  'きょうりゅう': 'Dinosaur', 'ゲームマシン': 'Arcade Cabinet', '海賊の宝箱': 'Pirate Chest', 'ショベルカー': 'Excavator', 'まねき猫': 'Lucky Cat', 'カプセルマシン': 'Capsule Machine', 'ゆうやけ五重塔': 'Sunset Pagoda', 'まいごの宇宙船': 'Lost Spaceship',
   '入門': 'Beginner', '初級': 'Easy', '中級': 'Normal', '上級': 'Hard', '熟練': 'Expert', '超上級': 'Master', '最高難度': 'Insane',
   '次の箱': 'Next', '予備 {used}/{n}': 'Spare {used}/{n}',
   '{name} ・ のこり {left} 本 ・ 箱 {boxes}': '{name} · {left} left · {boxes} boxes', 'のこり {left} 本 ・ 箱 {boxes}': '{left} left · {boxes} boxes',
@@ -459,42 +476,33 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-scene.add(new THREE.HemisphereLight(0xfff3e0, 0x6a7c8c, 0.95));
-const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+const hemi = new THREE.HemisphereLight(0xfff3e0, 0x6a7c8c, 0.72); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1.35);
 sun.position.set(5, 11, 7); sun.castShadow = true;
 const strong = (navigator.hardwareConcurrency || 4) >= 6 && (navigator.deviceMemory || 4) >= 4;
 sun.shadow.mapSize.set(strong ? 1024 : 512, strong ? 1024 : 512);
 Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 8, bottom: -4, near: 1, far: 30 });
-sun.shadow.radius = 2;
+sun.shadow.radius = 2; sun.shadow.normalBias = .04; sun.shadow.bias = -.0006;
 scene.add(sun);
 const fill = new THREE.DirectionalLight(0x9fc4ff, 0.35); fill.position.set(-6, 4, -5); scene.add(fill);
 const under = new THREE.DirectionalLight(0xffe2c4, 0.45); under.position.set(2, -8, 3); scene.add(under);
 
-{
-  // glass turntable so the underside of a model can be inspected from below
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.7, 0.08, 64),
-    new THREE.MeshStandardMaterial({ color: 0xbfd6e6, roughness: .1, metalness: .1, transparent: true, opacity: .22, depthWrite: false }));
-  top.position.y = -0.06; top.receiveShadow = true; scene.add(top);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(3.72, 0.06, 8, 96), new THREE.MeshStandardMaterial({ color: 0xc9a46a, metalness: .5, roughness: .35 }));
-  rim.rotation.x = PI / 2; rim.position.y = -0.06; scene.add(rim);
-  const shadowCatcher = new THREE.Mesh(new THREE.CircleGeometry(3.7, 64), new THREE.ShadowMaterial({ opacity: .28 }));
-  shadowCatcher.rotation.x = -PI / 2; shadowCatcher.position.y = -0.015; shadowCatcher.receiveShadow = true; scene.add(shadowCatcher);
-}
+const LOOK = window.NejiLook(THREE, renderer, scene); // reflections, wood, screws, workbench, backdrops
+scene.add(LOOK.driver);
 let model = new THREE.Group(); scene.add(model);
 
 const SCREW_R = 0.2;
-const headGeo = new THREE.CylinderGeometry(SCREW_R, SCREW_R * .92, 0.1, 24);
-const slotGeo = new THREE.BoxGeometry(SCREW_R * 1.4, 0.035, 0.055);
+const headGeo = LOOK.head, slotGeo = LOOK.trim;
 const proxyGeo = new THREE.SphereGeometry(0.42, 8, 6);
 const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
 const lockGeo = new THREE.TorusGeometry(SCREW_R * 1.05, 0.045, 8, 24);
-const lockMat = new THREE.MeshStandardMaterial({ color: 0x3a4148, metalness: .7, roughness: .35 });
+const lockMat = new THREE.MeshStandardMaterial({ color: LOOK.lin(0x3a4148), metalness: .7, roughness: .35 });
 const keyGeo = new THREE.OctahedronGeometry(0.09);
-const rustGeo = new THREE.CylinderGeometry(SCREW_R * 1.3, SCREW_R * 1.3, 0.14, 14);
-const rustMat = new THREE.MeshStandardMaterial({ color: 0x8a4b22, metalness: .15, roughness: .95, emissive: 0x2a1204 });
-const keyMat = new THREE.MeshStandardMaterial({ color: 0xf2b33d, metalness: .7, roughness: .25, emissive: 0x442200 });
-const screwMats = COLORS.map(c => new THREE.MeshStandardMaterial({ color: c, metalness: .3, roughness: .32 }));
-const slotMats = COLORS.map(c => new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(.35), roughness: .6 }));
+const rustGeo = LOOK.rust;
+const rustMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, metalness: .1, roughness: .95 });
+const keyMat = new THREE.MeshStandardMaterial({ color: LOOK.lin(0xf2b33d), metalness: .7, roughness: .25, emissive: 0x442200 });
+const screwMats = COLORS.map(c => new THREE.MeshStandardMaterial({ color: LOOK.lin(c), metalness: .25, roughness: .24, envMap: LOOK.env, envMapIntensity: .7 }));
+const slotMats = [LOOK.trimMat];
 
 // box with softly rounded edges (extruded rounded rectangle with a bevel)
 function roundedBoxGeo(w, h, d, r) {
@@ -516,7 +524,7 @@ function roundedBoxGeo(w, h, d, r) {
 function Builder() {
   const parts = [];
   const mk = (geo, color, pos, rot, opts = {}) => {
-    const mat = new THREE.MeshStandardMaterial({ color, roughness: opts.rough ?? .6, metalness: opts.metal ?? 0, transparent: true, opacity: opts.opacity ?? 1, side: opts.side ?? THREE.FrontSide });
+    const mat = LOOK.material(color, opts);
     geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(...pos); if (rot) mesh.rotation.set(...rot);
@@ -556,7 +564,7 @@ function Builder() {
     // screws on a sphere, [theta, phi] in Three.js sphere convention
     sph(p, pts) { for (const [th, ph] of pts) { const n = V(-Math.cos(ph) * Math.sin(th), Math.cos(th), Math.sin(ph) * Math.sin(th)); p.cands.push({ p: n.clone().multiplyScalar(p.r), n }); } },
     deco(p, geo, color, pos, rot, opts = {}) {
-      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: opts.rough ?? .5, metalness: opts.metal ?? 0, transparent: true }));
+      const m = new THREE.Mesh(geo, LOOK.material(color, { rough: opts.rough ?? .45, metal: opts.metal }));
       m.position.set(...pos); if (rot) m.rotation.set(...rot); m.castShadow = true; p.mesh.add(m); p.decos = (p.decos || []).concat(m);
     }
   };
@@ -926,7 +934,7 @@ const MODELS = [
     for (const a of [0, PI / 2]) b.deco(nose, new THREE.BoxGeometry(0.12, 0.06, 1.3), 0x2f3e46, [0, 0.2, 0], [0, a, 0]);
   } }
 
-];
+].concat(window.NejiModels(THREE, V, PI)); // 26 things to take apart
 
 /* =========================================================
    Level generation + solver
@@ -1186,8 +1194,7 @@ function buildLevel(level, opt = {}) {
     s.i = i; s.color = best.color[i];
     const g = new THREE.Group();
     const head = new THREE.Mesh(headGeo, screwMats[s.color]); g.add(head); // tiny: no shadow (cheaper)
-    const s1 = new THREE.Mesh(slotGeo, slotMats[s.color]); s1.position.y = 0.05; g.add(s1);
-    const s2 = s1.clone(); s2.rotation.y = PI / 2; g.add(s2);
+    g.add(new THREE.Mesh(slotGeo, LOOK.trimMat)); // washer and cross recess
     const proxy = new THREE.Mesh(proxyGeo, proxyMat); proxy.userData.screw = s; g.add(proxy);
     g.quaternion.setFromUnitVectors(V(0, 1, 0), s.n);
     g.position.copy(s.p).add(s.n.clone().multiplyScalar(0.05));
@@ -1208,7 +1215,7 @@ function buildLevel(level, opt = {}) {
     const cand = shuffle(screws.filter(s => s.lockedBy < 0 && !keys.has(s.i)), rr);
     cand.slice(0, nRust).forEach(s => {
       s.rust0 = 3;
-      const d = new THREE.Mesh(rustGeo, rustMat); d.position.y = 0.04; s.g.add(d); s.rustMesh = d;
+      const d = new THREE.Mesh(rustGeo, rustMat); d.position.y = -0.035; s.g.add(d); s.rustMesh = d;
     });
   }
   screws.forEach(s => { s.rustLeft = s.rust0 || 0; });
@@ -1293,6 +1300,7 @@ function startLevel(n, opt, resume) {
       slotUsed: false, hintUsed: false, undoUsed: false, history: [],
       over: false, won: false, winT: 0, hint: null, bufShake: 0, time: 0, wobbleUntil: performance.now() + 3000, started: false, ended: false, t0: 0, combo: 0, maxCombo: 0, lastTake: 0 };
     S.sig = lv.screws.map(x => x.color).join('') + '|' + lv.queue.join('') + '|' + lv.parts.length;
+    setTheme(vs ? vs.k : daily ? daily.key : Math.floor((n - 1) / 8));
     S.active = [newBox(), newBox()]; S.levelNo = n; S.opt = opt || null; S.vsK = vs ? vs.k : -1;
     const size = lv.bounds.getSize(V(0, 0, 0)), center = lv.bounds.getCenter(V(0, 0, 0));
     cam.target.set(0, center.y, 0);
@@ -1420,7 +1428,9 @@ function exposedMatches() { return liveScrews().filter(s => boxFor(s.color) >= 0
    Update
    ========================================================= */
 // returns true while something still moves (the loop keeps drawing); false = the scene is at rest and drawing stops (R16)
+let driverT = 0; // the screwdriver shows while a screw is being turned out
 function update(dt) {
+  if (driverT > 0 && (driverT -= dt) <= 0) LOOK.driver.visible = false;
   if (!S) return false;
   S.time += dt;
   let active = false;
@@ -1429,6 +1439,7 @@ function update(dt) {
       active = true;
       s.anim = Math.min(1, s.anim + dt / .26);
       s.g.translateY(dt * 1.6); s.g.rotateY(dt * 26);
+      if (!reducedMotion()) { const D = LOOK.driver; s.g.getWorldPosition(D.position); s.g.getWorldQuaternion(D.quaternion); D.visible = true; driverT = .05; }
       if (s.anim >= 1) {
         const p = screenOf(s.g); s.g.visible = false;
         S.flyers.push({ color: s.color, x0: p.x, y0: p.y, t: 0, dur: .38, target: s.target, big: true });
@@ -1480,6 +1491,7 @@ function update(dt) {
     else if (b.state === 'out' && b.t >= .38) { S.active[i] = newBox(); pullFromBuffer(); }
   }
   if (S.bufShake > 0) { active = true; S.bufShake -= dt; }
+  if (driverT > 0) active = true;
   if (camShake > 0) { active = true; camShake = Math.max(0, camShake - dt); }
   if (S.hint) {
     S.hint.t -= dt;
@@ -1598,15 +1610,17 @@ function drawTray() {
     const oy = boxOffset(b), col = COLORS[b.color];
     ctx.save(); ctx.globalAlpha = b.state === 'out' ? Math.max(0, 1 - b.t / .38) : 1;
     ctx.beginPath(); ctx.rect(g.r.left - 20, g.r.top - 4, g.r.width + 40, 200); ctx.clip();
-    ctx.fillStyle = 'rgba(0,0,0,.3)'; rrect(x + 2, g.by + oy + 5, g.bw, g.bh, 16); ctx.fill();
-    const gr = ctx.createLinearGradient(0, g.by + oy, 0, g.by + oy + g.bh);
-    gr.addColorStop(0, shade(col, .25)); gr.addColorStop(1, shade(col, -.2));
-    ctx.fillStyle = gr; rrect(x, g.by + oy, g.bw, g.bh, 16); ctx.fill();
-    ctx.strokeStyle = shade(col, -.45); ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.22)'; rrect(x + 10, g.by + oy + 7, g.bw - 20, 6, 3); ctx.fill();
+    const y = g.by + oy; ctx.fillStyle = 'rgba(0,0,0,.28)'; rrect(x + 2, y + 5, g.bw, g.bh, 15); ctx.fill();
+    // a painted tin drawer: lip, dark well with three sockets, rivets
+    let gr = ctx.createLinearGradient(0, y, 0, y + g.bh); gr.addColorStop(0, shade(col, .38)); gr.addColorStop(.16, shade(col, .08)); gr.addColorStop(1, shade(col, -.28));
+    ctx.fillStyle = gr; rrect(x, y, g.bw, g.bh, 15); ctx.fill(); ctx.strokeStyle = shade(col, -.5); ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.5; rrect(x + 3, y + 2.5, g.bw - 6, g.bh - 6, 12); ctx.stroke();
+    gr = ctx.createLinearGradient(0, y + 17, 0, y + g.bh - 8); gr.addColorStop(0, shade(col, -.72)); gr.addColorStop(1, shade(col, -.45)); ctx.fillStyle = gr; rrect(x + 9, y + 17, g.bw - 18, g.bh - 25, 11); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.92)'; rrect(x + g.bw / 2 - 17, y + 4.5, 34, 9.5, 4.7); ctx.fill(); ctx.fillStyle = shade(col, -.45); ctx.font = '800 9px "M PLUS Rounded 1c", sans-serif'; ctx.textAlign = 'center'; ctx.fillText(b.filled + ' / 3', x + g.bw / 2, y + 12.4);
+    for (const rx of [12, g.bw - 12]) { ctx.fillStyle = shade(col, -.45); ctx.beginPath(); ctx.arc(x + rx, y + 9.5, 3, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(x + rx - .8, y + 8.7, 1.2, 0, 7); ctx.fill(); }
     for (let s = 0; s < 3; s++) {
       const p = { x: x + g.bw * [.2, .5, .8][s], y: g.by + 40 + oy };
-      hole(p.x, p.y, 15); if (s < b.filled) screw2d(p.x, p.y, col);
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(p.x, p.y, 13.5, 0, 7); ctx.fill(); ctx.strokeStyle = shade(col, -.1); ctx.lineWidth = 1.2; ctx.stroke(); if (s < b.filled) screw2d(p.x, p.y, col);
     }
     if (b.state === 'out') { ctx.fillStyle = shade(col, -.1); rrect(x, g.by + oy, g.bw, g.bh * Math.min(1, b.t / .15), 16); ctx.fill(); }
     ctx.restore();
@@ -1622,9 +1636,9 @@ function drawTray() {
   const n = S.buffer.length, a = bufSlotPos(0), z = bufSlotPos(n - 1);
   const sx = S.bufShake > 0 ? Math.sin(S.bufShake * 60) * 5 * S.bufShake / .4 : 0;
   ctx.save(); ctx.translate(sx, 0);
-  ctx.fillStyle = pal.well; rrect(a.x - 27, a.y - 22, z.x - a.x + 54, 44, 22); ctx.fill();
+  { const sg = ctx.createLinearGradient(0, a.y - 22, 0, a.y + 22); sg.addColorStop(0, '#eef2f5'); sg.addColorStop(.5, '#b4bfc8'); sg.addColorStop(1, '#8d99a4'); ctx.fillStyle = 'rgba(0,0,0,.22)'; rrect(a.x - 26, a.y - 19, z.x - a.x + 54, 44, 22); ctx.fill(); ctx.fillStyle = sg; rrect(a.x - 27, a.y - 22, z.x - a.x + 54, 44, 22); ctx.fill(); } // the spare tray: brushed steel
   ctx.strokeStyle = S.bufShake > 0 ? pal.danger : pal.wellLine; ctx.lineWidth = 2; ctx.stroke();
-  S.buffer.forEach((v, k) => { const p = bufSlotPos(k); hole(p.x, p.y, 15); if (v && v.arrived) screw2d(p.x, p.y, COLORS[v.color]); });
+  S.buffer.forEach((v, k) => { const p = bufSlotPos(k); hole(p.x, p.y, 15); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.2; ctx.stroke(); if (v && v.arrived) screw2d(p.x, p.y, COLORS[v.color]); });
   ctx.restore();
   const used = S.buffer.filter(Boolean).length;
   ctx.font = '800 11px "M PLUS Rounded 1c", sans-serif'; ctx.textAlign = 'left';
@@ -1659,7 +1673,18 @@ function placeCamera() {
   const d = cam.dist, cp = Math.cos(cam.pitch);
   camera.position.set(cam.target.x + Math.sin(cam.yaw) * cp * d, cam.target.y + Math.sin(cam.pitch) * d, cam.target.z + Math.cos(cam.yaw) * cp * d);
   if (camShake > 0) { const a = camShake * .09; camera.position.x += (Math.random() - .5) * a; camera.position.y += (Math.random() - .5) * a; }
-  camera.lookAt(cam.target);
+  camera.lookAt(cam.target); LOOK.tableFade(cam.pitch); moveBg();
+}
+// the painted room behind the bench: one lap of the picture = one turn around the model
+let theme = -1, bgW = 0;
+function setTheme(i) {
+  i = ((i % 5) + 5) % 5; if (theme === i) return; theme = i;
+  const [a, b, c] = LOOK.THEMES[i].light; hemi.color.setHex(a); hemi.groundColor.setHex(b); sun.color.setHex(c);
+  const src = LOOK.backdrop(i); for (const el of $('bg').children) { el.width = src.width; el.height = src.height; el.getContext('2d').drawImage(src, 0, 0); }
+}
+function moveBg() {
+  const h = glCanvas.clientHeight * 1.5; bgW = h * LOOK.BG.W / LOOK.BG.H; const turn = cam.yaw / (2 * PI), x = -(turn - Math.floor(turn)) * bgW, y = -h * (.17 - Math.max(-.16, Math.min(.16, cam.pitch * .16 - .05)));
+  $('bg').style.height = h + 'px'; $('bg').style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
 }
 function resize3d() {
   const r = glCanvas.getBoundingClientRect();
@@ -1707,9 +1732,8 @@ glCanvas.addEventListener('pointercancel', endPtr);
 glCanvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.max(cam.distBase * .5, Math.min(cam.distBase * 1.6, cam.dist * (1 + e.deltaY * .001))); kick(); }, { passive: false });
 
 const ray = new THREE.Raycaster();
-function tap(cx, cy) {
-  if (!S || S.over || S.won) return;
-  if (vs ? !KoboVersus.canPlay() : KoboVersus.active()) return;
+// the screw under a finger at (cx, cy): in front of the parts, closest to the finger
+function pick(cx, cy) {
   const r = glCanvas.getBoundingClientRect();
   ray.setFromCamera({ x: (cx - r.left) / r.width * 2 - 1, y: -((cy - r.top) / r.height) * 2 + 1 }, camera);
   const proxies = liveScrews().filter(s => s.anim === 0).map(s => s.proxy);
@@ -1717,14 +1741,20 @@ function tap(cx, cy) {
   const front = ray.intersectObjects(partMeshes, false)[0];
   const ph = ray.intersectObjects(proxies, false).filter(h => !front || h.distance < front.distance + 0.12 ||
     (front.object === h.object.userData.screw.part.mesh && h.distance < front.distance + 0.45));
-  if (!ph.length) return;
+  if (!ph.length) return null;
   // among the touched screws, pick the one closest to the finger on screen
   let best = null, bd = 1e9;
   for (const h of ph) {
     const s = h.object.userData.screw, q = screenOf(s.g), d = Math.hypot(q.x - cx, q.y - cy) + h.distance * 2;
     if (d < bd) { bd = d; best = s; }
   }
-  const s = best;
+  return best;
+}
+function tap(cx, cy) {
+  if (!S || S.over || S.won) return;
+  if (vs ? !KoboVersus.canPlay() : KoboVersus.active()) return;
+  const s = pick(cx, cy);
+  if (!s) return;
   if (isExposed(s)) {
     if (s.rustLeft > 0) {
       s.rustLeft--; rustLook(s); s.shake = .22; const rp = screenOf(s.g);
@@ -1780,6 +1810,7 @@ function win() {
   const stars = Math.max(1, 3 - (S.hintUsed ? 1 : 0) - (S.undoUsed ? 1 : 0) - (S.slotUsed ? 1 : 0));
   const ms = Date.now() - S.t0;
   $('winTitle').textContent = T('{label} クリア！', { label: daily ? daily.label : 'LEVEL ' + level });
+  $('winToy').style.backgroundPosition = toyPos(MODELS.findIndex(m => m.name === S.name));
   $('winStars').innerHTML = '★'.repeat(stars) + '<span class="off">' + '★'.repeat(3 - stars) + '</span>';
   $('winStars').setAttribute('aria-label', T('星 {n} / 3', { n: stars }));
   $('winText').textContent = T('{name}を分解しました。ネジ {screws} 本、部品 {parts} 個。', { name: T(S.name), screws: S.screws.length, parts: S.parts.filter(p => p.size0).length });
@@ -1962,6 +1993,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && /github\.i
   navigator.serviceWorker.register('../sw.js').catch(e => console.warn('sw', e));
 }
 
+const toyPos = k => (k % 6) * 20 + '% ' + Math.floor(k / 6) * 25 + '%';
+const toyPic = k => `<i class="toy" aria-hidden="true" style="background-position:${toyPos(k)}"></i>`;
 function openMenu() {
   const grid = $('levelGrid'); grid.innerHTML = '';
   const stars = store.get('stars', {}) || {};
@@ -1973,9 +2006,9 @@ function openMenu() {
       h.textContent = 'WORLD ' + (w + 1) + '　' + T(WORLDS[w] || '無限工房'); grid.appendChild(h);
     }
     const bt = document.createElement('button'); bt.id = 'lvl-' + i; bt.type = 'button';
-    bt.textContent = i; if (stars[i]) { const sm = document.createElement('small'); sm.textContent = '★'.repeat(stars[i]); bt.appendChild(sm); }
+    bt.innerHTML = toyPic((i - 1) % MODELS.length) + '<span>' + i + '</span>'; bt.title = T(MODELS[(i - 1) % MODELS.length].name); if (stars[i]) { const sm = document.createElement('small'); sm.textContent = '★'.repeat(stars[i]); bt.appendChild(sm); }
     if (i === level && !daily) bt.className = 'cur';
-    if (stars[i]) { bt.title = T('星 {n}', { n: stars[i] }); bt.setAttribute('aria-label', 'LEVEL ' + i + ' · ' + T('星 {n}', { n: stars[i] })); }
+    if (stars[i]) { bt.setAttribute('aria-label', 'LEVEL ' + i + ' · ' + T('星 {n}', { n: stars[i] })); }
     bt.onclick = () => { closeMenu(); startLevel(i); };
     grid.appendChild(bt);
   }
@@ -2261,7 +2294,22 @@ if (DEBUG) window.__kb = Object.assign(window.__kb || {}, {
     return k;
   },
   tutorial: () => ({ step: tut.step, done: tut.step >= TUT.length, id: tut.step < TUT.length ? TUT[tut.step].id : null, total: TUT.length, visible: !$('coach').hidden }),
-  settle: dbgSettle, kick, openMenu, closeMenu,
+  toy(m, px) { // a picture of one toy without screws, for the level list
+    const b = Builder(), g = new THREE.Group(), old = model; MODELS[m].build(b); b.parts.forEach(p => g.add(p.mesh)); old.visible = false; scene.add(g); scene.children.forEach(o => { if (o.type === 'Group' && o !== g) { o.userData.v = o.visible; o.visible = false; } });
+    const bb = new THREE.Box3().setFromObject(g), c = bb.getCenter(V(0, 0, 0)), q = bb.getSize(V(0, 0, 0)), cm = new THREE.PerspectiveCamera(26, 1, .1, 100), d = Math.max(q.length() * .5, 1) / Math.sin(13 * PI / 180) * .93; cm.position.set(c.x + Math.sin(.65) * d * .92, c.y + d * .36, c.z + Math.cos(.65) * d * .92); cm.lookAt(c);
+    renderer.setPixelRatio(1); renderer.setSize(px, px, false); renderer.render(scene, cm); const u = glCanvas.toDataURL('image/png'); scene.remove(g); scene.children.forEach(o => { if (o.type === 'Group' && 'v' in o.userData) o.visible = o.userData.v; }); old.visible = true; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPR_MAX)); resize3d(); return u;
+  },
+  // where to tap for the next screw of a plan: turns the toy so that the screw faces the player
+  aim(now) { const plan = solve(solverState(), S.buffer.length, 12000), x = plan && plan.length ? S.screws[plan[0]] : null; if (!x) return null; if (now) return screenOf(x.g);
+    const n = V(0, 1, 0).applyQuaternion(x.g.getWorldQuaternion(new THREE.Quaternion())), y0 = Math.atan2(n.x, n.z || .001), p0 = Math.asin(Math.max(-1, Math.min(1, n.y))); cam.yawTo = null;
+    for (let k = 0; k < 150; k++) { const r = Math.sqrt(k) * .11, a = k * 2.4; cam.yaw = y0 + Math.cos(a) * r; cam.pitch = Math.max(-1.3, Math.min(1.35, p0 + Math.sin(a) * r)); placeCamera(); camera.updateMatrixWorld(); const q = screenOf(x.g); if (pick(q.x, q.y) === x) { kick(); return q; } }
+    return { hidden: true, name: S.name, i: x.i }; },
+  lostParts: () => S.parts.filter(p => !p.size0).map(p => [p.id, p.mesh.position.toArray().map(v => +v.toFixed(2)).join(), p.cands.length]),
+  view: () => ({ yaw: cam.yaw, pitch: cam.pitch, bg: $('bg').style.transform, driver: LOOK.driver.visible, table: LOOK.tableOpacity() }),
+  lost: () => S.parts.filter(p => !p.size0).length,
+  settle: dbgSettle, kick, openMenu, closeMenu, models: () => MODELS.map(m => m.name), info: () => renderer.info.render, metrics: () => S && S.metrics,
+  look(yaw, pitch, zoom) { cam.yaw = yaw; cam.pitch = pitch; cam.yawTo = null; if (zoom) cam.dist = cam.distBase * zoom; kick(); },
+  open: (m, n) => startLevel(n || m + 1, { model: m, seed: m + 1 }), theme: setTheme,
 });
 window.claude?.hot?.snapshot?.(() => ({ level }));
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
