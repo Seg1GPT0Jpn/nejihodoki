@@ -50,6 +50,7 @@ async function basic(env) {
   await p.keyboard.press('Escape');
   const before = await p.evaluate(() => __trade.G.me.items.money);
   await p.evaluate(() => { document.querySelector('[data-sell="rect"][data-n="1"]') || 0; __trade.run(0.01); });
+  await p.click('#tabs [data-tab="mkt"]');
   await p.click('[data-sell="rect"][data-n="1"]');
   await p.click('[data-sell="rect"][data-n="all"]');
   const after = await p.evaluate(() => __trade.G.me.items.money);
@@ -76,7 +77,7 @@ async function missions(env) {
   console.log('2. missions');
   const s = await open(env, { seed: { [SAVE]: { v: 1, plays: 3, best: 12345, bestX: 50, types: { A: 1 }, typesN: 1, deals: 4 } } }); const p = s.page;
   await p.click('[data-mode="mission"]');
-  check('mission list: 8 cards, only the first is open', await p.evaluate(() => { const c = [...document.querySelectorAll('.mcard')]; return c.length === 8 && !c[0].disabled && c.slice(1).every(x => x.disabled); }));
+  check('mission list: 16 cards, only the first is open', await p.evaluate(() => { const c = [...document.querySelectorAll('.mcard')]; return c.length === 16 && !c[0].disabled && c.slice(1).every(x => x.disabled); }));
   await shot(p, '2-list');
   await p.click('#startBtn');
   check('mission 1 starts: bar shows goals; type A, easy', await p.evaluate(() => { const G = __trade.G; return G.mi === 0 && G.me.type === 'A' && G.diff === 'e' && !document.getElementById('mbar').hidden && document.querySelectorAll('#mbar .mgoal').length === 1; }));
@@ -85,8 +86,8 @@ async function missions(env) {
   await shot(p, '2-bar');
   // bot clears every mission with some strategy; stars are saved and unlock the next
   const res = await p.evaluate(() => {
-    const out = [], strategies = [{ diversify: true, team: true, gifts: 3 }, {}, { diversify: true, team: true }, { gifts: 3 }];
-    for (let i = 0; i < 8; i++) {
+    const out = [], strategies = [{ diversify: true, team: true, gifts: 3, help: 1, fac: 1.2 }, {}, { diversify: true, team: true }, { gifts: 3 }];
+    for (let i = 0; i < 16; i++) {
       let best = 0;
       outer: for (const o of strategies) for (const sd of [1, 2, 3]) {
         __trade.mission(i, sd); __trade.bot(40, o);
@@ -96,9 +97,9 @@ async function missions(env) {
     }
     return out;
   });
-  check('the bot clears all 8 missions (≥1 star each)', res.every(x => x >= 1), res);
+  check('the bot clears all 16 missions (≥1 star each)', res.every(x => x >= 1), res);
   const x = await stored(p, X);
-  check('stars are saved in kusoge.trade.x and every mission is open', x && x.s.length === 8 && x.s.every(v => v >= 1) && x.b.every(v => v > 0), x);
+  check('stars are saved in kusoge.trade.x and every mission is open', x && x.s.length === 16 && x.s.every(v => v >= 1) && x.b.every(v => v > 0), x);
   const sv = await stored(p, SAVE);
   check('missions do not touch kusoge.trade.save (best stays)', sv && sv.best === 12345 && sv.plays === 3, sv);
   await p.evaluate(() => { __trade.mission(0, 1); __trade.bot(40, {}); });
@@ -183,6 +184,29 @@ async function events(env) {
   pretty(s, 'events'); await s.close();
 }
 
+async function nation(env) {
+  console.log('8. nation building: orders, facilities, helping hand, friendship, phone tabs');
+  const s = await open(env, { vp: 'se1' }); const p = s.page;
+  await p.evaluate(() => __trade.free({ who: 'A', seed: 5, ev: false }));
+  for (const [k, sel] of [['fac', '#lines'], ['mkt', '#mkt'], ['nat', '#facs'], ['feed', '#news'], ['map', '#map']]) { await p.click(`#tabs [data-tab="${k}"]`); check('tab ' + k + ' shows its own part only', await p.isVisible(sel) && await p.evaluate(s0 => ['#lines', '#mkt', '#facs', '#news', '#map'].filter(q => document.querySelector(q).getClientRects().length).join() === s0, sel), sel); }
+  check('no sideways scroll on the smallest phone', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  // a facility costs money and changes the numbers
+  await p.click('#tabs [data-tab="nat"]'); await p.click('[data-fac="port"]');
+  let g = await p.evaluate(() => ({ lv: __trade.G.me.fac.port, m: __trade.G.me.items.money })); check('the port costs 600', g.lv === 1 && g.m === 1400, g);
+  await p.evaluate(() => { __trade.G.me.items.rect = 2; __trade.run(0.01); }); await p.click('#tabs [data-tab="fac"]'); await p.click('#quickSell');
+  g = await p.evaluate(() => __trade.G.me.items.money); check('with a port clothes sell for 350', g === 2100, g);
+  // an order: delivered with a real tap, pays, and does not count as supply
+  await p.evaluate(() => { __trade.G.me.items.tri = 3; __trade.order({ shape: 'tri', n: 3, pay: 3200, until: __trade.G.t + 5 }); }); await p.click('#tabs [data-tab="mkt"]'); await p.click('[data-order]');
+  g = await p.evaluate(() => ({ m: __trade.G.me.items.money, p: __trade.G.period.tri, d: __trade.G.ordersDone })); check('the order pays 3200 and does not press the price', g.m === 5300 && g.p === 0 && g.d === 1, g);
+  // helping: once per product; the green advances it by 35 %
+  g = await p.evaluate(() => { const G = __trade.G; G.me.lines[0].shape = 'circle'; __trade.run(0.1); const l = G.me.lines[0], a = l.prog, r = __trade.help(0, l.g0 + 425), b = l.prog, again = __trade.help(0, l.g0 + 425); return { r, d: (b - a) / l.dur, again, n: G.greats }; }); check('a perfect tap is worth 35 % and only once', g.r === 'great' && Math.abs(g.d - 0.35) < 1e-6 && g.again === null && g.n === 1, g);
+  await p.click('#tabs [data-tab="fac"]'); await p.evaluate(() => { __trade.G.me.lines[0].helped = 0; }); await p.click('[data-help="0"]'); check('tapping the line on the screen helps too', await p.evaluate(() => __trade.G.me.lines[0].helped === 1)); await shot(p, '8-factory');
+  // friendship follows deals; the old rules (class view) have none of the new parts
+  g = await p.evaluate(() => { __trade.bot(20, { team: true, help: 1 }); return { h: Math.max(...__trade.G.countries.map(c => c.hearts)), cpu: __trade.G.countries.filter(c => !c.isPlayer).some(c => c.fac.port + c.fac.school + c.fac.eco > 0) }; }); check('deals make friends; other countries build as well', g.h >= 1 && g.cpu, g);
+  await p.evaluate(() => { __trade.mission(0, 1); __trade.bot(20, {}); }); check('missions 1–8 keep the old rules', await p.evaluate(() => !__trade.G.ext && !__trade.G.orders.length && __trade.G.countries.every(c => c.fac.port + c.fac.school + c.fac.eco + c.fac.embassy === 0)));
+  pretty(s, 'nation'); await s.close();
+}
+
 async function theme(env) {
   console.log('5. theme');
   for (const scheme of ['light', 'dark']) {
@@ -256,7 +280,7 @@ async function compat(env) {
   check('broken x / diff / ev: opens, mission 1 open, difficulty falls back to normal', await p.evaluate(() => !document.querySelector('.mcard').disabled) );
   await p.evaluate(() => { __trade.mission(0, 1); __trade.bot(40, {}); });
   const x = await stored(p, X);
-  check('x is rewritten as a clean object', x && x.v === 1 && x.s.length === 8 && x.s[0] >= 1, x);
+  check('x is rewritten as a clean object', x && x.v === 1 && x.s.length === 16 && x.s[0] >= 1, x);
   pretty(s, 'compat2'); await s.close();
 }
 
@@ -267,7 +291,7 @@ async function compat(env) {
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now();
   const only = process.argv[2] ? process.argv[2].split(',') : null;
-  for (const f of [basic, missions, keys, events, theme, english, compat]) {
+  for (const f of [basic, missions, keys, events, nation, theme, english, compat]) {
     if (only && !only.includes(f.name)) continue;
     try { await f(env); } catch (e) { check(f.name + ' crashed', false, String(e && e.stack || e).slice(0, 600)); }
   }

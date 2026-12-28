@@ -50,7 +50,7 @@ test('planEvents: count by difficulty, distinct, sorted, in range, deterministic
 });
 
 test('8 missions: 2 worlds × 4, ids unique, goals ascend, who/diff valid', () => {
-  eq(E.MISSIONS.length, 8); eq(new Set(E.MISSIONS.map(m => m.id)).size, 8);
+  eq(E.MISSIONS.length, 16); eq(new Set(E.MISSIONS.map(m => m.id)).size, 16);
   for (const w of E.WORLDS) eq(E.MISSIONS.filter(m => m.world === w.id).length, 4);
   E.MISSIONS.forEach(m => {
     ok(m.ja && m.desc && E.DIFFS[m.diff]); ok(['A', 'B', 'C', 'D', 'random'].includes(m.who));
@@ -73,17 +73,17 @@ test('evalMission: stars 0..3 and progress', () => {
 test('gini', () => { eq(E.gini([5, 5, 5, 5]), 0); ok(E.gini([0, 0, 0, 100]) > 0.7); });
 
 test('kusoge.trade.x: reads anything, records only upward, unlocks in order', () => {
-  deep(E.readX(null).s, [0, 0, 0, 0, 0, 0, 0, 0]);
-  deep(E.readX('{bad').b, [0, 0, 0, 0, 0, 0, 0, 0]);
+  deep(E.readX(null).s, new Array(16).fill(0));
+  deep(E.readX('{bad').b, new Array(16).fill(0));
   const x = E.readX({ s: [3, 9, -2, 'a', 1], b: [10, 20] });
-  deep(x.s, [3, 3, 0, 0, 1, 0, 0, 0]); deep(x.b.slice(0, 3), [10, 20, 0]);
+  deep(x.s, [3, 3, 0, 0, 1].concat(new Array(11).fill(0))); deep(x.b.slice(0, 3), [10, 20, 0]);
   ok(E.isOpen(null, 0) && !E.isOpen(null, 1));
   let y = E.recordX(null, 0, 1, 30); ok(E.isOpen(y, 1) && !E.isOpen(y, 2));
   y = E.recordX(y, 0, 0, 10); eq(y.s[0], 1); eq(y.b[0], 30);
   y = E.recordX(y, 1, 3, 99); y = E.recordX(y, 0, 2, 5); eq(E.totalStars(y), 5); ok(E.isOpen(y, 2));
-  eq(E.recordX(y, 8, 3, 1).s.length, 8);
+  eq(E.recordX(y, 16, 3, 1).s.length, 16);
   // an old save with a different shape still loads
-  eq(E.readX({ v: 1, s: 'x' }).s.length, 8);
+  eq(E.readX({ v: 1, s: 'x' }).s.length, 16);
 });
 
 test('English dictionary covers every tr() key in the page, engine texts and tables', () => {
@@ -94,7 +94,7 @@ test('English dictionary covers every tr() key in the page, engine texts and tab
   const re = /\btr\('((?:[^'\\]|\\.)*)'/g; while ((m = re.exec(html))) need.add(m[1].replace(/\\'/g, "'"));
   const blk = html.slice(html.indexOf('var TYPES = loc('), html.indexOf('function applyTheme'));
   const re2 = /'((?:[^'\\]|\\.)*)'/g; while ((m = re2.exec(blk))) if (/[぀-ヿ一-鿿]/.test(m[1])) need.add(m[1]);
-  E.MISSIONS.forEach(x => { need.add(x.ja); need.add(x.desc); }); E.WORLDS.forEach(w => need.add(w.ja)); Object.values(E.COND_JA).forEach(v => need.add(v)); Object.values(E.DIFFS).forEach(d => need.add(d.ja));
+  E.MISSIONS.forEach(x => { need.add(x.ja); need.add(x.desc); }); E.WORLDS.forEach(w => need.add(w.ja)); E.FACS.forEach(f => { need.add(f.ja); need.add(f.desc); }); Object.values(E.ORDER_FROM).forEach(v => need.add(v)); Object.values(E.COND_JA).forEach(v => need.add(v)); Object.values(E.DIFFS).forEach(d => need.add(d.ja));
   const miss = [...need].filter(k => !(k in D));
   ok(!miss.length, 'missing: ' + miss.slice(0, 5).join(' | '));
   // placeholders agree
@@ -113,5 +113,19 @@ test('the page uses engine.js and the cache lists the engine and dictionary; ran
   ok(/rankSource: \{ key: 'kusoge\.trade\.save', paths: \['best'\]/.test(reg));
   ok(/'kusoge\.trade\.save'/.test(html) && /sv\.best = Math\.max\(sv\.best \|\| 0, me\.items\.money\)/.test(html));
 });
+
+test('nation building: facilities, helping, friendship and orders', () => {
+  const sh = { time: 2, area: 100 }, f = E.newFac(); eq(E.timeOf(sh, f), 2); eq(E.areaOf(sh, f), 100); eq(E.portBonus(f), 0);
+  Object.assign(f, { port: 3, school: 3, eco: 2, embassy: 1 }); ok(Math.abs(E.timeOf(sh, f) - 1.4) < 1e-9 && Math.abs(E.areaOf(sh, f) - 80) < 1e-9); eq(E.portBonus(f), 150); eq(E.facSum(f), 9);
+  ok(E.FAC_COST.length === E.FAC_MAX && E.FAC_COST.every((c, i) => !i || c > E.FAC_COST[i - 1]), 'each level costs more');
+  // nobody ever agrees to a deal that costs them, however good the friendship
+  for (const g of [50, 150, 450]) for (let h = 0; h <= E.HEART_MAX; h++) ok(E.greedOf(g, h, f) > 0 && E.greedOf(g, h, f) <= g);
+  eq(E.judge(0.5), 'great'); eq(E.judge(0.35), 'good'); eq(E.judge(0), 'miss'); ok(E.HELP.great > E.HELP.good && E.HELP.miss === 0);
+  let lo = 1, hi = 0; for (let t = 0; t < 1700; t += 10) { const p = E.gauge(t); lo = Math.min(lo, p); hi = Math.max(hi, p); } ok(lo === 0 && hi > 0.98, 'the needle sweeps the whole bar');
+  const price = { rect: 300, tri: 700, semi: 500, circle: 1500 }, r = E.mkRng(5), seen = new Set(); let mine = 0;
+  for (let i = 0; i < 400; i++) { const o = E.makeOrder(r, price, ['rect'], 4); seen.add(o.shape); if (o.shape === 'rect') mine++; ok(o.n >= 2 && o.n <= 4 && o.pay >= o.n * price[o.shape] * 1.4 && o.until === 4 + E.ORDER_MIN); } eq(seen.size, 4); ok(mine > 240, 'mostly things you can already make');
+});
+
+test('an old save with eight missions keeps its stars', () => { const x = E.readX({ v: 1, s: [3, 2, 1, 1, 1, 1, 1, 1], b: [9, 9, 9, 9, 9, 9, 9, 9] }); deep(x.s.slice(0, 3), [3, 2, 1]); eq(x.s.length, 16); eq(E.totalStars(x), 11); ok(E.isOpen(x, 8) && !E.isOpen(x, 9)); });
 
 run();

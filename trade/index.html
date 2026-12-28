@@ -411,6 +411,74 @@ button,.node{touch-action:manipulation}
   .btn{min-height:44px}
 }
 @media (prefers-reduced-transparency:reduce){.hud,.modal,.toast{background:var(--s2);backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+/* ---------- 地図帳の見た目：海の青緑・真ちゅう色・まるい角（2026-12） ---------- */
+:root{--accent:#1f8fb3;--accent-2:#7fd0e6;--accent-hover:#2ba3c9;--on-accent:#04202b;--accent-weak:rgba(63,178,211,.16);--accent-glow:rgba(63,178,211,.35);--bg:#0f1a2b;--bg-rgb:15,26,43;--s1:#16243a;--s2:#1c2d47;--s2-rgb:28,45,71;--s3:#24385a;--s4:#2d456c;--me-card:#33472f;--brass:#e8b04a;--on-brass:#33220a;--text-3:#a3b4cc;--r-sm:10px;--r-md:16px;--r-lg:20px}
+@media (prefers-color-scheme:light){:root:not([data-kb-theme="dark"]){--accent:#0f6c8c;--accent-2:#0d5f7c;--accent-hover:#0b5872;--on-accent:#fff;--accent-weak:rgba(15,108,140,.11);--accent-glow:rgba(15,108,140,.25);--bg:#eef3ee;--bg-rgb:238,243,238;--s1:#fffdf7;--s2:#faf5e8;--s2-rgb:255,252,243;--s3:#f0e8d4;--s4:#e4d9bf;--me-card:#fff3cd;--brass:#c9821c;--on-brass:#fff}}
+:root[data-kb-theme="light"]{--accent:#0f6c8c;--accent-2:#0d5f7c;--accent-hover:#0b5872;--on-accent:#fff;--accent-weak:rgba(15,108,140,.11);--accent-glow:rgba(15,108,140,.25);--bg:#eef3ee;--bg-rgb:238,243,238;--s1:#fffdf7;--s2:#faf5e8;--s2-rgb:255,252,243;--s3:#f0e8d4;--s4:#e4d9bf;--me-card:#fff3cd;--brass:#c9821c;--on-brass:#fff}
+body{background:var(--bg)}
+.eyebrow,.panel-h h2::before{display:none}
+.mapbox{position:relative;border-radius:var(--r-lg);overflow:hidden;border:3px solid var(--brass);box-shadow:0 6px 24px rgba(20,40,60,.22)}
+#sea{position:absolute;inset:0;width:100%;height:100%;display:block}
+#map{position:relative;border:0;border-radius:0;background:none}
+#map .node .card{fill:rgba(var(--s2-rgb),.94);stroke:rgba(60,40,20,.28)}
+#map .node.me .card{fill:var(--me-card);stroke:var(--brass);stroke-width:2}
+#map .hub-c{fill:var(--brass);stroke:rgba(255,255,255,.65)} #map .hub-t{fill:var(--on-brass);font-weight:700}
+#map .badge{fill:var(--brass)} #map .badge-t{fill:var(--on-brass)} #map .ht{fill:#d8455a;font-weight:700}
+#map .sm{font-family:var(--f-body);font-variant-numeric:tabular-nums}
+.legend{display:none}
+.hud{margin-top:env(safe-area-inset-top,0px)}
+.cast{display:flex;gap:4px;justify-content:space-between;margin:4px 0 2px} .cast .face{flex:1 1 0;min-width:0;height:auto}
+.recipes{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.panel{border-width:1.5px;padding-bottom:18px}
+.btn.go,.btn.gold,.btn.primary{font-weight:700}
+.slot svg,.tick .ic svg{overflow:visible}
+.shop{position:relative;display:block;width:100%;padding:0;margin-top:10px;border:1.5px solid var(--line-2);border-radius:12px;overflow:hidden;background:none;touch-action:manipulation;cursor:pointer}
+.shop canvas{display:block;width:100%;height:104px}
+.shop span{position:absolute;right:10px;top:30px;font-size:11px;font-weight:700;color:#fffaf0;background:rgba(30,24,20,.78);padding:2px 8px;border-radius:8px;pointer-events:none}
+#quickSell{display:block;width:calc(100% - 32px);margin-top:14px;min-height:46px;font-size:15px} #quickSell[hidden]{display:none}
+#orders h3{font-size:13px;margin:0 0 8px;color:var(--text-2)}
+.order{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;margin-bottom:8px;border-radius:12px;border:1.5px dashed var(--line-3);background:var(--s2)}
+.order.ok{border-style:solid;border-color:var(--brass)}
+.order .ic svg{width:42px;height:42px;display:block} .order b{display:block;font-size:14px} .order small{color:var(--text-2);font-size:12px}
+.btn .amt{display:block;font-size:12px;font-weight:600}
+.facs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.fac{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--s2);border:1.5px solid var(--line-2);border-radius:14px;padding:10px}
+.fac img{width:72px;height:72px} .fac b{font-size:16px;margin-right:8px} .fac small{display:block;font-size:12px;color:var(--text-2);line-height:1.45;margin-top:3px}
+.lv{display:inline-flex;gap:3px} .lv i{width:12px;height:12px;border-radius:4px;border:1.5px solid var(--brass)} .lv i.on{background:var(--brass)}
+.p-nat{grid-column:1/-1;order:1} .feed{order:0}
+body:not(.ext) .p-nat{display:none}
+.offer-h .face{flex:none}
+.reply{align-items:center;border:0;padding:0;gap:12px} .reply .face{flex:none}
+.reply .say{position:relative;flex:1;background:var(--s3);border-radius:16px;padding:10px 14px;line-height:1.55} .reply .say::before{content:"";position:absolute;left:-8px;top:50%;margin-top:-7px;border:7px solid transparent;border-right-color:var(--s3);border-left:0}
+.reply .say b{display:block;font-size:13px} .reply em{font-style:normal;color:#d8455a;letter-spacing:.05em} .reply u{text-decoration:none;opacity:.25}
+.tabs,#mapOffers{display:none}
+@media (max-width:740px){
+  body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+  .hud-in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px} .clock{grid-area:1/1;align-self:end} .wallet{grid-area:2/1;justify-self:start;text-align:left} .hud-btns{grid-area:1/2/3/3} .clock-t{font-size:15px;line-height:1.2;white-space:nowrap} .clock-t small{display:inline;margin-left:6px} .clock svg{display:none} .clock small{white-space:nowrap;font-size:10px} .wallet .amt{font-size:20px} .hud{padding-inline:10px} .hud{padding-block:6px} .goal{display:none}
+  .hud-btns{width:auto;margin-left:auto;gap:4px} .hud-btns .hbtn{padding:0;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:0;color:var(--text);background-repeat:no-repeat;background-position:center;background-size:22px}
+  .hud-btns .hbtn::before{content:"";width:21px;height:21px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+  #homeBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3 2 12h3v8h5v-6h4v6h5v-8h3z'/%3E%3C/svg%3E")}
+  #soundBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 9v6h4l5 4V5L8 9zM16 8q3 4 0 8l1.500 1q4-5 0-10z'/%3E%3C/svg%3E")} #soundBtn[aria-pressed="false"]{opacity:.45}
+  #themeBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3a9 9 0 1 0 0 18zM13 3v18a9 9 0 0 0 0-18z' fill-rule='evenodd'/%3E%3Cpath d='M12 5.500v13a6.500 6.500 0 0 0 0-13z' fill='%23000' opacity='0'/%3E%3C/svg%3E")}
+  #pauseBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 4h4v16H6zM14 4h4v16h-4z'/%3E%3C/svg%3E")}
+  #helpBtn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1.200 15.500h-2.400v-2.400h2.400zm0-4h-2.400c0-3 2.700-3 2.700-4.800 0-1.800-3-1.800-3 .2H8.200c0-4.800 7.700-4.600 7.700-.2 0 2.600-2.700 2.900-2.700 4.800z'/%3E%3C/svg%3E")}
+  .wallet{margin-left:0} .paused{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:25}
+  .brand{display:none} .p-fac{display:flex;flex-direction:column} .p-fac #quickSell{order:1;margin:0 16px 4px} .p-fac .lines{order:2} .p-fac .tray{order:3;margin-top:16px} .p-fac .tray-cap{order:4}
+  .stage-wrap{padding:8px 8px 4px} .stage-h{display:none} .mapbox{border-width:2px}
+  .board{padding-top:8px} #mapOffers{display:grid;gap:8px;margin-top:10px}
+  body[data-tab]:not([data-tab="map"]) .stage-wrap{display:none}
+  body[data-tab]:not([data-tab="fac"]) .p-fac,body[data-tab]:not([data-tab="mkt"]) #mktPanel,body[data-tab]:not([data-tab="nat"]) .p-nat,body[data-tab]:not([data-tab="feed"]) .feed{display:none}
+  body[data-tab="nat"]:not(.ext) .p-nat{display:block}
+  .tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:22;background:rgba(var(--s2-rgb),.97);border-top:2px solid var(--brass);padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))}
+  .tabs button{position:relative;border:0;background:none;color:var(--text-2);min-height:54px;border-radius:12px;font-size:11.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+  .tabs [aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+  .tabs i{position:absolute;top:3px;left:calc(50% + 8px);min-width:18px;height:18px;border-radius:9px;background:#d8455a;color:#fff;font:700 11px/18px var(--f-body);text-align:center;padding:0 4px} .tabs i:empty{display:none}
+  .toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:350px){#themeBtn.hbtn{display:none}}
+@media (max-width:740px) and (max-height:480px){.tabs button{min-height:44px;flex-direction:row;gap:6px;font-size:13px}.tabs svg{width:20px;height:20px}body{padding-bottom:calc(54px + env(safe-area-inset-bottom,0px))}.toast{bottom:62px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -421,7 +489,7 @@ button,.node{touch-action:manipulation}
     <div class="brand"><h1 data-i18n>貿易ゲーム</h1><span id="meChip"></span></div>
     <div class="clock" data-i18n-attr="title" title="ゲーム内の時間（40分）">
       <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(128,138,155,.3)" stroke-width="2.5"/><circle id="clockRing" cx="22" cy="22" r="18" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="113.1" stroke-dashoffset="113.1" transform="rotate(-90 22 22)"/></svg>
-      <div class="clock-t num" id="clockT">0:00<small>のこり 40分</small></div>
+      <div class="clock-t num" id="clockT">0:00<small></small></div>
     </div>
     <div class="goal" data-i18n-attr="title" title="はじめのお金からどれだけ増えたか"><span data-i18n>成長</span><b class="num" id="growth">×1.0</b></div>
     <span class="paused" id="pausedBadge" hidden data-i18n>一時停止中</span>
@@ -447,21 +515,28 @@ button,.node{touch-action:manipulation}
         <span><i style="width:7px;height:7px;transform:rotate(45deg);background:var(--warn)"></i><span data-i18n>援助・発見</span></span>
       </div>
     </div>
-    <svg id="map" role="group" aria-label="8つの国と世界市場" data-i18n-attr="aria-label"></svg>
+    <div class="mapbox"><canvas id="sea" aria-hidden="true"></canvas><svg id="map" role="group" aria-label="8つの国と世界市場" data-i18n-attr="aria-label"></svg></div>
+    <div class="offers" id="mapOffers"></div>
   </section>
 </div>
 
 <main class="board">
-  <section class="panel" aria-labelledby="deskH">
+  <section class="panel p-fac" aria-labelledby="deskH">
     <div class="panel-h"><h2 id="deskH" data-eyebrow="PRODUCTION">わが国の工場</h2><span class="sub" id="deskSub"></span></div>
     <div class="tray" id="tray"></div>
     <div class="tray-cap"><span id="trayCap1"></span><span id="trayCap2"></span></div>
     <div class="lines" id="lines"></div>
+    <button class="btn go big" type="button" id="quickSell" hidden></button>
   </section>
   <section class="panel" id="mktPanel" aria-labelledby="mktH">
     <div class="panel-h"><h2 id="mktH" data-eyebrow="WORLD MARKET">世界市場</h2><span class="chip" data-i18n>国連＝先生</span></div>
+    <div id="orders"></div>
     <div id="mkt"></div>
     <details class="how"><summary data-i18n>値段が変わるしくみ</summary><p id="howText"></p></details>
+  </section>
+  <section class="panel p-nat" id="natPanel" aria-labelledby="natH">
+    <div class="panel-h"><h2 id="natH" data-i18n>国づくり</h2><span class="sub" data-i18n>お金を使って、国をのばす</span></div>
+    <div class="facs" id="facs"></div>
   </section>
   <section class="panel feed" aria-labelledby="newsH">
     <div class="panel-h"><h2 id="newsH" data-eyebrow="DISPATCH" data-i18n>とどいた提案とニュース</h2></div>
@@ -470,10 +545,19 @@ button,.node{touch-action:manipulation}
   </section>
 </main>
 
+<nav class="tabs" id="tabs" aria-label="画面" data-i18n-attr="aria-label">
+  <button type="button" data-tab="map"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 4 6 4 9s-1 6-4 9c-3-3-4-6-4-9s1-6 4-9z"/></svg><span data-i18n>世界</span></button>
+  <button type="button" data-tab="fac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V11l6 3.500V11l6 3.500V4h4v16z"/></svg><span data-i18n>工場</span><i id="tbFac"></i></button>
+  <button type="button" data-tab="mkt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v10h16V10M3 10l2-6h14l2 6c0 3-4 3-4.500 0-.5 3-4.500 3-4.500 0-.5 3-4.500 3-4.500 0C7 13 3 13 3 10z"/></svg><span data-i18n>市場</span><i id="tbMkt"></i></button>
+  <button type="button" data-tab="nat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 5h13l-3 4 3 4H5"/></svg><span data-i18n>国づくり</span><i id="tbNat"></i></button>
+  <button type="button" data-tab="feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4z"/></svg><span data-i18n>知らせ</span><i id="tbFeed"></i></button>
+</nav>
+
 <div id="modalRoot"></div>
 <div class="toast" id="toast" hidden></div>
 
 <script src="engine.js"></script>
+<script src="art.js"></script>
 <script>
 'use strict';
 /* ============================================================
@@ -645,6 +729,7 @@ function shapeSvg(k, cls) {
   return '<svg' + c + ' viewBox="0 0 40 32" aria-hidden="true"><circle cx="20" cy="16" r="13" ' + st + '/></svg>';
 }
 function productSvg(k, c) {
+  if (window.TradeArt) return '<svg' + c + ' viewBox="0 0 40 40" aria-hidden="true"><image href="' + TradeArt.productPic(k, PCOLOR[k]) + '" width="40" height="40"/></svg>';
   var st = 'fill="' + PCOLOR[k] + '" fill-opacity=".16" stroke="' + PCOLOR[k] + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"';
   var ln = 'fill="none" stroke="' + PCOLOR[k] + '" stroke-width="1.3" stroke-linecap="round"';
   if (k === 'rect') return '<svg' + c + ' viewBox="0 0 40 32" aria-hidden="true"><path d="M14 4 L8 6 L3 12 L8 15 L10 13 V29 H30 V13 L32 15 L37 12 L32 6 L26 4 Q20 9 14 4 Z" ' + st + '/></svg>';
@@ -705,9 +790,10 @@ function cleanName(v) {
 function readX() { var raw = null; try { raw = localStorage.getItem('kusoge.trade.x'); } catch (e) {} return E.readX(raw); }
 function writeX(x) { try { localStorage.setItem('kusoge.trade.x', JSON.stringify(x)); } catch (e) {} }
 var settings = { who: FIXED_TYPE || 'random', name: cleanName(store('name')), speed: store('speed') || 'normal', view: store('view') || 'real', predict: null,
-  diff: E.DIFFS[store('diff')] ? store('diff') : 'n', ev: store('ev') !== 'off', mode: 'free', mission: 0 };
+  diff: E.DIFFS[store('diff')] ? store('diff') : 'n', ev: store('ev') !== 'off', ext: store('ext') !== 'off', mode: 'free', mission: 0 };
 applyTheme(settings.view);
 var dirty = true;
+setTab('map');
 
 function newGame(opt) {
   opt = opt || {};
@@ -728,7 +814,7 @@ function newGame(opt) {
     for (var k in ini) it[k] = ini[k];
     it.paper = ini.paper * SHEET;
     var c = { id: i, name: names[i], ci: cidx[i], color: pal[cidx[i]], type: t, isPlayer: i === meIdx, items: it, startMoney: ini.money,
-      lines: [], greed: Math.max(50, 150 + Math.round(rnd() * 3) * 100 + D.greed), share: 0.3 + rnd() * 0.25, sold: 0, deals: 0 };
+      fac: E.newFac(), hearts: 0, lines: [], greed: Math.max(50, 150 + Math.round(rnd() * 3) * 100 + D.greed), share: 0.3 + rnd() * 0.25, sold: 0, deals: 0 };
     syncLines(c);
     return c;
   });
@@ -739,7 +825,9 @@ function newGame(opt) {
     nextCpuTrade: 1.0, nextOffer: 2.0, nextReview: 5, nextHist: 1, donated: false, discovered: false, warned: {},
     hist: countries.map(function (c) { return [c.items.money]; }), cards: [], moments: [], rejects: 0, myDeals: 0, mySales: 0,
     flights: [], shownMoney: countries[meIdx].items.money, predict: settings.predict, feel: {},
-    plan: E.planEvents(rnd, diff, settings.ev || !!M), evLog: [], routes: {}, bonus: null, mySoldBy: {}, gifts: 0, fees: 0, combo: { n: 0, at: 0 }, shownPrice: {}, lastStars: 0, dropsSeen: 0 };
+    plan: E.planEvents(rnd, diff, settings.ev || !!M), evLog: [], routes: {}, bonus: null, mySoldBy: {}, gifts: 0, fees: 0, combo: { n: 0, at: 0 }, shownPrice: {}, lastStars: 0, dropsSeen: 0,
+    ext: M ? M.world >= 2 : settings.ext && TH.id === 'real', orders: [], orderSeq: 0, nextOrder: 3, ordersDone: 0, greats: 0, nextInvest: 6 };
+  document.body.classList.toggle('ext', G.ext); if (window.TradeArt) TradeArt.clear();
   addNews('un', TH.opening);
   addNews('', tr('あなたは「{n}」の代表です。', { n: G.me.name }) + (who === 'random' ? TH.guess : tr('あなたの国は{n}です。', { n: TYPES[G.me.type].label })));
   if (M) addNews('un', tr('ミッション「{n}」：{d}', { n: tr(M.ja), d: tr(M.desc) }));
@@ -792,6 +880,12 @@ function bundleText(b) {
   });
   return parts.length ? parts.join(tr('・')) : tr('なにも');
 }
+function greedOf(p) { return E.greedOf(p.greed, p.hearts, G.me.fac); }
+function addHeart(c, n) {   // 友好度：取引で +1、ゆずると +2、ひどい条件で −1
+  var was = c.hearts; c.hearts = Math.max(0, Math.min(E.HEART_MAX, c.hearts + n)); if (c.hearts === was) return;
+  if (was < E.FRIEND && c.hearts >= E.FRIEND) { toast(tr('{n}と友だちの国になった！ 交渉の条件がよくなります', { n: c.name })); SFX.aid(); moment(tr('{n}と友だちの国になった', { n: c.name })); }
+  mapDirty = true;
+}
 function doTrade(a, b, aGives, bGives) {
   applyB(a.items, aGives, -1); applyB(a.items, bGives, 1);
   applyB(b.items, bGives, -1); applyB(b.items, aGives, 1);
@@ -803,11 +897,11 @@ function doTrade(a, b, aGives, bGives) {
 
 /* ---------- 世界市場（国連）の買い取り ---------- */
 // フェアトレード・フェアの間は、衣類（いちばん安い製品）を1個あたり +100 で買い取る
-function unitPrice(s) { return G.price[s] + (G.bonus && G.bonus.shape === s && G.bonus.until > G.t ? G.bonus.amt : 0); }
+function unitPrice(s, c) { return G.price[s] + E.portBonus((c || G.me).fac) + (G.bonus && G.bonus.shape === s && G.bonus.until > G.t ? G.bonus.amt : 0); }
 function sell(c, s, n) {
   n = Math.min(n, c.items[s]);
   if (n <= 0) return 0;
-  var got = n * unitPrice(s);
+  var got = n * unitPrice(s, c);
   c.items[s] -= n; c.items.money += got; c.sold += got;
   G.period[s] += n; G.total[s] += n;
   if (c.isPlayer) G.mySoldBy[s] = (G.mySoldBy[s] || 0) + n;
@@ -834,12 +928,13 @@ function produce(c, dt) {
     var sh = SHAPES[ln.shape];
     if (!ln.busy) {
       if (!hasTools(it, ln.shape)) { if (!ln.why && c.isPlayer) dirty = true; ln.why = tr('{x}がない', { x: missing(it, ln.shape).join(tr('・')) }); return; }
-      if (it.paper < sh.area) { if (!ln.why && c.isPlayer) dirty = true; ln.why = tr('{x}が足りない', { x: NAMES.paper }); return; }
-      it.paper -= sh.area; ln.busy = true; ln.prog = 0; ln.why = '';
+      var need = E.areaOf(sh, c.fac), dur = E.timeOf(sh, c.fac);
+      if (it.paper < need) { if (!ln.why && c.isPlayer) dirty = true; ln.why = tr('{x}が足りない', { x: NAMES.paper }); return; }
+      it.paper -= need; ln.busy = true; ln.prog = 0; ln.why = ''; ln.dur = dur; ln.helped = 0; ln.g0 = performance.now();
       if (c.isPlayer) dirty = true;
     }
     ln.prog += dt;
-    if (ln.prog >= sh.time) {
+    if (ln.prog >= (ln.dur || sh.time)) {
       it[ln.shape]++; ln.busy = false; ln.prog = 0;
       if (!c.isPlayer) sell(c, ln.shape, it[ln.shape]);
       else { dirty = true; SFX.made(); }
@@ -933,6 +1028,7 @@ function events() {
     G.nextReview += 5;
     dirty = true;
   }
+  if (G.ext) nationEvents();
   if (G.t >= G.nextHist) {
     G.countries.forEach(function (c, i) { G.hist[i].push(c.items.money); });
     G.nextHist += 1;
@@ -1024,6 +1120,46 @@ function runEvent(ev) {
   G.evLog.push({ at: G.t, label: tr('ブーム') }); dirty = true;
 }
 
+/* ---------- 国づくり：注文・施設・手伝い ---------- */
+function nationEvents() {
+  var gone = G.orders.filter(function (o) { return o.until <= G.t; });
+  if (gone.length) { G.orders = G.orders.filter(function (o) { return o.until > G.t; }); gone.forEach(function (o) { addNews('warn', tr('「{f}」の注文は、ほかの国が先にとどけました。', { f: tr(E.ORDER_FROM[o.shape]) })); }); dirty = true; }
+  if (G.t >= G.nextOrder && G.t <= E.ORDER_LAST) {
+    G.nextOrder += 3 + rnd() * 1.2;
+    if (G.orders.length < E.ORDER_MAX) {
+      var o = E.makeOrder(rnd, G.price, SHAPE_KEYS.filter(function (s) { return hasTools(G.me.items, s); }), G.t); o.id = ++G.orderSeq; G.orders.push(o);
+      addNews('un', tr('「{f}」から注文：{x}を{n}個、{p}で', { f: tr(E.ORDER_FROM[o.shape]), x: SHAPES[o.shape].name, n: o.n, p: fmt$(o.pay) })); SFX.ding(); dirty = true;
+    }
+  }
+  if (G.t >= G.nextInvest) {   // CPU の国も、お金に余裕があれば施設を建てる
+    G.nextInvest += 3;
+    G.countries.forEach(function (c) {
+      if (c.isPlayer || G.t > 30) return;
+      var f = ['school', 'port', 'eco'].filter(function (k) { return c.fac[k] < E.FAC_MAX; }); if (!f.length) return;
+      var k = f[Math.floor(rnd() * f.length)], cost = E.FAC_COST[c.fac[k]];
+      if (c.items.money >= cost * 2.5) { c.items.money -= cost; c.fac[k]++; mapDirty = true; addNews('', tr('{n}が{f}を建てました（レベル{l}）。', { n: c.name, f: tr(facOf(k).ja), l: c.fac[k] })); }
+    });
+  }
+}
+function facOf(k) { for (var i = 0; i < E.FACS.length; i++) if (E.FACS[i].id === k) return E.FACS[i]; return null; }
+function buildFac(k) {
+  var lv = G.me.fac[k], cost = E.FAC_COST[lv]; if (!G.ext || G.over || lv >= E.FAC_MAX) return false;
+  if (G.me.items.money < cost) { SFX.nope(); toast(tr('お金が足りません')); return false; }
+  G.me.items.money -= cost; G.me.fac[k]++; SFX.stamp(); SFX.rise(); buzz(30); dirty = true; mapDirty = true;
+  var nm = tr(facOf(k).ja); addNews('me', tr('あなたの国に{f}（レベル{l}）ができました。', { f: nm, l: lv + 1 })); moment(tr('{f}をレベル{l}にした', { f: nm, l: lv + 1 })); toast(tr('{f}がレベル{l}に！ 島の景色が変わりました', { f: nm, l: lv + 1 })); return true;
+}
+function deliver(id, fromEl) {
+  var o = null; G.orders.forEach(function (x) { if (x.id === id) o = x; }); if (!o || G.me.items[o.shape] < o.n) return false;
+  G.me.items[o.shape] -= o.n; G.me.items.money += o.pay; G.me.sold += o.pay; G.mySales += o.pay; G.mySoldBy[o.shape] = (G.mySoldBy[o.shape] || 0) + o.n; G.ordersDone++; G.orders = G.orders.filter(function (x) { return x !== o; });
+  fly(G.me.id, 'hub', o.shape); SFX.win(); buzz(30); flyCoins(fromEl, o.pay); dirty = true; toast(tr('注文をとどけた！ +{p}', { p: fmt$(o.pay) })); addNews('me', tr('「{f}」に注文の品をとどけました（{p}）。', { f: tr(E.ORDER_FROM[o.shape]), p: fmt$(o.pay) })); moment(tr('「{f}」の注文にこたえた', { f: tr(E.ORDER_FROM[o.shape]) })); return true;
+}
+// 手伝い：針が緑のときに押すと、いま作っている製品が早くできる（1個につき1回）
+function help(i, at) {
+  var ln = G.me.lines[i]; if (!ln || !ln.busy || ln.helped || G.paused || G.over || !G.running) return null;
+  var now = at == null ? performance.now() : at, j = E.judge(E.gauge(now - ln.g0, reduceMotion)); ln.helped = 1; ln.flash = j; ln.flashT = performance.now(); ln.prog += E.HELP[j] * ln.dur;
+  if (j === 'great') { G.greats++; SFX.coin(4); SFX.ding(); buzz(20); } else if (j === 'good') SFX.coin(0); else SFX.nope(); return j;
+}
+
 /* ---------- CPU の交渉 ---------- */
 var CANDIDATES = [{ paper: 1 }, { paper: 2 }, { paper: 3 }, { paper: 5 }, { scissors: 1 }, { ruler: 1 }, { setsq: 1 }, { compass: 1 }, { pencil: 1 }];
 function bestSale(seller, buyer, maxPrice, share) {
@@ -1083,21 +1219,21 @@ function mapLayout() {
   var w = $('map').getBoundingClientRect().width || 1000;
   var narrow = w < 640;
   var L = narrow
-    ? { W: 420, H: 540, hub: { x: 210, y: 270 }, hr: 52, nw: 128, nh: 78, fs: 16, ss: 13 }
-    : { W: 1000, H: 420, hub: { x: 500, y: 210 }, hr: 60, nw: 168, nh: 80, fs: 18, ss: 13 };
+    ? { W: 420, H: 612, hub: { x: 210, y: 318 }, hr: 40, hs: .82, is: .84, nw: 132, nh: 48, fs: 16, ss: 12 }
+    : { W: 1000, H: 540, hub: { x: 500, y: 276 }, hr: 60, hs: 1.25, is: 1, nw: 152, nh: 48, fs: 17, ss: 12.5 };
   var me = G.me.id, others = G.countries.filter(function (c) { return !c.isPlayer; }).map(function (c) { return c.id; });
   var orderIds = [me].concat(others);
-  L.pos = {};
+  L.pos = {}; L.plate = {};
   orderIds.forEach(function (id, k) {
     var p;
     if (narrow) {
-      var slots = [[72, 474], [348, 474], [72, 338], [348, 338], [72, 202], [348, 202], [72, 66], [348, 66]];
+      var slots = [[73, 578], [347, 578], [73, 426], [347, 426], [73, 274], [347, 274], [73, 122], [347, 122]];
       p = { x: slots[k][0], y: slots[k][1] };
     } else {
       var ang = (90 + k * 45) * Math.PI / 180;
-      p = { x: 500 + Math.cos(ang) * 390, y: 210 + Math.sin(ang) * 148 };
+      p = { x: 500 + Math.cos(ang) * 400, y: 300 + Math.sin(ang) * 190 };
     }
-    L.pos[id] = p;
+    L.plate[id] = p; L.pos[id] = { x: p.x, y: p.y - (narrow ? 58 : 66) };
   });
   L.pos.hub = L.hub;
   L.narrow = narrow;
@@ -1113,8 +1249,6 @@ function renderMap() {
   var L = MAP, h = '';
   var svg = $('map');
   svg.setAttribute('viewBox', '0 0 ' + L.W + ' ' + L.H);
-  // 航路
-  G.countries.forEach(function (c) { var p = L.pos[c.id]; h += '<path class="lane" d="M' + p.x + ' ' + p.y + ' L' + L.hub.x + ' ' + L.hub.y + '"/>'; });
   // 航路の混雑：自分の国とその国のあいだに、赤い点線と輸送費
   for (var jid in G.routes) {
     var pa = L.pos[G.me.id], pb = L.pos[jid], jam = G.routes[jid];
@@ -1122,25 +1256,23 @@ function renderMap() {
     h += '<path class="lane jam" d="M' + pa.x + ' ' + pa.y + ' L' + pb.x + ' ' + pb.y + '"/><text class="jam-t" x="' + ((pa.x + pb.x) / 2) + '" y="' + ((pa.y + pb.y) / 2 - 6) + '" text-anchor="middle" font-size="11">' + esc(tr('輸送費 {f}', { f: fmt$(jam.fee) })) + '</text>';
   }
   // 世界市場
-  h += '<defs><filter id="glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
-  h += '<circle cx="' + L.hub.x + '" cy="' + L.hub.y + '" r="' + (L.hr + 16) + '" fill="none" stroke="rgba(69,137,255,.25)" stroke-dasharray="2 5"/><circle cx="' + L.hub.x + '" cy="' + L.hub.y + '" r="' + (L.hr + 34) + '" fill="none" stroke="rgba(69,137,255,.10)"/>';
-  h += '<g><circle class="hub-c" cx="' + L.hub.x + '" cy="' + L.hub.y + '" r="' + L.hr + '" style="filter:drop-shadow(0 0 18px rgba(69,137,255,.45))"/>' +
-    '<text class="hub-e" x="' + L.hub.x + '" y="' + (L.hub.y - 14) + '" text-anchor="middle" font-size="9">' + (TH.id === 'real' ? 'WORLD MARKET' : 'UNITED NATIONS') + '</text>' +
-    '<text class="hub-t" x="' + L.hub.x + '" y="' + (L.hub.y + 6) + '" text-anchor="middle" font-size="' + (TH.hub.length > (EN ? 12 : 3) ? 16 : 18) + '">' + esc(TH.hub) + '</text>' +
-    '<text class="sm" x="' + L.hub.x + '" y="' + (L.hub.y + 24) + '" text-anchor="middle" font-size="11">' + (TH.id === 'real' ? tr('国連が見守る') : tr('買い取り窓口')) + '</text></g>';
+  var hy = L.hub.y + (L.narrow ? 44 : 66);
+  h += '<g><rect class="hub-c" x="' + (L.hub.x - 60) + '" y="' + (hy - 15) + '" width="120" height="' + (L.narrow ? 24 : 26) + '" rx="13"/><text class="hub-t" x="' + L.hub.x + '" y="' + (hy + 4) + '" text-anchor="middle" font-size="' + (TH.hub.length > (EN ? 14 : 5) ? 13 : 16) + '">' + esc(TH.hub) + '</text></g>';
   // 国
   G.countries.forEach(function (c) {
-    var p = L.pos[c.id], w = L.nw, ht = L.nh, x0 = p.x - w / 2, y0 = p.y - ht / 2, it = c.items;
+    var p = L.plate[c.id], w = L.nw, ht = L.nh, x0 = p.x - w / 2, y0 = p.y - ht / 2, it = c.items;
     var g = '<g class="node' + (c.isPlayer ? ' me' : '') + '" data-node="' + c.id + '"' + (c.isPlayer ? '' : ' tabindex="0" role="button" aria-label="' + esc(tr('{n}と交渉する', { n: c.name })) + '"') + '>';
-    g += '<rect class="card" x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + ht + '" rx="8"/>';
-    g += '<rect x="' + (x0 + 12) + '" y="' + (y0 + 14) + '" width="16" height="11" rx="2" fill="' + c.color + '"/>';
-    g += '<text class="nm" x="' + (x0 + 36) + '" y="' + (y0 + 25) + '" font-size="' + (L.fs - 2) + '">' + esc(c.name) + '</text>';
+    g += '<rect x="' + x0 + '" y="' + (y0 - (L.narrow ? 78 : 88)) + '" width="' + w + '" height="' + (ht + (L.narrow ? 78 : 88)) + '" fill="transparent"/>';
+    g += '<rect class="card" x="' + x0 + '" y="' + y0 + '" width="' + w + '" height="' + ht + '" rx="13"/>';
+    g += '<circle cx="' + (x0 + 15) + '" cy="' + (y0 + 15) + '" r="6.500" fill="' + c.color + '"/>';
+    g += '<text class="nm" x="' + (x0 + 27) + '" y="' + (y0 + 20.5) + '" font-size="' + (L.fs - 2) + '">' + esc(c.name) + '</text>';
+    if (!c.isPlayer && c.hearts) g += '<text class="ht" x="' + (x0 + w - 9) + '" y="' + (y0 + 20) + '" text-anchor="end" font-size="12">♥' + c.hearts + '</text>';
     var pp = Math.floor(it.paper / SHEET * 10 + 1e-9) / 10;
-    g += nestSvg(itemSvg('paper'), x0 + 10, y0 + 36, 16, 'var(--text-2)') + '<text class="sm" x="' + (x0 + 29) + '" y="' + (y0 + 49) + '" font-size="' + L.ss + '">' + pp.toFixed(pp >= 10 ? 0 : 1) + '</text>';
-    g += nestSvg(itemSvg('pencil'), x0 + w - 44, y0 + 36, 16, 'var(--text-2)') + '<text class="sm" x="' + (x0 + w - 25) + '" y="' + (y0 + 49) + '" font-size="' + L.ss + '">×' + it.pencil + '</text>';
+    g += nestSvg(itemSvg('paper'), x0 + 8, y0 + 27, 15, 'var(--text-2)') + '<text class="sm" x="' + (x0 + 25) + '" y="' + (y0 + 39.5) + '" font-size="' + L.ss + '">' + pp.toFixed(pp >= 10 ? 0 : 1) + '</text>';
+    g += nestSvg(itemSvg('pencil'), x0 + 47, y0 + 27, 14, 'var(--text-2)') + '<text class="sm" x="' + (x0 + 62) + '" y="' + (y0 + 39.5) + '" font-size="' + L.ss + '">' + it.pencil + '</text>';
     TOOL_KEYS.forEach(function (k, i) {
       var has = it[k] > 0;
-      g += '<g opacity="' + (has ? 1 : 0.22) + '">' + nestSvg(itemSvg(k), x0 + 10 + i * 21, y0 + 56, 17, has ? 'var(--accent-2)' : 'var(--text-3)') + '</g>';
+      g += '<g opacity="' + (has ? 1 : 0.2) + '">' + nestSvg(itemSvg(k), x0 + w - 58 + i * 13.4, y0 + 28.5, 12.6, has ? 'var(--accent-2)' : 'var(--text-3)') + '</g>';
     });
     if (c.isPlayer) g += '<rect class="badge" x="' + (x0 + w - 46) + '" y="' + (y0 - 10) + '" width="44" height="20" rx="10"/><text class="badge-t" x="' + (x0 + w - 24) + '" y="' + (y0 + 4) + '" text-anchor="middle" font-size="12">' + esc(tr('あなた')) + '</text>';
     else if (G.offers.some(function (o) { return o.from === c; })) g += '<circle cx="' + (x0 + w - 8) + '" cy="' + (y0 + 8) + '" r="9" fill="#4589ff"/><text x="' + (x0 + w - 8) + '" y="' + (y0 + 12) + '" text-anchor="middle" font-size="12" fill="#fff" font-weight="700">!</text>';
@@ -1154,38 +1286,25 @@ function renderMap() {
 function fly(from, to, kind) {
   if (!G || reduceMotion) return;
   if (G.flights.length > 40) G.flights.shift();
-  G.flights.push({ from: from, to: to, kind: kind, t0: performance.now(), dur: kind === 'trade' ? 1100 : 900 });
+  G.flights.push({ from: from, to: to, kind: kind, t0: performance.now(), dur: kind === 'storm' ? 5200 : kind === 'aid' ? 3600 : kind === 'trade' ? 3000 : 2600 });
 }
 function renderFx(now) {
-  var fx = document.getElementById('fx');
-  if (!fx || !MAP) return;
-  var h = '';
-  G.flights = G.flights.filter(function (f) { return now - f.t0 < f.dur + 400; });
-  G.flights.forEach(function (f) {
-    var a = MAP.pos[f.from], b = MAP.pos[f.to];
-    if (!a || !b) return;
-    if (f.to === 'hub' || f.from === 'hub') {
-      var o = f.to === 'hub' ? a : b, dx = o.x - MAP.hub.x, dy = o.y - MAP.hub.y, dl = Math.sqrt(dx * dx + dy * dy) || 1;
-      var edge = { x: MAP.hub.x + dx / dl * (MAP.hr + 4), y: MAP.hub.y + dy / dl * (MAP.hr + 4) };
-      if (f.to === 'hub') b = edge; else a = edge;
-    }
-    var p = Math.min(1, Math.max(0, (now - f.t0) / f.dur));
-    var e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-    if (f.kind === 'trade') {
-      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 60;
-      var fade = p >= 1 ? Math.max(0, 1 - (now - f.t0 - f.dur) / 400) : 1;
-      h += '<path d="M' + a.x + ' ' + a.y + ' Q' + mx + ' ' + my + ' ' + b.x + ' ' + b.y + '" stroke="var(--accent)" stroke-width="1.5" fill="none" filter="url(#glow)" stroke-dasharray="' + (e * 900) + ' 2000" opacity="' + (0.85 * fade) + '"/>';
-      var q = function (t) { return { x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * mx + t * t * b.x, y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * my + t * t * b.y }; };
-      var p1 = q(e), p2 = q(1 - e);
-      if (p < 1) h += '<circle cx="' + p1.x + '" cy="' + p1.y + '" r="3.5" fill="#78a9ff" filter="url(#glow)"/><circle cx="' + p2.x + '" cy="' + p2.y + '" r="3.5" fill="#42be65" filter="url(#glow)"/>';
-    } else if (p < 1) {
-      var x = a.x + (b.x - a.x) * e, y = a.y + (b.y - a.y) * e;
-      if (f.kind === 'storm') h += '<circle cx="' + x + '" cy="' + y + '" r="5" fill="var(--down)" filter="url(#glow)"/>';
-      else if (f.kind === 'aid') h += '<rect x="' + (x - 7) + '" y="' + (y - 7) + '" width="10" height="10" fill="#f1c21b" filter="url(#glow)" transform="rotate(45 ' + x + ' ' + y + ')"/>';
-      else h += '<circle cx="' + x + '" cy="' + y + '" r="4" fill="' + PHEX[f.kind] + '" filter="url(#glow)"/>';
-    }
-  });
-  fx.innerHTML = h;
+  if (!MAP || !window.TradeArt || !(document.body.dataset.tab === 'map' || !narrowNow())) return;
+  G.flights = G.flights.filter(function (f) { return now - f.t0 < f.dur * 1.15; });
+  if (now - lastSea < 30) return; lastSea = now;
+  TradeArt.map($('sea'), G, MAP, now, PCOLOR, { night: lookNow() === 'dark', still: reduceMotion, cls: TH.id });
+}
+var lastSea = 0;
+function narrowNow() { return innerWidth <= 740; }
+function setTab(k) { document.body.dataset.tab = k; document.querySelectorAll('#tabs [data-tab]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tab === k); }); mapDirty = true; try { scrollTo(0, 0); } catch (e) {} }
+$('tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (b) { SFX.tick(); setTab(b.dataset.tab); } });
+function renderShops(now) {
+  var L = document.querySelectorAll('canvas[data-shop]'), night = lookNow() === 'dark';
+  for (var i = 0; i < L.length; i++) {
+    var ln = G.me.lines[+L[i].dataset.shop]; if (!ln) continue; var fa = ln.flashT ? 1 - (now - ln.flashT) / 700 : 0;
+    TradeArt.shop(L[i], now, { night: night, busy: ln.busy, paused: G.paused, still: reduceMotion, prog: ln.busy ? ln.prog / (ln.dur || 1) : 0, shape: ln.shape, col: ln.shape ? PCOLOR[ln.shape] : null, flag: G.me.color, paper: TH.id !== 'real',
+      pos: ln.busy && !ln.helped && G.running ? E.gauge(now - ln.g0, reduceMotion) : null, flash: fa > 0 ? ln.flash : null, flashA: Math.max(0, fa) });
+  }
 }
 
 /* ============================================================
@@ -1231,7 +1350,7 @@ function render() {
         shapeSvg(s, 'pi') + '<b>' + SHAPES[s].name + '</b>' + recipeHtml(it, s) + '</button>';
     });
     var pc = ln.shape ? PCOLOR[ln.shape] : 'var(--accent)';
-    h += '</div><div class="belt' + (ln.busy && !G.paused ? ' run' : '') + '" style="--pc:' + pc + '" data-belt="' + i + '"><span class="fill"></span>' + (ln.busy ? shapeSvg(ln.shape) : '') + '</div></div>';
+    h += '</div><button type="button" class="shop" data-help="' + i + '" aria-label="' + esc(tr('ライン {n} を手伝う', { n: i + 1 })) + '"><canvas data-shop="' + i + '"></canvas>' + (i === 0 && G.greats < 2 ? '<span>' + esc(tr('針が緑のときにタップ')) + '</span>' : '') + '</button><div class="belt' + (ln.busy && !G.paused ? ' run' : '') + '" style="--pc:' + pc + '" data-belt="' + i + '"><span class="fill"></span>' + (ln.busy ? shapeSvg(ln.shape) : '') + '</div></div>';
   });
   $('lines').innerHTML = h;
 
@@ -1258,18 +1377,36 @@ function render() {
   $('mkt').innerHTML = h;
   $('howText').textContent = tr('国連は5分ごとに、それぞれの{p}が何個売れたかを調べます。目安より多ければ値下がり（供給過剰）、目安の3分の1以下なら少し値上がりします。{r}は値段が変わりません。', { p: TH.product, r: SHAPES.rect.name }) + ' ' + tr('ときどき起きる「できごと」（ブーム・災害・技術協力・航路の混雑・フェアトレード）でも、値段や持ち物が変わります。');
 
+  // 在庫をすぐ売る・注文・国づくり
+  var qs = $('quickSell'); qs.hidden = !stock; if (stock) qs.innerHTML = esc(TH.sellAll) + ' <b class="num">+' + fmt$(stock) + '</b>';
+  h = '';
+  if (G.ext) G.orders.forEach(function (o) {
+    var ok = it[o.shape] >= o.n;
+    h += '<div class="order' + (ok ? ' ok' : '') + '"><div class="ic">' + shapeSvg(o.shape) + '</div><div><b>' + esc(tr(E.ORDER_FROM[o.shape])) + '</b><small>' + esc(tr('{x} {a}／{n}個・あと{m}分', { x: SHAPES[o.shape].name, a: Math.min(it[o.shape], o.n), n: o.n, m: Math.max(1, Math.ceil(o.until - G.t)) })) + '</small></div><button type="button" class="btn go" data-order="' + o.id + '"' + (ok ? '' : ' disabled') + '>' + esc(tr('とどける')) + '<span class="amt">+' + fmt$(o.pay) + '</span></button></div>';
+  });
+  $('orders').innerHTML = h && '<h3>' + esc(tr('注文（市場より高く、値下がりしない）')) + '</h3>' + h;
+  h = '';
+  if (G.ext) E.FACS.forEach(function (f) {
+    var lv = me.fac[f.id], cost = E.FAC_COST[lv], full = lv >= E.FAC_MAX;
+    h += '<div class="fac"><img alt="" src="' + TradeArt.facPic(f.id, lv, me.color) + '"><div><b>' + esc(tr(f.ja)) + '</b><span class="lv" aria-label="' + esc(tr('レベル {n}', { n: lv })) + '">' + [1, 2, 3].map(function (q) { return '<i' + (q <= lv ? ' class="on"' : '') + '></i>'; }).join('') + '</span><small>' + esc(tr(f.desc)) + '</small></div><button type="button" class="btn go" data-fac="' + f.id + '"' + (full || it.money < cost ? ' disabled' : '') + '>' + esc(full ? tr('完成') : lv ? tr('のばす') : tr('建てる')) + (full ? '' : '<span class="amt">' + fmt$(cost) + '</span>') + '</button></div>';
+  });
+  else h = '<p class="empty-note">' + esc(tr('このルールでは、国づくりはありません。')) + '</p>';
+  $('facs').innerHTML = h;
+  var tb = function (id, n) { $(id).textContent = n || ''; };
+  tb('tbFac', me.lines.some(function (l) { return !l.busy; }) ? '!' : ''); tb('tbMkt', G.ext ? G.orders.filter(function (o) { return it[o.shape] >= o.n; }).length : 0); tb('tbNat', G.ext && E.FACS.some(function (f) { return me.fac[f.id] < E.FAC_MAX && it.money >= E.FAC_COST[me.fac[f.id]] * 1.5; }) ? '!' : ''); tb('tbFeed', G.offers.length);
+
   // 提案
   h = '';
   G.offers.forEach(function (o, oi) {
     var ok = canPay(me.items, o.myGive) && canPay(o.from.items, o.myGet);
     var fee = routeFeeFor(o.from);
-    h += '<div class="offer"><div class="offer-h"><span class="flag" style="background:' + o.from.color + '"></span>' + esc(tr('{n}からの提案', { n: o.from.name })) + '<span class="ttl num">' + esc(tr('あと{n}分', { n: Math.max(0, Math.ceil(o.until - G.t)) })) + '</span></div>' +
+    h += '<div class="offer"><div class="offer-h">' + TradeArt.leader(o.from.ci, '', 34) + esc(tr('{n}からの提案', { n: o.from.name })) + '<span class="ttl num">' + esc(tr('あと{n}分', { n: Math.max(0, Math.ceil(o.until - G.t)) })) + '</span></div>' +
       '<div class="x"><span>' + esc(tr('出す')) + '</span><b>' + esc(bundleText(o.myGive)) + '</b><span>' + esc(tr('もらう')) + '</span><b>' + esc(bundleText(o.myGet)) + '</b></div>' +
       (fee ? '<p class="fee-note">' + esc(tr('輸送費 {f} がかかります', { f: fmt$(fee) })) + '</p>' : '') +
       '<div class="row"><button class="btn go' + (oi === 0 ? ' kbd' : '') + '" data-k="Y" type="button" data-accept="' + o.id + '"' + (ok ? '' : ' disabled') + '>' + esc(tr('受ける')) + '</button><button class="btn' + (oi === 0 ? ' kbd' : '') + '" data-k="N" type="button" data-decline="' + o.id + '">' + esc(tr('ことわる')) + '</button>' +
       '<button class="btn" type="button" data-trade="' + o.from.id + '" data-from-offer="' + o.id + '">' + esc(tr('条件を変える')) + '</button></div></div>';
   });
-  $('offers').innerHTML = h;
+  $('offers').innerHTML = h; $('mapOffers').innerHTML = narrowNow() ? h : '';
 
   $('news').innerHTML = G.news.slice(-60).reverse().map(function (n) {
     return '<li class="' + n.cls + '"><time class="num">' + esc(tr('{n}分', { n: n.at })) + '</time><span>' + esc(n.text) + '</span></li>';
@@ -1288,7 +1425,8 @@ function sparkSvg(hist, s) {
 function summary() {
   var list = G.countries.slice().sort(function (a, b) { return b.items.money - a.items.money; });
   var kinds = SHAPE_KEYS.filter(function (s) { return (G.mySoldBy[s] || 0) >= 2; }).length;
-  return { x: G.me.items.money / G.me.startMoney, rank: list.indexOf(G.me) + 1, deals: G.myDeals, kinds: kinds, gifts: G.gifts, money: G.me.items.money };
+  return { x: G.me.items.money / G.me.startMoney, rank: list.indexOf(G.me) + 1, deals: G.myDeals, kinds: kinds, gifts: G.gifts, money: G.me.items.money,
+    fac: E.facSum(G.me.fac), orders: G.ordersDone, greats: G.greats, friends: G.countries.filter(function (c) { return !c.isPlayer && c.hearts >= E.FRIEND; }).length };
 }
 var mbarKey = '';
 function renderMbar() {
@@ -1316,7 +1454,7 @@ function renderClock(now) {
   var belts = document.querySelectorAll('[data-belt]');
   for (var i = 0; i < belts.length; i++) {
     var ln = G.me.lines[+belts[i].getAttribute('data-belt')];
-    var p = ln && ln.busy ? Math.min(100, ln.prog / SHAPES[ln.shape].time * 100) : 0;
+    var p = ln && ln.busy ? Math.min(100, ln.prog / (ln.dur || SHAPES[ln.shape].time) * 100) : 0;
     belts[i].firstChild.style.width = p + '%';
     var ic = belts[i].querySelector('svg'); if (ic) ic.style.left = Math.max(4, p) + '%';
     belts[i].classList.toggle('run', !!(ln && ln.busy && !G.paused));
@@ -1325,7 +1463,7 @@ function renderClock(now) {
   $('pauseBtn').textContent = G.paused ? tr('再開') : tr('一時停止');
   if (G.mis && G.running) { var ns = E.evalMission(G.mi, summary()).stars; if (ns > G.lastStars) { toast(tr('ミッション：★{n} にとどいた！', { n: ns })); SFX.ding(); } G.lastStars = ns; }
   renderMbar();
-  renderFx(now || performance.now());
+  renderFx(now || performance.now()); renderShops(now || performance.now());
 }
 function addNews(cls, text) { if (!G) return; G.news.push({ cls: cls, text: text, at: Math.floor(G.t) }); dirty = true; }
 var toastTimer = 0;
@@ -1410,6 +1548,10 @@ document.addEventListener('click', function (e) {
     var n = d.n === 'all' ? G.me.items[d.sell] : 1;
     var got = sell(G.me, d.sell, n);
     if (got) { G.mySales += got; SFX.sell(); buzz(15); flyCoins(el, got); comboHit(el); toast(sub(TH.soldT, { name: SHAPES[d.sell].name, n: n, amt: fmt$(got) })); }
+  } else if (d.fac) { buildFac(d.fac);
+  } else if (d.order) { deliver(+d.order, el);
+  } else if (el.id === 'quickSell') { sellAllStock(el);
+  } else if (d.help !== undefined) { if (e.detail === 0) help(+d.help);
   } else if (d.trade !== undefined) {
     openTrade(G.countries[+d.trade], d.fromOffer ? findOffer(+d.fromOffer) : null);
   } else if (d.accept) {
@@ -1418,6 +1560,7 @@ document.addEventListener('click', function (e) {
     G.offers = G.offers.filter(function (x) { return x.id !== +d.decline; }); dirty = true;
   }
 });
+document.addEventListener('pointerdown', function (e) { var b = e.target.closest && e.target.closest('[data-help]'); if (b && G && !modalOpen) { e.preventDefault(); help(+b.dataset.help); } });
 function findOffer(id) { for (var i = 0; i < G.offers.length; i++) if (G.offers[i].id === id) return G.offers[i]; return null; }
 function acceptOffer(id) {
   var o = findOffer(id);
@@ -1428,7 +1571,7 @@ function acceptOffer(id) {
   doTrade(G.me, o.from, o.myGive, o.myGet);
   payFee(fee, o.from);
   G.offers = G.offers.filter(function (x) { return x !== o; });
-  G.myDeals++;
+  G.myDeals++; addHeart(o.from, 1);
   addNews('me', tr('あなたは{n}と取引：{a} → {b}', { n: o.from.name, a: bundleText(o.myGive), b: bundleText(o.myGet) }));
   moment(tr('{n}の提案を受けた：{a} → {b}', { n: o.from.name, a: bundleText(o.myGive), b: bundleText(o.myGet) }));
   SFX.stamp(); buzz(25);
@@ -1488,6 +1631,7 @@ document.addEventListener('keydown', function (e) {
   else if (k >= '1' && k <= '4') { e.preventDefault(); var line = G.kbLine || 0; if (G.me.lines[line]) { var sh = SHAPE_KEYS[+k - 1]; if (hasTools(G.me.items, sh) || G.me.lines[line].shape === sh) pickShape(line, sh); else { SFX.nope(); toast(tr('{x}が必要', { x: missing(G.me.items, sh).join(tr('・')) })); } } }
   else if (k === 'q') { e.preventDefault(); if (G.me.lines.length) { G.kbLine = ((G.kbLine || 0) + 1) % G.me.lines.length; dirty = true; SFX.tick(); toast(tr('ライン {n} をえらびました', { n: G.kbLine + 1 })); } }
   else if (k === 'a') { e.preventDefault(); sellAllStock(null); }
+  else if (k === 'f' || (k === ' ' && tag !== 'BUTTON')) { e.preventDefault(); help(G.kbLine || 0); }
   else if (k === 'y') { if (G.offers.length) { e.preventDefault(); acceptOffer(G.offers[0].id); } }
   else if (k === 'n') { if (G.offers.length) { e.preventDefault(); G.offers.shift(); dirty = true; SFX.tick(); } }
 });
@@ -1519,8 +1663,10 @@ function factsHtml() {
     '<li>' + esc(tr('足りないもの（{r}・{t}・お金）は、地図の国をクリックして交渉します。交渉中は時計が止まります。', { r: NAMES.paper, t: tl })) + '</li>' +
     '<li>' + esc(tr('国連（先生）は、5分ごとに値段を見直します。作られすぎた{p}は値下がりします。とちゅうで{a}もあります。', { p: TH.product, a: TH.aidWord })) + '</li>' +
     '<li>' + esc(tr('ときどき「できごと」が起きます：ブーム（値上がり）・災害（資源がへる）・技術協力・航路の混雑（輸送費）・フェアトレード・フェア。')) + '</li>' +
+    '<li>' + esc(tr('生産ラインの針が緑のときにタップすると、手伝いになって製品が早くできます。取引を重ねると友好度（♥）が上がり、条件がよくなります。')) + '</li>' +
+    (real ? '<li>' + esc(tr('国づくり：お金で港・学校・省エネ・大使館を建てられます。世界からとどく注文にこたえると、市場より高く売れます。')) + '</li>' : '') +
     '<li>' + esc(tr('最後に持っているお金だけが得点です。売っていない{p}・{r}・{t}は数えません。', { p: TH.product, r: NAMES.paper, t: tl })) + '</li></ul>' +
-    '<p class="lead">' + esc(tr('キーボード：1〜4 製品をえらぶ・Q ラインを切りかえ・A 全部売る・Y／N 提案を受ける／ことわる・P 一時停止・H ルール・M 音・L 見た目。交渉中は Enter で調印・B で値段をきく・Esc でやめる。')) + '</p>';
+    '<p class="lead">' + esc(tr('キーボード：1〜4 製品をえらぶ・Q ラインを切りかえ・F 手伝う・A 全部売る・Y／N 提案を受ける／ことわる・P 一時停止・H ルール・M 音・L 見た目。交渉中は Enter で調印・B で値段をきく・Esc でやめる。')) + '</p>';
 }
 function missionGoalsHtml(i) {
   var m = E.MISSIONS[i], x = readX().s[i], tiers = [['need', '★1'], ['s2', '★2'], ['s3', '★3']];
@@ -1558,12 +1704,13 @@ function openRules(isStart) {
     if (!mis) opts += seg('diffL', esc(tr('むずかしさ')), E.DIFFS && ['e', 'n', 'h'].map(function (d) { return [d, esc(tr(E.DIFFS[d].ja))]; }), settings.diff, 'diff') +
       '<p class="lead">' + esc(tr('かんたん：交渉に応じてもらいやすく、値下がりもゆるやか（記録には入りません）。ふつう：ふだんのルール。むずかしい：交渉が厳しく、値下がりも大きい。')) + '</p></div>' +
       seg('evL', esc(tr('ランダムなできごと')), [['on', esc(tr('あり'))], ['off', esc(tr('なし（先生の授業どおり）'))]], settings.ev ? 'on' : 'off', 'ev') + '</div>' +
+      (settings.view === 'real' ? seg('extL', esc(tr('国づくり（施設・注文）')), [['on', esc(tr('あり'))], ['off', esc(tr('なし（先生の授業どおり）'))]], settings.ext ? 'on' : 'off', 'ext') + '</div>' : '') +
       seg('prL', esc(tr('予想しよう：40分後、いちばんお金を持っているのはどのタイプの国？')), [['A', esc(tr('先進国'))], ['B', esc(tr('新興国'))], ['C', esc(tr('産油国'))], ['D', esc(tr('途上国'))]], settings.predict, 'pr') + '<p class="lead">' + esc(tr('最後に、予想と結果をくらべます。')) + '</p></div>';
     opts += seg('spdL', esc(tr('時間の速さ（ゲームの40分）')), SPEEDS.map(function (s) { return [s.id, esc(s.label)]; }), settings.speed, 'spd') + '</div>';
   }
   opts += '<div class="opt"><label for="langSel">' + esc(tr('言語 / Language')) + '</label><span id="langPick"></span></div>';
   showModal('<div class="modal-body"><div class="eyebrow">TRADE GAME　' + esc(tr('地理総合・貿易シミュレーション')) + '</div>' +
-    (isStart ? '<h2 class="question"><small>KEY QUESTION　' + esc(tr('このゲームで考える問い')) + '</small>' + esc(tr('資源をたくさん持つ国が、豊かになれないのはなぜだろう？')) + '</h2>' : '<h2>' + esc(tr('ルール')) + '</h2>') +
+    (isStart ? '<h2 class="question"><small>KEY QUESTION　' + esc(tr('このゲームで考える問い')) + '</small>' + esc(tr('資源をたくさん持つ国が、豊かになれないのはなぜだろう？')) + '</h2><div class="cast">' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (i) { return TradeArt.leader(i, i % 3 ? '' : 'ok', 64); }).join('') + '</div>' : '<h2>' + esc(tr('ルール')) + '</h2>') +
     '<p class="lead">' + esc(TH.intro) + '</p>' + recipeCards() + factsHtml() + opts + '</div><div class="modal-foot">' +
     (isStart ? '<span class="grow">' + esc(tr('はじめると音が鳴ります（右上で消せます）')) + '</span><button class="btn gold big" type="button" id="startBtn">' + esc(tr('はじめる')) + '</button>' : '<button class="btn primary big kbd" data-k="Esc" type="button" id="closeBtn">' + esc(tr('ゲームにもどる')) + '</button>') + '</div>',
     function (root) {
@@ -1576,10 +1723,11 @@ function openRules(isStart) {
         if (b.dataset.mi !== undefined) { keepName(); settings.mission = +b.dataset.mi; newGame(); render(); renderMap(); openRules(true); return; }
         if (b.dataset.diff) { settings.diff = b.dataset.diff; store('diff', settings.diff); mark(root, 'diff', b); }
         if (b.dataset.ev) { settings.ev = b.dataset.ev === 'on'; store('ev', b.dataset.ev); mark(root, 'ev', b); }
+        if (b.dataset.ext) { settings.ext = b.dataset.ext === 'on'; store('ext', b.dataset.ext); mark(root, 'ext', b); }
         if (b.dataset.pr) { settings.predict = b.dataset.pr; mark(root, 'pr', b); }
         if (b.dataset.spd) { settings.speed = b.dataset.spd; store('speed', settings.speed); mark(root, 'spd', b); }
         if (b.id === 'startBtn') { var ni = root.querySelector('#nameIn'); settings.name = cleanName(ni && ni.value); store('name', settings.name); }
-        if (b.id === 'startBtn') { ac(); SFX.ding(); closeModal(); newGame(); G.running = true; G.paused = false; render(); renderMap(); }
+        if (b.id === 'startBtn') { ac(); SFX.ding(); closeModal(); setTab('map'); newGame(); G.running = true; G.paused = false; render(); renderMap(); }
         if (b.id === 'closeBtn') { closeModal(); if (G) G.paused = wasPaused; }
       });
     });
@@ -1661,10 +1809,11 @@ function drawTrade(reply, stamp) {
   var fee = routeFeeFor(p);
   $('trBody').innerHTML =
     '<div class="c-head"><div><div class="eyebrow">TRADE AGREEMENT</div><h2>' + esc(tr('貿易協定書')) + '</h2></div><span class="no">No.' + String(TR.no).padStart(3, '0') + '　' + esc(tr('{n}分', { n: Math.floor(G.t) })) + '</span></div>' +
+    '<div class="reply ' + r.cls + '" aria-live="polite">' + TradeArt.leader(p.ci, r.cls, 76) + '<span class="say"><b>' + esc(p.name) + ' <em>' + '♥'.repeat(p.hearts) + '<u>' + '♥'.repeat(E.HEART_MAX - p.hearts) + '</u></em></b>' + esc(r.text) + '</span></div>' +
     '<p class="lead">' + esc(TH.tradeLead) + '</p>' + (fee ? '<p class="fee-note">' + esc(tr('航路が混雑中：この国との取引には、輸送費 {f} がかかります。', { f: fmt$(fee) })) + '</p>' : '') +
     '<div class="c-cols"><div class="c-side"><h3><span class="flag" style="background:' + G.me.color + '"></span>' + esc(G.me.name) + '<small>' + esc(tr('（あなた）が渡す')) + '</small></h3>' + giveRows + '</div>' +
     '<div class="c-side"><h3><span class="flag" style="background:' + p.color + '"></span>' + esc(p.name) + '<small>' + esc(tr('が渡す')) + '</small></h3>' + getRows + '</div></div>' +
-    '<div class="reply ' + r.cls + '" aria-live="polite"><span class="flag" style="background:' + p.color + '"></span><span>' + esc(p.name) + tr('：') + esc(r.text) + '</span></div>' +
+    ''+
     '<div class="sign"><span>PARTY A　' + esc(G.me.name) + '</span><span>PARTY B　' + esc(p.name) + '</span></div>' +
     (stamp ? '<div class="stamp ' + stamp + '" aria-hidden="true"><small>' + (stamp === 'ok' ? 'SIGNED' : 'DECLINED') + '</small>' + esc(stamp === 'ok' ? tr('締結') : tr('却下')) + '</div>' : '');
 }
@@ -1680,13 +1829,13 @@ function propose() {
   }
   var g = gainOf(p, get, give);
   var gift = isEmpty(get);
-  if ((gift && g >= 0) || g >= p.greed) {
+  if ((gift && g >= 0) || g >= greedOf(p)) {
     var fee = routeFeeFor(p);
     if (fee && G.me.items.money - (give.money || 0) + (get.money || 0) < fee) { SFX.nope(); return drawTrade({ cls: 'ng', text: tr('「輸送費 {f} を払うお金が、あなたに残りませんね。」', { f: fmt$(fee) }) }, 'ng'); }
     var txt = bundleText(give) + ' → ' + bundleText(get);
     doTrade(G.me, p, give, get);
     payFee(fee, p);
-    G.myDeals++;
+    G.myDeals++; addHeart(p, gift ? 2 : 1);
     if (gift && (p.type === 'C' || p.type === 'D')) { G.gifts++; moment(tr('{n}に、お金をもらわずにゆずった：{x}', { n: p.name, x: bundleText(give) })); }
     addNews('me', tr('あなたは{n}と取引：{x}', { n: p.name, x: txt }));
     moment(tr('{n}と取引：{x}', { n: p.name, x: txt }));
@@ -1698,9 +1847,9 @@ function propose() {
   G.rejects++;
   if (G.rejects === 1) moment(tr('{n}に提案を断られた', { n: p.name }));
   var t;
-  if (g >= p.greed - 700) t = pick([tr('「うーん…あと少し条件がよければ応じます。」'), tr('「おしいですね。もうひと声。」')]);
+  if (g >= greedOf(p) - 700) t = pick([tr('「うーん…あと少し条件がよければ応じます。」'), tr('「おしいですね。もうひと声。」')]);
   else if (g >= -1500) t = pick([tr('「それでは私たちが損をしてしまいます。」'), tr('「その条件では受けられません。」')]);
-  else t = pick([tr('「話になりません！」'), tr('「さすがにそれは無理です。」')]);
+  else { addHeart(p, -1); t = pick([tr('「話になりません！」'), tr('「さすがにそれは無理です。」')]); }
   SFX.nope();
   drawTrade({ cls: 'ng', text: t }, 'ng');
 }
@@ -1710,7 +1859,7 @@ function askPrice() {
   if (!canPay(G.me.items, give)) return drawTrade({ cls: 'ng', text: tr('「あなた、それを持っていませんよね？」') });
   var nonMoneyGet = cloneIt(get); delete nonMoneyGet.money;
   if (!canPay(p.items, nonMoneyGet)) return drawTrade({ cls: 'ng', text: tr('「それは持っていません。」') });
-  var diff = gainOf(p, get, give) - p.greed;
+  var diff = gainOf(p, get, give) - greedOf(p);
   if (diff < 0) {
     var need = c100(-diff * 1.25 + 100);
     var fromGet = Math.min(get.money || 0, need);
@@ -1916,7 +2065,7 @@ if (/[?&]debug/.test(location.search)) {
   var bot = {
     price: function (partner, give, get) {   // 相手が受ける最小のお金（100ずつ）
       for (var m = 100; m <= G.me.items.money; m += 100) {
-        var g = { money: m }, ok = canPay(partner.items, get) && gainOf(partner, get, g) >= partner.greed;
+        var g = { money: m }, ok = canPay(partner.items, get) && gainOf(partner, get, g) >= greedOf(partner);
         if (ok) return m;
       }
       return 0;
@@ -1933,13 +2082,15 @@ if (/[?&]debug/.test(location.search)) {
       if (!best) return false;
       var fee = routeFeeFor(best.p);
       if (G.me.items.money - best.m < fee) return false;
-      doTrade(G.me, best.p, { money: best.m }, best.get); payFee(fee, best.p); G.myDeals++;
+      doTrade(G.me, best.p, { money: best.m }, best.get); payFee(fee, best.p); G.myDeals++; addHeart(best.p, 1);
       return true;
     },
     act: function (o) {
       var me = G.me, it = me.items;
       // 売る
-      SHAPE_KEYS.forEach(function (s) { if (it[s] > 0) { var got = sell(me, s, it[s]); if (got) G.mySales += got; } });
+      SHAPE_KEYS.forEach(function (s) { var hold = G.ext ? G.orders.reduce(function (a, q) { return a + (q.shape === s && G.t < 36 ? q.n : 0); }, 0) : 0; if (it[s] > hold) { var got = sell(me, s, it[s] - hold); if (got) G.mySales += got; } });
+      if (G.ext) { G.orders.slice().forEach(function (q) { deliver(q.id, null); }); if (G.t < 28) E.FACS.slice().sort(function (a, b) { return me.fac[a.id] - me.fac[b.id]; }).some(function (f) { return me.fac[f.id] < 3 && it.money >= E.FAC_COST[me.fac[f.id]] * (o.fac || 2) && buildFac(f.id); }); }
+      if (o.help) me.lines.forEach(function (l, i) { if (l.busy && !l.helped) help(i, l.g0 + 425 + (o.help - 1) * 200); });
       // 提案
       G.offers.slice().forEach(function (of) {
         if (!canPay(it, of.myGive) || !canPay(of.from.items, of.myGet)) return;
@@ -1956,7 +2107,7 @@ if (/[?&]debug/.test(location.search)) {
       // 少しゆずる
       if (o.gifts && G.gifts < o.gifts && G.t > 8 + G.gifts * 6 && it.money > 1500) {
         var poor = G.countries.filter(function (c) { return !c.isPlayer && (c.type === 'C' || c.type === 'D'); })[0];
-        if (poor) { var gv = { money: 200 }; doTrade(me, poor, gv, {}); G.myDeals++; G.gifts++; }
+        if (poor) { var gv = { money: 200 }; doTrade(me, poor, gv, {}); G.myDeals++; addHeart(poor, 2); G.gifts++; }
       }
       // ライン
       me.lines.forEach(function (ln, i) {
@@ -1968,6 +2119,7 @@ if (/[?&]debug/.test(location.search)) {
     }
   };
   window.__trade = {
+    tab: setTab, help: help, deliver: deliver, build: buildFac, order: function (o) { o.id = ++G.orderSeq; G.orders.push(o); render(); },
     get G() { return G; },
     E: E, summary: summary,
     start: function (who) { settings.who = who || 'random'; settings.mode = 'free'; newGame(); G.running = true; closeModal(); render(); renderMap(); },
@@ -1979,7 +2131,7 @@ if (/[?&]debug/.test(location.search)) {
     seed: setSeed, tr: tr, gainOf: gainOf, valueOf: valueOf, sell: sell,
     runEvent: function (id, r, r2) { runEvent({ id: id, r: r == null ? 0.3 : r, r2: r2 == null ? 0.3 : r2, at: G.t }); render(); renderMap(); },
     thumbScene: function () { settings.name = 'さくら共和国'; newGame(); G.running = true; closeModal(); G.me.lines.forEach(function (l, i) { l.shape = i ? 'tri' : 'circle'; });
-      var end = 9.4; while (G.t < end) step(0.02); G.cards = []; G.paused = true; render(); renderMap(); document.querySelector('.hud').style.display = 'none'; var m = $('map').getBoundingClientRect(); window.scrollTo(0, window.scrollY + m.top + m.height / 2 - innerHeight / 2); }
+      var end = 9.4; while (G.t < end) step(0.02); G.cards = []; G.paused = true; render(); renderMap(); document.querySelector('.hud').style.display = 'none'; $('tabs').style.display = 'none'; $('toast').hidden = true; $('mapOffers').hidden = true; var m = $('map').getBoundingClientRect(); window.scrollTo(0, window.scrollY + m.top + m.height / 2 - innerHeight / 2); }
   };
 }
 
