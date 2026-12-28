@@ -185,7 +185,7 @@ body.thumb header, body.thumb #ctl, body.thumb #pauseFab, body.thumb #hint { dis
 'use strict';
 // ほしぞら守備隊 - a fixed-screen shooter. engine.js (pure, deterministic) + levels.js (data) + art.js (canvas pixel art) + this file (input, screens, modes, saves).
 const T = KoboI18n.t;
-KoboI18n.add({ en: { 'ほしぞら守備隊': 'Starfield Guard', 'ゲーム一覧へ戻る': 'Back to games', 'メニュー': 'Menu', 'サウンド': 'Sound', 'サウンド オン': 'Sound on', 'サウンド オフ': 'Sound off', 'ゲーム画面': 'Game screen', 'ポーズ': 'Pause', 'ひだり': 'Left', 'みぎ': 'Right', 'じどう': 'Auto', 'うつ': 'Fire', 'ボム': 'Bomb', 'ひとやすみ': 'Paused', '言語 / Language': 'Language' } });
+KoboI18n.add({ en: { 'スティック（左右）': 'Stick (left / right)', 'ほしぞら守備隊': 'Starfield Guard', 'ゲーム一覧へ戻る': 'Back to games', 'メニュー': 'Menu', 'サウンド': 'Sound', 'サウンド オン': 'Sound on', 'サウンド オフ': 'Sound off', 'ゲーム画面': 'Game screen', 'ポーズ': 'Pause', 'ひだり': 'Left', 'みぎ': 'Right', 'じどう': 'Auto', 'うつ': 'Fire', 'ボム': 'Bomb', 'ひとやすみ': 'Paused', '言語 / Language': 'Language' } });
 const EN = KoboI18n.lang === 'en';
 const L = (ja, en) => (EN ? en : ja);
 const E = window.InvadeEngine, ART = window.InvadeArt, LV = window.InvadeLevels, BOT = window.InvadeBot;
