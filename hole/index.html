@@ -347,13 +347,14 @@ h1 {
         <div class="tcol">
           <div class="logo"><span data-i18n>あなぼこシティ</span><small data-i18n>のみこめ！ まちじゅう まるごと</small></div>
           <p class="rule" data-i18n-html>街にあいた ふしぎな<em>あな</em>になって、<br>小さいものから のみこんで <em>どんどん大きく</em>なろう！</p>
+          <button class="btn mint" id="btnFeast" type="button"><span data-i18n>ごちそうステージ（80）</span><span class="cstar">★ <span id="tFsStars">0/240</span></span></button>
           <button class="btn coral" id="btnCamp" type="button"><span id="tCampName">まちめぐり（14の街）</span><span class="cstar">★ <span id="tCampStars">0/30</span></span></button>
           <button class="btn plum" id="btnMis" type="button"><span id="tMisName">ミッション（12）</span><span class="cstar">★ <span id="tMisStars">0/36</span></span></button>
           <button class="btn" id="btnMatch" type="button"><span data-i18n>CPUと たいせん（2分）</span><span class="cstar" id="rLv">Lv1</span></button>
           <button class="btn sky" id="btnOnline" type="button" data-i18n>オンライン対戦（4人まで）</button>
         </div>
         <div class="tcol">
-          <button class="btn mint" id="btnSolo" type="button" data-i18n>ひとりで のみこみチャレンジ</button>
+          <button class="btn sub" id="btnSolo" type="button" data-i18n>ひとりで のみこみチャレンジ</button>
           <button class="btn sub" id="btnView" type="button" data-i18n>街を ながめる</button>
           <button class="btn sub" id="btnShop" type="button"><span data-i18n>ショップ</span><span class="coins">● <span id="tCoins">0</span></span></button>
           <div class="recs">
@@ -362,7 +363,7 @@ h1 {
             <div><span data-i18n>ベスト のみこみ率</span> <b id="rSolo">-</b></div>
             <div><span data-i18n>最大サイズ</span> <b id="rSize">-</b></div>
           </div>
-          <p class="note keyhint" data-i18n>キー：1〜6 でモードを えらぶ（まちめぐり・ミッション・CPU・オンライン・ひとり・ながめる）、S でショップ</p>
+          <p class="note keyhint" data-i18n>キー：1〜7 でモードを えらぶ（まちめぐり・ミッション・CPU・オンライン・ひとり・ながめる・ごちそう）、S でショップ</p>
           <div class="cityrow"><label for="citySel" data-i18n>たいせん・ひとりで遊ぶ街</label> <select id="citySel"></select></div>
         </div>
       </div>
@@ -525,9 +526,13 @@ h1 {
 <script src="cities.js"></script>
 <script src="realcity.js"></script>
 <script src="engine.js"></script>
+<script src="feast-core.js"></script>
+<script src="feast.js"></script>
 <script src="../common/game.js"></script>
 <script>
 KoboI18n.add({ en: {
+  'ごちそうステージ（80）': 'Feast Stages (80)', 'ごちそうステージ': 'Feast Stages', 'まだ ひらいていません': 'not open yet', 'あつめるもの': 'Collect', '時間 {t}　のこり時間が 多いほど ★が ふえる': 'Time {t}. More time left means more stars',
+  '{n}コイン': '{n} coins', '{n}れんぞく！': '{n} in a row!', 'どかん！ −6秒': 'Boom! −6 s', '大きくなった！': 'Bigger!', 'ぜんぶ あつめた！': 'All collected!', 'じかんぎれ': 'Time is up', 'のこり {t}で ★{n}': '{t} left earns ★{n}', 'のこり時間': 'Time left', 'さいだい れんぞく': 'Best streak', 'つぎの ステージへ': 'Next stage', 'ステージを えらぶ': 'Choose a stage', 'コインが たりません': 'Not enough coins',
   'あなぼこシティ': 'Hole City',
   '← ゲーム一覧': '← Games',
   'サウンド': 'Sound', '一時停止': 'Pause',
@@ -660,7 +665,7 @@ KoboI18n.add({ en: {
   '{t}で ライバルを {n}体 のみこもう': 'Swallow {n} rival hole(s) in {t}',
   '{t}で 直径{n}mの あなに なろう': 'Grow to a {n} m hole in {t}',
   '街の{p}%を {t}いないに のみこもう': 'Swallow {p}% of the city within {t}',
-  'キー：1〜6 でモードを えらぶ（まちめぐり・ミッション・CPU・オンライン・ひとり・ながめる）、S でショップ': 'Keys: 1–6 pick a mode (Tour, Missions, CPU, Online, Solo, View), S opens the Shop',
+  'キー：1〜7 でモードを えらぶ（まちめぐり・ミッション・CPU・オンライン・ひとり・ながめる・ごちそう）、S でショップ': 'Keys: 1–7 pick a mode (Tour, Missions, CPU, Online, Solo, View, Feast), S opens the Shop',
   'はじめの ひとのみ': 'First Gulp',
   'つづけて パクパク': 'Chomp Chain',
   'ライバルを のみこめ': 'Swallow the Rival',
@@ -1616,6 +1621,8 @@ function resetNetHoles() {
 function startRound(mode, si, net, opt) {
   opt = opt || {};
   ensureAudio();
+  if (mode === 'feast') { if (pm && pm.isOpen) pm.close(); return feastStart(si); }
+  if (FV) FV.leave();
   if (G.playing && !G.ended) endPlay('quit'); // a restart from the pause menu
   if (mode === 'mis') { si = MIS_CITY[opt.mis]; opt.si = si; if (!(si >= 0)) return showTitle(); }
   else if (mode !== 'camp' && mode !== 'online' && opt.si == null) si = pickCity();
@@ -1696,6 +1703,7 @@ function startRound(mode, si, net, opt) {
 function endPlay(reason, extra) {
   if (G.ended) return;
   G.ended = true;
+  if (G.mode === 'feast') { emit('play_end', Object.assign({ mode: 'practice', score: 0, reason, durationMs: Math.round((FV.S ? FV.S.t : 0) * 1000), stage: FV.cur + 1, kind: 'feast' }, extra || {})); return; }
   emit('play_end', Object.assign({ mode: G.mode === 'online' ? 'versus' : G.mode === 'mis' ? 'practice' : 'normal', score: Math.max(0, player.pts | 0), reason,
     durationMs: Math.round(G.played * 1000), stage: G.mode === 'camp' ? G.stage + 1 : G.mode === 'mis' ? G.mis + 1 : undefined, kind: G.mode }, extra || {}));
 }
@@ -1732,6 +1740,7 @@ window.addEventListener('keydown', e => {
   // (Esc inside an open menu is handled by the menu itself: common/ui.js marks it defaultPrevented)
   if ((e.code === 'Escape' || e.code === 'KeyP') && G.playing && !G.paused && !e.defaultPrevented && !document.querySelector('.kb-layer:not([hidden])')) pauseGame();
   else if (e.code === 'Escape' && !$('ovHow').hidden && !e.defaultPrevented) closeHow();
+  else if (G.playing && G.mode === 'feast' && !G.paused && FV.key(e, true)) e.preventDefault();
   else if (e.code === 'Escape' && G.mode === 'view' && !e.defaultPrevented) showTitle();
   else if (!G.playing && !e.defaultPrevented && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('.kb-layer:not([hidden])') && menuKey(e)) e.preventDefault();
   if (G.mode === 'view' && /^Arrow/.test(e.code)) e.preventDefault();
@@ -1740,6 +1749,7 @@ window.addEventListener('keydown', e => {
 // keys on the menus: Esc goes back one screen, 1-6 on the title picks a mode, Enter / R / N / T on the result card
 const shown = id => !$(id).hidden;
 function menuKey(e) {
+  if (FV && FV.shown() && !shown('ovHow')) return FV.key(e, false);
   const c = e.code, ae = document.activeElement, onBtn = ae && /^(BUTTON|SELECT|INPUT|A)$/.test(ae.tagName);
   if (c === 'Escape') {
     if (shown('ovMisCard')) { openMis(); return true; }
@@ -1755,7 +1765,7 @@ function menuKey(e) {
     return false;
   }
   if (shown('ovTitle') && !shown('ovHow') && !shown('ovOnline')) {
-    const b = { Digit1: 'btnCamp', Digit2: 'btnMis', Digit3: 'btnMatch', Digit4: 'btnOnline', Digit5: 'btnSolo', Digit6: 'btnView', KeyS: 'btnShop' }[c];
+    const b = { Digit1: 'btnCamp', Digit2: 'btnMis', Digit3: 'btnMatch', Digit4: 'btnOnline', Digit5: 'btnSolo', Digit6: 'btnView', Digit7: 'btnFeast', KeyS: 'btnShop' }[c];
     if (b && !$(b).hidden) { $(b).click(); return true; }
   }
   return false;
@@ -2227,6 +2237,7 @@ function showResult(online) {
 }
 function hideOverlays(except) {
   ['ovTitle', 'ovResult', 'ovPause', 'ovShop', 'ovCamp', 'ovStage', 'ovOnline', 'ovView', 'ovMis', 'ovMisCard'].forEach(id => { if (id !== except) $(id).hidden = true; });
+  if (FV) FV.leave();
   G.loadTok = null; if (G.mode === 'view' && except !== 'none') endViewUi();
 }
 function showLoading() { const el = $('msg'); el.textContent = T('街を 読みこみ中…'); el.hidden = false; dirty = true; }
@@ -2235,11 +2246,11 @@ function quitRound() {
   if (G.playing) { endPlay('quit'); if (G.mode === 'online') netLeave(); }
   G.playing = false; G.paused = false; tutStop(); setPlayingUi(false);
   if (KG) KG.resume('api');
-  G.mode === 'camp' ? openCamp() : G.mode === 'mis' ? openMis() : showTitle();
+  G.mode === 'camp' ? openCamp() : G.mode === 'mis' ? openMis() : G.mode === 'feast' ? openFeast() : showTitle();
 }
 function showTitle() {
   G.loadTok = null;
-  if (G.mode === 'view') endViewUi();
+  feastView(); if (G.mode === 'view') endViewUi();
   G.playing = false; G.mode = 'title'; G.paused = false; G.resultShown = false;
   hideOverlays('ovTitle'); setPlayingUi(false); tutStop();
   $('ovTitle').hidden = false; $('msg').hidden = true; $('rank').hidden = true;
@@ -2247,7 +2258,7 @@ function showTitle() {
 }
 function rivalLv() { return 1 + Math.min(9, Math.floor((Math.min(1, 0.22 + SV.wins * 0.07 + Math.min(0.15, SV.best.maxSize / 160)) - 0.22) / 0.078)); }
 function renderTitle() {
-  $('tCoins').textContent = SV.coins; renderCitySel();
+  $('tCoins').textContent = SV.coins; renderCitySel(); if (FV) $('tFsStars').textContent = FV.stars() + '/' + FV.F.N * 3;
   $('btnCamp').hidden = !CITIES.length;
   $('tCampName').textContent = T('まちめぐり（{n}の街）', { n: CITIES.length });
   $('tMisName').textContent = T('ミッション（{n}）', { n: HE.MISSIONS.length });
@@ -2265,7 +2276,7 @@ const pm = UI ? UI.pauseMenu({
   title: T('ひとやすみ'), home: '../',
   extra: [{ label: T('やめてタイトルへ'), icon: 'back', onClick: () => { pm.close(); quitRound(); } }],
   onResume() { resume(); },
-  onRestart() { const m = G.mode, si = G.stage, tu = tut.on; G.paused = false; if (KG) KG.resume('api'); startRound(m, si, null, { tutorial: tu, mis: G.mis }); },
+  onRestart() { const m = G.mode, si = m === 'feast' ? FV.cur : G.stage, tu = tut.on; G.paused = false; if (KG) KG.resume('api'); startRound(m, si, null, { tutorial: tu, mis: G.mis }); },
   onOpen() { if (KG) KG.menuOpened(); },
 }) : null;
 let onMenu = null;
@@ -2471,6 +2482,22 @@ $('campList').addEventListener('click', e => { const b = e.target.closest('.cst'
 $('btnCamp').addEventListener('click', () => { ensureAudio(); openCamp(); });
 // ---------------------------------------------------------------- mission screens (ミッション)
 const MIS_WORLDS = [['神奈川の街で はじめの一歩', '最初から あそべる 4つの街'], ['にぎやかな街', '人も 車も ライバルも'], ['ライバルの街', 'うでだめしの 4つのミッション']];
+// ごちそうステージ（hole/feast.js）。絵と画面は あちら、ここは つなぐだけ
+let FV = null;
+function feastView() {
+  if (FV || !window.HoleFeastView) return FV;
+  return (FV = window.HoleFeastView({ THREE, renderer, stage, T, L: (ja, en) => (KoboI18n.lang === 'en' ? en : ja), sfx, vibrate, joy, keys, store, lowend: LOWEND, reduced,
+    coins: () => SV.coins, spend: n => { if (SV.coins < n) return false; mutate(sv => { sv.coins -= n; }); return true; }, earn: n => mutate(sv => { sv.coins += n; }), skin: () => { const k = SKINS.find(x => x.id === SV.skin); return (k && k.c1) || '#ffffff'; },
+    hud(t, r, warn) { setText('hTime', 't', t); $('hTime').classList.toggle('warn', warn && G.playing); setText('hSize', 's', r); },
+    onPlay(on, i, res) {
+      if (on) { G.mode = 'feast'; G.playing = true; G.paused = false; G.ended = false; G.resultShown = false; setPlayingUi(true); dirty = true; emit('play_start', { mode: 'practice', stage: i + 1, kind: 'feast' }); }
+      else { G.playing = false; joy.on = false; joy.x = joy.y = 0; $('joy').hidden = true; setPlayingUi(false); lastInput = performance.now(); if (res.won) emit('stage_clear', { stage: i + 1, stars: res.stars, timeMs: res.ms, kind: 'feast' }); endPlay(res.won ? 'clear' : 'over', { stars: res.stars }); }
+    },
+    toMap: () => openFeast(), toTitle: () => showTitle() }));
+}
+function openFeast(w) { ensureAudio(); G.playing = false; G.paused = false; G.resultShown = false; dirty = true; hideOverlays('ovFeast'); setPlayingUi(false); tutStop(); $('msg').hidden = true; $('rank').hidden = true; if (G.mode !== 'feast') G.mode = 'title'; feastView().openMap(w); }
+function feastStart(i) { if (G.playing && !G.ended) endPlay('quit'); hideOverlays('none'); tutStop(); $('msg').hidden = true; $('rank').hidden = true; $('ovHow').hidden = true; $('attr').hidden = true; feastView().start(i); }
+$('btnFeast').addEventListener('click', () => openFeast());
 function openMis() {
   ensureAudio();
   G.playing = false; G.mode = 'title'; G.paused = false; G.resultShown = false; dirty = true;
@@ -3307,6 +3334,7 @@ function frame(now) {
   dirty = false;
   const t0 = performance.now();
   frames++;
+  if (G.mode === 'feast' && FV && FV.S) { FV.frame(dt * G.ts, live); return; }
   if (dt > 0 && !G.paused) {
     const sdt = dt * G.ts;
     const steps = Math.ceil(sdt / 0.05);
@@ -3432,6 +3460,7 @@ if (DEBUG) {
     tutorial: () => ({ step: tut.step, done: tut.on ? false : (tut.done || !!SV.tut), id: tut.on ? TUT[tut.step].id : null, total: TUT.length, active: tut.on, skipped: tut.skipped }),
     skipTutorial() { if (tut.on) tutFinish(true); },
     start(kind, stage, opt) { startRound(kind || 'match', stage == null ? 0 : stage, null, opt); return kbState(); },
+    feast: i => { feastStart(i); return kbState(); }, openFeast, FV: () => FV, feastBot(b) { feastView(); FV.botOn = b; },
     startMission(i) { startRound('mis', 0, null, { mis: i }); return kbState(); },
     openMis, openMisCard, HE: () => HE, X: () => XV, combo: () => ({ n: HE.comboLive(G.cmb, G.played), max: G.cmb.max }),
     pause: pauseGame, resume, openHow, closeHow, quit: quitRound, showTitle,
