@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ひつまぶし工房の通しプレイ（Playwright、?debug の window.__hitsu / __kb を使う）
-//   node tools/tests/hitsumabushi-play.js            … 全部（約1分）。スクリーンショットは tools/tests/out/shots/hitsumabushi-play/
+//   node tools/tests/hitsumabushi-play.js [tutorial,scoring…] … 全部（約1分）か、選んだ区間だけ。スクリーンショットは tools/tests/out/shots/hitsumabushi-play/
 // 1. 初回：遊び方 → チュートリアルの1皿を、本物の操作（ボタン・フリック・なぞる・ドラッグ・タップ）で作って出す
 // 2. 1営業日をまるごと（ボットが注文どおりに作る）→ 結果 → 保存（日・ベスト・お金・在庫）→ 再読み込みしても同じ
 // 3. 採点：完璧な皿・焦げ・器ちがい・わさび抜き違反・急いで・常連の「いつもの」
@@ -397,7 +397,9 @@ async function specialDays(env) {
   const srv = await server.start(); const browser = await B.launch();
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now();
+  const only = process.argv[2] ? process.argv[2].split(',') : null;
   for (const f of [tutorial, fullDay, scoring, strictness, dailyAndEnglish, specialDays]) {
+    if (only && !only.includes(f.name)) continue;
     try { await f(env); } catch (e) { check(f.name + ' crashed', false, String(e && e.stack || e).slice(0, 600)); }
   }
   await browser.close(); await srv.close();
