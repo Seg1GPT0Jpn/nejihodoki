@@ -167,21 +167,30 @@
   // 質問は データの もの ＋ 名前の 字の もの（長さ・字の 種類・よく出る字）。lang で 名前の 質問が かわる
   const plain = s => s.replace(/[\s・･\-‐–—=＝!！?？、。,.:：'’"“”「」『』()（）]/g, '');
   function nameAttrs(names, EN, jp) {
-    const N = names.map(plain), out = [], n = N.length, add = (ja, en, f) => { let k = 0; const v = N.map(x => { const y = f(x) ? 1 : 0; k += y; return y; }); if (k > n * (jp ? 0.006 : 0.015) && k < n * 0.985) out.push({ q: { ja, en }, v, k, f, name: true }); };
+    const N = names.map(plain), out = [], n = N.length, add = (ja, en, f, V) => { let k = 0; const v = V || new Uint8Array(n); if (V) for (let i = 0; i < n; i++) k += V[i]; else for (let i = 0; i < n; i++) if (f(N[i])) { v[i] = 1; k++; } if (k > n * (jp ? 0.006 : 0.015) && k < n * 0.985) out.push({ q: { ja, en }, v, k, f, name: true }); };
     for (const l of [2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20]) add(`名前の文字数は${l}文字以上？${jp ? '（「駅」「市」「町」「村」はのぞく）' : '（記号と空白はのぞく）'}`, `Does the name have ${l} or more letters (not counting spaces)?`, x => x.length >= l);
     if (EN) { for (const c of 'abcdefghijklmnopqrstuvwxyz') { const C = c.toUpperCase(); add('', `Is there a letter “${C}” in the name?`, x => x.toLowerCase().includes(c)); add('', `Does the name start with “${C}”?`, x => x[0] && x[0].toLowerCase() === c); } return out; }
     add('名前はカタカナだけ？', '', x => /^[ァ-ヶー]+$/.test(x)); add('名前に漢字が入っている？', '', x => /[一-龠々]/.test(x)); add('名前にひらがなが入っている？', '', x => /[ぁ-ん]/.test(x)); add('名前に数字かアルファベットが入っている？', '', x => /[0-9A-Za-z０-９Ａ-Ｚａ-ｚ]/.test(x));
     const cnt = new Map(); for (const x of N) for (const c of new Set(x)) cnt.set(c, (cnt.get(c) || 0) + 1);
-    const top = [...cnt].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, jp ? 110 : 44); for (const [c] of top) add(`名前に「${c}」の字がある？`, '', x => x.includes(c));
+    const top = [...cnt].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, jp ? 110 : 44); const col = new Map(top.map(([c]) => [c, new Uint8Array(n)])); for (let i = 0; i < n; i++) for (const c of N[i]) { const V = col.get(c); if (V) V[i] = 1; } for (const [c] of top) add(`名前に「${c}」の字がある？`, '', x => x.includes(c), col.get(c)); // 1回の 通しで 全部の 字を しらべる
     for (const [c] of top.slice(0, jp ? 40 : 20)) add(`名前の最後の字は「${c}」？`, '', x => x[x.length - 1] === c);
     return out;
   }
   function compileBig(def, custom, lang) {
     const B = def.big, rows = (typeof B.items === 'string' ? B.items.split('\n') : B.items).map(x => x.split('|')), nd = B.attrs.length, ny = B.years.length, names = rows.map(x => (lang === 'en' ? x[1] : x[0]) || x[0]), jp = /^(japan|stations)$/.test(def.id), core = x => (jp ? x.replace(/(駅|市|町|村| Station)$/, '') : x), NA = nameAttrs(names.map(core), lang === 'en', jp);
     const attrs = B.attrs.map(a => ({ q: { ja: a[0], en: a[1] }, soft: !!a[3], grp: a[2] || 0 })).concat(B.years.map(a => ({ q: { ja: a[0], en: a[1] }, grp: 15 })), NA.map(a => ({ q: a.q, name: true, grp: 0 }))); attrs.forEach((a, i) => { a.id = 'a' + i; });
-    const items = rows.map((x, i) => { const v = new Int8Array(attrs.length), have = new Set(), y = x[3] === '' ? null : +x[3]; for (let k = 0; k < x[4].length; k += 2) { const a = parseInt(x[4].substr(k, 2), 36); v[a] = 1; have.add(B.attrs[a][2]); } B.attrs.forEach((a, k) => { if (a[2] && !have.has(a[2])) v[k] = -1; /* データに ない → わからない */ }); B.years.forEach((q, k) => { v[nd + k] = y == null ? -1 : y >= q[2] ? 1 : 0; }); NA.forEach((q, k) => { v[nd + ny + k] = q.v[i]; }); return { ja: x[0], en: x[1] || x[0], v, y, pop: +x[2] || 1, custom: false, ci: -1 }; });
-    const G = [...new Set(attrs.map(a => a.grp))].filter(Boolean), rep = Object.fromEntries(G.map(g => [g, attrs.findIndex(a => a.grp === g)])); // 「はい」の 番号だけの 表（計算を はやく する）
-    items.forEach((it, i) => { const t = []; for (let k = 0; k < rows[i][4].length; k += 2) t.push(parseInt(rows[i][4].substr(k, 2), 36)); for (let k = nd; k < attrs.length; k++) if (it.v[k] === 1) t.push(k); it.t = Uint16Array.from(t); it.u = G.filter(g => it.v[rep[g]] < 0); });
+    // なかまごとの 質問の 番号。「はい」の 番号だけの 表 t と、データに ない なかま u も いっしょに 作る（計算を はやく する）
+    const G = [...new Set(attrs.map(a => a.grp))].filter(Boolean), mem = G.map(g => { const o = []; B.attrs.forEach((a, k) => { if (a[2] === g) o.push(k); }); return o; }), rep = G.map(g => attrs.findIndex(a => a.grp === g)), gi = B.attrs.map(a => G.indexOf(a[2])), NV = NA.map(q => q.v), Y = B.years.map(q => q[2]), nn = NA.length, n0 = nd + ny, D36 = c => (c < 58 ? c - 48 : c - 87);
+    const have = new Uint8Array(G.length), buf = new Uint16Array(attrs.length * 2 + 64);
+    const items = rows.map((x, i) => {
+      const v = new Int8Array(attrs.length), y = x[3] === '' ? null : +x[3], z = x[4]; let m = 0; have.fill(0);
+      for (let k = 0; k < z.length; k += 2) { const a = D36(z.charCodeAt(k)) * 36 + D36(z.charCodeAt(k + 1)); v[a] = 1; buf[m++] = a; if (gi[a] >= 0) have[gi[a]] = 1; }
+      for (let g = 0; g < G.length; g++) if (!have[g]) { const o = mem[g]; for (let k = 0; k < o.length; k++) v[o[k]] = -1; } /* データに ない → わからない */
+      for (let k = 0; k < ny; k++) if ((v[nd + k] = y == null ? -1 : y >= Y[k] ? 1 : 0) === 1) buf[m++] = nd + k;
+      for (let k = 0; k < nn; k++) if (NV[k][i]) { v[n0 + k] = 1; buf[m++] = n0 + k; }
+      const u = []; for (let g = 0; g < G.length; g++) if (v[rep[g]] < 0) u.push(G[g]);
+      return { ja: x[0], en: x[1] || x[0], v, y, pop: +x[2] || 1, custom: false, ci: -1, t: buf.slice(0, m), u };
+    });
     addCustom(items, attrs, custom); items.slice(rows.length).forEach(it => NA.forEach((q, k) => { it.v[nd + ny + k] = q.f(plain(core(it.ja))) ? 1 : 0; })); // 名前の 質問は、おぼえた 名前から 作る
     return { id: def.id, ja: def.ja, en: def.en, icon: def.icon, attrs, items, errors: [], nBuiltin: rows.length, big: true };
   }
