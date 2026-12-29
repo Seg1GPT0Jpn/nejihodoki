@@ -714,7 +714,7 @@ self.KOBO_FILES = {"about/":"aSNME09/",
 "water/engine.js":"mks/L8o1",
 "water/":"ddiVFgAv",
 "wordwolf/engine.js":"IWBxAnBv",
-"wordwolf/":"6YstO1y3",
+"wordwolf/":"W1kubrc+",
 "wordwolf/online.js":"LAgIMB1f",
 "wordwolf/talk.js":"QbObx0+1",
 "wordwolf/words.js":"Wl17QQ+s"};
