@@ -37,9 +37,8 @@ async function startRoute(p, id) {
 async function driveWithKeys(p, o = {}) {
   const t0 = Date.now(); let presses = 0, departs = 0;
   while (Date.now() - t0 < (o.ms || 170000)) {
-    const a = await st(p);
+    const [a, adv] = await p.evaluate(() => [__kb.state(), __train.advice()]); // 1回で 読む（重い ときに おくれない）
     if (a.result || a.over) break;
-    const adv = await p.evaluate(() => __train.advice());
     if (!adv) { await p.waitForTimeout(80); continue; }
     if (a.phase === 'dwell') {
       if (adv.depart && a.depart) { await p.keyboard.press('Enter'); departs++; await p.waitForTimeout(100); }
@@ -50,8 +49,8 @@ async function driveWithKeys(p, o = {}) {
     if (target !== a.want) {
       if (target === 0) await p.keyboard.press('Space');
       else if (target <= -8) await p.keyboard.press('KeyB');
-      else await p.keyboard.press(target > a.want ? 'ArrowUp' : 'ArrowDown');
-      presses++;
+      else for (let n = Math.abs(target - a.want); n > 0; n--) { await p.keyboard.press(target > a.want ? 'ArrowUp' : 'ArrowDown'); presses++; }
+      if (target === 0 || target <= -8) presses++;
     }
     await p.waitForTimeout(40);
   }

@@ -44,7 +44,7 @@
       const jp = (t % 16) / 16; if (jp < 0.2) { const u = jp / 0.2, hh = Math.sin(u * Math.PI) * 9; list.push({ kind: 'dolphin', x: w[3].x + u * 30 - 15, y: hh - 1, z: w[3].z, yaw: 1.57, pitch: Math.cos(u * Math.PI) * 0.9, s: 3 }); items.push({ kind: 'wild', id: 'dolphin', x: w[3].x + u * 30 - 15, y: hh + 6, z: w[3].z }); }
       if (R.isle) R.isle.tick(t, list); life.list = list; life.items2 = items;
     };
-    hub.render = dt => { life.update(hub.t); R.render(hub.camera(), { list: life.list, wx: world.weather, fog: 5200, far: 5600 }, dt); };
+    hub.lifeList = () => life.list; hub.render = dt => { life.update(hub.t); R.render(hub.camera(), { list: life.list, wx: world.weather, fog: 5200, far: 5600 }, dt); };
     // 目印（2D の上描き）。items = [{ id, mark, x, y, r }]
     hub.items = []; hub.draw = (g, w, h, o) => {
       hub.items = []; const EN = o.EN; const cam = R.state.cam; const rb = Math.min(w, h);
