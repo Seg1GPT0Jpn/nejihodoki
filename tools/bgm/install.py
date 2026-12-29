@@ -2,7 +2,7 @@
 import json,os,re,subprocess,sys,wave,numpy as np
 from songs import S
 R=os.environ.get('SITE','../showw')+'/'; # 書きこむ サイトの フォルダ
-OWN=dict(cozy=.42,puzzle=.36,think=.36,jazz=.4,drive=.42,sport=.42,dream=.42,busy=.4,mystery=.4); OWN.update({k:.36 if k in('shogi','stone','regal','water','seed','mangan','fishing') else .42 for k in S if (S[k]['use'] or '').startswith('@')}); done=[]; bad=0
+OWN=dict(cozy=.42,puzzle=.36,think=.36,jazz=.4,drive=.42,sport=.42,dream=.42,busy=.4,mystery=.4); OWN.update({k:.36 if k in('shogi','stone','regal','water','seed','mangan','fishing') else .42 for k in S if (S[k]['use'] or '').startswith('@')}); OWN['study']=.3; done=[]; bad=0
 for k in S:
     if not os.path.exists(f'packlog/{k}.ok'): continue
     j=json.load(open(k+'.json')); w=wave.open(k+'.wav'); sr=w.getframerate(); x=np.frombuffer(w.readframes(w.getnframes()),'<i2').reshape(-1,w.getnchannels())/32768.; a,b=[int(t*sr) for t in j['loop']]

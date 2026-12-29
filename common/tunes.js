@@ -67,7 +67,7 @@
     hush: { f: 'hush.mp3', b: 1, loop: [9.206604, 117.885849], g: 0.42, ja: 'ひそひそ ろうか', en: 'Whispering Hall' },
     stardew: { f: 'stardew.mp3', b: 1, loop: [8.425862, 107.736207], g: 0.42, ja: 'ほしくずの にわ', en: 'Stardust Garden' },
     bigfoe: { f: 'bigfoe.mp3', b: 1, loop: [5.991159, 76.235061], g: 0.42, ja: 'でっかい やつが きた', en: 'Here Comes the Big One' },
-    study: { f: 'study.mp3', b: 1, loop: [9.750000, 124.950000], g: 0.42, ja: 'まなびの こみち', en: 'The Learning Lane' },
+    study: { f: 'study.mp3', b: 1, loop: [9.750000, 124.950000], g: 0.3, ja: 'まなびの こみち', en: 'The Learning Lane' },
     dogfight: { f: 'dogfight.mp3', b: 1, loop: [5.864286, 74.435714], g: 0.42, ja: 'てっぺきの かげ', en: 'Iron Shadow' },
     mother: { f: 'mother.mp3', b: 1, loop: [7.106522, 90.584783], g: 0.42, ja: 'ははぶねが くる', en: 'The Mothership Descends' },
     siege: { f: 'siege.mp3', b: 1, loop: [6.816667, 86.816667], g: 0.42, ja: 'もんばんの おおだいこ', en: 'The Gatekeepers Drum' },
