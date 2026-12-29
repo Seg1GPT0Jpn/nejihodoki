@@ -141,7 +141,7 @@
       var t0 = perf.now(); if (!isQuiet(t0)) return raw.call(root, f);
       var first = raw.call(root, function tick(ts) {
         if (perf.now() - t0 < 24 && isQuiet(t0)) { alias.set(first, raw.call(root, tick)); return; }
-        alias.delete(first); calmFrame = true; try { f(ts); } finally { calmFrame = false; }
+        alias.delete(first); calmFrame = perf.now() - t0 < 45; /* もっと おそいなら、休みの せいでは なく 端末が 重い：画質の 調整に 数える */ try { f(ts); } finally { calmFrame = false; }
       });
       return first;
     };
