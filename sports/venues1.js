@@ -262,7 +262,7 @@
   // =====================================================================================
   V.bowling = function (env) {
     const L = env.L; let w = 300, h = 400, run = null, st = 'ready', bx = 0, tx = 0, ptr = null, zone = '', gest = null, last = null, anim = null, ft = 0, rest = 0, pops = [], kt = 0, keys = {}, fell = {}, spinK = 0, hold = {}, shake = 0, conf = [];
-    const Sim = S1.Bowling;
+    const Sim = S1.Bowling; let seen = null; // seen：投げている あいだ スコアの帯に 出す、投げる前の 点（結果が 先に 見えないように）
     // レーンの遠近：y = 0（手前）〜 19.5（ピンのむこう）
     function lane() { const yb = h * 0.80, yt = h * 0.2, wb = Math.min(w * 0.7, h * 0.44), wt = wb * 0.5; return { yb, yt, wb, wt, X: (x, y) => { const f = clamp(y / 19.6, 0, 1.05); return w / 2 + x / 1.05 * (wb + (wt - wb) * f); }, Y: y => { const f = clamp(y / 19.6, 0, 1.1); return h * 0.8 - (h * 0.8 - h * 0.2) * Math.pow(f, 0.78); }, S: y => { const f = clamp(y / 19.6, 0, 1.1); return (wb + (wt - wb) * f) / 1.05; } }; }
     function start() { const o = env.opts || {}; run = Sim.newRun(env.diff, env.seed, { lane: o.lane, variant: o.variant }); st = 'ready'; bx = 0; tx = 0; pops = []; anim = null; fell = {}; hud(); env.setButtons([{ id: 'posL', label: '◁ ' + L('いち', 'Move'), hold: true }, { id: 'aimL', label: '◀ ' + L('ねらい', 'Aim'), hold: true }, { id: 'aimR', label: L('ねらい', 'Aim') + ' ▶', hold: true }, { id: 'posR', label: L('いち', 'Move') + ' ▷', hold: true }, { id: 'go', label: L('なげる', 'Roll') }]); env.status(L('ボールを よこにずらして、上のほうで ねらいを決め、すばやく上へフリック！', 'Slide the ball, set the aim up the lane, then flick upward.')); }
@@ -271,7 +271,7 @@
     const laneNames = { house: ['ふつうのレーン', 'House lane'], dry: ['かわいたレーン（よく曲がる）', 'Dry lane (hooks a lot)'], oil: ['あぶらレーン（曲がりにくい）', 'Oily lane (hooks little)'] };
     function aimAng() { return (tx - bx) / Sim.PIN_Y; }
     function throwBall(v, spin) {
-      const a = aimAng(); anim = Sim.roll(run, { x: bx, ang: a, v, spin }, env.diff === 0); if (!anim) return; st = 'roll'; ft = 0; fell = {}; env.sfx('drop'); env.noise(0.25, { vol: 0.05, freq: 500 }); env.buzz(10);
+      const a = aimAng(); seen = { rolls: run.rolls.slice(), total: run.total }; anim = Sim.roll(run, { x: bx, ang: a, v, spin }, env.diff === 0); if (!anim) return; st = 'roll'; ft = 0; fell = {}; env.sfx('drop'); env.noise(0.25, { vol: 0.05, freq: 500 }); env.buzz(10);
     }
     function after() {
       const r = run.last; let msg = '';
@@ -334,9 +334,10 @@
       },
     };
     function strip(g) {
-      // スコアの帯
-      if (run.variant) { text(g, (run.variant === 'spares' ? L('のこりピンを ぜんぶ たおそう！', 'Clear the leave!') : L('ピン100本：2投で ぜんぶ たおそう', '100 pins: clear them in two balls')) + '  ' + run.total, w / 2, 24, fontPx(w, h)); }
-      const sc = run.variant ? { frames: [], next: { frame: 99 } } : C.bowlingScore(run.rolls), cw = Math.min(46, (w - 8) / 10), x0 = (w - cw * 10) / 2, fs = Math.max(9, cw * 0.28);
+      // スコアの帯（ころがっている あいだは 投げる前の まま）
+      const now = st === 'roll' && seen ? seen : run;
+      if (run.variant) { text(g, (run.variant === 'spares' ? L('のこりピンを ぜんぶ たおそう！', 'Clear the leave!') : L('ピン100本：2投で ぜんぶ たおそう', '100 pins: clear them in two balls')) + '  ' + now.total, w / 2, 24, fontPx(w, h)); }
+      const sc = run.variant ? { frames: [], next: { frame: 99 } } : C.bowlingScore(now.rolls), cw = Math.min(46, (w - 8) / 10), x0 = (w - cw * 10) / 2, fs = Math.max(9, cw * 0.28);
       sc.frames.forEach((f, i) => { const x = x0 + i * cw; rr(g, x + 1, 4, cw - 2, 40, 5); g.fillStyle = i === sc.next.frame && st !== 'over' ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.8)'; g.fill(); g.strokeStyle = i === sc.next.frame ? PAL.sun : PAL.ink; g.lineWidth = i === sc.next.frame ? 2.5 : 1; g.stroke();
         const r = f.r; let s1 = '', s2 = '', s3 = ''; if (i < 9) { if (f.strike) { s2 = 'X'; } else { if (r[0] != null) s1 = r[0] === 0 ? '-' : String(r[0]); if (r[1] != null) s2 = f.spare ? '/' : r[1] === 0 ? '-' : String(r[1]); } } else { const m = rr2(r); s1 = m[0]; s2 = m[1]; s3 = m[2]; }
         const xs = i < 9 ? [x + cw * 0.62, x + cw * 0.86] : [x + cw * 0.4, x + cw * 0.62, x + cw * 0.86]; const ss = i < 9 ? [s1, s2] : [s1, s2, s3]; ss.forEach((s, k) => { if (s) text(g, s, xs[k], 13, fs, { color: PAL.ink, stroke: false }); }); if (f.cum != null) text(g, String(f.cum), x + cw / 2, 32, fs + 1, { color: PAL.ink, stroke: false }); });

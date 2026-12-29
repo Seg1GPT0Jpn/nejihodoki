@@ -46,6 +46,7 @@
   // ディスクドッグ・フリスビーゴルフ
   // =====================================================================================
   V.disc3d = function (env0, st) {
+    let now = null;
     const env = only(env0, () => false), v = V.disc(env), golf = (env.opts || {}).variant === 'golf'; let w = 300, h = 400, joy = 0, cam = 0, pst = ''; prep(st); const st0 = v.start, r0 = v.resize;
     v.start = () => { const r = rnd(golf ? 57 : 13), pr = [], D = golf ? 170 : 100; clouds(pr, r, -150); for (let i = 0; i < (golf ? 46 : 26); i++) { const s = i % 2 ? 1 : -1, z = 4 - r() * D; pr.push([i % 4 === 3 ? 'bush' : i % 7 === 5 ? 'rock' : 'palm', s * ((golf ? 9 : 17) + r() * 14 - z * (golf ? 0.04 : 0.1)), 0, z, r() * 6, 0.9 + r() * 0.8]); } for (const s of [-1, 1]) pr.push(['hut', s * 13, 0, -7, -s * 0.5, 1.3], ['bunting', s * 9, 3.3, -4, -s * 0.3, 1.1]); st.load({ day: golf ? 'dusk' : 'noon', ground: T.meadow({ w: golf ? 40 : 46, d: D + 14 }), props: pr }); joy = 0; cam = 0; st0(); };
     v.resize = (a, b) => { w = a; h = b; r0(a, b); }; v.gl = true; const P3 = q => [q.x, q.h == null ? 0 : q.h, -q.z];
@@ -66,7 +67,8 @@
       if (q.pre) { q.pre.forEach((p, i) => { if (i % 3 === 0) st.put('ball', yawM(P3(p), 0, 0.06 + p.z * 0.0022), { tint: '#ffffff', emis: 0.7 }); }); const e = q.pre[q.pre.length - 1]; st.put('disk', yawM([e.x, 0.03, -e.z], 0, 1.1), { tint: '#ffd24d', emis: 0.5 }); }
       const tall = w < h, far = golf ? run.d : 34, go = fly || dn ? clamp(D.z - (golf ? 13 : 16), 0, 90) : 0; cam = lerp(cam, go, 1 - Math.exp(-dt * (go > cam ? 2.6 : 7))); const fx = fly || dn ? D.x * 0.6 : 0;
       st.look({ p: [fx * 0.5 + 0.9, (tall ? 3.5 : 2.75) + cam * 0.02, (tall ? 5.6 : 4.4) - cam], at: [fx, 0.9, -Math.min(far, 14) - cam], fov: tall ? 0.66 : 0.64 }, dt, 6); st.render(q.kt, { p: [fx, 0.5, -cam - 3], r: 13 }); st.adapt(dt * 1000);
-      const L = env.L; if (golf) plate(g, L('ホール ', 'Hole ') + (run.hole + 1) + '  ' + L('パー', 'Par ') + run.holes[Math.min(run.hole, run.holes.length - 1)].par + '  ' + (run.strokes + 1) + L('投め', ' throw'), w, h, L('のこり ', '') + Math.round(run.d) + L('m　てん ', 'm  Pts ') + run.total); else plate(g, L('てん ', 'Pts ') + run.total + '   ' + Math.min(run.i + 1, S1.Disc.N) + '/' + S1.Disc.N, w, h);
+      if (!fly || !now) now = { total: run.total, i: run.i, d: run.d, strokes: run.strokes }; // 飛んでいる あいだは 投げる前の まま
+      const L = env.L; if (golf) plate(g, L('ホール ', 'Hole ') + (run.hole + 1) + '  ' + L('パー', 'Par ') + run.holes[Math.min(run.hole, run.holes.length - 1)].par + '  ' + (now.strokes + 1) + L('投め', ' throw'), w, h, L('のこり ', '') + Math.round(now.d) + L('m　てん ', 'm  Pts ') + now.total); else plate(g, L('てん ', 'Pts ') + now.total + '   ' + Math.min(now.i + 1, S1.Disc.N) + '/' + S1.Disc.N, w, h);
       if (tgt && q.st === 'ready') { const p = st.project([0, 4.6, -run.d]); if (p) text(g, Math.round(run.d) + 'm', p.x, Math.max(70, p.y), unit(w, h) * 0.95, { color: '#ffd24d' }); } if (q.gest) stroke(g, q.gest.pts); popsOn(g, q.pops, w, h, 0.4);
     };
     return v;

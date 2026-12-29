@@ -265,6 +265,26 @@ async function twopTest(env) {
   const sv = await p.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), SAVE); check('two-player games do not change the stars', !sv || !sv.b || !sv.b.archery, sv); await s.close();
 }
 
+// 点の 表示は、ボールや 矢が 着くまで 投げる前の まま（計算は 投げた 瞬間に 終わっているので、うっかり 先に 出しやすい）
+async function secretTest(env) {
+  console.log('2e. the score on screen does not change while the ball is still moving');
+  {
+    const s = await open(env, { vp: 'ip12', seed: { [SAVE]: RICH } }), p = s.page;
+    for (const [id, o] of [['bowling', {}], ['bowling', { opts: { variant: 'pins100' } }], ['hoops', {}], ['disc', {}], ['disc', { opts: { variant: 'golf' } }], ['archery', {}]]) {
+      const r = await p.evaluate(async ([id, o]) => {
+        __sports.closeOv(); __sports.startSport(Object.assign({ id, diff: 1, players: 1, practice: true }, o)); const v = __sports.venue; let log = []; const P = CanvasRenderingContext2D.prototype, o0 = P.fillText; const cv = document.createElement('canvas'); cv.width = 390; cv.height = 700; const g = cv.getContext('2d');
+        const shot = () => { log = []; P.fillText = function (t) { log.push(String(t)); return o0.apply(this, arguments); }; try { v.draw(g, 0.001); } finally { P.fillText = o0; } return log.filter(t => /\d|^[X\/×-]$/.test(t)).join('|'); };
+        const fly = () => /^(roll|fly)$/.test(v.view ? v.view().st : v.state);
+        for (let i = 0; i < 90; i++) v.update(1 / 30);
+        if (id === 'archery') { v.key('Space', true); for (let i = 0; i < 30; i++) v.update(1 / 30); } const before = shot(); let n = 0, bad = null;
+        if (id === 'archery') v.key('Space', false); else if (id === 'hoops') v.shoot({ v: 8, ang: 0.9, pitch: 0.9, yaw: 0 }); else v.key('Space', true);
+        while (fly() && n < 400) { if (n % 9 === 2) { const t = shot(); if (t !== before && !bad) bad = t; } n++; v.update(1 / 60); } return { n, before, bad, after: shot() };
+      }, [id, o]);
+      check(id + (o.opts ? ' ' + o.opts.variant : '') + ': nothing is given away in flight', r.n > 3 && !r.bad && r.after !== r.before, r);
+    }
+    await s.close();
+  }
+}
 async function airTest(env) {
   console.log('4b. air events: glider, formation skydive, balloon duel');
   for (const lang of ['ja', 'en']) {
@@ -319,7 +339,7 @@ async function layoutTest(env) {
   const srv = await server.start(); const browser = await B.launch();
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now(); const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { hub: hubTest, sports: sportsTest, golf: golfTest, golf3d: golf3dTest, thumb: thumbTest, skate: skateTest, box: boxTest, volley: volleyTest, three: threeTest, variants: variantsTest, variants2: variants2Test, avatar: avatarTest, island: islandTest, touch: touchTest, twop: twopTest, flight: flightTest, air: airTest, english: englishTest, layouts: layoutTest };
+  const all = { hub: hubTest, sports: sportsTest, golf: golfTest, golf3d: golf3dTest, thumb: thumbTest, skate: skateTest, box: boxTest, volley: volleyTest, three: threeTest, variants: variantsTest, variants2: variants2Test, secret: secretTest, avatar: avatarTest, island: islandTest, touch: touchTest, twop: twopTest, flight: flightTest, air: airTest, english: englishTest, layouts: layoutTest };
   for (const [name, f] of Object.entries(all)) { if (only && !only.includes(name)) continue; try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); } }
   await browser.close(); await srv.close();
   const fail = results.filter(r => !r.ok).length;
