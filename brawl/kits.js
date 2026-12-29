@@ -926,7 +926,7 @@
   for (const id of Object.keys(NRM2)) { const ov = CH[id].kit.ov = CH[id].kit.ov || {}; for (const part of NRM2[id].split(' ')) { const [k, c] = part.split('='); ov[k] = Object.assign({}, ov[k], RC(c, k)); } CH[id].rem = 2; }
 
   // 通常技のリメイクのあとの強さの調整（おもちゃごとの pw のかけ算）
-  const PWADJ = {"ninja":1.25,"wiz":1.217,"cat":1.156,"bear":0.811,"tank":0.919,"penguin":0.861,"crab":1.052,"jack":0.777,"giraffe":0.746,"robo":0.993,"duck":0.994,"tin":1.045,"top":1.034,"ball":1.048,"snail":1.087,"kaiju":0.977,"samurai":1.053,"balloon":0.992,"rocketon":1.127,"stapler":1.07,"void":1.01,"bomb":0.969,"magnet":0.936,"plaster":0.88,"prism":1.057,"sand":1.045,"shroom":1.052,"pinball":1.029,"cham":1.031,"patrol":0.973,"pumper":1.031,"sonar":1.036,"paper":0.959,"keys":0.942,"mirror":0.945,"camp":1.055,"kite":0.898,"ghost":0.869,"thunder":1.15,"door":1.031,"snow":1.034,"stamp":0.944,"sushi":0.84,"reed":1.04,"riff":0.95}; // @PWADJ
+  const PWADJ = {"ninja":1.25,"wiz":1.217,"cat":1.156,"bear":0.811,"tank":0.919,"penguin":0.861,"crab":1.052,"jack":0.777,"giraffe":0.746,"robo":0.993,"duck":0.994,"tin":1.045,"top":1.034,"ball":1.048,"snail":1.087,"kaiju":0.977,"samurai":1.053,"balloon":0.992,"rocketon":1.127,"stapler":1.07,"void":1.01,"bomb":0.969,"magnet":0.936,"plaster":0.88,"prism":1.057,"sand":1.045,"shroom":1.052,"pinball":1.029,"cham":1.031,"patrol":0.973,"pumper":1.031,"sonar":1.036,"paper":0.959,"keys":0.942,"mirror":0.945,"camp":1.055,"kite":0.898,"ghost":0.869,"thunder":1.15,"door":1.031,"snow":1.034,"stamp":0.944,"sushi":0.84,"reed":1.04,"riff":0.95,"unana":0.95}; // @PWADJ
   for (const id of Object.keys(PWADJ)) CH[id].kit.pw = +(CH[id].kit.pw * PWADJ[id]).toFixed(3);
 
   // はじめの18人の並び（ボスの junk は入れない）
