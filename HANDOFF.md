@@ -115,6 +115,7 @@
 - デバッグモード（オーナーだけ、2026-12-25）: プロフィールで、オーナーの Google アカウントのときだけ「デバッグモードにする（全クリア）」が出る。中身は `common/i18n.js` の先頭（`KoboDebugMode`）。オンの間は `localStorage` を `kobodbg::` つきの別の保存場所へ向けかえるので、ふつうの記録には触らない。年れい・勉強ガード・言語・音などは本物のまま（勉強ガードはそのまま効く）。同期・ランキング・公開プロフィール・フレンド・まなびのリーグ・データ削除は止まる。照合は 16 ビットの印だけで、メールアドレスはリポジトリに書かない。全クリアの中身は `common/clear-saves.json`（`node tools/build-clear-saves.js` で作る）。**ステージ・キャラ・実績を足したら作り直す**（`tools/tests/unit/clear-saves.test.js` が見つける）。新しいゲームは `tools/build-clear-saves.js` の `B` に1つ足す。試験: `tools/tests/debugmode-play.js`。
 
 - brawl ゲスト参戦（2026-12-29）: ほかのゲームから8人（`kits.js` の `from:` つき。pip/usapip/pafu/takt/dott/unana/kinta/gatan）で58人。新しい技は `engine.js` の defineProj orbit・beat・laser・drone・uki・cargo・tare と defineKind swap・inhale・slip。ゲストのいる試合は、もとのゲームの曲（`GUEST_TUNE`）。`NETV`=8。強さは全員 25〜75%（`brawl-engine.test.js` の総当たり）。
+- brawl 星わたりの なかま（198）: `kits.js` の tomori ponpo yomu katatsu hika hoshiou torch（65人）。技は `engine.js` の「ゲスト（ぐるぐる星わたりの なかま）」と RK の stairs burner gravwell loop zigzag。曲「おおあばれ」43曲＝`tools/bgm/songs3.py`（もとの 編成＋たたかいの リズム）、選ぶのは 対戦の 設定の `selBgm`（save.set.bgm）。
 
 - 場面の曲（2026-12-29）: `KoboTunes.scene('使う曲の名まえ', () => 名まえ)` をページで呼ぶと、`data-tune` の曲のかわりに場面の曲が流れる（'' ならいつもの曲、null なら静か）。はじめの引数はテストとミュージックの一覧（`music/list.js` の GAMES）が使う。譜面は `tools/bgm/songs2.py`（型 ST＋旋律）。大乱闘はステージごと（`STAGE_TUNE`）、ぱふは世界ごと（`PUFF_TUNE`）、星わたりは2つめ・4つめのしごと（`show.js` の ALT）。
 

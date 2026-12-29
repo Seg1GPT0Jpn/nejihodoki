@@ -755,7 +755,7 @@
   B1('hika', { from: 'galaxy', name: T2('星のたね ヒカ', 'Glim the Star Seed'), short: T2('ヒカ', 'Glim'), tag: T2('ピンチほど まぶしい', 'Brighter in a pinch'),
     desc: T2('「ぐるぐる星わたり」から さんせん。とても ちいさい 星のたね。下とくぎの ひかりは、ダメージが たまっているほど 大きく 強くなる。なげた たねは、おちた ところで 芽を 出して まちぶせる。', 'From "Round and Round the Stars". A very small star seed. The more damage it has taken, the bigger and stronger its down-special glow. Thrown seeds sprout where they land and lie in wait.'),
     color: '#ffd24a', color2: '#58b85c', w: 26, h: 40, weight: 64, run: 4.5, acc: 0.7, air: 3.5, aacc: 0.32, jump: 11.6, dj: 11.0, grav: 0.45, fall: 7.0, ff: 10.6, jmax: 3, stats: { speed: 5, power: 2, weight: 1, reach: 1, recov: 5 }, arch: 'rush', sig: 'pinch-glow', ul: { w: 10 },
-    kit: { tpl: 'swift', pw: 1.04, fx: 'kick', ov: { jab: { hb: [[16, -18, 30, -18, 12]] }, ftilt: { hb: [[14, -16, 44, -16, 13]] }, utilt: { hb: [[-12, -38, 12, -50, 15]] }, fsmash: { hb: [[16, -18, 48, -20, 18]] }, nair: { a: 14 } } },
+    kit: { tpl: 'swift', pw: 1.08, fx: 'kick', ov: { jab: { hb: [[16, -18, 30, -18, 12]] }, ftilt: { hb: [[14, -16, 44, -16, 13]] }, utilt: { hb: [[-12, -38, 12, -50, 15]] }, fsmash: { hb: [[16, -18, 48, -20, 18]] }, nair: { a: 14 } } },
     sp: {
       N: sp({ kind: 'proj', fx: 'cast', s: 9, a: 1, t: 30, proj: { sp: 5.2, vy: -4.8, g: 0.3, r: 8, life: 90, dmg: 5, bkb: 14, kbg: 13, ang: 84, kind: 'seedling' } }),
       S: sp({ kind: 'dash', fx: 'dash', s: 7, a: 11, t: 34, v: 11.0, dmg: 6, bkb: 15, kbg: 18, ang: 48, hb: [[-4, -18, 14, -18, 15]] }),
@@ -926,7 +926,7 @@
   for (const id of Object.keys(NRM2)) { const ov = CH[id].kit.ov = CH[id].kit.ov || {}; for (const part of NRM2[id].split(' ')) { const [k, c] = part.split('='); ov[k] = Object.assign({}, ov[k], RC(c, k)); } CH[id].rem = 2; }
 
   // 通常技のリメイクのあとの強さの調整（おもちゃごとの pw のかけ算）
-  const PWADJ = {"ninja":1.25,"wiz":1.217,"cat":1.156,"bear":0.811,"tank":0.919,"penguin":0.861,"crab":1.052,"jack":0.777,"giraffe":0.746,"robo":0.993,"duck":0.994,"tin":1.045,"top":1.034,"ball":1.048,"snail":1.087,"kaiju":0.977,"samurai":1.053,"balloon":0.992,"rocketon":1.127,"stapler":1.07,"void":1.01,"bomb":0.969,"magnet":0.936,"plaster":0.88,"prism":1.057,"sand":1.045,"shroom":1.052,"pinball":1.029,"cham":1.031,"patrol":0.973,"pumper":1.031,"sonar":1.036,"paper":0.959,"keys":0.942,"mirror":0.945,"camp":1.055,"kite":0.898,"ghost":0.869,"thunder":1.15,"door":1.031,"snow":1.034,"stamp":0.944,"sushi":0.84,"reed":1.04}; // @PWADJ
+  const PWADJ = {"ninja":1.25,"wiz":1.217,"cat":1.156,"bear":0.811,"tank":0.919,"penguin":0.861,"crab":1.052,"jack":0.777,"giraffe":0.746,"robo":0.993,"duck":0.994,"tin":1.045,"top":1.034,"ball":1.048,"snail":1.087,"kaiju":0.977,"samurai":1.053,"balloon":0.992,"rocketon":1.127,"stapler":1.07,"void":1.01,"bomb":0.969,"magnet":0.936,"plaster":0.88,"prism":1.057,"sand":1.045,"shroom":1.052,"pinball":1.029,"cham":1.031,"patrol":0.973,"pumper":1.031,"sonar":1.036,"paper":0.959,"keys":0.942,"mirror":0.945,"camp":1.055,"kite":0.898,"ghost":0.869,"thunder":1.15,"door":1.031,"snow":1.034,"stamp":0.944,"sushi":0.84,"reed":1.04,"riff":0.95}; // @PWADJ
   for (const id of Object.keys(PWADJ)) CH[id].kit.pw = +(CH[id].kit.pw * PWADJ[id]).toFixed(3);
 
   // はじめの18人の並び（ボスの junk は入れない）
