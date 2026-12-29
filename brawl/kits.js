@@ -731,7 +731,7 @@
   B1('yomu', { from: 'galaxy', name: T2('ほんのむし ヨム', 'Page the Bookworm'), short: T2('ヨム', 'Page'), tag: T2('相手の わざを よんで まねる', 'Reads and copies shots'),
     desc: T2('「ぐるぐる星わたり」から さんせん。とくぎボタンで、いちばん近い相手の 飛び道具を その場で よんで まねる。飛び道具を もたない相手には 手紙を とばす。あつい本で ドンとたたき、ページに かくれて 消える。', 'From "Round and Round the Stars". Special reads the nearest rival and copies their projectile on the spot; against rivals without one it sends a letter. Slams with a thick book and slips away between the pages.'),
     color: '#9bd07a', color2: '#4a2f78', w: 40, h: 50, weight: 88, run: 2.6, acc: 0.44, air: 2.9, aacc: 0.23, jump: 10.0, dj: 9.8, grav: 0.42, fall: 7.8, ff: 11.8, jmax: 2, stats: { speed: 2, power: 3, weight: 2, reach: 3, recov: 3 }, arch: 'trick', sig: 'read-and-copy', ul: { w: 6 },
-    kit: { tpl: 'zoner', pw: 1.18, sp: 1.0, ov: { ftilt: { hb: [[20, -30, 58, -26, 16]] }, utilt: { hb: [[-22, -52, 30, -70, 19]] }, dsmash: { hb: [[32, -10, 58, -10, 18], [-40, -10, -66, -10, 18]] }, bair: { reach: 1.4 } } },
+    kit: { tpl: 'zoner', pw: 1.09, sp: 1.0, ov: { ftilt: { hb: [[20, -30, 58, -26, 16]] }, utilt: { hb: [[-22, -52, 30, -70, 19]] }, dsmash: { hb: [[32, -10, 58, -10, 18], [-40, -10, -66, -10, 18]] }, bair: { reach: 1.4 } } },
     sp: {
       N: sp({ kind: 'copy', cp: 0.95, fx: 'cast', s: 13, a: 1, t: 38, hb: [], proj: { sp: 8.4, vy: -0.6, g: 0.02, r: 10, life: 56, dmg: 5, bkb: 11, kbg: 12, ang: 40, kind: 'letter' } }),
       S: sp({ kind: 'melee', fx: 'lid', s: 14, a: 5, t: 44, dmg: 11, bkb: 21, kbg: 28, ang: 50, hb: [[24, -58, 58, -12, 20]] }),
@@ -926,7 +926,7 @@
   for (const id of Object.keys(NRM2)) { const ov = CH[id].kit.ov = CH[id].kit.ov || {}; for (const part of NRM2[id].split(' ')) { const [k, c] = part.split('='); ov[k] = Object.assign({}, ov[k], RC(c, k)); } CH[id].rem = 2; }
 
   // 通常技のリメイクのあとの強さの調整（おもちゃごとの pw のかけ算）
-  const PWADJ = {"ninja":1.25,"wiz":1.217,"cat":1.156,"bear":0.811,"tank":0.919,"penguin":0.861,"crab":1.052,"jack":0.777,"giraffe":0.746,"robo":0.993,"duck":0.994,"tin":1.045,"top":1.034,"ball":1.048,"snail":1.087,"kaiju":0.977,"samurai":1.053,"balloon":0.992,"rocketon":1.127,"stapler":1.07,"void":1.01,"bomb":0.969,"magnet":0.936,"plaster":0.88,"prism":1.057,"sand":1.045,"shroom":0.974,"pinball":1.029,"cham":1.031,"patrol":0.973,"pumper":1.031,"sonar":1.036,"paper":0.959,"keys":0.942,"mirror":0.945,"camp":1.055,"kite":0.898,"ghost":0.869,"thunder":1.065,"door":1.031,"snow":1.034,"stamp":0.944,"sushi":0.84}; // @PWADJ
+  const PWADJ = {"ninja":1.25,"wiz":1.217,"cat":1.156,"bear":0.811,"tank":0.919,"penguin":0.861,"crab":1.052,"jack":0.777,"giraffe":0.746,"robo":0.993,"duck":0.994,"tin":1.045,"top":1.034,"ball":1.048,"snail":1.087,"kaiju":0.977,"samurai":1.053,"balloon":0.992,"rocketon":1.127,"stapler":1.07,"void":1.01,"bomb":0.969,"magnet":0.936,"plaster":0.88,"prism":1.057,"sand":1.045,"shroom":1.052,"pinball":1.029,"cham":1.031,"patrol":0.973,"pumper":1.031,"sonar":1.036,"paper":0.959,"keys":0.942,"mirror":0.945,"camp":1.055,"kite":0.898,"ghost":0.869,"thunder":1.15,"door":1.031,"snow":1.034,"stamp":0.944,"sushi":0.84,"reed":1.04}; // @PWADJ
   for (const id of Object.keys(PWADJ)) CH[id].kit.pw = +(CH[id].kit.pw * PWADJ[id]).toFixed(3);
 
   // はじめの18人の並び（ボスの junk は入れない）

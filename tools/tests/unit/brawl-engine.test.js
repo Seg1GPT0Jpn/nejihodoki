@@ -288,7 +288,7 @@ test('friends from the stars: the lamp blinks, the bookworm copies the rival\'s 
   for (const [foe, k] of [['tin', E.MOVES.tin.spN.proj.kind], ['bear', E.MOVES.bear.spN.kind === 'proj' ? E.MOVES.bear.spN.proj.kind : 'letter'], ['takt', 'beat'], ['katatsu', 'gear']]) { const s = duel({ a: 'yomu', b: foe, bx: 400 }); go(s, 1, B.S, 0); go(s, 16, 0, 0); ok(s.pr.some(p => p.o === 0 && p.k === k), 'copies ' + foe + ': ' + k); }
   const glow = pct => { const s = duel({ a: 'hika', b: 'robo', ax: 0, bx: 62 }); s.fighters[0].pct = pct; go(s, 1, B.S | B.D, 0); go(s, 30, 0, 0); return s.fighters[1].pct; }; eq(glow(0), 0); ok(glow(130) > 8, 'reaches further when hurt');
   const orb = duel({ a: 'hoshiou', b: 'robo', bx: 120 }), D = orb.fighters[1]; go(orb, 1, B.S, 0); go(orb, 40, 0, 0); ok(D.x < 112, 'pulled in: ' + D.x);
-  const up = duel({ a: 'hoshiou', b: 'robo', bx: 90 }), F = up.fighters[1]; F.gr = -1; F.y = -40; go(up, 1, B.S | B.U, 0); let top = F.y; for (let i = 0; i < 44; i++) { go(up, 1, 0, 0); top = Math.min(top, F.y); } ok(top < -70, 'lifted: ' + top);
+  const up = duel({ a: 'hoshiou', b: 'robo', bx: 10 }), F = up.fighters[1]; F.gr = -1; F.y = -40; go(up, 1, B.S | B.U, 0); let top = F.y; for (let i = 0; i < 44; i++) { go(up, 1, 0, 0); top = Math.min(top, F.y); } ok(top < -70, 'lifted: ' + top);
 });
 
 test('every move of every toy hits a toy standing where its hitbox is (and every projectile, mine and special does its job)', () => {

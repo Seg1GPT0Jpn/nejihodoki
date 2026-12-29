@@ -670,7 +670,7 @@
   RK('gravwell', { tick(st, f, C, m, fr, cx) { // 重さの うず：ゆっくり まっすぐ のぼり、近くの相手も いっしょに 引きあげる
     cx.free = true; if (fr === m.s) { f.gr = -1; f.ffl = false; }
     if (fr >= m.s && fr < m.s + m.a) { cx.grav = 0; f.vy = -m.rv * Math.min(1, (fr - m.s + 1) / 10); steer(f, cx.ax * m.dv, 0.12);
-      for (const F of st.fighters) { if (F.i === f.i || (st.tm && st.tm[F.i] === st.tm[f.i]) || ['dead', 'out', 'rez', 'held', 'grab', 'ledge'].indexOf(F.s) >= 0 || F.inv > 0) continue; const dx = f.x - F.x, d = hyp(dx, f.y - F.y); if (d < m.rad && d > 1) { F.vx = clamp(rd(F.vx + dx / d * 0.5), -6, 6); if (F.gr < 0) F.vy = clamp(rd(F.vy - 0.55), -m.rv, 9); } } } } });
+      for (const F of st.fighters) { if (F.i === f.i || (st.tm && st.tm[F.i] === st.tm[f.i]) || ['dead', 'out', 'rez', 'held', 'grab', 'ledge'].indexOf(F.s) >= 0 || F.inv > 0) continue; const dx = f.x - F.x, d = hyp(dx, f.y - F.y); if (d < m.rad && d > 1) { F.vx = clamp(rd(F.vx + dx / d * 0.5), -6, 6); if (F.gr >= 0 && d < m.rad * 0.7 && (F.s === 'free' || F.s === 'lag')) { F.gr = -1; F.vy = -2.5; } if (F.gr < 0) F.vy = clamp(rd(F.vy - 0.55), -m.rv, 9); } } } } });
   RK('loop', { hz: true, tick(st, f, C, m, fr, cx) { // ちゅうがえり：大きな わを えがいて、もとの 高さより 上へ
     cx.free = true; const k = ksOf(f), T = fr - m.s;
     if (T === 0) { f.gr = -1; f.ffl = false; const t = ledgeAim(st, f, C); k.dx = cx.ax || (Math.abs(t.hx - f.x) > 20 ? sgn(t.hx - f.x) : f.face); k.lx = 0; k.ly = 0; f.face = k.dx; }
