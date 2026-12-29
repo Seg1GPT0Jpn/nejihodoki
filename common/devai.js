@@ -49,14 +49,15 @@
   }
   function code(d) { return d == null || Math.abs(d - CUT) < UNSURE ? 'u' : d > CUT ? 'y' : 'n'; }
   function ask(b) {
-    if (!on()) return Promise.resolve(null);
+    if (!on() || b.lang === 'en') return Promise.resolve(null);
     var t = 0, late = new Promise(function (res) { t = setTimeout(function () { res(null); }, b.ms || 10000 + 10000 * b.items.length); });
     var work = chain.then(function () { return warm(); }).then(function (ok) { if (!ok) return null; var out = [], i = 0; return (function next() { if (i >= b.items.length) return out; var it = b.items[i++]; return raw(eng, it.n, b.q, b.lang, it.f).then(function (d) { out.push(code(d)); return next(); }); })(); }).catch(function () { return null; });
     chain = work.then(function () {}); return Promise.race([work, late]).then(function (r) { clearTimeout(t); return r; });
   }
   function drop() { var w = eng; eng = null; put(KEY, null); tell(''); return Promise.resolve(w || build()).then(function (x) { return Promise.resolve(w ? x.exit() : 0).catch(function () {}).then(function () { return x.cacheManager.clear(); }); }).catch(function () {}); }
   function mount(host, lang) {
-    if (!host || !able()) return; var L = function (ja, en) { return lang === 'en' ? en : ja; };
+    if (!host || !able() || lang === 'en') return; // 日本語むけの AI。英語は まちがいが 多く、出さない
+    var L = function (ja, en) { return lang === 'en' ? en : ja; };
     host.innerHTML = '<div style="border-top:1px solid var(--kb-line);margin-top:8px;padding-top:8px;text-align:left"><b></b><p class="note" id="devNote" role="status" style="text-align:left;font-size:12px"></p><button type="button" class="kb-btn ghost" id="devBtn" style="width:100%"></button></div>';
     host.querySelector('b').textContent = L('スマホ・PCの中で動くAI（ためし中）', 'AI that runs on this device (trial)'); var note = host.querySelector('#devNote'), btn = host.querySelector('#devBtn');
     var draw = watch = function () {
