@@ -196,6 +196,21 @@ async function netTest(env) {
   await p.evaluate(() => { __netMode = 'off'; }); await p.fill('#fText', '宇宙人が乗ってきそう？'); await p.click('#fSend'); await p.waitForFunction(() => !__akin.flip.busy && /へっていない/.test(document.getElementById('fSay').textContent)); check('when the AI cannot be reached the question is free', (await n()) === 1, await say());
   await p.evaluate(() => { __netMode = 'ok'; __akin.go('title'); }); await p.click('#mMulti'); check('the choice is remembered', await p.isChecked('#netOn'), null); await p.click('#bStart'); await p.fill('#mText', '宇宙人と友だちになれそう？'); await p.click('#mSendB'); await p.waitForFunction(() => __akin.multi.m.log.length === 1); const a = await p.evaluate(() => __akin.multi.m.log[0].a); check('all three answer a free question', a.join() === 'はい。,いいえ。,場合による。', a); await shot(p, '09d-multi'); check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors); await s.close();
 }
+// 本物の AI（731MB）は 試験では とってこない：同じ 形の 返事を する 代わりを 入れる
+const FAKE_DEV = () => { window.__dev = { load: 0, ask: [], clear: 0, exit: 0 }; const D = window.__dev; KoboDevAI._engine(() => ({ cacheManager: { clear: async () => { D.clear++; } }, exit: async () => { D.exit++; }, loadModelFromUrl: async (u, o) => { D.load++; if (window.__devMode === 'bad') throw new Error('no memory'); o.progressCallback({ loaded: 50, total: 100 }); await new Promise(r => setTimeout(r, 400)); o.progressCallback({ loaded: 100, total: 100 }); },
+  createCompletion: async o => { D.ask.push(o.prompt); return { choices: [{ logprobs: { top_logprobs: [/友だち/.test(o.prompt) ? { 'はい': -0.1, 'いいえ': -3 } : /五分五分/.test(o.prompt) ? { 'はい': -0.7, 'いいえ': -0.7 } : { 'はい': -4, 'いいえ': -0.1 }] } }] }; } })); };
+async function devTest(env) {
+  console.log('9e. the AI on the device: nothing until the button, progress, answers, unsure = free, removal, failure and crash are safe');
+  const s = await open(env), p = s.page; await p.evaluate(FAKE_DEV); await p.click('#mFlip'); const note = () => text(p, '#devNote'), say = () => text(p, '#fSay'), n = () => p.evaluate(() => __akin.flip.R.count); check('nothing is loaded before the button, and the size is told', (await p.evaluate(() => __dev.load)) === 0 && /731MB/.test(await note()), await note());
+  await p.evaluate(() => { __devMode = 'bad'; }); await p.click('#devBtn'); await p.waitForFunction(() => /動きませんでした/.test(document.getElementById('devNote').textContent)); check('a failure is told and stays off', !(await p.evaluate(() => KoboDevAI.on())), null);
+  await p.evaluate(() => { __devMode = ''; }); await p.click('#devBtn'); await p.waitForFunction(() => /50%/.test(document.getElementById('devNote').textContent)); await p.waitForFunction(() => KoboDevAI.on()); check('ready after the download', /使えます/.test(await note()), await note()); await shot(p, '09e-dev');
+  await p.click('.tcard[data-id="animals"]'); const ask = async t => { await p.fill('#fText', t); await p.click('#fSend'); await p.waitForFunction(() => !__akin.flip.busy); await p.waitForTimeout(80); }; await ask('宇宙人と友だちになれそう？'); check('it answers and the question counts', /はい/.test(await say()) && (await n()) === 1, await say());
+  await ask('宇宙人が五分五分で乗ってきそう？'); check('an unsure answer is free', (await n()) === 1 && /へっていない/.test(await say()), await say());
+  await p.evaluate(() => __akin.go('title')); await p.click('#mMulti'); await p.click('#bStart'); await p.fill('#mText', '宇宙人と友だちになれそう？'); await p.click('#mSendB'); await p.waitForFunction(() => __akin.multi.m.log.length === 1); check('いっぺんに uses it too', await p.evaluate(() => /はい/.test(__akin.multi.m.log[0].a[0])), null);
+  await p.evaluate(() => __akin.go('title')); await p.click('#mFlip'); await p.click('#devBtn'); await p.waitForFunction(() => __dev.clear === 1); check('it can be removed', !(await p.evaluate(() => KoboDevAI.on())) && /731MB/.test(await note()), await note());
+  await p.evaluate(() => { window.addEventListener('pagehide', () => { localStorage['kobo.devai'] = '1'; localStorage['kobo.devai.try'] = '1'; }); }); await p.reload(); await p.click('#mFlip'); check('after a crash while loading it is off and says so', !(await p.evaluate(() => KoboDevAI.on())) && /ページが止まった/.test(await note()), await note());
+  check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors); await s.close();
+}
 async function freeTest(env) {
   console.log('9c. reverse mode: free questions understood on the device');
   const s = await open(env), p = s.page; await p.click('#mFlip'); await p.click('.tcard[data-id="animals"]'); const say = () => text(p, '#fSay'), n = () => p.evaluate(() => __akin.flip.R.count), ask = async t => { await p.fill('#fText', t); await p.click('#fSend'); await p.waitForFunction(() => !__akin.flip.busy); await p.waitForTimeout(40); };
@@ -379,7 +394,7 @@ async function layoutsTest(env) {
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now();
   const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, number: numberTest, undo: undoTest, idk: idkTest, custom: customTest, theme: themeTest, big: bigTest, any: anyTest, multi: multiTest, free: freeTest, net: netTest, noise: noiseTest, learn: learnTest, contra: contraTest, resume: resumeTest, duo: duoTest, keys: keysTest, flip: flipTest, english: englishTest, layouts: layoutsTest };
+  const all = { first, number: numberTest, undo: undoTest, idk: idkTest, custom: customTest, theme: themeTest, big: bigTest, any: anyTest, multi: multiTest, free: freeTest, net: netTest, dev: devTest, noise: noiseTest, learn: learnTest, contra: contraTest, resume: resumeTest, duo: duoTest, keys: keysTest, flip: flipTest, english: englishTest, layouts: layoutsTest };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

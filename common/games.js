@@ -1148,6 +1148,8 @@
         'kusoge.akin.howto': 'あそびかたを見た（\'1\'）',
         'kobo.ai': 'ブラウザの中のAI（パソコンの Chrome）と自由に話す（\'1\'＝使う）。ワードウルフとあてっこで共通。この端末だけ（同期しない・送らない）',
         'kobo.netai': 'ネットのAI（Cloudflare Workers AI）を使う（\'1\'＝使う。はじめはオフ）。ワードウルフとあてっこで共通。この端末だけ',
+        'kobo.devai': '端末の中で動くAIを使う（\'1\'＝ダウンロードずみで使う / \'x\'＝読みこみ中にページが止まったのでオフ）。この端末だけ',
+        'kobo.devai.try': '端末の中のAIの読みこみ中のしるし（すめば消える）',
       },
       // counters, per-mode tallies and bests only grow (max; the fewest-questions best is the smallest positive one); settings are a whole value (newest)
       sync: {
