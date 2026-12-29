@@ -84,6 +84,10 @@ main a { color: var(--kb-accent-text); font-weight: 800; }
 <li><b>プレイ回数</b>：「人気」の欄のために、ゲームごと・週ごとの回数を1つ増やすだけの送信をします（<code>kbPlays</code>）。だれが遊んだかは記録しません。</li>
 <li><b>オンライン対戦</b>：対戦中だけ、Realtime Database に匿名の uid・ニックネーム・点数・位置を置きます（<code>vs/*</code>、<code>hole/*</code>）。試合が終わると消します（全員が同時に切れたときは、少し残ることがあります）。</li>
 </ul>
+<h3>ネットのAI（Cloudflare Workers AI）に送るもの</h3>
+<ul>
+<li>「あてっこ」と「ワードウルフ」で<b>「ネットのAI」をオンにしたときだけ</b>、打った文・そのときのお題・ゲームの中の発言を、答えを作るために Cloudflare のサーバーへ送ります。ニックネームや記録、アカウントは送りません。このサイトは送られた文を保存しません。Cloudflare は文をAIの学習に使わないとしています。使いすぎを防ぐため、IPアドレスごとの回数を一時的に数えます。名前・住所・電話番号などは書かないでください。はじめはオフです。</li>
+</ul>
 <h3>そのほか</h3>
 <ul>
 <li>ページは Firebase Hosting と GitHub Pages から、ライブラリは cdnjs と jsDelivr から、文字の形（フォント）は Google Fonts から読み込みます。読み込むときに、それぞれの会社に IP アドレスなどの通常の通信の情報が伝わります。</li>
@@ -133,6 +137,10 @@ main a { color: var(--kb-accent-text); font-weight: 800; }
 <li><b>When you set a nickname</b>: the rankings show your nickname and best scores (and how long the play took) (<code>kbBoards</code>, legacy <code>kusogeRanks</code>). Anyone can see them. If you are not signed in, an anonymous account (a random uid) is created to send them.</li>
 <li><b>Play counts</b>: for the "Popular" section, a request that only adds one to a per-game, per-week counter (<code>kbPlays</code>). It does not record who played.</li>
 <li><b>Online battles</b>: only during a match, an anonymous uid, nickname, score and position are kept in the Realtime Database (<code>vs/*</code>, <code>hole/*</code>). They are removed when the match ends (if everyone disconnects at once, a little may remain).</li>
+</ul>
+<h3>Sent to the online AI (Cloudflare Workers AI)</h3>
+<ul>
+<li><b>Only when you turn on the “online AI”</b> in I'll Guess It or Word Wolf, the text you type, the current topic and what was said in that game are sent to Cloudflare to create the answer. Your nickname, records and account are not sent. This site does not store the text, and Cloudflare says it does not use it to train AI models. To prevent overuse, requests per IP address are counted for a short time. Please do not type names, addresses or phone numbers. It is off at first.</li>
 </ul>
 <h3>Other</h3>
 <ul>

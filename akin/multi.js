@@ -23,6 +23,8 @@
   const left = M => M.max - M.log.length;
   function askOpen(pool, M, id, en) { const o = OPEN.find(x => x.id === id); if (!o || !left(M) || M.over) return null; const r = { q: { ja: o.ja, en: o.en }, a: M.secret.map(i => o.a(pool[i], en)) }; M.log.push(r); return r; }
   function askYN(pool, M, k, en) { if (!YN[k] || !left(M) || M.over) return null; const r = { q: { ja: YN[k][0], en: YN[k][1] }, a: M.secret.map(i => (YN[k][2](pool[i]) ? (en ? 'Yes.' : 'はい。') : en ? 'No.' : 'いいえ。')) }; M.log.push(r); return r; }
+  // ネットの AI が 答えた 質問（a = ['y'|'n'|'s'|'u']）
+  function askFree(M, text, a, en) { if (!left(M) || M.over) return null; const W = en ? { y: 'Yes.', n: 'No.', s: 'It depends.', u: 'Not sure.' } : { y: 'はい。', n: 'いいえ。', s: '場合による。', u: 'わからない。' }, r = { q: { ja: text, en: text }, a: a.map(c => W[c] || W.u), free: true }; M.log.push(r); return r; }
   // 自由な 文 → { open } | { yn, s } | null。find(質問の リスト, 文) は 近い 順の [{ i, s }]
   function read(text, find) { const f = find(YN.map(q => ({ q: { ja: q[0], en: q[1] } })), text)[0]; if (f && f.s >= 0.86) return { yn: f.i, s: f.s }; const o = OPEN.find(x => x.re.test(text)); if (o && !(f && f.s >= 0.7 && /^(sex|land|era|field)$/.test(o.id) && !/[何どいな誰]|wh|how/i.test(text))) return { open: o.id }; return f && f.s >= 0.7 ? { yn: f.i, s: f.s } : null; }
   function finish(M) { M.over = true; M.right = M.secret.filter((s, i) => M.guess[i] === s).length; return M.right; }
@@ -37,6 +39,6 @@
   }
   function tell(rs, a, codes) { rs.forEach((r, i) => r.log.push({ t: 'q', a, c: codes[i] || 'u' })); }
   function bestOf(r, not) { return r.top(r.posterior(), 6).filter(x => !not || !not.has(x.i))[0] || null; }
-  const API = { OPEN, YN, newMatch, left, askOpen, askYN, read, finish, same, plan, tell, bestOf };
+  const API = { OPEN, YN, newMatch, left, askOpen, askYN, askFree, read, finish, same, plan, tell, bestOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; root.AkinMulti = API;
 })(typeof self !== 'undefined' ? self : this);

@@ -1147,6 +1147,7 @@
         'kusoge.akin.run': 'とちゅうの1問 { v:1, kind:"num"|"th", key, lo, hi, hard, hist（数字：質問と答えの並び）, log（もの：質問と答えの並び）, back, idk, t }。この端末だけ（同期しない）。終わると消す',
         'kusoge.akin.howto': 'あそびかたを見た（\'1\'）',
         'kobo.ai': 'ブラウザの中のAI（パソコンの Chrome）と自由に話す（\'1\'＝使う）。ワードウルフとあてっこで共通。この端末だけ（同期しない・送らない）',
+        'kobo.netai': 'ネットのAI（Cloudflare Workers AI）を使う（\'1\'＝使う。はじめはオフ）。ワードウルフとあてっこで共通。この端末だけ',
       },
       // counters, per-mode tallies and bests only grow (max; the fewest-questions best is the smallest positive one); settings are a whole value (newest)
       sync: {
@@ -1203,6 +1204,7 @@
         'kusoge.wordwolf.save': '{ v:1, rank（ひとりで遊んだ回数 + 勝った回数×2 ＝ランキング。上限500）, stats:{ games, wins, wolfGames, wolfWins, soloGames, soloWins, caught, counters, escapes, local, hints, perfect, maxpts, hard, big, streak, bs, two, knows, onl, onw }, set:{ n, lv, minutes, reveal, rounds, cpus, skill, cats, wolves, knows }, recent（さいきん出たペアの番号） }',
         'kusoge.wordwolf.howto': 'ルールを見た（\'1\'）',
         'kobo.ai': 'ブラウザの中のAI（パソコンの Chrome）と自由に話す（\'1\'＝使う）。ワードウルフとあてっこで共通。この端末だけ（同期しない・送らない）',
+        'kobo.netai': 'ネットのAI（Cloudflare Workers AI）を使う（\'1\'＝使う。はじめはオフ）。ワードウルフとあてっこで共通。この端末だけ',
       },
       // counters, the best and the rank only grow (max); settings are a whole value (newest)
       sync: {

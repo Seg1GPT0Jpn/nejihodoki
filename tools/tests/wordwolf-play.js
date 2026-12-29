@@ -130,6 +130,14 @@ async function own(env) {
   const w = (await st(p)).words[0], n = await p.$$eval('#log .line', a => a.length); await p.fill('#hText', w); await p.click('#hForm button'); await p.waitForTimeout(80); check('the word itself is refused as a hint', (await p.$$eval('#log .line', a => a.length)) === n, null); await shot(p, '02d-own');
   await p.fill('#hText', 'よく見かけるかも'); await p.press('#hText', 'Enter'); await p.waitForFunction(() => /よく見かけるかも/.test(document.getElementById('log').textContent)); check('the typed hint is on the list', true, null); check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors); await s.close();
 }
+// ネットの AI の かわり（fetch の まね）。window.__net に 送った ものを ためる
+const FAKE_NET = `(() => { const f = window.fetch; window.__net = []; window.__netMode = 'ok'; window.fetch = (u, o) => { if (!String(u).includes('himatsubushi-ai')) return f(u, o); const b = JSON.parse(o.body); window.__net.push({ u: String(u), b }); if (window.__netMode === 'off') return Promise.reject(new Error('x')); return Promise.resolve(new Response(JSON.stringify(String(u).endsWith('/ask') ? { a: b.items.map((x, i) => 'ynsu'[i % 3]) } : { t: 'お店の 前で 見かけるかな。' }), { status: 200 })); }; })()`;
+async function net(env) {
+  console.log('2e. the online AI in the discussion (imitated): off at first, then a CPU answers in its own words; falls back');
+  const s = await open(env), p = s.page; await p.evaluate(FAKE_NET); await setSet(p, { cpus: 3, rounds: 1, skill: 2, wolves: 1, knows: false, lv: 0, cats: [] }); await p.click('#mSolo'); await p.waitForSelector('#netOn'); check('off at first', !(await p.isChecked('#netOn')), null); await p.check('#netOn'); await shot(p, '02e-switch');
+  await toHints(p); await p.click('[data-act="toChat"]'); await p.click('[data-act="cModeFree"]'); const n = (await lines(p)).length; await p.click('#cWho .pk'); await p.fill('#cText', 'どこで見かける？'); await p.click('#cForm button'); await p.waitForFunction(k => document.querySelectorAll('#clog .line').length === k, n + 2); const l = await lines(p); check('the CPU answers with the AI sentence', /お店の 前で/.test(l[l.length - 1]), l.slice(-2)); await shot(p, '02e-answer');
+  const b = await p.evaluate(() => __net[0].b); check('only the talk is sent', Object.keys(b).sort().join() === 'facts,lang,name,q,said,tone,word', b); await p.evaluate(() => { __netMode = 'off'; }); await p.click('[data-act="cModeFree"]'); await p.fill('#cText', 'お店で買える？'); await p.click('#cForm button'); await p.waitForFunction(k => document.querySelectorAll('#clog .line').length >= k, n + 4); check('without a connection the CPUs still answer', true, null); check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors); await s.close();
+}
 async function ai(env) {
   console.log('2c. the AI built into the browser (imitated): switch, download, free question, a reply that leaks the word is replaced');
   const s = await B.newSession(env, { vp: V.get('ip12'), lang: 'ja', seed: { [HOWTO]: '1' } }), p = s.page;
@@ -289,7 +297,7 @@ async function online(env) {
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now();
   const only = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2].split(',') : null;
-  for (const f of [first, solo, talk, own, ai, local, two, english, layouts, online]) {
+  for (const f of [first, solo, talk, own, net, ai, local, two, english, layouts, online]) {
     if (only && !only.includes(f.name)) continue;
     if (f === online && !only && process.argv.includes('--no-online')) continue;
     try { await f(env); } catch (e) { check(f.name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

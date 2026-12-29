@@ -186,6 +186,16 @@ async function multiTest(env) {
   for (let k = 0; k < 30 && (await p.evaluate(() => __kb.state().scr)) === 'crowd'; k++) { const a = await p.evaluate(() => __akin.multi.a); for (let i = 0; i < 2; i++) { const y = who[i].v[a]; await p.click(`[data-act="cAns"][data-i="${i}"][data-c="${y >= .75 ? 'y' : y <= .25 ? 'n' : 'u'}"]`); } if (k === 2) await shot(p, '09b-crowd'); await p.click('#cGo'); }
   for (let i = 0; i < 6 && await p.$('#guessName'); i++) { const at = await p.evaluate(() => __akin.multi.at); await p.click((await text(p, '#guessName')) === who[at].ja ? '#g-yes' : '#g-no'); } check('the computer reads both minds', /^2 \/ 2/.test(await text(p, '#mRight')), await text(p, '#mRight')); check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors); await s.close();
 }
+// ネットの AI の かわり（fetch の まね）。window.__net に 送った ものを ためる
+const FAKE_NET = `(() => { const f = window.fetch; window.__net = []; window.__netMode = 'ok'; window.fetch = (u, o) => { if (!String(u).includes('himatsubushi-ai')) return f(u, o); const b = JSON.parse(o.body); window.__net.push({ u: String(u), b }); if (window.__netMode === 'off') return Promise.reject(new Error('x')); return Promise.resolve(new Response(JSON.stringify(String(u).endsWith('/ask') ? { a: b.items.map((x, i) => 'ynsu'[i % 3]) } : { t: 'お店の 前で 見かけるかな。' }), { status: 200 })); }; })()`;
+async function netTest(env) {
+  console.log('9d. the online AI: off at first, offered when a question is not understood, answers anything, falls back when it fails');
+  const s = await open(env), p = s.page; await p.evaluate(FAKE_NET); await p.click('#mFlip'); check('the switch is off at first', !(await p.isChecked('#netOn')), null); await p.click('.tcard[data-id="animals"]'); const say = () => text(p, '#fSay'), n = () => p.evaluate(() => __akin.flip.R.count);
+  await p.fill('#fText', '宇宙人と友だちになれそう？'); await p.click('#fSend'); await p.waitForSelector('#netGo'); check('nothing is sent before it is turned on', (await p.evaluate(() => __net.length)) === 0 && (await n()) === 0, await say()); await shot(p, '09d-offer');
+  await p.click('#netGo'); await p.waitForFunction(() => __akin.flip.R.count === 1); const b = await p.evaluate(() => __net[0].b); check('the answer comes from the AI and is counted', /はい/.test(await say()) && b.items.length === 1 && b.q === '宇宙人と友だちになれそう？' && Object.keys(b).sort().join() === 'items,lang,q,theme', b); await shot(p, '09d-answer');
+  await p.evaluate(() => { __netMode = 'off'; }); await p.fill('#fText', '宇宙人が乗ってきそう？'); await p.click('#fSend'); await p.waitForFunction(() => !__akin.flip.busy && /へっていない/.test(document.getElementById('fSay').textContent)); check('when the AI cannot be reached the question is free', (await n()) === 1, await say());
+  await p.evaluate(() => { __netMode = 'ok'; __akin.go('title'); }); await p.click('#mMulti'); check('the choice is remembered', await p.isChecked('#netOn'), null); await p.click('#bStart'); await p.fill('#mText', '宇宙人と友だちになれそう？'); await p.click('#mSendB'); await p.waitForFunction(() => __akin.multi.m.log.length === 1); const a = await p.evaluate(() => __akin.multi.m.log[0].a); check('all three answer a free question', a.join() === 'はい。,いいえ。,場合による。', a); await shot(p, '09d-multi'); check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors); await s.close();
+}
 async function freeTest(env) {
   console.log('9c. reverse mode: free questions understood on the device');
   const s = await open(env), p = s.page; await p.click('#mFlip'); await p.click('.tcard[data-id="animals"]'); const say = () => text(p, '#fSay'), n = () => p.evaluate(() => __akin.flip.R.count), ask = async t => { await p.fill('#fText', t); await p.click('#fSend'); await p.waitForFunction(() => !__akin.flip.busy); await p.waitForTimeout(40); };
@@ -369,7 +379,7 @@ async function layoutsTest(env) {
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now();
   const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, number: numberTest, undo: undoTest, idk: idkTest, custom: customTest, theme: themeTest, big: bigTest, any: anyTest, multi: multiTest, free: freeTest, noise: noiseTest, learn: learnTest, contra: contraTest, resume: resumeTest, duo: duoTest, keys: keysTest, flip: flipTest, english: englishTest, layouts: layoutsTest };
+  const all = { first, number: numberTest, undo: undoTest, idk: idkTest, custom: customTest, theme: themeTest, big: bigTest, any: anyTest, multi: multiTest, free: freeTest, net: netTest, noise: noiseTest, learn: learnTest, contra: contraTest, resume: resumeTest, duo: duoTest, keys: keysTest, flip: flipTest, english: englishTest, layouts: layoutsTest };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

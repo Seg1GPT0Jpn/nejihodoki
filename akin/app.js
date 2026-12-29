@@ -125,6 +125,7 @@ function render() {
   const fn = { title: vTitle, numSetup: vNumSetup, themePick: vThemePick, duoSetup: vDuoSetup, duoPass: vDuoPass, duoEnd: vDuoEnd, play: vPlay, result: vResult, stats: vStats, learn: vLearn, flipPick: vFlipPick, flip: vFlip, flipEnd: vFlipEnd, multi: vMulti, mAsk: vMAsk, mGuess: vMGuess, mEnd: vMEnd, crowd: vCrowd, crowdEnd: vCrowdEnd }[scr] || vTitle;
   el.innerHTML = fn(); if (scr !== 'play') el.scrollTop = scr === 'title' ? 0 : keep;
   if (scr === 'learn') fillLearn();
+  if ((scr === 'flipPick' || scr === 'multi') && NET) NET.mount($('netBox'), EN ? 'en' : 'ja');
   if (scr === 'flipPick' && window.KoboAI) KoboAI.mount($('aiBox'), EN ? 'en' : 'ja', L('AIに自由に質問する（カードにないことも聞ける）', 'Ask the AI anything (even what is not on a card)'));
   if (scr === 'flip') fillFlip();
 }
@@ -511,13 +512,18 @@ const FANS = { y: L('はい', 'Yes'), n: L('いいえ', 'No'), p: L('場合に�
 const KW = window.KoboWords, FLIP_OK = d => !d.bigN || ['pokemon', 'characters', 'anime', 'instruments', 'people', 'world', 'nature', 'dishes', 'games', 'movies'].includes(d.id);
 const needWords = () => { if (KW && !EN && !KW.ready()) KW.load('../common/').then(ok => { if (ok && scr === 'flip') fillFlip(); }); };
 const DATA_NOTE = () => `<p class="note" style="font-size:12px">${L('図かんのデータ：Wikidata（CC0）。ことばのAI：chiVe（Works Applications、', 'Book data: Wikidata (CC0). Word model: chiVe (Works Applications, ')}<a href="../common/kotoba-LICENSE.txt">Apache License 2.0</a>${L('）を小さくして使用。打った文は端末の外へ送りません。', '), reduced. What you type never leaves your device.')}</p>`;
+const NET = window.KoboNetAI, netOn = () => !!(NET && NET.on());
+// AI に わたす「わかっていること」：この お題の 「はい」の 質問（名前の 字の ことは のぞく）
+const factsOf = (th, it) => th.attrs.map((a, i) => (!a.name && it.v[i] >= 0.99 ? qtext(th, i).replace(/[？?]$/, '') : '')).filter(Boolean).slice(0, 10).join('・').slice(0, 380);
+// ネットの AI が オフの とき、分からない 質問に 出す ボタン
+const netAsk = () => (NET && !netOn() ? `<div class="card netask" style="margin-top:10px"><p><b>${L('どんな質問にも答えられるようにする？', 'Want answers to any question?')}</b></p><p class="note" style="font-size:12px;text-align:left">${NET.NOTE[EN ? 'en' : 'ja']}</p>${btn('netGo', 'primary', L('ネットのAIを使う', 'Use the online AI'), 'netGo')}</div>` : '');
 const flipAI = () => !!(window.KoboAI && KoboAI.wanted() && KoboAI.ready(FLANG));
 function vFlipPick() {
   setTitle(L('ぎゃくあてっこ', 'Your turn to guess'));
   return `<div class="card"><h2>${L('テーマをえらぶ', 'Choose a theme')}</h2><p class="note">${L('コンピュータが、テーマの中のものを1つ、こころに決めるよ。20問までの質問で当ててね。', 'The computer secretly picks one thing from the theme. Find it within 20 questions.')}</p>
     ${btn('fAny', 'primary big col', `${L('おまかせ', 'Surprise me')}<small>${L('テーマもコンピュータがえらぶ', 'The computer picks the theme too')}</small>`, 'flipStart', ' data-id="any"')}
     <div class="themes" style="margin-top:10px">${defs().filter(d => FLIP_OK(d)).map((d, di) => `<button type="button" class="tcard" style="--h:${di * 47 % 360}" data-act="flipStart" data-id="${d.id}"><span class="ic" aria-hidden="true">${d.icon}</span>${esc(tname(d))}<small>${d.bigN ? L('有名な250この中から', 'one of 250 well-known') : L(`${d.items.length}この中から`, `one of ${d.items.length}`)}</small></button>`).join('')}</div>
-    <div id="aiBox"></div>
+    <div id="netBox"></div><div id="aiBox"></div>
     <div class="kv"><span>${L('あなたの成績', 'Your record')}</span><b>${L(`${save.stats.fw || 0}勝 ${(save.stats.fp || 0) - (save.stats.fw || 0)}敗`, `${save.stats.fw || 0} won, ${(save.stats.fp || 0) - (save.stats.fw || 0)} lost`)}</b></div>
     ${DATA_NOTE()}
     ${btn('bBack', 'ghost', L('もどる', 'Back'), 'title')}</div>`;
@@ -537,7 +543,7 @@ function vFlip() {
   return `<div class="stage">${mascot(F.busy ? 'think' : 'happy')}<div class="bubble" id="fSay" role="status"><span class="qn">${F.R.last ? L('さいごの予想！', 'Last guess!') : L(`のこり ${n}問`, `${n} question${n === 1 ? '' : 's'} left`)}</span>${esc(F.say)}</div></div>
     <div class="row">${btn('fmAsk', g ? 'ghost' : 'primary', L('質問する', 'Ask'), 'flipMode', ` data-m="ask" aria-pressed="${!g}"${F.R.last || F.busy ? ' disabled' : ''}`)}${btn('fmGuess', g ? 'primary' : 'ghost', L('当てる', 'Guess'), 'flipMode', ` data-m="guess" aria-pressed="${g}"${F.busy ? ' disabled' : ''}`)}</div>
     <label class="f" for="fText">${g ? L('名前でさがす', 'Search by name') : L('自由に質問を打つか、カードをえらぶ', 'Type any question, or pick a card')}</label>
-    <div class="askrow"><input type="search" id="fText" maxlength="60" autocomplete="off" value="${esc(F.q)}" placeholder="${g ? '' : L('例：空を飛べますか？ 名前は3文字？', 'e.g. can it fly?')}"${F.busy ? ' disabled' : ''}>${g ? '' : btn('fSend', 'primary', L('聞く', 'Ask'), 'flipSend', F.busy ? ' disabled' : '')}</div>
+    <div class="askrow"><input type="search" id="fText" maxlength="60" autocomplete="off" value="${esc(F.q)}" placeholder="${g ? '' : L('例：空を飛べますか？ 名前は3文字？', 'e.g. can it fly?')}"${F.busy ? ' disabled' : ''}>${g ? '' : btn('fSend', 'primary', L('聞く', 'Ask'), 'flipSend', F.busy ? ' disabled' : '')}</div>${!g && F.ask ? netAsk() : ''}
     <div class="list" id="fList"></div>
     <details class="hist" id="fHist" open><summary>${L('聞いたこと', 'What you asked')} (${F.R.log.length})</summary><ol>${flipLog()}</ol></details>
     <div class="foot">${btn('bGive', 'ghost', L('こうさんする', 'Give up'), 'flipGive')}</div>`;
@@ -562,13 +568,22 @@ async function flipSend() {
   if (u.item != null) return flipGuess(u.item);
   if (u.via === 'name') { FL.free(F.R, t, u.c); F.say = FANS[u.c] + (u.c === 'y' ? L('！', '!') : L('。', '.')); sfx(u.c === 'y' ? 'ok' : 'tap'); return flipNext(); }
   if (u.a != null) {
+    if (netOn() && u.s < 0.93 && await flipNet(t)) return; if (F !== me || scr !== 'flip') return;
     if (F.R.log.some(l => l.t === 'q' && l.a === u.a)) { F.say = L(`それは、さっきの「${q(u.a)}」と同じことだよ。`, `That is the same as “${q(u.a)}”.`); render(); return; }
     const c = FL.ask(F.th, F.R, u.a), yn = u.not ? { y: 'n', n: 'y' }[c] || c : c; F.say = FANS[yn] + (yn === 'y' ? L('！', '!') : L('。', '.')) + L(`（「${q(u.a)}」なら${u.not ? '「' + FANS[c] + '」' : 'ね'}）`, ` (I took it as “${q(u.a)}”${u.not ? ': ' + FANS[c] : ''})`); sfx(yn === 'y' ? 'ok' : 'tap'); return flipNext();
   }
+  if (netOn() && await flipNet(t)) return; if (F !== me || scr !== 'flip') return;
   if (flipAI()) return flipFree();
-  F.say = u.near.length ? L('ごめん、その聞き方だと自信がないな。下の質問のどれかかな？（質問の数はへっていないよ）', 'Sorry, I am not sure what you mean. Is it one of these? (Not counted.)') : L('ごめん、それはわからない！ べつの聞き方をしてみてね。（質問の数はへっていないよ）', 'Sorry, I do not know that one! Try asking another way. (Not counted.)'); sfx('error'); render();
+  F.ask = true; F.say = u.near.length ? L('ごめん、その聞き方だと自信がないな。下の質問のどれかかな？（質問の数はへっていないよ）', 'Sorry, I am not sure what you mean. Is it one of these? (Not counted.)') : L('ごめん、それはわからない！ べつの聞き方をしてみてね。（質問の数はへっていないよ）', 'Sorry, I do not know that one! Try asking another way. (Not counted.)'); sfx('error'); render();
 }
-function flipAsk(i) { const c = FL.ask(F.th, F.R, i); if (!c) return; F.say = FANS[c] + (c === 'y' ? L('！', '!') : L('。', '.')); sfx(c === 'y' ? 'ok' : 'tap'); flipNext(); }
+// ネットの AI に 聞く。答えられたら true（つながらない・わからない ときは 端末の 中の しくみに まかせる）
+async function flipNet(t) {
+  const me = F, it = F.th.items[F.R.ix]; F.busy = true; F.say = L('うーん…', 'Hmm...'); render();
+  const r = await NET.ask({ lang: FLANG, theme: tname(defOf(F.key)), q: t, items: [{ n: iname(it), f: factsOf(F.th, it) }] }); if (F !== me || scr !== 'flip') return true; F.busy = false; const c = r && { y: 'y', n: 'n', s: 'p' }[r[0]];
+  if (!c) { if (!r) toastNet(); return false; } FL.free(F.R, t, c); F.say = FANS[c] + (c === 'y' ? L('！', '!') : L('。', '.')); sfx(c === 'y' ? 'ok' : 'tap'); flipNext(); return true;
+}
+const toastNet = () => { const el = $('fSay') || $('mSay'); if (el) el.dataset.off = '1'; };
+function flipAsk(i) { F.ask = false; const c = FL.ask(F.th, F.R, i); if (!c) return; F.say = FANS[c] + (c === 'y' ? L('！', '!') : L('。', '.')); sfx(c === 'y' ? 'ok' : 'tap'); flipNext(); }
 async function flipFree() {
   const t = F.q.trim(), me = F; if (t.length < 2 || F.busy || !flipAI()) return;
   const near = FL.find(F.th, t, FLANG, 1)[0]; if (near && near.s > 0.93 && !F.R.log.some(l => l.t === 'q' && l.a === near.i)) return flipAsk(near.i);   // 同じ 質問が カードに あれば、たしかな データで 答える
@@ -604,7 +619,7 @@ function vMulti() {
     <label class="f">${L('いっぺんに当てる人数', 'How many at once')}</label>${seg('n', mset.n, [2, 3, 4, 5].map(n => [n, L(`${n}人`, `${n}`)]))}
     ${me ? `<label class="f">${L('質問できる回数', 'Questions allowed')}</label>${seg('q', mset.q, [[1, L('1回', '1'), L('名人', 'Master')], [2, L('2回', '2'), L('むずかしい', 'Hard')], [3, L('3回', '3'), L('ふつう', 'Normal')], [5, L('5回', '5'), L('かんたん', 'Easy')]])}` : `<label class="f">${L('なにを思いうかべる？', 'Think of what?')}</label>${seg('th', mset.th, CROWD_TH.map(defOf).filter(Boolean).map(d => [d.id, d.icon + ' ' + tname(d)]))}`}
     <p class="note" id="mNote">${me ? L(`${mset.n}人が、それぞれべつの偉人（ぜんぶで${GR.length}人）を思いうかべます。1回の質問に、みんなが同時に答えます。「何をした人？」のように、はい・いいえでなくても聞けるよ。「何をした人？」は1回だけ。`, `${mset.n} players each think of a different great person (out of ${GR.length}). Everyone answers each question at the same time, and it need not be yes/no. “What did you do?” works only once.`) : L(`${mset.n}人が同じテーマで1つずつ思いうかべて、画面の質問にいっぺんに答えます。質問は20回まで。`, `${mset.n} players each think of one thing from the theme and answer every question together. 20 questions at most.`)}</p>
-    ${btn('bStart', 'primary big', L('はじめる', 'Start'), me ? 'mStart' : 'cStart')}${btn('bBack', 'ghost', L('もどる', 'Back'), 'title')}
+    ${me ? '<div id="netBox"></div>' : ''}${btn('bStart', 'primary big', L('はじめる', 'Start'), me ? 'mStart' : 'cStart')}${btn('bBack', 'ghost', L('もどる', 'Back'), 'title')}
     ${b.mp ? `<div class="kv"><span>${L('全員を当てた回数', 'Everyone named')}</span><b>${b.mw || 0} / ${b.mp}</b></div>` : ''}</div>`;
 }
 const mCols = extra => `<div class="mgrid n${M.n}">${M.secret.map((s, i) => `<div class="mman" style="--c:${FACE[i % 5]}">${face(i)}<b>${'ABCDE'[i]}</b>${extra(i, s)}</div>`).join('')}</div>`;
@@ -613,7 +628,7 @@ function vMAsk() {
   setTitle(L('いっぺんにあてっこ', 'All at once')); const n = MU.left(M.m), used = new Set(M.m.log.map(r => r.q.ja));
   return `<div class="stage">${mascot('happy')}<div class="bubble" id="mSay" role="status"><span class="qn">${L(`のこり ${n}回`, `${n} left`)}</span>${esc(M.say)}</div></div>${mCols(i => mLog(i) || `<p class="wait">${L('…（思いうかべ中）', '… (thinking)')}</p>`)}
     <label class="f" for="mText">${L('みんなに聞く（自由に打ってOK）', 'Ask everyone (type anything)')}</label><div class="askrow"><input type="search" id="mText" maxlength="60" autocomplete="off" value="${esc(M.q)}" placeholder="${L('例：何時代の人？', 'e.g. where are you from?')}">${btn('mSendB', 'primary', L('聞く', 'Ask'), 'mSend')}</div>
-    <div class="chips">${MU.OPEN.map(o => `<button type="button" data-act="mOpen" data-k="${o.id}"${used.has(o.ja) ? ' disabled' : ''}>${esc(EN ? o.en : o.ja)}</button>`).join('')}</div><div class="list" id="mList" hidden></div>
+    ${M.ask ? netAsk() : ''}<div class="chips">${MU.OPEN.map(o => `<button type="button" data-act="mOpen" data-k="${o.id}"${used.has(o.ja) ? ' disabled' : ''}>${esc(EN ? o.en : o.ja)}</button>`).join('')}</div><div class="list" id="mList" hidden></div>
     <div class="foot">${btn('mGo', 'ghost', L('もう当てる！', 'Guess now!'), 'mToGuess', M.m.log.length ? '' : ' disabled')}</div>`;
 }
 function fillMulti() {
@@ -635,10 +650,15 @@ function vMEnd() {
 }
 function mAsked(r) { if (!r) return; M.q = ''; M.say = EN ? r.q.en : r.q.ja; sfx('ok'); if (!MU.left(M.m)) { M.at = 0; go('mGuess'); fillMulti(); } else { render(); fillMulti(); } }
 async function multiSend() {
-  if (scr !== 'mAsk') return; const t = M.q.trim(), me = M; if (t.length < 2) return; if (KW && !EN && !KW.ready()) { M.say = L('ことばの本をひらいています…', 'Getting ready…'); render(); await KW.load('../common/'); if (M !== me || scr !== 'mAsk') return; }
+  if (scr !== 'mAsk' || M.busy) return; const t = M.q.trim(), me = M; if (t.length < 2) return; if (KW && !EN && !KW.ready()) { M.say = L('ことばの本をひらいています…', 'Getting ready…'); render(); await KW.load('../common/'); if (M !== me || scr !== 'mAsk') return; }
   const r = MU.read(t, (a, x) => FL.near(a, x, FLANG, KW, 3));
   if (r && r.open) { if (r.open === 'deed' && M.m.log.some(x => x.q.ja === '何をした人？')) { M.say = L('「何をした人？」は1回だけだよ。', 'You can ask that only once.'); render(); return; } return mAsked(MU.askOpen(GR, M.m, r.open, EN)); }
-  if (r) return mAsked(MU.askYN(GR, M.m, r.yn, EN)); M.say = L('ごめん、その質問には答えられない！ 言いかたをかえてみてね。（回数はへっていないよ）', 'Sorry, we cannot answer that! Try other words. (Not counted.)'); sfx('error'); render(); fillMulti();
+  if (r && !(netOn() && r.s < 0.9)) return mAsked(MU.askYN(GR, M.m, r.yn, EN));
+  if (netOn()) {
+    M.busy = true; M.say = L('みんな考えています…', 'Everyone is thinking...'); render(); const a = await NET.ask({ lang: FLANG, theme: L('歴史上の人物', 'a great person of the past'), q: t, items: M.secret.map(i => ({ n: gname(GR[i]), f: EN ? GR[i].d.en : GR[i].d.ja })) });
+    if (M !== me || scr !== 'mAsk') return; M.busy = false; if (a && a.some(c => c !== 'u')) return mAsked(MU.askFree(M.m, t, a, EN));
+  }
+  if (r) return mAsked(MU.askYN(GR, M.m, r.yn, EN)); M.ask = true; M.say = L('ごめん、その質問には答えられない！ 言いかたをかえてみてね。（回数はへっていないよ）', 'Sorry, we cannot answer that! Try other words. (Not counted.)'); sfx('error'); render(); fillMulti();
 }
 // B：コンピュータが みんなの 心を いっぺんに 当てる
 const CROWD_Q = 20;
@@ -692,6 +712,7 @@ function act(name, el) {
     case 'flipAsk': flipAsk(+el.dataset.i); break;
     case 'flipFree': flipFree(); break;
     case 'flipSend': flipSend(); break;
+    case 'netGo': NET.set(true); sfx('ok'); if (scr === 'flip') { F.ask = false; render(); flipSend(); } else if (scr === 'mAsk') { M.ask = false; render(); multiSend(); } break;
     case 'multi': case 'mSet': case 'mStart': case 'mOpen': case 'mYN': case 'mSend': case 'mToGuess': case 'mWho': case 'mPick': case 'mFix': case 'cStart': case 'cAns': case 'cNext': case 'cOk': case 'cNo': multiAct(name, el); break;
     case 'flipGuess': flipGuess(+el.dataset.i); break;
     case 'flipGive': F.R.over = true; flipEnd(); break;
