@@ -915,6 +915,7 @@ function setQuality(lv) {
   qLv = lv; PR = lv < 0 ? 0.6 : QUAL[lv]; renderer.setPixelRatio(PR); resize();
 }
 function watchFps(dt) {
+  if (window.KoboGame && KoboGame.calm()) return;
   if (dt <= 0) return;
   fpsMon.t += dt; fpsMon.n++;
   if (fpsMon.t < 2) return;
@@ -3387,7 +3388,7 @@ if (!SV.seen && !(DEBUG && /[?&]olen=\d+/.test(location.search))) openHow(true);
    and it stays paused until つづける. Online battles keep running (they cannot be paused). */
 if (KG) {
   KG.register({
-    id: 'hole',
+    id: 'hole', calm: true,
     pause() { if (G.playing && G.mode !== 'online') pauseGame(); },
     resume() { /* stays paused until the player presses つづける */ },
     isIdle() { return !G.playing && NET.phase === 'off'; },

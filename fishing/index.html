@@ -633,7 +633,7 @@ let rz = 0; const relayout = () => { clearTimeout(rz); rz = setTimeout(fit, 50);
 
 document.title = L('のんびり釣り', 'Easy Fishing'); $('h1').textContent = L('のんびり釣り', 'Easy Fishing'); $('backLink').setAttribute('aria-label', L('ゲーム一覧へ戻る', 'Back to games')); $('menuBtn').setAttribute('aria-label', L('メニュー', 'Menu')); cv.setAttribute('aria-label', L('釣り場', 'Fishing spot'));
 renderSound(); themeColor(); renderNav(); renderAct(); fit(); E.ensureOrders(save, dateKeyNow());
-KG() && KG().register({ id: GAME, pause() {}, resume() {}, save() { persistNow(); }, isIdle: () => !S.ov && (S.st === 'idle' || S.st === 'wait'), dispose() { cancelAnimationFrame(raf); stopTank(); }, daily: { start() { showOrders(); } } });
+KG() && KG().register({ id: GAME, calm: true, pause() {}, resume() {}, save() { persistNow(); }, isIdle: () => !S.ov && (S.st === 'idle' || S.st === 'wait'), dispose() { cancelAnimationFrame(raf); stopTank(); }, daily: { start() { showOrders(); } } });
 reelBack(); renderHud(); raf = requestAnimationFrame(frame);
 {
   const first = store.get(HOWTO_KEY) == null && !save.tut, launch = PF && PF.launch ? PF.launch() : { daily: null };

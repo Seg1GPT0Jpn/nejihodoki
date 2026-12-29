@@ -173,4 +173,18 @@ test('?debug exposes window.__kb for the test suites', () => {
   const e2 = env(); e2.game.register(hooks('drop').h); eq(globalThis.__kb, undefined);
 });
 
+test('calm: true draws half as often on a title nobody touches, and at full speed at once when touched or playing', () => {
+  const g = globalThis, keep = ['requestAnimationFrame', 'cancelAnimationFrame'].map(k => [k, g[k]]), pd = Object.getOwnPropertyDescriptor(g, 'performance'); let now = 0, q = [], id = 0, idle = true;
+  g.requestAnimationFrame = f => { q.push([++id, f]); return id; }; g.cancelAnimationFrame = i => { q = q.filter(x => x[0] !== i); }; Object.defineProperty(g, 'performance', { value: { now: () => now }, configurable: true, writable: true });
+  try {
+    const e = env(), listeners = {}, add = g.addEventListener; g.addEventListener = function (t, f) { (listeners[t] = listeners[t] || []).push(f); if (add) return add.apply(this, arguments); };
+    const h = hooks('drop').h; h.isIdle = () => idle; h.calm = true; e.game.register(h); g.addEventListener = add;
+    const run = ms => { let n = 0, slow = 0, on = true; const f = () => { n++; if (e.game.calm()) slow++; if (on) g.requestAnimationFrame(f); }; let first = g.requestAnimationFrame(f); for (let t = 0; t < ms; t += 16.7) { now += 16.7; const a = q; q = []; a.forEach(x => x[1](now)); } on = false; q = []; return [Math.round(n * 1000 / ms), slow > 0]; };
+    deep(run(1000), [60, false], 'just opened'); run(3000); const quiet = run(1000); ok(quiet[0] >= 28 && quiet[0] <= 32 && quiet[1], 'quiet ' + quiet);
+    let ran = 0; const c = g.requestAnimationFrame(() => ran++); now += 16.7; let a = q; q = []; a.forEach(x => x[1](now)); g.cancelAnimationFrame(c); for (let i = 0; i < 4; i++) { now += 16.7; a = q; q = []; a.forEach(x => x[1](now)); } eq(ran, 0, 'a waiting frame can be cancelled');
+    if (listeners.pointerdown) { listeners.pointerdown.forEach(f => f()); deep(run(1000), [60, false], 'touched'); }
+    ok(listeners.pointerdown, 'listens for touches'); run(3000); idle = false; run(400); deep(run(1000), [60, false], 'playing');
+  } finally { for (const [k, v] of keep) if (v === undefined) delete g[k]; else g[k] = v; if (pd) Object.defineProperty(g, 'performance', pd); else delete g.performance; }
+});
+
 run('game');

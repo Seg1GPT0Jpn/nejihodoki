@@ -1064,7 +1064,7 @@ function openMenu() {
 }
 $('pauseBtn').onclick = () => openMenu();
 if (window.KoboGame) KoboGame.register({
-  id: GAME,
+  id: GAME, calm: true,
   pause() { doPause(); },
   resume(reason) { if (!paused) return; if (reason !== 'menu' && G && G.session.state !== 'ended' && !anyOverlay() && !menuOpen) { openMenu(); return; } if (!menuOpen) doResume(); },
   isIdle: () => !concert && !ctRun && !duel && (!G || G.session.state === 'idle' || G.session.state === 'ended'),

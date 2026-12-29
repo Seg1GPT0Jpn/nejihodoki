@@ -8,6 +8,7 @@
 //     pause(reason) {},                      止める（入力・時間・音）。何度呼ばれてもよいこと
 //     resume(reason) {},                     再開できるようにする（実際の再開はプレイヤーが「つづける」を押したとき）
 //     dispose() {},                          WebGL・AudioNode・タイマー・リスナーを解放する
+//     calm: true,                            タイトルなどで 3秒 さわらないと 描く回数を 減らす（下の「休む」）
 //     isIdle() { return !playing; },         遊んでいないなら true（cloud.js が自動で再読み込みしてよいか）
 //     save() {},                             任意。手番制（flags.pause:false）のゲームで、隠れたときに保存する
 //     restore() {},                          任意。WebGL の context が戻ったときに作り直す（ないときは保存して再読み込み）
@@ -122,6 +123,32 @@
     return !isPlaying;
   }
 
+  // ------------------------------------------------------------------ タイトルや メニューで 休む
+  // register({ calm: true }) の ゲームは、遊んでいない（isIdle）まま 3秒 さわらないと、描く 回数を 1秒 30回くらいに 減らす（電池と 熱のため）。
+  // さわれば すぐ もとの なめらかさ。calm() は「いまの コマは 減らした コマか」。コマの 時間で 画質を 変える ゲームは、その コマを 数えない
+  var CALM_WAIT = 3000, calmFrame = false, touchedAt = 0;
+  function calmDown() {
+    var raw = root.requestAnimationFrame, rawCancel = root.cancelAnimationFrame, perf = root.performance;
+    if (typeof raw !== 'function' || raw.koboCalm || !perf) return;
+    var alias = new Map(), checkedAt = -1e9, quiet = false; touchedAt = perf.now();
+    ['pointerdown', 'pointermove', 'touchstart', 'wheel', 'keydown'].forEach(function (t) { listen(root, t, function () { touchedAt = perf.now(); quiet = false; }, { passive: true, capture: true }); });
+    var isQuiet = function (t) {
+      if (t - touchedAt < CALM_WAIT || isDisposed) return false;
+      if (t - checkedAt > 250) { checkedAt = t; quiet = !isPlaying && isIdle(); }
+      return quiet;
+    };
+    var next = function (f) {
+      var t0 = perf.now(); if (!isQuiet(t0)) return raw.call(root, f);
+      var first = raw.call(root, function tick(ts) {
+        if (perf.now() - t0 < 24 && isQuiet(t0)) { alias.set(first, raw.call(root, tick)); return; }
+        alias.delete(first); calmFrame = true; try { f(ts); } finally { calmFrame = false; }
+      });
+      return first;
+    };
+    next.koboCalm = true; root.requestAnimationFrame = next;
+    root.cancelAnimationFrame = function (id) { var a = alias.get(id); alias.delete(id); rawCancel.call(root, a === undefined ? id : a); };
+  }
+
   // ------------------------------------------------------------------ WebGL context lost (R15)
   function watchGL(canvas, opt) {
     opt = opt || {};
@@ -164,6 +191,8 @@
     listen(root, 'pagehide', function () { pause('pagehide'); });
     listen(root, 'pageshow', function (e) { if (e && e.persisted) resume('pageshow'); });
 
+    if (h.calm) calmDown();
+
     if (pl && pl.migrations) { try { pl.migrations.run(); } catch (e) {} }
 
     // ?daily=YYYYMMDD で開いたとき
@@ -194,6 +223,7 @@
     menuOpened: function () { return pause('menu'); },
     menuClosed: function () { return resume('menu'); },
     watchGL: watchGL,
+    calm: function () { return calmFrame; },
     info: function () { return { id: gameId, def: def, launch: launchInfo, paused: isPaused, playing: isPlaying, disposed: isDisposed }; },
     _log: log,
   };

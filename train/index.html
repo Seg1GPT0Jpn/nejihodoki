@@ -719,7 +719,7 @@ $('departBtn').addEventListener('pointerdown', e => { if (!$('departBtn').disabl
 $('departBtn').addEventListener('click', e => { if (e.detail === 0 && !$('departBtn').disabled) pressDepart(); });
 
 if (window.KoboGame) KoboGame.register({
-  id: GAME,
+  id: GAME, calm: true,
   pause() { paused = true; keysDown.clear(); held.up = held.dn = 0; },
   resume(reason) { if (!paused) return; paused = false; if (reason !== 'menu' && playing() && !anyOverlay() && !menuOpen) openMenu(); lastT = now(); acc = 0; },
   isIdle: () => !playing(),

@@ -721,7 +721,7 @@ window.addEventListener('resize', () => setTimeout(fit, 30)); window.addEventLis
 if (window.ResizeObserver) new ResizeObserver(() => fit()).observe($('stage'));
 applySettings(); renderSound(); themeColor(); showTouch(); fit();
 KG() && KG().register({
-  id: GAME,
+  id: GAME, calm: true,
   pause() { if (run && run.kind === 'live' && !run.paused && !run.finished) openPause(); },
   resume() {},
   save() { writeSave(); },

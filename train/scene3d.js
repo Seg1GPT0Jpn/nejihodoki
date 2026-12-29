@@ -217,7 +217,7 @@
   // v：{ rt, x, t, W, H, dpr, hy, f, cx, camH, sway, shift(z), time } → 描けたら canvas、だめなら null
   function render(q) {
     if (!gl || dead) return null; const now = performance.now(), dt = now - last; last = now;
-    if (dt < 400) { ema += (dt - ema) * .06; if (ema > 27) { if (++slow > 50) { slow = 0; if (scale > .5) { scale = Math.max(.5, scale * .8); ema = 16; } else if (ema > 60 && !force) { gl = null; return null; } } } else slow = 0; } // 重い 端末では 細かさを 下げ、それでも だめなら 2D へ
+    if (dt < 400 && !(root.KoboGame && root.KoboGame.calm())) { ema += (dt - ema) * .06; if (ema > 27) { if (++slow > 50) { slow = 0; if (scale > .5) { scale = Math.max(.5, scale * .8); ema = 16; } else if (ema > 60 && !force) { gl = null; return null; } } } else slow = 0; } // 重い 端末では 細かさを 下げ、それでも だめなら 2D へ
     RT = q.rt; const k = q.rt.id; if (k !== key) { key = k; for (const c of CHK.values()) drop(c); CHK.clear(); LO = look(q.rt); }
     const w = Math.max(2, Math.round(q.W * q.dpr * scale)), h = Math.max(2, Math.round(q.H * q.dpr * scale)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const view = Math.min(900, LO.fogD * 1.9), c0 = Math.floor((q.x - 2) / CH), c1 = Math.floor((q.x + view) / CH); let made = 0; for (let c = c0; c <= c1; c++) if (!CHK.has(c) && (made < 1 || c < c0 + 3)) { CHK.set(c, build(gl, c)); made++; } const st1 = c1 + 1; if (!made && !CHK.has(st1)) CHK.set(st1, build(gl, st1)); for (const [c, b] of CHK) if (c < c0 - 1 || c > c1 + 2) { drop(b); CHK.delete(c); }

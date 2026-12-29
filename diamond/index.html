@@ -1140,7 +1140,7 @@ window.addEventListener('resize', () => setTimeout(fit, 30)); window.addEventLis
 if (window.ResizeObserver) new ResizeObserver(() => fit()).observe($('stage'));
 renderSound(); fit();
 KG() && KG().register({
-  id: GAME,
+  id: GAME, calm: true,
   pause() { if (game && !game.online && !game.S.over && !game.paused && document.body.classList.contains('playing')) openPause(); },
   resume() {},
   save() { writeSave(); },

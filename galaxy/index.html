@@ -1412,7 +1412,7 @@ function again() { if (!raf) raf = requestAnimationFrame(frame); }
 let loops = 0;
 function frame(ts) {
   raf = 0; loops++; const rawDt = ts - last, dt = Math.min(100, rawDt); last = ts;
-  if (R) R.adapt(clamp(rawDt, 4, 100));
+  if (R && !(window.KoboGame && KoboGame.calm())) R.adapt(clamp(rawDt, 4, 100)); // 休んでいる コマは 画質の 判断に 数えない
   if (R) R.state.wide = !!(G && G.intro);
   if (!SC || SC.title) navPad(ts);
   if (sky && !SC) tune(); if (sky && !SC && (mode === 'sky' || mode === 'hubsel')) { skyFrame(dt / 1000); again(); return; }
@@ -2473,7 +2473,7 @@ renderSound(); themeColor(); showTouch(); fit();
 if (!R) showNoGl();
 else { const k = KG(); if (k && k.watchGL) k.watchGL(cv, { onLost() { paused = true; }, onRestored() { R = makeRenderer(); if (R) { fit(); loadedLv = ''; if (G) { loadBodies(G.L, G.S, G.gid, G.mid); } paused = false; acc = 0; kick(); } else showNoGl(); } }); }
 KG() && KG().register({
-  id: GAME,
+  id: GAME, calm: true,
   pause() { if (SC && !SC.title) return; if (mode === 'play' || mode === 'hub') paused = true; padOff(); down.clear(); },
   resume(reason) { if (SC) { kick(); return; } if (reason === 'menu') { paused = false; acc = 0; kick(); return; } if ((mode === 'play' || mode === 'hub') && !(pm && pm.isOpen) && !anyOverlay()) { paused = true; openPause(); } else kick(); },
   save() { persistNow(); },

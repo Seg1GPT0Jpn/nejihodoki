@@ -2011,7 +2011,7 @@ KoboVersus.button($('vsSlot'), { compact: true });
 
 // ---------- KoboGame: platform hooks (turn-based: flags.pause is false, so hiding the page just saves) ----------
 if (window.KoboGame) KoboGame.register({
-  id: GAME,
+  id: GAME, calm: true,
   pause() { clockStop(); persist(); },
   resume() { clockStart(); },
   save() { clockStop(); persist(); },

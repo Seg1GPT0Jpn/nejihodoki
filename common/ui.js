@@ -368,7 +368,10 @@
       shown = true;
       toast(T('新しいバージョンがあります'), { sticky: true, action: { label: T('更新'), onClick: () => {
         const w = reg.waiting; if (!w) { location.reload(); return; }
-        asked = true; w.postMessage({ type: 'SKIP_WAITING' });
+        const go = () => { asked = true; w.postMessage({ type: 'SKIP_WAITING' }); };
+        // 変わった ファイルを 先に 取りこむ。すこし かかる ときは、待つ あいだ 遊べる 画面（update-play.js）を 出す
+        const base = (document.querySelector('script[src*="common/ui.js"]') || {}).src || '', s = document.createElement('script');
+        s.src = base.replace(/ui\.js.*$/, 'update-play.js'); s.onload = () => (window.KoboUpdatePlay ? window.KoboUpdatePlay.run(w, go) : go()); s.onerror = go; document.head.append(s);
       } } }).classList.add('kb-toast--update');
     };
     const track = reg => {

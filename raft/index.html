@@ -995,7 +995,7 @@ function setGfx(lv, why) {
 // called once per rendered frame while the sea is moving: 2.5 s windows; below 36 fps → one step lower,
 // above 56 fps for 4 windows → one step higher (only if this session has not had to lower it)
 function gfxSample(rdt) {
-  if (rdt <= 0 || rdt > 0.25) return;
+  if (rdt <= 0 || rdt > 0.25 || (window.KoboGame && KoboGame.calm())) return;
   gfx.frames++; gfx.t += rdt;
   if (gfx.t < 2.5) return;
   const fps = gfx.frames / gfx.t; gfx.frames = 0; gfx.t = 0; gfx.fps = Math.round(fps);
@@ -3228,7 +3228,7 @@ function frame(now) {
 // ---- platform contract (common/game.js) ----
 if (KG) {
   KG.register({
-    id: 'raft',
+    id: 'raft', calm: true,
     pause(reason) { doPause(reason); },
     resume() { /* stays paused until the player presses つづける */ },
     save() { save(); },

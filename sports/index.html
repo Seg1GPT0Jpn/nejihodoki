@@ -531,7 +531,7 @@ if (view3d) view3d.setHour(TODS[tod][0]);
 function cycleTod() { tod = (tod + 1) % 4; view3d.setHour(TODS[tod][0]); hubButtons(); sfx('select'); }
 function focus3d(id, open) { hub.sel = id; view3d.hub.focus(id); hub.pendingOpen = open ? id : null; hub.arrived = false; }
 function hub3dFrame(dt) {
-  const v = view3d.hub; v.update(dt); v.render(dt); view3d.R.adapt(dt * 1000); g.clearRect(0, 0, W, H);
+  const v = view3d.hub; v.update(dt); v.render(dt); if (!(window.KoboGame && KoboGame.calm())) view3d.R.adapt(dt * 1000); g.clearRect(0, 0, W, H);
   v.draw(g, W, H, { EN, stars: id => bestStarsOf(id), daily: C.dailyOf(dateKeyNow()).sport, sel: hub.sel, met: (k, id) => k === 'npc' ? !!(save.bk.n & (1 << I.NPCS.findIndex(n => n.id === id))) : !!(save.bk.w & (1 << I.WILD.findIndex(w => w.id === id))) });
   if (hub.pendingOpen && v.arrived && !anyOv()) { const id = hub.pendingOpen; hub.pendingOpen = null; sfx('select'); if (C.sportOf(id)) showCard(id); else if (id === 'airstrip') showFlight(); else if (I.STORIES[id]) showStory(id); else { toast(view3d.spotName(id, EN) + L('（ひこうきから「さつえい」できるよ）', ' — take a photo from the plane!'), 2200); } }
 }
@@ -657,7 +657,7 @@ function frame(ts) {
 
 document.title = L('ぽかぽか島スポーツ', 'Sunny Isle Sports'); $('h1').textContent = L('ぽかぽか島スポーツ', 'Sunny Isle Sports'); $('backLink').setAttribute('aria-label', L('ゲーム一覧へ戻る', 'Back to games')); $('menuBtn').setAttribute('aria-label', L('メニュー', 'Menu')); cv.setAttribute('aria-label', L('ぽかぽか島の地図。しるしをえらんで種目をはじめます', 'Map of Sunny Isle. Pick a marker to start a sport'));
 renderSound(); themeColor(); renderHudStars(); hubButtons(); setStatus(L('しるしをタップして、種目をえらぼう', 'Tap a marker to pick a sport')); fit();
-KG() && KG().register({ id: GAME, pause() { paused = true; }, resume() { if (!menuOpen && !anyOv()) paused = false; }, save() { persistNow(); }, isIdle: () => mode === 'hub' || !!(S && S.ended), dispose() { cancelAnimationFrame(raf); },
+KG() && KG().register({ id: GAME, calm: true, pause() { paused = true; }, resume() { if (!menuOpen && !anyOv()) paused = false; }, save() { persistNow(); }, isIdle: () => mode === 'hub' || !!(S && S.ended), dispose() { cancelAnimationFrame(raf); },
   daily: { start(o) { const dk = o && o.dateKey ? o.dateKey : dateKeyNow(); const d = C.dailyOf(dk); startSport({ id: d.sport, diff: d.diff, players: 1, daily: true, dateKey: dk, seed: d.seed }); } } });
 raf = requestAnimationFrame(frame);
 { const first = store.get(HOWTO_KEY) == null && !save.tut; if (first) showHowto(true); }

@@ -657,6 +657,7 @@ function resize() {
 // fps watch: fall back to light mode by itself
 const fpsMon = { t: 0, n: 0, last: null, low: 0 };
 function watchFps(dt) {
+  if (window.KoboGame && KoboGame.calm()) return; // 休んでいる コマは 数えない
   fpsMon.t += dt; fpsMon.n++;
   if (fpsMon.t < 2.5) return;
   const f = fpsMon.n / fpsMon.t; fpsMon.last = Math.round(f); fpsMon.t = 0; fpsMon.n = 0;
@@ -1537,7 +1538,7 @@ window.addEventListener('pagehide', () => saveWorld());
 window.addEventListener('storage', e => { if (e.key === SAVE_KEY) save = readSave(); });
 { const sel = KoboI18n.picker($('langPick')); if (sel) sel.id = 'langSel'; }
 if (window.KoboGame) KoboGame.register({
-  id: GAME,
+  id: GAME, calm: true,
   pause() { if (running) { running = false; renderTime(); } saveWorld(); },
   resume() {},
   save() { saveWorld(); },

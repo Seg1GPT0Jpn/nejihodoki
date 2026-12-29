@@ -1275,7 +1275,7 @@ function endSession(reason) {
   emit('play_end', { mode: 'normal', score: S.best, durationMs: ms, reason: reason || 'leave', stats: { tier: S.tier, pop: Math.floor(S.pop) } });
 }
 if (window.KoboGame) KoboGame.register({
-  id: GAME,
+  id: GAME, calm: true,
   save() { persist(true); },
   isIdle: () => true,
   dispose() { cancelAnimationFrame(raf); },

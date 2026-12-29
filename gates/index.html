@@ -2887,7 +2887,7 @@ KoboVersus.button($('vsSlotTitle'));
    real-time game (flags.pause): hidden / pagehide / context lost → the pause menu, and it stays paused until つづける. */
 if (G) {
   G.register({
-    id: 'gates',
+    id: 'gates', calm: true,
     pause() { pause(); },
     resume() { /* stays paused until the player presses つづける */ },
     isIdle() { return mode !== 'run' && mode !== 'paused' && !vs && !KoboVersus.active(); },

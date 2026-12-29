@@ -1072,7 +1072,7 @@ function openMenu() {
 
 // ---------- KoboGame: real time (stops while hidden; waits for "Resume") ----------
 if (window.KoboGame) KoboGame.register({
-  id: GAME,
+  id: GAME, calm: true,
   pause() { paused = true; persist(true); },
   resume() { if (!paused) return; if (playing() && !anyOverlay()) openMenu(); paused = false; lastT = now(); acc = 0; },
   save() { persist(true); },

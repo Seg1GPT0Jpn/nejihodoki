@@ -584,7 +584,7 @@ window.addEventListener('resize', () => setTimeout(fit, 30)); if (window.ResizeO
 if (UI && UI.theme) UI.theme.onChange(() => setTimeout(themeColor, 0));
 renderSound(); themeColor(); fit();
 KG() && KG().register({
-  id: GAME,
+  id: GAME, calm: true,
   pause() { if (run && run.kind === 'live' && !run.paused && !run.finished) openPause(); },
   resume() {},
   save() { writeSave(); },

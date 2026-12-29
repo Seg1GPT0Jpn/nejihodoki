@@ -678,7 +678,7 @@ $('menuBtn').addEventListener('click', () => { if (run && !run.over) openPauseOv
 $('pauseFab').addEventListener('click', openPauseOv);
 renderSound(); fit();
 KG() && KG().register({
-  id: GAME,
+  id: GAME, calm: true,
   pause() { if (run && !run.over && !run.paused && document.body.classList.contains('playing')) openPauseOv(); },
   resume() {},
   save() { writeSave(); writeMeta(); },

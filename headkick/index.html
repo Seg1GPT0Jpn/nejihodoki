@@ -1162,7 +1162,7 @@ if (window.ResizeObserver) new ResizeObserver(() => fit()).observe($('stage'));
 document.addEventListener('pointerup', () => { if (window.KoboOrient) KoboOrient.tryLock(); }, true);
 applyCur(); renderSound(); showTouch(); fit();
 KG() && KG().register({
-  id: GAME,
+  id: GAME, calm: true,
   pause() { if (M && M.kind !== 'online' && !M.finished && !M.paused) openPause(); },
   resume() {},
   save() { writeSave(); },

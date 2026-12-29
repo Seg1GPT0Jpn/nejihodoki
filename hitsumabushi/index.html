@@ -2686,7 +2686,7 @@ if (VS) {
 // ---------- KoboGame: platform hooks (realtime: hiding the page pauses) ----------
 let raf = 0;
 if (window.KoboGame) KoboGame.register({
-  id: GAME,
+  id: GAME, calm: true,
   pause(reason) { doPause(reason); },
   resume() { /* stays paused until the player presses つづける */ },
   save() {},

@@ -2167,7 +2167,7 @@ if (PF && PF.migrations) PF.migrations.add({ id: 'parking-howto-1', v: 1, run(c)
 } });
 let raf = 0, booted = false;
 if (window.KoboGame) KoboGame.register({
-  id: GAME,
+  id: GAME, calm: true,
   pause() { down = null; persistLot(); },
   resume() { dirty = true; },
   save() { down = null; persistLot(); },

@@ -1753,7 +1753,7 @@ addEventListener('keydown', e => { if (e.code === 'Escape' && G && G.mode === 'o
   if (e.code === 'KeyP' && playing() && !anyOverlay() && !menuOpen) { e.preventDefault(); openMenu(); } });
 
 if (window.KoboGame) KoboGame.register({
-  id: GAME,
+  id: GAME, calm: true,
   pause() { paused = true; down.clear(); touchBits.fill(0); },
   resume(reason) { if (!paused) return; paused = false; if (G && G.mode === 'online') { lastT = now(); return; } if (reason !== 'menu' && playing() && !anyOverlay() && !menuOpen) openMenu(); lastT = now(); acc = 0; },
   isIdle: () => !playing(),

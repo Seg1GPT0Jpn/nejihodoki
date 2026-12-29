@@ -116,6 +116,9 @@
 
 - brawl ゲスト参戦（2026-12-29）: ほかのゲームから8人（`kits.js` の `from:` つき。pip/usapip/pafu/takt/dott/unana/kinta/gatan）で58人。新しい技は `engine.js` の defineProj orbit・beat・laser・drone・uki・cargo・tare と defineKind swap・inhale・slip。ゲストのいる試合は、もとのゲームの曲（`GUEST_TUNE`）。`NETV`=8。強さは全員 25〜75%（`brawl-engine.test.js` の総当たり）。
 - brawl 星わたりの なかま（198）: `kits.js` の tomori ponpo yomu katatsu hika hoshiou torch（65人）。技は `engine.js` の「ゲスト（ぐるぐる星わたりの なかま）」と RK の stairs burner gravwell loop zigzag。曲「おおあばれ」43曲＝`tools/bgm/songs3.py`（もとの 編成＋たたかいの リズム）、選ぶのは 対戦の 設定の `selBgm`（save.set.bgm）。 つなぎ目の 飛び（install.py の jump）は loop を 数ms 前へ ずらして 消す。
+- 起動と更新（200）: sw.js は 保存した 写しを すぐ 返す（通信で 確かめない）。**ファイルを 変えたら さいごに `node tools/build-files.js`**（sw-files.js＝中身の しるし。試験 unit/sw-files）。更新は 変わった ファイルだけ、待つ あいだ common/update-play.js の ミニゲーム。測る 試験 tools/tests/update-speed.js。
+- 休む（200）: KoboGame.register({ calm: true }) で タイトルなどを 3秒 さわらないと 30コマ。コマの 時間で 画質を 変える ところは KoboGame.calm() の コマを 数えない。
+- 点の 先ばれ（199）: 島スポーツは 投げた 瞬間に 計算が 終わる。画面の 点は 着地まで 前の まま（試験 sports-play.js secret）。
 
 - 場面の曲（2026-12-29）: `KoboTunes.scene('使う曲の名まえ', () => 名まえ)` をページで呼ぶと、`data-tune` の曲のかわりに場面の曲が流れる（'' ならいつもの曲、null なら静か）。はじめの引数はテストとミュージックの一覧（`music/list.js` の GAMES）が使う。譜面は `tools/bgm/songs2.py`（型 ST＋旋律）。大乱闘はステージごと（`STAGE_TUNE`）、ぱふは世界ごと（`PUFF_TUNE`）、星わたりは2つめ・4つめのしごと（`show.js` の ALT）。
 

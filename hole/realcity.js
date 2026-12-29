@@ -102,11 +102,17 @@ window.HoleRealFactory = function (E) {
   const gMat = cityMat({ stencil: true, mat: { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2.5, polygonOffsetUnits: -6 } }); // roads, water, markings
 
   // ---------------------------------------------------------------- geometry buffers
-  function Buf() { return { p: [], n: [], c: [], w: [] }; }
+  // のびる Float32 の 入れもの（ふつうの 配列に 1つずつ 足すより 速く、メモリも 半分以下）
+  function Grow() { this.a = new Float32Array(1152); this.length = 0; }
+  Grow.prototype.room = function (n) { const L = this.length, a = this.a; if (L + n > a.length) { this.a = new Float32Array(Math.max(L + n, a.length * 2)); this.a.set(a); } this.length = L + n; return L; };
+  Grow.prototype.push3 = function (x, y, z) { const i = this.room(3), a = this.a; a[i] = x; a[i + 1] = y; a[i + 2] = z; };
+  Grow.prototype.out = function () { return new THREE.BufferAttribute(this.a.slice(0, this.length), 3); };
+  function Buf() { return { p: new Grow(), n: new Grow(), c: new Grow(), w: new Grow() }; }
   function tri(B, a, b, c, col, nx, ny, nz, wa, wb, wc) {
-    B.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
-    for (let i = 0; i < 3; i++) { B.n.push(nx, ny, nz); B.c.push(col[0], col[1], col[2]); }
-    B.w.push(...(wa || Z3), ...(wb || Z3), ...(wc || Z3));
+    let i = B.p.room(9), q = B.p.a; q[i] = a[0]; q[i + 1] = a[1]; q[i + 2] = a[2]; q[i + 3] = b[0]; q[i + 4] = b[1]; q[i + 5] = b[2]; q[i + 6] = c[0]; q[i + 7] = c[1]; q[i + 8] = c[2];
+    i = B.n.room(9); q = B.n.a; q[i] = q[i + 3] = q[i + 6] = nx; q[i + 1] = q[i + 4] = q[i + 7] = ny; q[i + 2] = q[i + 5] = q[i + 8] = nz;
+    i = B.c.room(9); q = B.c.a; q[i] = q[i + 3] = q[i + 6] = col[0]; q[i + 1] = q[i + 4] = q[i + 7] = col[1]; q[i + 2] = q[i + 5] = q[i + 8] = col[2];
+    i = B.w.room(9); if (wa || wb || wc) { q = B.w.a; wa = wa || Z3; wb = wb || Z3; wc = wc || Z3; q[i] = wa[0]; q[i + 1] = wa[1]; q[i + 2] = wa[2]; q[i + 3] = wb[0]; q[i + 4] = wb[1]; q[i + 5] = wb[2]; q[i + 6] = wc[0]; q[i + 7] = wc[1]; q[i + 8] = wc[2]; }
   }
   const Z3 = [0, 0, 0];
   function triN(B, a, b, c, col, w) { // computes the face normal
@@ -124,10 +130,10 @@ window.HoleRealFactory = function (E) {
   }
   function toGeo(B) {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(B.n, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(B.c, 3));
-    g.setAttribute('wv', new THREE.Float32BufferAttribute(B.w, 3));
+    g.setAttribute('position', B.p.out());
+    g.setAttribute('normal', B.n.out());
+    g.setAttribute('color', B.c.out());
+    g.setAttribute('wv', B.w.out());
     g.computeBoundingSphere();
     return g;
   }
@@ -293,8 +299,8 @@ window.HoleRealFactory = function (E) {
       const a = P(t0, p0), b = P(t0, p1), c = P(t1, p1), d = P(t1, p0);
       const nn = q => { const x = (q[0] - cx) / R, y = (q[1] - yc) / R, z = (q[2] - cz) / R; return [x, y, z]; };
       const na = nn(a), nb = nn(b), nc = nn(c), nd = nn(d);
-      B.p.push(...a, ...c, ...b, ...a, ...d, ...c); B.n.push(...na, ...nc, ...nb, ...na, ...nd, ...nc);
-      for (let k = 0; k < 6; k++) { B.c.push(col[0], col[1], col[2]); B.w.push(0, 0, 0); }
+      for (const q of [a, c, b, a, d, c]) B.p.push3(q[0], q[1], q[2]); for (const q of [na, nc, nb, na, nd, nc]) B.n.push3(q[0], q[1], q[2]);
+      for (let k = 0; k < 6; k++) { B.c.push3(col[0], col[1], col[2]); B.w.push3(0, 0, 0); }
     }
     // the pedestal
     box(B, cx, base, cz, R * 0.9, yc - R * 0.6 - base, R * 0.9, C3('#b8bcc2'));

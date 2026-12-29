@@ -193,7 +193,7 @@ async function runBase(browser, base) {
       if (r.active.state !== 'activated') await new Promise(res => { r.active.addEventListener('statechange', () => { if (r.active.state === 'activated') res(); }); setTimeout(res, 10000); });
       return { scope: r.scope, state: r.active && r.active.state, preload: r.navigationPreload ? await r.navigationPreload.getState() : null }; });
     check(G, 'service worker active, scope = the site folder', reg.state === 'activated' && reg.scope === site, JSON.stringify(reg));
-    check(G, 'navigation preload enabled', reg.preload && reg.preload.enabled === true, JSON.stringify(reg.preload));
+    check(G, 'navigation preload off (pages open from the saved copy, so it would only waste a request)', reg.preload && reg.preload.enabled === false, JSON.stringify(reg.preload));
     await page.reload({ waitUntil: 'load' });
     check(G, 'the hub is controlled by the worker after a reload', await page.evaluate(() => !!navigator.serviceWorker.controller));
     const cacheKeys = () => page.evaluate(async v => { const c = await caches.open(v); return (await c.keys()).map(r => r.url); }, L.VERSION);
