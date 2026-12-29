@@ -6,12 +6,12 @@
 //   KoboDevAI.mount(host, lang)         … ダウンロード・消す の 欄
 (function (root) {
   'use strict';
-  var KEY = 'kobo.devai', TRY = 'kobo.devai.try', MB = 731;
+  var KEY = 'kobo.devai', TRY = 'kobo.devai.try', MB = 731, SIZE = 730895296, SET = { n_ctx: 512, n_batch: 256, n_parallel: 1, warmup: false };
   var LIB = 'https://cdn.jsdelivr.net/npm/@wllama/wllama@4.1.0/esm/', MODEL = 'https://huggingface.co/LiquidAI/LFM2.5-1.2B-JP-GGUF/resolve/170ae1cecf0e74b0b25bd704047160fba9f613c6/LFM2.5-1.2B-JP-Q4_K_M.gguf';
-  // 境目：はいの 強さ − いいえの 強さ（log）。CUT より 上が「はい」。UNSURE より 近い ときは「わからない」（100問で 測った 値）
-  var CUT = 0, UNSURE = 0.15;
+  // 境目：はいの 強さ − いいえの 強さ（log）。CUT より 上が「はい」。UNSURE より 近い ときは「わからない」（100問で 測った 値：81問に 答えて 93%が 正しい。この AI は「いいえ」に よりやすい）
+  var CUT = -2.15, UNSURE = 1;
   var get = function (k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }, put = function (k, v) { try { if (v == null) root.localStorage.removeItem(k); else root.localStorage.setItem(k, v); } catch (e) {} };
-  var eng = null, job = null, chain = Promise.resolve(), make = null, state = '', pct = 0, watch = null;
+  var GONE = new Error('gone'), eng = null, job = null, chain = Promise.resolve(), make = null, state = '', pct = 0, watch = null;
   // 読みこみの とちゅうで ページごと 落ちた（メモリ不足）：しるしが のこっている。つぎからは 自動で 使わない
   var crashed = get(TRY) === '1'; if (crashed) { put(TRY, null); put(KEY, 'x'); }
   if (root.addEventListener) root.addEventListener('pagehide', function () { put(TRY, null); });
@@ -19,16 +19,18 @@
   function able() { return !!(root.WebAssembly && root.navigator && root.navigator.storage && root.navigator.storage.getDirectory); }
   function build() {
     if (make) return Promise.resolve(make());
-    return import(LIB + 'index.min.js').then(function (m) { var w = new m.Wllama({ default: LIB + 'wasm/wllama.wasm' }, { suppressNativeLog: true, allowOffline: true }); w.setCompat('default'); return w; });
+    return import(LIB + 'index.min.js').then(function (m) { var w = new m.Wllama({ default: LIB + 'wasm/wllama.wasm' }, { suppressNativeLog: true, allowOffline: true }); return w; });
   }
   function tell(s, p) { state = s; pct = p || 0; if (watch) watch(); }
   function load(first) {
     if (eng) return Promise.resolve(true); if (job) return job; var w = null; tell(first ? 'down' : 'load', 0);
     job = build().then(function (x) {
-      w = x; if (!first) put(TRY, '1');
-      return w.loadModelFromUrl(MODEL, { n_ctx: 512, n_batch: 256, n_parallel: 1, warmup: false, useCache: true, progressCallback: function (e) { var p = e.total ? e.loaded / e.total : 0; if (first && p >= 1) put(TRY, '1'); tell(first && p < 1 ? 'down' : 'load', p); } });
-    }).then(function () { return raw(w, 'りんご', 'くだもの', 'ja', ''); }).then(function () { put(TRY, null); eng = w; put(KEY, '1'); tell('ready'); return true; })
-      .catch(function (e) { put(TRY, null); if (w && w.exit) Promise.resolve().then(function () { return w.exit(); }).catch(function () {}); tell('bad'); root.__devaiErr = String(e && e.message || e); return false; }).then(function (ok) { job = null; return ok; });
+      w = x;
+      // 2回めからは 端末に ある ものだけを 使う（配布元に つながらない）。ブラウザに 消されていたら、かってに 731MB を とりなおさず、ボタンに もどす
+      if (!first) return w.cacheManager.getNameFromURL(MODEL).then(function (n) { return w.cacheManager.open(n); }).then(function (b) { if (!b || b.size !== SIZE) throw GONE; put(TRY, '1'); return w.loadModel([b], SET); });
+      return w.loadModelFromUrl(MODEL, Object.assign({ useCache: true }, SET, { progressCallback: function (e) { var p = e.total ? e.loaded / e.total : 0; if (p >= 1) put(TRY, '1'); tell(p < 1 ? 'down' : 'load', p); } }));
+    }).then(function () { return raw(w, 'りんご', 'くだもの', 'ja', ''); }).then(function (d) { if (d == null) throw new Error('no answer'); put(TRY, null); eng = w; put(KEY, '1'); tell('ready'); return true; })
+      .catch(function (e) { put(TRY, null); if (w && w.exit) Promise.resolve().then(function () { return w.exit(); }).catch(function () {}); if (e === GONE) { put(KEY, null); tell(''); } else tell('bad'); root.__devaiErr = String(e && e.message || e); return false; }).then(function (ok) { job = null; return ok; });
     return job;
   }
   function warm() { return on() && able() ? load(false) : Promise.resolve(false); }
@@ -40,15 +42,15 @@
   }
   function raw(w, n, q, lang, f) {
     return w.createCompletion({ prompt: prompt(n, q, lang, f), max_tokens: 1, temperature: 0, logprobs: 20 }).then(function (r) {
-      var lp = r.choices[0].logprobs, t = lp && lp.top_logprobs && lp.top_logprobs[0] || {}, y = -20, no = -20;
-      Object.keys(t).forEach(function (k) { var s = k.trim(); if (s === 'はい' || s === 'は') y = Math.max(y, t[k]); else if (s === 'いいえ' || s === 'い' || s === 'いい') no = Math.max(no, t[k]); });
+      var lp = r.choices[0].logprobs, t = lp && lp.content && lp.content[0] && lp.content[0].top_logprobs || [], y = -20, no = -20;
+      t.forEach(function (e) { var s = e.token.trim(), v = e.logprob; if (s === 'はい' || s === 'は') y = Math.max(y, v); else if (s === 'いいえ' || s === 'い' || s === 'いい') no = Math.max(no, v); });
       return y === -20 && no === -20 ? null : y - no;
     });
   }
   function code(d) { return d == null || Math.abs(d - CUT) < UNSURE ? 'u' : d > CUT ? 'y' : 'n'; }
   function ask(b) {
     if (!on()) return Promise.resolve(null);
-    var t = 0, late = new Promise(function (res) { t = setTimeout(function () { res(null); }, b.ms || 20000); });
+    var t = 0, late = new Promise(function (res) { t = setTimeout(function () { res(null); }, b.ms || 10000 + 10000 * b.items.length); });
     var work = chain.then(function () { return warm(); }).then(function (ok) { if (!ok) return null; var out = [], i = 0; return (function next() { if (i >= b.items.length) return out; var it = b.items[i++]; return raw(eng, it.n, b.q, b.lang, it.f).then(function (d) { out.push(code(d)); return next(); }); })(); }).catch(function () { return null; });
     chain = work.then(function () {}); return Promise.race([work, late]).then(function (r) { clearTimeout(t); return r; });
   }
