@@ -668,7 +668,7 @@
       body: [{ t: 'box', x: 0, y: -24, w: 44, h: 26, r: 1, c: 'a' }, { t: 'box', x: 0, y: -38, w: 30, h: 9, r: 1, c: 'a', lw: 0 }, { t: 'box', x: 2, y: -26, w: 24, h: 17, r: 1, c: 'w', lw: 1.8 }, { t: 'box', x: 6, y: -25, w: 9, h: 11, r: 1, c: 'k', lw: 0 }, { t: 'box', x: 8, y: -28, w: 3, h: 3, c: 'w', lw: 0 }, { t: 'box', x: -16, y: -14, w: 6, h: 4, c: 'b', lw: 0 }, { t: 'box', x: 16, y: -14, w: 6, h: 4, c: 'b', lw: 0 }], eyes: [] } });
   B1('unana', { from: 'hitsumabushi', name: T2('うなぎの ウナ', 'Una the Eel'), short: T2('ウナ', 'Una'), tag: T2('ぬるりと かわす', 'Slips away'),
     desc: T2('「ひつまぶし」から さんせん。下とくぎの「ぬるり」で、攻撃をすりぬけて うしろへ。あまい たれを ゆかに ぬると、相手の足が にぶる。', 'From the eel-bowl game. Down-special slips backward right through attacks, and a sweet sauce puddle slows feet down.'),
-    color: '#4a4038', color2: '#c98b4a', w: 26, h: 74, weight: 104, run: 3.9, acc: 0.34, air: 3.3, aacc: 0.27, jump: 10.2, dj: 10.4, grav: 0.38, fall: 8.8, ff: 13.0, jmax: 2, stats: { speed: 3, power: 2, weight: 2, reach: 4, recov: 4 }, arch: 'counter', sig: 'slip-back', ul: { w: 11 },
+    color: '#4a4038', color2: '#c98b4a', w: 26, h: 74, weight: 94, run: 3.9, acc: 0.34, air: 3.3, aacc: 0.27, jump: 10.2, dj: 10.4, grav: 0.38, fall: 8.8, ff: 13.0, jmax: 2, stats: { speed: 3, power: 2, weight: 2, reach: 4, recov: 4 }, arch: 'counter', sig: 'slip-back', ul: { w: 11 },
     kit: { tpl: 'floaty', pw: 1.36, ov: { ftilt: { hb: [[20, -30, 92, -26, 11]] }, utilt: { hb: [[6, -44, 14, -112, 13]] }, dsmash: { hb: [[-72, -7, 72, -7, 11]] } } },
     sp: {
       N: sp({ kind: 'zone', fx: 'cast', s: 16, a: 1, t: 44, proj: { kind: 'tare', r: 46, rad: 78, life: 260, slow: 40, ox: 66, oy: 4, nohit: 1 } }),
@@ -926,7 +926,7 @@
   for (const id of Object.keys(NRM2)) { const ov = CH[id].kit.ov = CH[id].kit.ov || {}; for (const part of NRM2[id].split(' ')) { const [k, c] = part.split('='); ov[k] = Object.assign({}, ov[k], RC(c, k)); } CH[id].rem = 2; }
 
   // 通常技のリメイクのあとの強さの調整（おもちゃごとの pw のかけ算）
-  const PWADJ = {"ninja":1.25,"wiz":1.217,"cat":1.156,"bear":0.811,"tank":0.919,"penguin":0.861,"crab":1.052,"jack":0.777,"giraffe":0.746,"robo":0.993,"duck":0.994,"tin":1.045,"top":1.034,"ball":1.048,"snail":1.087,"kaiju":0.977,"samurai":1.053,"balloon":0.992,"rocketon":1.127,"stapler":1.07,"void":1.01,"bomb":0.969,"magnet":0.936,"plaster":0.88,"prism":1.057,"sand":1.045,"shroom":1.052,"pinball":1.029,"cham":1.031,"patrol":0.973,"pumper":1.031,"sonar":1.036,"paper":0.959,"keys":0.942,"mirror":0.945,"camp":1.055,"kite":0.898,"ghost":0.869,"thunder":1.15,"door":1.031,"snow":1.034,"stamp":0.944,"sushi":0.84,"reed":1.04,"riff":0.95,"unana":0.95}; // @PWADJ
+  const PWADJ = {"ninja":1.25,"wiz":1.217,"cat":1.156,"bear":0.811,"tank":0.919,"penguin":0.861,"crab":1.052,"jack":0.777,"giraffe":0.746,"robo":0.993,"duck":0.994,"tin":1.045,"top":1.034,"ball":1.048,"snail":1.087,"kaiju":0.977,"samurai":1.053,"balloon":0.992,"rocketon":1.127,"stapler":1.07,"void":1.01,"bomb":0.969,"magnet":0.936,"plaster":0.88,"prism":1.057,"sand":1.045,"shroom":1.052,"pinball":1.029,"cham":1.031,"patrol":0.973,"pumper":1.031,"sonar":1.036,"paper":0.959,"keys":0.942,"mirror":0.945,"camp":1.055,"kite":0.898,"ghost":0.869,"thunder":1.15,"door":1.031,"snow":1.034,"stamp":0.944,"sushi":0.84,"reed":1.04,"riff":0.95}; // @PWADJ
   for (const id of Object.keys(PWADJ)) CH[id].kit.pw = +(CH[id].kit.pw * PWADJ[id]).toFixed(3);
 
   // はじめの18人の並び（ボスの junk は入れない）
