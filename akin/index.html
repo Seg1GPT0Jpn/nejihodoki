@@ -134,6 +134,32 @@ table.sc th:first-child, table.sc td:first-child { text-align: left; }
 .ov[hidden] { display: none; }
 .ov .card { max-width: 520px; width: 100%; max-height: 88vh; overflow-y: auto; margin: 0; }
 .ov ol, .ov ul { margin: 6px 0; padding-left: 22px; } .ov li { margin: 4px 0; }
+/* 図書室の あかり：うすい 光と 紙の 模様、なかまごとの 色の カード */
+body { background: radial-gradient(120% 60% at 50% -8%, var(--ak-glow), transparent 70%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' fill='none' stroke='%23b88a2a' stroke-opacity='.13' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 34q0-11 10-11t10 10q0 6-6 9t-4 9M34 60v.5'/%3E%3Cpath d='M112 26q9-6 18 0 9-6 18 0v22q-9-6-18 0-9-6-18 0zM130 26v22'/%3E%3Ccircle cx='46' cy='124' r='12'/%3E%3Cpath d='M55 133l11 11'/%3E%3Cpath d='M132 104l4 9 10 1-8 6 3 10-9-6-9 6 3-10-8-6 10-1z'/%3E%3C/svg%3E"), var(--kb-bg); }
+.card { background: linear-gradient(180deg, color-mix(in srgb, var(--ak-card) 100%, #fff 6%), var(--ak-card)); box-shadow: 0 10px 26px rgba(20, 24, 40, .12), inset 0 1px 0 rgba(255, 255, 255, .22); }
+.hero { position: relative; overflow: hidden; padding: 8px 12px 10px; } .kb-btn.ghost { background: color-mix(in srgb, var(--ak-card) 78%, transparent); } .card > .kb-btn, main .kb-btn.primary.big { width: 100%; margin-top: 8px; }
+.hero .scene { display: block; width: 100%; height: auto; max-height: 210px; margin: -8px 0 -6px; }
+.hero svg.mascot { position: relative; margin-top: -4px; }
+.hero .logo { text-shadow: 0 2px 0 rgba(0, 0, 0, .08); }
+.kb-btn.primary { background: linear-gradient(180deg, color-mix(in srgb, var(--kb-accent) 86%, #fff), var(--kb-accent)); box-shadow: 0 4px 0 color-mix(in srgb, var(--kb-accent) 68%, #000), 0 10px 18px var(--ak-glow); }
+.kb-btn.primary:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--kb-accent) 68%, #000); }
+.menu .kb-btn.big:not(.primary):not(.ghost) { box-shadow: 0 3px 0 var(--kb-line); }
+.tcard { --h: 210; position: relative; overflow: hidden; border-color: hsl(var(--h) 55% 62% / .55); background: radial-gradient(90px 60px at 50% 34px, hsl(var(--h) 80% 66% / .34), transparent), linear-gradient(180deg, hsl(var(--h) 75% 62% / .16), var(--ak-card) 72%); }
+.tcard .ic { font-size: 36px; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .18)); margin-bottom: 2px; }
+.bubble { background: linear-gradient(180deg, color-mix(in srgb, var(--ak-bubble) 100%, #fff 10%), var(--ak-bubble)); }
+.ab { box-shadow: 0 4px 0 rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .25); } .ab:active { box-shadow: 0 1px 0 rgba(0, 0, 0, .22); transform: translateY(3px); }
+.meter i { background: linear-gradient(90deg, color-mix(in srgb, var(--ak-bar) 70%, #fff), var(--ak-bar)); box-shadow: 0 0 10px var(--ak-glow); }
+.askrow { display: flex; gap: 8px; } .askrow input { flex: 1; min-width: 0; } .askrow .kb-btn { flex: none; min-width: 76px; min-height: 48px; }
+/* いっぺんに あてっこ */
+.mgrid { display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); margin: 6px 0 10px; } .mgrid.n2, .mgrid.n4 { grid-template-columns: 1fr 1fr; }
+.mman { min-width: 0; font: inherit; color: var(--kb-ink); text-align: center; border-radius: 18px; border: 2px solid color-mix(in srgb, var(--c) 60%, var(--kb-line)); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 20%, var(--ak-card)), var(--ak-card) 60%); padding: 8px 6px; box-shadow: var(--kb-shadow); overflow-wrap: anywhere; }
+button.mman { cursor: pointer; } .mman[aria-pressed="true"] { border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 45%, transparent); }
+.mman > b { display: block; font-family: var(--kb-font-display); font-weight: 400; font-size: 16px; }
+.mman p { margin: 4px 0; font-size: 13px; line-height: 1.4; font-weight: 700; } .mman p small { display: block; font-weight: 500; font-size: 11px; color: var(--kb-dim); } .mman p.wait { color: var(--kb-dim); font-weight: 500; }
+.mman em { display: block; font-style: normal; font-weight: 800; font-size: 14px; margin-top: 4px; padding: 4px; border-radius: 10px; background: var(--kb-surface-2); } .mman em.ok { background: var(--ak-yes); color: var(--ak-yes-ink); } .mman em.ng { background: var(--ak-no); color: var(--ak-no-ink); }
+.mface { display: inline-block; width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 40%, #fff), var(--c)); overflow: hidden; } .mface svg { width: 100%; height: 100%; display: block; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .chips button { min-height: 44px; border-radius: 99px; border: 1.5px solid var(--kb-accent); background: var(--kb-accent-soft); padding: 4px 14px; font-weight: 800; font-size: 14px; cursor: pointer; } .chips button:disabled { opacity: .4; cursor: default; }
+.crow { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 6px 8px; border-radius: 18px; border: 2px solid color-mix(in srgb, var(--c) 55%, var(--kb-line)); background: var(--ak-card); } .crow .mface { width: 40px; height: 40px; flex: none; } .crow > b { font-family: var(--kb-font-display); font-weight: 400; width: 16px; } .crow .ab { flex: 1; min-width: 44px; min-height: 48px; font-size: 14px; opacity: .55; } .crow .ab.u { flex: 0 0 48px; } .crow .ab[aria-pressed="true"] { opacity: 1; outline: 3px solid var(--kb-ink); }
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
 body.thumb header, body.thumb .kb-layer, body.thumb .kb-toasts { display: none !important; }
 @keyframes rise { from { transform: translateY(10px); opacity: 0; } }
@@ -142,7 +168,7 @@ body.thumb header, body.thumb .kb-layer, body.thumb .kb-toasts { display: none !
 .mascot.bob { animation: bob 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .card, .bubble, .mascot.bob { animation: none; } }
 @media (max-width: 359px) { .ab { font-size: 15px; } .bubble { font-size: 17px; } .hero .logo { font-size: 30px; } .stage svg.mascot { width: 64px; height: 64px; } }
-@media (max-height: 640px) { .hero svg.mascot { width: 84px; height: 84px; } .kb-btn { min-height: 48px; } .ab { min-height: 50px; } }
+@media (max-height: 640px) { .hero .scene { max-height: 130px; } .hero svg.mascot { width: 84px; height: 84px; } .kb-btn { min-height: 48px; } .ab { min-height: 50px; } }
 @media (orientation: landscape) and (max-height: 520px) { .hero svg.mascot { display: none; } .ans.five { grid-template-columns: repeat(3, 1fr); } .ans.five .ab.u { grid-column: auto; } .ab { min-height: 46px; font-size: 15px; } .ab .mk { font-size: 16px; } .stage svg.mascot { width: 56px; height: 56px; } .bubble { font-size: 16px; padding: 8px 12px; } }
 </style>
 </head>
@@ -169,6 +195,10 @@ body.thumb header, body.thumb .kb-layer, body.thumb .kb-toasts { display: none !
 <script src="data/countries.js"></script>
 <script src="data/jobs.js"></script>
 <script src="data/things.js"></script>
+<script src="big/list.js"></script>
+<script src="data/greats.js"></script>
+<script src="multi.js"></script>
+<script src="../common/kotoba.js"></script>
 <script src="../common/game.js"></script>
 <script src="../common/localai.js"></script>
 <script src="app.js"></script>

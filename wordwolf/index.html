@@ -113,6 +113,14 @@ h1 { flex: 1 1 auto; min-width: 0; margin: 0; font: 400 17px var(--kb-font-displ
 #view > * { animation: rise .2s ease-out; }
 @media (prefers-reduced-motion: reduce) { #view > *, .timer.zero, .toastbar { animation: none !important; } }
 @media (max-width: 379px) { h1 { font-size: 15px; } #view { padding: 6px 8px 12px; } .card { padding: 10px 10px; } #wcard .wd { font-size: 28px; } .timer { font-size: 46px; } .w2 > div { font-size: 18px; } }
+body { background: radial-gradient(110% 50% at 50% -6%, var(--kb-accent-soft), transparent 70%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='%23a58be0'%3E%3Cg fill-opacity='.28'%3E%3Ccircle cx='22' cy='30' r='1.8'/%3E%3Ccircle cx='90' cy='12' r='1.3'/%3E%3Ccircle cx='160' cy='48' r='2'/%3E%3Ccircle cx='58' cy='96' r='1.4'/%3E%3Ccircle cx='200' cy='120' r='1.5'/%3E%3Ccircle cx='120' cy='150' r='1.9'/%3E%3Ccircle cx='34' cy='180' r='1.3'/%3E%3C/g%3E%3Cpath fill-opacity='.2' d='M150 96l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM70 40l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.500z'/%3E%3C/svg%3E"), var(--kb-bg); }
+.card.hero { padding: 0 0 12px; overflow: hidden; } .card.hero .scene { display: block; width: 100%; height: auto; } .card.hero > :not(.scene) { margin-left: 14px; margin-right: 14px; } .card.hero h2 { margin-top: 8px; }
+.qm { box-shadow: 0 4px 0 color-mix(in srgb, var(--kb-accent) 40%, transparent), inset 0 1px 0 rgba(255, 255, 255, .25); background: linear-gradient(180deg, color-mix(in srgb, var(--kb-accent) 16%, var(--kb-surface)), var(--kb-surface)); } .qm.plain { box-shadow: 0 3px 0 var(--kb-line); } .qm:active { transform: translateY(3px); box-shadow: none; }
+.qm .go { box-shadow: 0 3px 0 var(--ww-go-shadow); }
+.line { position: relative; background: var(--kb-surface); box-shadow: 0 2px 6px rgba(0, 0, 0, .12); } .line .av { float: left; margin: 0 8px 2px 0; } .line.me .av { float: right; margin: 0 0 2px 8px; } .line::after { content: ''; display: block; clear: both; }
+.av { display: inline-block; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 25%, color-mix(in srgb, var(--c) 35%, #fff), var(--c)); vertical-align: middle; } .av svg { width: 100%; height: 100%; display: block; }
+.pk .av { display: block; margin: 0 auto 4px; }
+.say { display: flex; gap: 6px; margin-top: 8px; } .say input { flex: 1; min-width: 0; min-height: 48px; font-size: 16px; border-radius: 14px; border: 1.5px solid var(--kb-accent); background: var(--kb-surface); color: var(--kb-ink); padding: 4px 12px; user-select: text; -webkit-user-select: text; } .say .btn { flex: none; width: auto; min-width: 72px; }
 body.thumb header { display: none !important; }
 .ptag { font-style: normal; font-size: 10.5px; padding: 0 7px; margin-left: 4px; border-radius: 999px; background: var(--kb-accent-soft); color: var(--kb-accent-text); font-weight: 800; }
 .line .lead { color: var(--kb-dim); }
@@ -140,6 +148,8 @@ body.thumb header { display: none !important; }
 <script src="words.js"></script>
 <script src="engine.js"></script>
 <script src="talk.js"></script>
+<script src="../akin/flip.js"></script>
+<script src="../common/kotoba.js"></script>
 <script src="online.js"></script>
 <script src="../common/localai.js"></script>
 <script src="../common/turnroom.js"></script>
@@ -214,10 +224,11 @@ const HEAD = () => { $('h1').textContent = L('ワードウルフ', 'Word Wolf');
 
 // ---------- title / setup ----------
 const SU = { mode: 'solo' };
+const SCENE = '<svg class="scene" viewBox="0 0 360 150" aria-hidden="true"><defs><linearGradient id="wwS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#231a4d"/><stop offset=".65" stop-color="#5b3f9e"/><stop offset="1" stop-color="#b5699f"/></linearGradient><radialGradient id="wwM"><stop offset="0" stop-color="#fff7d2"/><stop offset="1" stop-color="#ffd76a"/></radialGradient></defs><rect width="360" height="150" fill="url(#wwS)"/><circle cx="268" cy="44" r="46" fill="#ffe9a0" opacity=".16"/><circle cx="268" cy="44" r="28" fill="url(#wwM)"/><g fill="#f0c95a" opacity=".55"><circle cx="258" cy="38" r="4"/><circle cx="277" cy="52" r="5.5"/><circle cx="272" cy="32" r="2.5"/></g><g fill="#fff"><circle cx="30" cy="24" r="1.6"/><circle cx="72" cy="42" r="1.2"/><circle cx="110" cy="18" r="1.8"/><circle cx="160" cy="34" r="1.2"/><circle cx="204" cy="14" r="1.5"/><circle cx="330" cy="22" r="1.5"/><circle cx="342" cy="66" r="1.2"/><circle cx="48" cy="70" r="1.1"/></g><path d="M0 112q60-34 128-14t132-8q56-14 100 8v52H0z" fill="#35276e"/><path d="M0 130q90-26 180-10t180-6v36H0z" fill="#241a52"/><g fill="#1a1340"><path d="M18 122l12-34 12 34zM34 126l10-28 10 28zM318 118l12-34 12 34zM336 122l9-26 9 26z"/></g><g transform="translate(74 118)"><ellipse cx="0" cy="17" rx="19" ry="3.5" fill="#000" opacity=".25"/><path d="M-9 8v9M9 8v9" stroke="#3a3040" stroke-width="4" stroke-linecap="round"/><g fill="#fff" stroke="#cfc4e6" stroke-width="1.2"><circle cx="-11" cy="0" r="8.5"/><circle cx="11" cy="0" r="8.5"/><circle cx="-5" cy="-8" r="9"/><circle cx="6" cy="-8" r="9"/><circle cx="0" cy="3" r="10"/></g><ellipse cx="0" cy="-3" rx="8.5" ry="8" fill="#4a3f58"/><circle cx="-3" cy="-4" r="1.7" fill="#fff"/><circle cx="3" cy="-4" r="1.7" fill="#fff"/></g><g transform="translate(127 118)"><ellipse cx="0" cy="17" rx="19" ry="3.5" fill="#000" opacity=".25"/><path d="M-9 8v9M9 8v9" stroke="#3a3040" stroke-width="4" stroke-linecap="round"/><g fill="#f7f1ff" stroke="#cfc4e6" stroke-width="1.2"><circle cx="-11" cy="0" r="8.5"/><circle cx="11" cy="0" r="8.5"/><circle cx="-5" cy="-8" r="9"/><circle cx="6" cy="-8" r="9"/><circle cx="0" cy="3" r="10"/></g><ellipse cx="0" cy="-3" rx="8.5" ry="8" fill="#4a3f58"/><circle cx="-3" cy="-4" r="1.7" fill="#fff"/><circle cx="3" cy="-4" r="1.7" fill="#fff"/></g><g transform="translate(180 116)"><ellipse cx="0" cy="19" rx="20" ry="3.5" fill="#000" opacity=".25"/><path d="M17 6q15 0 13-15 5 17-9 21z" fill="#7c86a6"/><path d="M-9 8v11M9 8v11" stroke="#56607e" stroke-width="5" stroke-linecap="round"/><g fill="#fff" stroke="#cfc4e6" stroke-width="1.2"><circle cx="-12" cy="0" r="9"/><circle cx="12" cy="0" r="9"/><circle cx="-6" cy="-9" r="9.5"/><circle cx="6" cy="-9" r="9.5"/><circle cx="0" cy="3" r="11"/></g><path d="M-10-10l-3-12 9 6zM10-10l3-12-9 6z" fill="#7c86a6" stroke="#56607e" stroke-width="1.2"/><path d="M-10-7q10-10 20 0 1 11-10 15-11-4-10-15z" fill="#8f9abb"/><path d="M-6 1q6 9 12 0-6 3-12 0z" fill="#fff"/><path d="M-6.5-4l5 2M6.5-4l-5 2" stroke="#ffd24d" stroke-width="2.6" stroke-linecap="round"/><circle cx="0" cy="0" r="2" fill="#26203a"/></g><g transform="translate(233 118)"><ellipse cx="0" cy="17" rx="19" ry="3.5" fill="#000" opacity=".25"/><path d="M-9 8v9M9 8v9" stroke="#3a3040" stroke-width="4" stroke-linecap="round"/><g fill="#fff" stroke="#cfc4e6" stroke-width="1.2"><circle cx="-11" cy="0" r="8.5"/><circle cx="11" cy="0" r="8.5"/><circle cx="-5" cy="-8" r="9"/><circle cx="6" cy="-8" r="9"/><circle cx="0" cy="3" r="10"/></g><ellipse cx="0" cy="-3" rx="8.5" ry="8" fill="#4a3f58"/><circle cx="-3" cy="-4" r="1.7" fill="#fff"/><circle cx="3" cy="-4" r="1.7" fill="#fff"/></g><g transform="translate(288 118)"><ellipse cx="0" cy="17" rx="19" ry="3.5" fill="#000" opacity=".25"/><path d="M-9 8v9M9 8v9" stroke="#3a3040" stroke-width="4" stroke-linecap="round"/><g fill="#f7f1ff" stroke="#cfc4e6" stroke-width="1.2"><circle cx="-11" cy="0" r="8.5"/><circle cx="11" cy="0" r="8.5"/><circle cx="-5" cy="-8" r="9"/><circle cx="6" cy="-8" r="9"/><circle cx="0" cy="3" r="10"/></g><ellipse cx="0" cy="-3" rx="8.5" ry="8" fill="#4a3f58"/><circle cx="-3" cy="-4" r="1.7" fill="#fff"/><circle cx="3" cy="-4" r="1.7" fill="#fff"/></g></svg>';
 function showTitle() {
   if (TR && TR.phase !== 'off') { try { TR.leave(); } catch (e) {} }
   G = null; wakeOff(); HEAD(); const st = save.stats;
-  render('<div class="card"><h2 class="logo">' + esc(L('ワードウルフ', 'Word Wolf')) + '</h2><p>' + esc(L('みんなに同じことば。でも、ひとりだけちがうことば。ウルフはだれだ？', 'Everyone has the same word, except one player. Who is the wolf?')) + '</p><p>' + esc(L('遊んだ回数 ', 'Games ') + st.games + L('　ひとりで勝った回数 ', '   Solo wins ') + st.soloWins) + '</p></div>' +
+  render('<div class="card hero">' + SCENE + '<h2 class="logo">' + esc(L('ワードウルフ', 'Word Wolf')) + '</h2><p>' + esc(L('みんなに同じことば。でも、ひとりだけちがうことば。ウルフはだれだ？', 'Everyone has the same word, except one player. Who is the wolf?')) + '</p><p>' + esc(L('遊んだ回数 ', 'Games ') + st.games + L('　ひとりで勝った回数 ', '   Solo wins ') + st.soloWins) + '</p></div>' +
     qm('mSolo', L('ひとりで（CPUと）', 'Solo vs CPUs'), L('性格のちがうCPUのヒントを読んで、ウルフをさがそう', 'Read the hints of CPUs with different personalities')) +
     qm('mLocal', L('みんなで（1台をまわす）', 'Pass the phone'), L('3〜8人。ことばは1人ずつ、こっそり見る', '3-8 players. Each sees the word in private')) +
     qm('mOnline', L('オンライン', 'Online'), L('3〜8人。ヒントカードで話し合う（自由なチャットなし）', '3-8 players. Talk with hint cards (no free chat)')) +
@@ -347,18 +358,30 @@ function timerPause() { if (!tmr) return; if (tmr.paused) { tmr.paused = false; 
 // ---------- solo hints ----------
 // ヒントカード：自分のことばについての、あたりさわりのないヒント文を一覧から選ぶ（8枚ずつ。「ほかのヒント」で入れかえ）
 const pickCards = (choices, key, shuf) => E.shuffle(choices, E.rng('ww:cards:' + key + ':' + shuf)).slice(0, 8);
-const lineHtml = (name, tag, r, me, lead, extra) => '<div class="line' + (me ? ' me' : '') + '"><b>' + esc(name) + '</b>' + (extra || '') + '<i>' + esc(L('ラウンド', 'Round ') + (r + 1)) + '</i><br>' + (lead ? '<span class="lead">' + esc(lead) + '</span>' : '') + esc(hint(tag)) + '</div>';
+const AVC = ['#7a46d6', '#e0664b', '#3f8fd0', '#3aa06a', '#d99a1e', '#d0569a', '#4fb3a8', '#8a6a4a'];
+// 参加者の 顔（どうぶつたち。オオカミは いない）
+const av = i => { const k = i % 8, c = ['#ffe3c4', '#ffb46b', '#e9eef5', '#b9e08f', '#ffe08a', '#f6c6da', '#cfe9ff', '#d9b48c'][k], ear = ['', '<path d="M8 15L9 3l9 7zM32 15L31 3l-9 7z" fill="' + c + '"/>', '<path d="M13 14Q9-3 15 1t3 12zM27 14Q31-3 25 1t-3 12z" fill="' + c + '"/>', '<circle cx="12" cy="9" r="5" fill="' + c + '"/><circle cx="28" cy="9" r="5" fill="' + c + '"/>', '<path d="M20 2l3 8h-6z" fill="#e0664b"/>', '<path d="M7 16q-1-9 6-8zM33 16q1-9-6-8z" fill="' + c + '"/>', '<path d="M10 10q10-10 20 0z" fill="#3f6f9f"/>', '<circle cx="9" cy="11" r="5" fill="' + c + '"/><circle cx="31" cy="11" r="5" fill="' + c + '"/>'][k]; return '<span class="av" style="--c:' + AVC[k] + '" aria-hidden="true"><svg viewBox="0 0 40 40">' + ear + '<circle cx="20" cy="23" r="13.5" fill="' + c + '"/>' + (k ? '' : '<path d="M6 22Q7 6 20 6t14 16q-6-8-14-8T6 22z" fill="#5a3a2c"/>') + '<circle cx="15" cy="22" r="1.9" fill="#26203a"/><circle cx="25" cy="22" r="1.9" fill="#26203a"/>' + (k === 4 ? '<path d="M17 26h6l-3 4z" fill="#e8963a"/>' : '<path d="M16.5 27.5q3.5 3 7 0" fill="none" stroke="#26203a" stroke-width="1.7" stroke-linecap="round"/>') + '</svg></span>'; };
+const lineHtml = (name, tag, r, me, lead, extra, p, text) => '<div class="line' + (me ? ' me' : '') + '">' + (p == null ? '' : av(p)) + '<b>' + esc(name) + '</b>' + (extra || '') + '<i>' + esc(L('ラウンド', 'Round ') + (r + 1)) + '</i><br>' + (lead ? '<span class="lead">' + esc(lead) + '</span>' : '') + esc(text || hint(tag)) + '</div>';
+const sayForm = (id, inp, ph, go) => '<form class="say" id="' + id + '"><input id="' + inp + '" maxlength="40" autocomplete="off" aria-label="' + esc(ph) + '" placeholder="' + esc(ph) + '"><button class="btn" type="submit">' + esc(go) + '</button></form>';
+const NEAR = window.AkinFlip && AkinFlip.near, KW = window.KoboWords, words = () => (KW && !EN && !KW.ready() ? KW.load('../common/') : Promise.resolve(true));
+// じぶんの ことばの ヒント：いちばん 近い ヒントとして CPU が 聞く。ことばそのものは 言えない
+async function sayHint() {
+  const S = G.S, me = G, t = ($('hText').value || '').trim().slice(0, 40); if (t.length < 2) { $('hText').focus(); return; }
+  if (T2.leaks(S, t)) { sfx('error'); toast(L('ことばそのものは 言えません', 'You cannot say the word itself')); return; }
+  await words(); if (G !== me || G.phase !== 'hints' || S.order[G.turn % S.order.length] !== 0) return;
+  const r = Math.floor(G.turn / S.order.length), h = T2.ownHint(S, 0, t, r, AIL, NEAR, KW); S.hints.push(h); G.lines.push({ p: 0, tag: h.tag, r, text: t }); G.turn++; G.shuf = 0; sfx('ok'); showHints(); say(pname(0) + ': ' + t);
+}
 function showHints() {
   G.phase = 'hints'; const S = G.S; const order = S.order; G.turn = G.turn || 0; G.lines = G.lines || [];
   const total = order.length * S.rounds;
-  const lh = G.lines.map(l => lineHtml(pname(l.p), l.tag, l.r, l.p === 0, l.lead, pTag(l.p))).join('');
+  const lh = G.lines.map(l => lineHtml(pname(l.p), l.tag, l.r, l.p === 0, l.lead, pTag(l.p), l.p, l.text)).join('');
   let act, who = '';
   if (G.turn >= total) act = btn('toChat', esc(L('話し合いへ', 'Discuss'))) + btn('toVote', esc(L('すぐ投票する', 'Vote right away')), 'link');
   else {
     const p = order[G.turn % order.length], r = Math.floor(G.turn / order.length); who = L(pname(p) + ' の番', pname(p) + '\'s turn');
     if (p === 0) {
       const opts = pickCards(E.hintChoices(S, 0), G.turn, G.shuf);
-      act = '<div class="card"><p class="big">' + esc(L('あなたの番。ヒントカードを1枚えらぼう', 'Your turn. Pick one hint card')) + '</p><div class="pick one" id="hintPick">' + opts.map(t => '<button class="pk" type="button" data-act="myHint" data-t="' + t + '">' + esc(hint(t)) + '</button>').join('') + '</div>' + btn('moreCards', esc(L('ほかのヒントを見る', 'Show other cards')), 'sub') + btn('myPass', esc(L('パスする', 'Pass')), 'link') + '</div>';
+      act = '<div class="card"><p class="big">' + esc(L('あなたの番。ヒントカードを1枚えらぼう', 'Your turn. Pick one hint card')) + '</p><div class="pick one" id="hintPick">' + opts.map(t => '<button class="pk" type="button" data-act="myHint" data-t="' + t + '">' + esc(hint(t)) + '</button>').join('') + '</div>' + btn('moreCards', esc(L('ほかのヒントを見る', 'Show other cards')), 'sub') + sayForm('hForm', 'hText', L('自分のことばでヒントを言う', 'Say a hint in your own words'), L('言う', 'Say')) + btn('myPass', esc(L('パスする', 'Pass')), 'link') + '</div>';
     } else act = btn('cpuNext', esc(L(pname(p) + ' のヒントを聞く', 'Hear ' + pname(p))));
   }
   HEAD();
@@ -366,14 +389,15 @@ function showHints() {
     '<p>' + esc(L('ラウンド ', 'Round ') + Math.min(S.rounds, Math.floor(Math.min(G.turn, total - 1) / order.length) + 1) + ' / ' + S.rounds) + (who ? '　' + esc(who) : '') + (S.k > 1 ? '　' + esc(L('ウルフは2人', '2 wolves')) : '') + '</p></div>' +
     '<div class="log" id="log">' + (lh || '<p class="note">' + esc(L('だれかが ヒントを言うたびに、ここにたまります', 'Hints will pile up here')) + '</p>') + '</div>' + (act.indexOf('class="card"') === 0 ? act : '<div class="sp"></div>' + act));
   const lg = $('log'); if (lg && lg.lastElementChild) lg.lastElementChild.scrollIntoView({ block: 'nearest' });
+  const f = $('hForm'); if (f) f.addEventListener('submit', e => { e.preventDefault(); sayHint(); }); words();
 }
 function addHint(p, tag, lead) {
   const S = G.S, r = Math.floor(G.turn / S.order.length); if (tag != null) { S.hints.push({ p, tag, r }); G.lines.push({ p, tag, r, lead }); } G.turn++; G.shuf = 0; sfx(p === 0 ? 'ok' : 'tap'); showHints(); say(tag != null ? pname(p) + ': ' + hint(tag) : '');
 }
 
 // ---------- solo discussion ----------
-// CPU が 見立てを 話し、プレイヤーは 3回まで「質問する・名指しする・（AIが使えるとき）自由に聞く」。質問した ヒントは 自分の 発言としても 残る
-const T2 = window.WordWolfTalk, AIL = EN ? 'en' : 'ja', ACTS = 3;
+// CPU が 見立てを 話し、プレイヤーは 5回まで「質問する・名指しする・（AIが使えるとき）自由に聞く」。質問した ヒントは 自分の 発言としても 残る
+const T2 = window.WordWolfTalk, AIL = EN ? 'en' : 'ja', ACTS = 5;
 const aiOn = () => !!(window.KoboAI && KoboAI.wanted() && KoboAI.ready(AIL));
 const tx = o => (EN ? o.en : o.ja);
 function chatAdd(p, text, cls) { G.chat.log.push({ p, text, cls: cls || '' }); }
@@ -383,19 +407,19 @@ function startChat() {
 }
 function showChat() {
   G.phase = 'chat'; const S = G.S, C = G.chat, cpus = S.order.filter(p => p !== 0);
-  const who = act => '<div class="pick" id="cWho">' + cpus.map(p => '<button class="pk" type="button" data-act="' + act + '" data-i="' + p + '" aria-pressed="' + (C.who === p) + '">' + esc(pname(p)) + pTag(p) + '</button>').join('') + '</div>';
+  const who = act => '<div class="pick" id="cWho">' + cpus.map(p => '<button class="pk" type="button" data-act="' + act + '" data-i="' + p + '" aria-pressed="' + (C.who === p) + '">' + av(p) + esc(pname(p)) + pTag(p) + '</button>').join('') + '</div>';
   const cards = act => { const own = E.wordOf(S, 0), said = C.mode === 'back' ? E.hintsBy(S, 0).map(h => h.tag) : [], list = E.shuffle(own.all.filter(t => said.indexOf(t) < 0), E.rng('ww:ask:' + S.seed + ':' + C.k + ':' + C.shuf)).slice(0, 6); return '<div class="pick one" id="cCards">' + list.map(t => '<button class="pk" type="button" data-act="' + act + '" data-t="' + t + '">' + esc(hint(t)) + '</button>').join('') + '</div>' + btn('cMore', esc(L('ほかのカード', 'Other cards')), 'link'); };
   const back = btn('cBack', esc(L('やめる', 'Cancel')), 'link'); let h = '';
   if (C.busy) h = '<div class="card"><p class="big" role="status">' + esc(L(pname(C.who) + ' が考えています…', pname(C.who) + ' is thinking...')) + '</p></div>';
   else if (C.mode === 'ask') h = '<div class="card"><p class="big">' + esc(L('だれに聞く？', 'Ask whom?')) + '</p>' + who('cWho') + (C.who >= 0 ? '<p>' + esc(L('「あなたのことばにも、当てはまる？」（聞いたことは、みんなにも聞こえます）', '"Is this true of your word too?" (Everyone hears your question.)')) + '</p>' + cards('cAsk') : '') + back + '</div>';
   else if (C.mode === 'point') h = '<div class="card"><p class="big">' + esc(L('だれが あやしい？', 'Who is suspicious?')) + '</p>' + who('cPoint') + back + '</div>';
   else if (C.mode === 'back') h = '<div class="card"><p class="big">' + esc(L('もう1つヒントを言って、言いかえそう', 'Answer back with one more hint')) + '</p>' + cards('cReply') + back + '</div>';
-  else if (C.mode === 'free') h = '<div class="card"><p class="big">' + esc(L('だれに聞く？', 'Ask whom?')) + '</p>' + who('cWho') + '<form id="cForm" style="display:flex;gap:6px;margin-top:8px"><input id="cText" maxlength="60" autocomplete="off" style="flex:1;min-width:0;min-height:48px;font-size:16px;border-radius:12px;border:1px solid var(--kb-line);background:var(--ww-panel);color:var(--kb-ink);padding:4px 12px" aria-label="' + esc(L('質問', 'Question')) + '" placeholder="' + esc(L('例：それは どこで見る？', 'e.g. Where do you see it?')) + '"><button class="btn sub" style="width:auto;padding:4px 16px" type="submit">' + esc(L('聞く', 'Ask')) + '</button></form><p class="note">' + esc(L('AIが その場で答えます。まちがえることもあります', 'The AI answers on the spot. It can be wrong')) + '</p>' + back + '</div>';
-  else h = '<p class="note">' + esc(C.left ? L('あと ' + C.left + '回 話せます', C.left + ' more turn' + (C.left > 1 ? 's' : '') + ' to talk') : L('話し合いは ここまで。投票しよう', 'That is all. Time to vote')) + '</p>' + (C.left ? '<div class="row2">' + btn('cModeAsk', esc(L('質問する', 'Ask')), 'sub') + btn('cModePoint', esc(L('名指しする', 'Point at')), 'sub') + '</div>' + (aiOn() ? btn('cModeFree', esc(L('自由に聞く（AI）', 'Ask anything (AI)')), 'sub') : '') : '') + (C.named ? btn('cModeBack', esc(L('言いかえす（ヒントを足す）', 'Answer back (add a hint)')), 'sub') : '') + btn('toVote', esc(L('投票へ', 'Vote')));
+  else if (C.mode === 'free') h = '<div class="card"><p class="big">' + esc(L('なんて言う？', 'What will you say?')) + '</p>' + sayForm('cForm', 'cText', L('例：それ、どこで見る？', 'e.g. Where do you see it?'), L('言う', 'Say')) + '<p style="margin-top:10px">' + esc(L('相手をえらぶと、その人に。えらばなければ、みんなに話します', 'Pick someone to talk to, or leave it to talk to everyone')) + '</p>' + who('cWho') + (aiOn() ? '<p class="note">' + esc(L('相手をえらぶと、AIがその場で答えます。まちがえることもあります', 'Pick someone and the AI answers on the spot. It can be wrong')) + '</p>' : '') + back + '</div>';
+  else h = '<p class="note">' + esc(C.left ? L('あと ' + C.left + '回 話せます', C.left + ' more turn' + (C.left > 1 ? 's' : '') + ' to talk') : L('話し合いは ここまで。投票しよう', 'That is all. Time to vote')) + '</p>' + (C.left ? '<div class="row2">' + btn('cModeAsk', esc(L('質問する', 'Ask')), 'sub') + btn('cModePoint', esc(L('名指しする', 'Point at')), 'sub') + '</div>' + btn('cModeFree', esc(L('自由に話す', 'Say anything')), 'sub') : '') + (C.named ? btn('cModeBack', esc(L('言いかえす（ヒントを足す）', 'Answer back (add a hint)')), 'sub') : '') + btn('toVote', esc(L('投票へ', 'Vote')));
   HEAD();
   render('<div class="card"><h2>' + esc(L('話し合い', 'Discussion')) + '</h2><p>' + esc(L('あなたのことば：', 'Your word: ')) + '<button class="btn sub" style="display:inline-flex;width:auto;min-height:36px;padding:2px 12px" type="button" data-act="peek">' + esc(L('もう一度見る', 'Peek again')) + '</button></p></div>' +
-    '<details class="card"><summary>' + esc(L('みんなのヒントを見かえす', 'Look back at the hints')) + '</summary><div class="log">' + G.lines.map(l => lineHtml(pname(l.p), l.tag, l.r, l.p === 0, l.lead, pTag(l.p))).join('') + '</div></details>' +
-    '<div class="log" id="clog" aria-live="polite">' + C.log.map(l => '<div class="line' + (l.p === 0 ? ' me' : '') + '"><b>' + esc(pname(l.p)) + '</b>' + pTag(l.p) + '<br>' + esc(l.text) + '</div>').join('') + '</div><div class="sp"></div>' + h);
+    '<details class="card"><summary>' + esc(L('みんなのヒントを見かえす', 'Look back at the hints')) + '</summary><div class="log">' + G.lines.map(l => lineHtml(pname(l.p), l.tag, l.r, l.p === 0, l.lead, pTag(l.p), l.p, l.text)).join('') + '</div></details>' +
+    '<div class="log" id="clog" aria-live="polite">' + C.log.map(l => '<div class="line' + (l.p === 0 ? ' me' : '') + '">' + av(l.p) + '<b>' + esc(pname(l.p)) + '</b>' + pTag(l.p) + '<br>' + esc(l.text) + '</div>').join('') + '</div><div class="sp"></div>' + h);
   const lg = $('clog'); if (lg && lg.lastElementChild) lg.lastElementChild.scrollIntoView({ block: 'nearest' });
   const f = $('cForm'); if (f) f.addEventListener('submit', e => { e.preventDefault(); chatFree(); });
 }
@@ -414,10 +438,15 @@ function chatPoint(q) {
 function chatReply(tag) { const C = G.chat; C.named = false; G.S.hints.push({ p: 0, tag, r: G.S.rounds, ask: 1 }); chatAdd(0, L('わたしじゃないよ。', 'It is not me. ') + hint(tag)); chatDone(); }
 async function chatFree() {
   const S = G.S, C = G.chat, me = G, q = C.who, t = ($('cText').value || '').trim().slice(0, 60); if (C.busy || C.left < 1) return;
-  if (q < 0) { toast(L('聞く相手を えらんでね', 'Pick someone to ask')); return; } if (t.length < 2) { $('cText').focus(); return; }
+  if (t.length < 2) { $('cText').focus(); return; }
   if (T2.leaks(S, t)) { sfx('error'); toast(L('ことばそのものは 言えません', 'You cannot say the word itself')); return; }
+  if (!aiOn() || q < 0) {
+    await words(); if (G !== me || G.phase !== 'chat' || C.left < 1 || C.busy) return; C.left--; chatAdd(0, (q >= 0 ? pname(q) + L('、', ', ') : '') + t); sfx('ok');
+    const R = T2.freeTalk(S, t, q, C.k, AIL, NEAR, KW), m = R.find(x => x.tag != null && x.kind !== 'accuse'); if (m) S.hints.push({ p: 0, tag: m.tag, r: S.rounds, ask: 1, text: t });
+    R.forEach(x => { if (x.kind === 'yes' && x.tag != null) S.hints.push({ p: x.p, tag: x.tag, r: S.rounds, ask: 1 }); chatAdd(x.p, tx(x.text), x.kind); if (x.q === 0) C.named = true; }); C.free = (C.free || 0) + 1; chatDone(); return;
+  }
   C.left--; C.busy = true; chatAdd(0, pname(q) + L('、', ', ') + t); sfx('ok');
-  const said = G.lines.map(l => ({ p: l.p, text: hint(l.tag) })).concat(C.log.slice(0, -1)); showChat();
+  const said = G.lines.map(l => ({ p: l.p, text: l.text || hint(l.tag) })).concat(C.log.slice(0, -1)); showChat();
   const pr = T2.promptFor(S, q, t, AIL, said), out = await KoboAI.ask({ lang: AIL, system: pr.system, user: pr.user, ms: 20000 });
   if (G !== me || G.phase !== 'chat') return;                       // もう やめた・投票に 進んだ
   const ok = out && T2.clean(S, out, AIL); C.busy = false; C.ai = (C.ai || 0) + (ok ? 1 : 0);

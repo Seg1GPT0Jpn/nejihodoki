@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // あてっこの通しプレイ（Playwright。クリック・キーは本物の入力。?debug の window.__akin / __kb は、今の質問を読む・状態を見るためだけ。
 // こっそり決めた数やものは、このテストの中だけにあり、質問が出るたびに正直に答える）
-//   node tools/tests/akin-play.js [first,number,undo,idk,custom,theme,noise,learn,contra,resume,duo,keys,flip,english,layouts]
+//   node tools/tests/akin-play.js [first,number,undo,idk,custom,theme,big,noise,learn,contra,resume,duo,keys,flip,english,layouts]
 // 1. はじめのあそびかた  2. 数字あてっこ（1〜100）を最後まで → 結果・保存  3. もどる・ここからやりなおす  4. 「わからない」は数えない  5. 自分で決めたはんい（100万まで）
 // 6. ものあてっこ（どうぶつ）を最後まで  7. まちがえた答えが1つあっても当たる  8. こうさん → 新しいものを教える → 次は当てられる  9. 数字の食いちがい（もどって直す・答えを教える）
 // 10. とちゅうでページを離れてもつづきから  11. ふたりであてっこ  12. キー  13. 英語（日本語が残らない）  14. 320px・横向き・ライト／ダーク
@@ -134,7 +134,7 @@ async function customTest(env) {
 async function themeTest(env) {
   console.log('6. thing mode: every theme opens and an item is found with real clicks');
   const s = await open(env, {}); const p = s.page; await p.click('#mTh'); await sleep(p, 60);
-  check('six themes are listed', (await p.locator('.tcard').count()) === 6);
+  check('six themes and seventeen big books are listed', (await p.locator('.tcard').count()) === 23, await p.locator('.tcard').count());
   await shot(p, '04-themes');
   const th = TH('animals'), idx = th.items.findIndex(i => i.en === 'Penguin');
   await p.click('.tcard[data-id="animals"]'); await sleep(p, 60);
@@ -153,6 +153,59 @@ async function themeTest(env) {
     await q.click('#bMenu');
   }
   check('no page errors', s2.log.pageErrors.length === 0, s2.log.pageErrors); await s2.close();
+}
+
+async function anyTest(env) {
+  console.log('6c. おまかせ: no theme to choose; kinds first, then a book; works in English, undo and resume');
+  const read = f => JSON.parse(require('fs').readFileSync(path.join(__dirname, '../../akin/big/' + f + '.json'), 'utf8')), ANY = E.anyTheme(() => true);
+  for (const [lang, name, book, kinds] of [['ja', 'ピカチュウ', 'pokemon', null], ['en', 'トランペット', 'instruments', null]]) {
+    const s = await open(env, { lang }), p = s.page; await p.click('#mAny'); await p.waitForFunction(() => __kb.state().scr === 'play'); const T = E.compileTheme({ id: book, big: read(book) }, [], lang), it = T.items.find(x => x.ja === name), c0 = ANY.items.findIndex(x => x.id === book); let steps = 0, seen = '';
+    if (lang === 'ja') { await p.click('#a-n'); await p.click('#bUndo').catch(() => {}); await shot(p, '06c-any'); }
+    while (steps++ < 90) {
+      const c = await p.evaluate(() => ({ scr: __kb.state().scr, wait: !!(__akin.G && __akin.G.wait), id: __akin.G && __akin.G.any && __akin.G.any.id })); if (c.scr !== 'play') break; if (c.wait) { await p.waitForTimeout(60); continue; } if (c.id) seen = c.id;
+      if (await p.$('#g-yes')) { await p.click((await text(p, '#guessName')) === (lang === 'en' ? it.en : it.ja) ? '#g-yes' : '#g-no'); continue; }
+      const q = await cur(p), y = !c.id ? ANY.items[c0].v[q.a] : c.id === book ? it.v[q.a] : 0; await p.click(y >= .99 ? '#a-y' : y <= .01 ? '#a-n' : '#a-p');
+      if (lang === 'ja' && steps === 12) { const b = await p.evaluate(() => __akin.total()); await p.reload(); await p.waitForFunction(() => window.__kb && __kb.ready()); await p.click('#mResume'); await p.waitForFunction(() => __kb.state().scr === 'play', null, { timeout: 15000 }); check('おまかせ goes on after a reload', (await p.evaluate(() => __akin.total())) === b, b); }
+    }
+    const st = await p.evaluate(() => __kb.state()); check(`おまかせ/${lang}: opened "${seen}" and found "${name}"`, st.scr === 'result' && /./.test(seen) && (await p.evaluate(() => __akin.G.over)), { seen, steps, scr: st.scr }); check('recorded under any', !!((await stored(p, SAVE)).th.any), null); if (lang === 'en') { const j = await p.evaluate(jpScan); check('no Japanese in English', j.length === 0, j); }
+    check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors); await s.close();
+  }
+}
+async function multiTest(env) {
+  console.log('9b. いっぺんにあてっこ: several great people, few questions, free text; and the computer reading several players');
+  for (const lang of ['ja', 'en']) {
+    const s = await open(env, { lang }), p = s.page; await p.click('#mMulti'); await p.click('[data-k="n"][data-v="4"]'); await p.click('[data-k="q"][data-v="3"]'); await p.click('#bStart'); const sec = await p.evaluate(() => __akin.multi.secret); check('four different people', new Set(sec).size === 4, sec);
+    await p.fill('#mText', 'ｘｑｚｖ'); await p.click('#mSendB'); await p.waitForFunction(() => /回数はへっていない|Not counted/.test(document.getElementById('mSay').textContent)); check('an unknown question is not counted', (await p.evaluate(() => __akin.multi.m.log.length)) === 0, null);
+    await p.fill('#mText', lang === 'ja' ? '何時代の人ですか？' : 'when did you live?'); await p.press('#mText', 'Enter'); await p.waitForFunction(() => __akin.multi.m.log.length === 1); check('everyone answers at once', (await p.locator('.mman p small').count()) === 4, null); await p.click('[data-k="deed"]'); await p.click('.chips button:not(:disabled)');
+    await p.waitForFunction(() => __kb.state().scr === 'mGuess'); check('the limit leads to the guesses', true, null); await shot(p, '09b-guess-' + lang);
+    for (let i = 0; i < 4; i++) { await p.click(`[data-act="mWho"][data-i="${i}"]`); const g = i === 3 ? await p.evaluate(x => AkinGreats.findIndex((y, k) => !x.includes(k)), sec) : sec[i]; await p.fill('#mText', await p.evaluate(([k, l]) => AkinGreats[k][l], [g, lang])); await p.click(`[data-act="mPick"][data-i="${g}"]`); }
+    if (lang === 'en') { const j = await p.evaluate(jpScan); check('no Japanese in English', j.length === 0, j); } await p.click('#mFixB'); await p.waitForSelector('#mRight'); check('three of four are right', /^3 \/ 4/.test(await text(p, '#mRight')), await text(p, '#mRight')); await shot(p, '09b-end-' + lang); check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors); await s.close();
+  }
+  const s = await open(env), p = s.page; await p.click('#mMulti'); await p.click('[data-k="who"][data-v="cpu"]'); await p.click('[data-k="n"][data-v="2"]'); await p.click('[data-k="th"][data-v="animals"]'); await p.click('#bStart'); await p.waitForFunction(() => __kb.state().scr === 'crowd');
+  const T = E.compileTheme(E.THEMES.find(d => d.id === 'animals')), who = ['ライオン', 'ペンギン'].map(n => T.items.find(i => i.ja === n)); if (who.some(x => !x)) throw new Error('animals');
+  for (let k = 0; k < 30 && (await p.evaluate(() => __kb.state().scr)) === 'crowd'; k++) { const a = await p.evaluate(() => __akin.multi.a); for (let i = 0; i < 2; i++) { const y = who[i].v[a]; await p.click(`[data-act="cAns"][data-i="${i}"][data-c="${y >= .75 ? 'y' : y <= .25 ? 'n' : 'u'}"]`); } if (k === 2) await shot(p, '09b-crowd'); await p.click('#cGo'); }
+  for (let i = 0; i < 6 && await p.$('#guessName'); i++) { const at = await p.evaluate(() => __akin.multi.at); await p.click((await text(p, '#guessName')) === who[at].ja ? '#g-yes' : '#g-no'); } check('the computer reads both minds', /^2 \/ 2/.test(await text(p, '#mRight')), await text(p, '#mRight')); check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors); await s.close();
+}
+async function freeTest(env) {
+  console.log('9c. reverse mode: free questions understood on the device');
+  const s = await open(env), p = s.page; await p.click('#mFlip'); await p.click('.tcard[data-id="animals"]'); const say = () => text(p, '#fSay'), n = () => p.evaluate(() => __akin.flip.R.count), ask = async t => { await p.fill('#fText', t); await p.click('#fSend'); await p.waitForFunction(() => !__akin.flip.busy); await p.waitForTimeout(40); };
+  await ask('家で飼えますか？'); check('a free question is mapped and shown', /ペット/.test(await say()) && (await n()) === 1, await say()); await ask('ペットですか？'); check('the same question is not counted twice', (await n()) === 1, await say());
+  const len = await p.evaluate(() => [...__akin.flip.th.items[__akin.flip.R.ix].ja].length); await ask(`名前は${len}文字ですか？`); check('a question about the name is computed', (await n()) === 2 && /はい|うん|そう/.test(await say()), await say()); await ask('ｘｑｚｖｗ'); check('an unknown question is free', (await n()) === 2 && /へっていない/.test(await say()), await say()); await shot(p, '09c-free');
+  await p.evaluate(() => __akin.go('title')); await p.click('#mFlip'); await p.click('#fAny'); await p.waitForFunction(() => __kb.state().scr === 'flip', null, { timeout: 15000 }); check('おまかせ in the reverse mode tells the theme', /の中から決めたよ/.test(await say()), await say()); check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors); await s.close();
+}
+async function bigTest(env) {
+  console.log('6b. big books: loaded when chosen, found with real clicks (Japanese and English), learned items, resume; not in the reverse mode');
+  const fs2 = require('fs'), big = (id, lang) => E.compileTheme({ id, big: JSON.parse(fs2.readFileSync(path.join(__dirname, '../../akin/big/' + id + '.json'), 'utf8')) }, [], lang);
+  for (const [id, lang, name] of [['characters', 'ja', 'ミッキーマウス'], ['instruments', 'en', 'トランペット'], ['people', 'ja', 'アルベルト・アインシュタイン'], ['anime', 'ja', 'ドラえもん']]) {
+    const s = await open(env, { lang }); const p = s.page, th = big(id, lang), idx = th.items.findIndex(i => i.ja === name); await p.click('#mTh');
+    check(`${id}: not read before it is chosen`, !(await p.evaluate(() => performance.getEntriesByType('resource').some(e => /big\/.*json/.test(e.name))))); if (id === 'characters') await shot(p, '04b-big-themes');
+    await p.click(`.tcard[data-id="${id}"]`); await p.waitForFunction(() => __kb.state().scr === 'play', null, { timeout: 15000 });
+    if (id === 'characters') { for (let i = 0; i < 3; i++) await step(p, { th, idx }); const b = await cur(p); await p.reload(); await p.waitForFunction(() => window.__kb && __kb.ready()); await p.click('#mResume'); await p.waitForFunction(() => __kb.state().scr === 'play', null, { timeout: 15000 }); check('a big round continues after a reload', (await cur(p)).count === b.count, await cur(p)); await shot(p, '05b-big-question'); }
+    const r = await playOut(p, { th, idx }); check(`${id}/${lang}: found "${name}"`, r.scr === 'result' && r.result.won && r.result.count <= 32, r.result);
+    if (lang === 'en') { const jp = await p.evaluate(jpScan); check('no Japanese in English', !(jp.length || 0), jp); } const sv = await stored(p, SAVE); check(`${id}: recorded`, sv.th[id] && sv.th[id].w === 1, sv.th);
+    check('no page errors', s.log.pageErrors.length === 0, s.log.pageErrors); await s.close();
+  }
+  const s = await open(env, {}); const p = s.page; await p.evaluate(() => __akin.go('flipPick')); check('the reverse mode has the six themes and the popular part of big books', (await p.locator('.tcard').count()) === 16); await s.close();
 }
 
 async function noiseTest(env) {
@@ -316,7 +369,7 @@ async function layoutsTest(env) {
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now();
   const only = process.argv[2] ? process.argv[2].split(',') : null;
-  const all = { first, number: numberTest, undo: undoTest, idk: idkTest, custom: customTest, theme: themeTest, noise: noiseTest, learn: learnTest, contra: contraTest, resume: resumeTest, duo: duoTest, keys: keysTest, flip: flipTest, english: englishTest, layouts: layoutsTest };
+  const all = { first, number: numberTest, undo: undoTest, idk: idkTest, custom: customTest, theme: themeTest, big: bigTest, any: anyTest, multi: multiTest, free: freeTest, noise: noiseTest, learn: learnTest, contra: contraTest, resume: resumeTest, duo: duoTest, keys: keysTest, flip: flipTest, english: englishTest, layouts: layoutsTest };
   for (const [name, f] of Object.entries(all)) {
     if (only && !only.includes(name)) continue;
     try { await f(env); } catch (e) { check(name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }

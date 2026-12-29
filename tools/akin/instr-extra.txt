@@ -1,0 +1,244 @@
+# 名前|英語|しるし（b 金管 w 木管 p 打 s 弦 k 鍵盤 e 電気・電子 o オーケストラ u 吹奏楽 r ロック・ポップス・ジャズ j 日本の むかしからの a 古楽器 f 民族楽器 m 口で ふく）。手書き
+トランペット|trumpet|b o u r m
+コルネット|cornet|b u o m
+フリューゲルホルン|flugelhorn|b u r m
+ホルン|French horn|b o u m
+ワーグナーチューバ|Wagner tuba|b o m
+トロンボーン|trombone|b o u r m
+バストロンボーン|bass trombone|b o u m
+テナーバストロンボーン|tenor-bass trombone|b o u m
+バルブトロンボーン|valve trombone|b r m
+ソプラノトロンボーン|soprano trombone|b m
+アルトトロンボーン|alto trombone|b o a m
+コントラバストロンボーン|contrabass trombone|b o m
+ユーフォニアム|euphonium|b u m
+バリトン|baritone horn|b u m
+テナーホルン|tenor horn|b u m
+チューバ|tuba|b o u m
+スーザフォン|sousaphone|b u m
+ヘリコン|helicon|b u m
+メロフォン|mellophone|b u m
+ピッコロトランペット|piccolo trumpet|b o m
+バストランペット|bass trumpet|b o m
+ポケットトランペット|pocket trumpet|b r m
+スライドトランペット|slide trumpet|b a m
+ロータリートランペット|rotary trumpet|b o m
+ファンファーレトランペット|fanfare trumpet|b u m
+バロックトランペット|baroque trumpet|b a m
+ナチュラルトランペット|natural trumpet|b a m
+ナチュラルホルン|natural horn|b a m
+ウィンナ・ホルン|Vienna horn|b o m
+ポストホルン|post horn|b a m
+ビューグル|bugle|b u m
+アルプホルン|alphorn|b f m
+オフィクレイド|ophicleide|b a m
+セルパン|serpent|b a m
+サクソルン|saxhorn|b u a m
+サックバット|sackbut|b a m
+ツィンク|cornett|b a m
+キーハープ|nyckelharpa|s f
+フルート|flute|w o u m
+ピッコロ|piccolo|w o u m
+アルトフルート|alto flute|w o m
+バスフルート|bass flute|w m
+コントラバスフルート|contrabass flute|w m
+オーボエ|oboe|w o u m
+イングリッシュホルン|cor anglais|w o u m
+オーボエ・ダモーレ|oboe d'amore|w o a m
+オーボエ・ダ・カッチャ|oboe da caccia|w a m
+バロック・オーボエ|baroque oboe|w a m
+バスオーボエ|bass oboe|w o m
+ヘッケルフォーン|heckelphone|w o m
+クラリネット|clarinet|w o u r m
+小クラリネット|E-flat clarinet|w o u m
+アルトクラリネット|alto clarinet|w u m
+バスクラリネット|bass clarinet|w o u m
+コントラアルトクラリネット|contra-alto clarinet|w u m
+コントラバスクラリネット|contrabass clarinet|w u m
+バセットホルン|basset horn|w o a m
+バセットクラリネット|basset clarinet|w a m
+ファゴット|bassoon|w o u m
+コントラファゴット|contrabassoon|w o u m
+サクソフォーン|saxophone|w u r m
+ソプラニーノサクソフォーン|sopranino saxophone|w m
+ソプラノサクソフォーン|soprano saxophone|w u r m
+アルトサクソフォーン|alto saxophone|w u r m
+テナーサクソフォーン|tenor saxophone|w u r m
+バリトンサクソフォーン|baritone saxophone|w u r m
+バスサクソフォーン|bass saxophone|w m
+リコーダー|recorder|w a m
+ソプラノリコーダー|soprano recorder|w a m
+アルトリコーダー|alto recorder|w a m
+テナーリコーダー|tenor recorder|w a m
+バスリコーダー|bass recorder|w a m
+フラウト・トラヴェルソ|traverso|w a m
+ドゥルシアン|dulcian|w a m
+クルムホルン|crumhorn|w a m
+ショーム|shawm|w a m
+ボンバルド|bombarde|w a f m
+シャリュモー|chalumeau|w a m
+ラケット|rackett|w a m
+コルナムーサ|cornamuse|w a m
+ゲムスホルン|gemshorn|w a m
+フラジオレット|flageolet|w a m
+オカリナ|ocarina|w f m
+ティン・ホイッスル|tin whistle|w f m
+アイリッシュ・フルート|Irish flute|w f m
+ケーナ|quena|w f m
+パンパイプ|pan flute|w f m
+バグパイプ|bagpipes|w a f m
+ズルナ|zurna|w f m
+ドゥドゥク|duduk|w f m
+ティンパニ|timpani|p o u
+スネアドラム|snare drum|p o u r
+バスドラム|bass drum|p o u r
+テナードラム|tenor drum|p o u
+トムトム|tom-tom drum|p u r
+フロアタム|floor tom|p r
+ドラムセット|drum kit|p u r
+シンバル|cymbal|p o u r
+ハイハット|hi-hat|p r u
+ライドシンバル|ride cymbal|p r
+クラッシュシンバル|crash cymbal|p r
+サスペンデッドシンバル|suspended cymbal|p o u
+アンティークシンバル|crotales|p o u
+トライアングル|triangle|p o u
+タンバリン|tambourine|p o u r
+カスタネット|castanets|p o u f
+ウッドブロック|woodblock|p o u
+テンプルブロック|temple blocks|p o u
+ウィンドチャイム|wind chime bar|p o u r
+スレイベル|sleigh bells|p o u
+カウベル|cowbell|p u r
+むち|whip|p o u
+ラチェット|ratchet|p o u
+ヴィブラスラップ|vibraslap|p u r
+マリンバ|marimba|p o u
+ビブラフォン|vibraphone|p o u r
+シロフォン|xylophone|p o u
+木琴|wooden xylophone|p
+グロッケンシュピール|glockenspiel|p o u
+鉄琴|metallophone|p
+チューブラーベル|tubular bells|p o u
+銅鑼|gong|p o u
+ギロ|güiro|p u f
+マラカス|maraca|p u f
+クラベス|claves|p u f
+カホン|cajón|p r f
+コンガ|conga|p u r f
+ボンゴ|bongo drum|p u r f
+ティンバレス|timbales|p u r f
+ジャンベ|djembe|p r f
+アゴゴ|agogô|p u f
+カバサ|cabasa|p u f
+シェケレ|shekere|p f
+スルド|surdo|p f
+クイーカ|cuíca|p f
+スティールパン|steelpan|p f
+カリンバ|kalimba|f p
+タブラ|tabla|p f
+ダラブッカ|goblet drum|p f
+ウィンドマシーン|wind machine|p o
+サンダーシート|thunder sheet|p o
+ミュージカルソー|musical saw|f
+ハンドベル|handbell|p
+ヴァイオリン|violin|s o r
+ヴィオラ|viola|s o
+チェロ|cello|s o
+コントラバス|double bass|s o u r
+バロック・ヴァイオリン|baroque violin|s a
+バロック・チェロ|baroque cello|s a
+ヴィオラ・ダ・ガンバ|viola da gamba|s a
+ヴィオラ・ダモーレ|viola d'amore|s a
+ヴィオローネ|violone|s a
+バリトン・ヴィオール|baryton|s a
+チェロ・ピッコロ|violoncello piccolo|s a
+ポシェット|pochette|s a
+レベック|rebec|s a
+フィドル|fiddle|s a f
+リラ・ダ・ブラッチョ|lira da braccio|s a
+クルース|crwth|s a f
+ハープ|harp|s o u
+アイリッシュ・ハープ|Celtic harp|s a f
+リラ|lyre|s a
+キタラ|kithara|s a
+プサルタリー|psaltery|s a
+リュート|lute|s a
+テオルボ|theorbo|s a
+アーチリュート|archlute|s a
+キタローネ|chitarrone|s a
+ビウエラ|vihuela|s a
+バロックギター|baroque guitar|s a
+シターン|cittern|s a
+ウード|oud|s a f
+ハーディ・ガーディ|hurdy-gurdy|s a f k
+ツィンバロム|cimbalom|s o f
+ダルシマー|dulcimer|s a f
+ツィター|zither|s f
+ギター|guitar|s r
+クラシックギター|classical guitar|s
+アコースティックギター|acoustic guitar|s r
+エレキギター|electric guitar|s r e
+十二弦ギター|twelve-string guitar|s r
+エレキベース|electric bass guitar|s r e
+スティールギター|steel guitar|s r e
+ウクレレ|ukulele|s r f
+マンドリン|mandolin|s f
+バンジョー|banjo|s r f
+バラライカ|balalaika|s f
+ブズーキ|bouzouki|s f
+シタール|sitar|s f
+サロード|sarod|s f
+馬頭琴|morin khuur|s f
+二胡|erhu|s f
+古筝|guzheng|s f
+揚琴|yangqin|s f
+伽耶琴|gayageum|s f
+ピアノ|piano|k s o r
+グランドピアノ|grand piano|k s o
+アップライトピアノ|upright piano|k s
+フォルテピアノ|fortepiano|k s a
+チェンバロ|harpsichord|k s a
+クラヴィコード|clavichord|k s a
+ヴァージナル|virginals|k s a
+スピネット|spinet|k s a
+チェレスタ|celesta|k p o u
+パイプオルガン|pipe organ|k o a
+ポルタティーフ・オルガン|portative organ|k a
+ポジティフオルガン|positive organ|k a
+リードオルガン|reed organ|k
+アコーディオン|accordion|k r f
+バンドネオン|bandoneon|f
+コンサーティーナ|concertina|f
+鍵盤ハーモニカ|melodica|k m
+ハーモニカ|harmonica|r f m
+電子ピアノ|digital piano|k e
+電子オルガン|electronic organ|k e
+シンセサイザー|synthesizer|k e r
+エレクトリックピアノ|electric piano|k e r
+メロトロン|Mellotron|k e r
+オンド・マルトノ|ondes Martenot|k e o
+テルミン|theremin|e
+琵琶|biwa|s j
+箏|koto|s j
+三味線|shamisen|s j
+三線|sanshin|s j f
+胡弓|kokyū|s j
+和琴|wagon|s j
+尺八|shakuhachi|w j m
+篠笛|shinobue|w j m
+龍笛|ryūteki|w j m
+能管|nōkan|w j m
+笙|shō|j m
+篳篥|hichiriki|w j m
+和太鼓|taiko|p j
+締太鼓|shime-daiko|p j
+小鼓|kotsuzumi|p j
+大鼓|ōtsuzumi|p j
+鉦鼓|shōko|p j
+木魚|mokugyo|p j u
+拍子木|hyōshigi|p j
+チャンチキ|atarigane|p j
+鳴子|naruko|p j
+カズー|kazoo|m
+グラスハーモニカ|glass harmonica|a

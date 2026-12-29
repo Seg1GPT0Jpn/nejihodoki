@@ -150,9 +150,11 @@
   // P(answer | the item's value for that attribute): rows = value 1 / 0.5 ("it depends") / 0 / unknown (-1); columns = y p q n. The off-diagonal weights
   // are the noise tolerance: a wrong answer shrinks the right item by about 13x but never removes it.
   const LIK = { 1: [0.66, 0.22, 0.07, 0.05], 0.5: [0.2, 0.3, 0.3, 0.2], 0: [0.05, 0.07, 0.22, 0.66], '-1': [0.25, 0.25, 0.25, 0.25] };
+  const SOFT0 = [0.12, 0.14, 0.24, 0.5]; // データに ぬけが ありそうな 質問の「いいえ」は 弱めに
   const LROW = v => (v < 0 ? LIK['-1'] : v >= 0.99 ? LIK[1] : v <= 0.01 ? LIK[0] : LIK[0.5]);
   const HROW = Object.fromEntries(Object.entries(LIK).map(([k, r]) => [k, -r.reduce((a, p) => a + p * Math.log2(p), 0)]));
   const HOF = v => HROW[v < 0 ? '-1' : v >= 0.99 ? 1 : v <= 0.01 ? 0 : 0.5];
+  const HSOFT = -SOFT0.reduce((a, p) => a + p * Math.log2(p), 0);
   const ANS_VAL = { y: 1, p: 0.75, q: 0.25, n: 0 };
 
   const THEMES = [];
@@ -160,7 +162,38 @@
 
   // def = { id, ja, en, icon, attrs: ['tag|質問|Question', …], items: ['名前|Name|tag tag ~tag', …] }   (a tag = 1, ~tag = 0.5 "it depends", missing = 0)
   // custom = [{ n, a }] with a = one char per attribute: 1 yes, 0 no, 5 depends, - unknown
-  function compileTheme(def, custom) {
+  // 大きな 図かん（akin/big/<id>.json、tools/akin/build.py が 公開データ Wikidata（CC0）から 作る）：
+  //   def.big = { attrs: [[質問ja, 質問en, 性質の番号, 1＝ぬけが ありそう], …], years: [[質問ja, 質問en, 年], …], yk: 年が ある, items: '名前|Name|有名さ|年|質問の番号を36進 2けたずつ' の 行 }
+  // 質問は データの もの ＋ 名前の 字の もの（長さ・字の 種類・よく出る字）。lang で 名前の 質問が かわる
+  const plain = s => s.replace(/[\s・･\-‐–—=＝!！?？、。,.:：'’"“”「」『』()（）]/g, '');
+  function nameAttrs(names, EN, jp) {
+    const N = names.map(plain), out = [], n = N.length, add = (ja, en, f) => { let k = 0; const v = N.map(x => { const y = f(x) ? 1 : 0; k += y; return y; }); if (k > n * (jp ? 0.006 : 0.015) && k < n * 0.985) out.push({ q: { ja, en }, v, k, f, name: true }); };
+    for (const l of [2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20]) add(`名前の文字数は${l}文字以上？${jp ? '（「駅」「市」「町」「村」はのぞく）' : '（記号と空白はのぞく）'}`, `Does the name have ${l} or more letters (not counting spaces)?`, x => x.length >= l);
+    if (EN) { for (const c of 'abcdefghijklmnopqrstuvwxyz') { const C = c.toUpperCase(); add('', `Is there a letter “${C}” in the name?`, x => x.toLowerCase().includes(c)); add('', `Does the name start with “${C}”?`, x => x[0] && x[0].toLowerCase() === c); } return out; }
+    add('名前はカタカナだけ？', '', x => /^[ァ-ヶー]+$/.test(x)); add('名前に漢字が入っている？', '', x => /[一-龠々]/.test(x)); add('名前にひらがなが入っている？', '', x => /[ぁ-ん]/.test(x)); add('名前に数字かアルファベットが入っている？', '', x => /[0-9A-Za-z０-９Ａ-Ｚａ-ｚ]/.test(x));
+    const cnt = new Map(); for (const x of N) for (const c of new Set(x)) cnt.set(c, (cnt.get(c) || 0) + 1);
+    const top = [...cnt].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, jp ? 110 : 44); for (const [c] of top) add(`名前に「${c}」の字がある？`, '', x => x.includes(c));
+    for (const [c] of top.slice(0, jp ? 40 : 20)) add(`名前の最後の字は「${c}」？`, '', x => x[x.length - 1] === c);
+    return out;
+  }
+  function compileBig(def, custom, lang) {
+    const B = def.big, rows = (typeof B.items === 'string' ? B.items.split('\n') : B.items).map(x => x.split('|')), nd = B.attrs.length, ny = B.years.length, names = rows.map(x => (lang === 'en' ? x[1] : x[0]) || x[0]), jp = /^(japan|stations)$/.test(def.id), core = x => (jp ? x.replace(/(駅|市|町|村| Station)$/, '') : x), NA = nameAttrs(names.map(core), lang === 'en', jp);
+    const attrs = B.attrs.map(a => ({ q: { ja: a[0], en: a[1] }, soft: !!a[3], grp: a[2] || 0 })).concat(B.years.map(a => ({ q: { ja: a[0], en: a[1] }, grp: 15 })), NA.map(a => ({ q: a.q, name: true, grp: 0 }))); attrs.forEach((a, i) => { a.id = 'a' + i; });
+    const items = rows.map((x, i) => { const v = new Int8Array(attrs.length), have = new Set(), y = x[3] === '' ? null : +x[3]; for (let k = 0; k < x[4].length; k += 2) { const a = parseInt(x[4].substr(k, 2), 36); v[a] = 1; have.add(B.attrs[a][2]); } B.attrs.forEach((a, k) => { if (a[2] && !have.has(a[2])) v[k] = -1; /* データに ない → わからない */ }); B.years.forEach((q, k) => { v[nd + k] = y == null ? -1 : y >= q[2] ? 1 : 0; }); NA.forEach((q, k) => { v[nd + ny + k] = q.v[i]; }); return { ja: x[0], en: x[1] || x[0], v, y, pop: +x[2] || 1, custom: false, ci: -1 }; });
+    const G = [...new Set(attrs.map(a => a.grp))].filter(Boolean), rep = Object.fromEntries(G.map(g => [g, attrs.findIndex(a => a.grp === g)])); // 「はい」の 番号だけの 表（計算を はやく する）
+    items.forEach((it, i) => { const t = []; for (let k = 0; k < rows[i][4].length; k += 2) t.push(parseInt(rows[i][4].substr(k, 2), 36)); for (let k = nd; k < attrs.length; k++) if (it.v[k] === 1) t.push(k); it.t = Uint16Array.from(t); it.u = G.filter(g => it.v[rep[g]] < 0); });
+    addCustom(items, attrs, custom); items.slice(rows.length).forEach(it => NA.forEach((q, k) => { it.v[nd + ny + k] = q.f(plain(core(it.ja))) ? 1 : 0; })); // 名前の 質問は、おぼえた 名前から 作る
+    return { id: def.id, ja: def.ja, en: def.en, icon: def.icon, attrs, items, errors: [], nBuiltin: rows.length, big: true };
+  }
+  function addCustom(items, attrs, custom) {
+    (custom || []).forEach((c, ci) => {
+      const v = new Float32Array(attrs.length).fill(-1);
+      for (let i = 0; i < attrs.length; i++) { const ch = (c.a || '')[i]; v[i] = ch === '1' ? 1 : ch === '0' ? 0 : ch === '5' ? 0.5 : -1; }
+      items.push({ ja: c.n, en: c.n, v, pop: 30, custom: true, ci });
+    });
+  }
+  function compileTheme(def, custom, lang) {
+    if (def.big) return compileBig(def, custom, lang);
     const attrs = def.attrs.map(s => { const [id, ja, en] = s.split('|'); return { id, q: { ja, en } }; });
     const idx = Object.fromEntries(attrs.map((a, i) => [a.id, i]));
     const errors = [], items = [];
@@ -173,20 +206,18 @@
       }
       items.push({ ja, en, v, custom: false, ci: -1 });
     });
-    (custom || []).forEach((c, ci) => {
-      const v = new Float32Array(attrs.length).fill(-1);
-      for (let i = 0; i < attrs.length; i++) { const ch = (c.a || '')[i]; v[i] = ch === '1' ? 1 : ch === '0' ? 0 : ch === '5' ? 0.5 : -1; }
-      items.push({ ja: c.n, en: c.n, v, custom: true, ci });
-    });
+    addCustom(items, attrs, custom);
     return { id: def.id, ja: def.ja, en: def.en, icon: def.icon, attrs, items, errors, nBuiltin: def.items.length };
   }
   const itemName = (it, lang) => (lang === 'en' ? it.en : it.ja);
 
   // entries of the log: { t:'q', a: attribute index, c: 'y'|'p'|'q'|'n'|'u' } | { t:'g', i: item index, ok: bool }
+  const sigOf = e => e.t + (e.t === 'g' ? e.i + ':' + !!e.ok : e.a + e.c);
   class ThemeRound {
     constructor(theme, opt) {
       opt = opt || {}; this.th = theme; this.rand = opt.rand || Math.random;
       this.thr = opt.thr != null ? opt.thr : 0.72; this.soft = opt.soft != null ? opt.soft : 14; this.maxQ = opt.maxQ || 24; this.maxWrong = opt.maxWrong || 3;
+      if (theme.big) { this.thr = opt.thr != null ? opt.thr : 0.6; this.soft = opt.soft != null ? opt.soft : 26; this.maxQ = opt.maxQ || 38; this.maxWrong = opt.maxWrong || 5; }
       this.log = []; this.done = false; this.gaveUp = false; this.pend = null; this.w = null; this.plan();
     }
     get n() { return this.th.items.length; }
@@ -197,32 +228,42 @@
     askedAttrs() { return new Set(this.log.filter(e => e.t === 'q').map(e => e.a)); }
     // posterior over the items given the log (rejected guesses are removed)
     posterior() {
-      const its = this.th.items, w = new Float64Array(its.length).fill(1);
-      for (const e of this.log) {
+      // 前の つづきから 計算する（答えるたびに はじめから 計算しなおさない）
+      const its = this.th.items, pc = this.pc, L = this.log, hit = pc && pc.log.length <= L.length && pc.log.every((e, i) => e === L[i] && pc.sig[i] === sigOf(e)), w = hit ? pc.w.slice() : new Float64Array(its.length).fill(1); if (!hit && (this.th.big || this.th.prior)) for (let i = 0; i < w.length; i++) w[i] = its[i].pop; /* 有名な ものほど ありそう */
+      for (const e of hit ? L.slice(pc.log.length) : L) {
         if (e.t === 'g') { if (!e.ok) w[e.i] = 0; continue; }
         if (e.c === 'u') continue;
-        const ci = CODES.indexOf(e.c); let s = 0;
-        for (let i = 0; i < its.length; i++) { if (w[i] > 0) w[i] *= LROW(its[i].v[e.a])[ci]; s += w[i]; }
+        const ci = CODES.indexOf(e.c), l1 = LIK[1][ci], l0 = (this.th.attrs[e.a].soft ? SOFT0 : LIK[0])[ci], lh = LIK[0.5][ci]; let s = 0;
+        for (let i = 0; i < its.length; i++) { if (w[i] > 0) { const v = its[i].v[e.a]; w[i] *= v < 0 ? 0.25 : v >= 0.99 ? l1 : v <= 0.01 ? l0 : lh; } s += w[i]; }
         if (s > 0) for (let i = 0; i < its.length; i++) w[i] /= s;
       }
+      this.pc = { log: L.slice(), sig: L.map(sigOf), w: w.slice() };
       let s = 0; for (let i = 0; i < w.length; i++) s += w[i];
       if (s > 0) for (let i = 0; i < w.length; i++) w[i] /= s;
       return w;
     }
     // expected information gain (bits) of asking attribute a
     gain(w, a) {
-      const its = this.th.items, P = [0, 0, 0, 0]; let hc = 0;
-      for (let i = 0; i < its.length; i++) { if (w[i] <= 0) continue; const r = LROW(its[i].v[a]); for (let k = 0; k < 4; k++) P[k] += w[i] * r[k]; hc += w[i] * HOF(its[i].v[a]); }
+      const its = this.th.items, P = [0, 0, 0, 0], L = this.live; let y = 0, n = 0, h5 = 0, un = 0;
+      for (let k = 0; k < L.length; k++) { const i = L[k], v = its[i].v[a]; if (v < 0) un += w[i]; else if (v >= 0.99) y += w[i]; else if (v <= 0.01) n += w[i]; else h5 += w[i]; }
+      const Z = this.th.attrs[a].soft ? SOFT0 : LIK[0], hc = y * HOF(1) + n * (Z === SOFT0 ? HSOFT : HOF(0)) + h5 * HOF(0.5) + un * HOF(-1); for (let k = 0; k < 4; k++) P[k] = y * LIK[1][k] + n * Z[k] + h5 * LIK[0.5][k] + un * 0.25;
       let h = 0; for (let k = 0; k < 4; k++) if (P[k] > 0) h -= P[k] * Math.log2(P[k]);
       return h - hc;
     }
+    // 大きな 図かん：全部の 質問の 情報量を いちどに（ものごとの「はい」の 表から）
+    gains(w) {
+      const its = this.th.items, A = this.th.attrs, L = this.live, Y = new Float64Array(A.length), H = new Float64Array(A.length), D = new Float64Array(A.length), U = new Float64Array(16), P = [0, 0, 0, 0]; let W = 0;
+      for (let k = 0; k < L.length; k++) { const it = its[L[k]], p = w[L[k]]; W += p; if (it.t) { const t = it.t; for (let j = 0; j < t.length; j++) Y[t[j]] += p; for (let j = 0; j < it.u.length; j++) U[it.u[j]] += p; } else for (let a = 0; a < A.length; a++) { const v = it.v[a]; if (v >= 0.99) Y[a] += p; else if (v < 0) D[a] += p; else if (v > 0.01) H[a] += p; } }
+      return Array.from(A, (at, a) => { const y = Y[a], un = U[at.grp] + D[a], h5 = H[a], n = Math.max(0, W - y - un - h5), Z = at.soft ? SOFT0 : LIK[0], hc = y * HOF(1) + n * (at.soft ? HSOFT : HOF(0)) + h5 * HOF(0.5) + un * HOF(-1); for (let k = 0; k < 4; k++) P[k] = y * LIK[1][k] + n * Z[k] + h5 * LIK[0.5][k] + un * 0.25; let h = 0; for (let k = 0; k < 4; k++) if (P[k] > 0) h -= P[k] * Math.log2(P[k]); return h - hc; });
+    }
     ranked(w) {
-      const asked = this.askedAttrs(), out = [];
-      for (let a = 0; a < this.th.attrs.length; a++) if (!asked.has(a)) out.push({ a, g: this.gain(w, a) });
+      const asked = this.askedAttrs(), out = [], big = this.th.big, nm = big ? (this.answered < 7 ? 0.45 : 0.8) : 1; // 名前の 字の 質問は、はじめは ひかえめに
+      let mx = 0; for (let i = 0; i < w.length; i++) if (w[i] > mx) mx = w[i]; const L = this.live = [], cut = big ? mx * 1e-5 : 0; for (let i = 0; i < w.length; i++) if (w[i] > cut) L.push(i);
+      const GA = big ? this.gains(w) : null; for (let a = 0; a < this.th.attrs.length; a++) if (!asked.has(a)) out.push({ a, g: (GA ? GA[a] : this.gain(w, a)) * (this.th.attrs[a].name ? nm : 1) });
       out.sort((x, y) => y.g - x.g || x.a - y.a);
       return out;
     }
-    top(w, k) { const o = []; for (let i = 0; i < w.length; i++) if (w[i] > 0) o.push({ i, p: w[i] }); o.sort((a, b) => b.p - a.p || a.i - b.i); return o.slice(0, k || 3); }
+    top(w, k) { const o = []; let mx = 0; if (this.th.big) for (let i = 0; i < w.length; i++) if (w[i] > mx) mx = w[i]; for (let i = 0, lo = mx * 0.02; i < w.length; i++) if (w[i] > lo) o.push({ i, p: w[i] }); o.sort((a, b) => b.p - a.p || a.i - b.i); return o.slice(0, k || 3); }
     plan() {
       const last = this.log[this.log.length - 1];
       this.done = !!(last && last.t === 'g' && last.ok); this.gaveUp = false;
@@ -281,6 +322,16 @@
     if (v <= 0.01) return rand() < 0.85 ? 'n' : 'q';
     return rand() < 0.5 ? 'p' : 'q';
   }
+  // ---- おまかせ：テーマを えらばない。まず「なんの なかまか」を 聞いて、図かんを えらぶ（1＝はい 5＝どちらとも いえる 0＝いいえ）
+  const ANY_Q = [['だれか（人やキャラクター）の名前？', 'Is it the name of a person or a character?'], ['本当にいる、またはいた人？', 'Is it a real person (now or in the past)?'], ['生きもの？（動物・虫・魚・植物など）', 'Is it a living thing (animal, insect, plant…)?'], ['食べたり飲んだりするもの？', 'Is it something to eat or drink?'], ['場所やたてものの名前？', 'Is it the name of a place or building?'], ['日本の中にある場所？', 'Is it a place in Japan?'], ['作品や曲の題名？（まんが・映画・ゲーム・本・歌・絵など）', 'Is it the title of a work (film, game, book, song, painting…)?'], ['音楽にかかわるもの？', 'Does it have to do with music?'], ['ゲームで遊ぶもの、またはゲームに出てくるもの？', 'Is it a video game, or from one?'], ['手でさわれる「もの」？', 'Is it an object you can touch?'], ['駅の名前？', 'Is it a station?'], ['スポーツやしごとの名前？', 'Is it a sport or a job?'], ['本やまんがで読むもの？', 'Is it something you read (a book or manga)?'], ['神話・伝説や宇宙・星にかかわる？', 'Does it have to do with myths, space or stars?'], ['国の名前？', 'Is it a country?'], ['体を動かしてするもの？', 'Do you move your body to do it?']];
+  const ANY_B = { animals: '0010000005000000', foods: '0001000001000000', sports: '0000000050010001', countries: '0000100000000010', jobs: '5000000000010005', things: '0000000001000000', anime: '0000001050001000', characters: '1000000050000500', pokemon: '5050000010000000', movies: '0000001000005000', games: '0000001010000000', music: '0000001100000000', instruments: '0000000101000000', people: '1100000500000000', books: '0000001000001500', world: '0000150000000000', japan: '0000110000000000', stations: '0000110000100000', nature: '0010000005000000', dishes: '0001000001000000', myths: '5000000000000100', art: '0000001005000000', science: '0050000000000100' };
+  const ANY_W = { animals: 3, foods: 3, characters: 3, people: 2, things: 2, pokemon: 1.5, anime: 2, countries: 1.5, sports: 1.5, jobs: 1.5 };
+  function anyTheme(has) {
+    const ids = Object.keys(ANY_B).filter(has || (id => THEMES.some(t => t.id === id))), items = ids.map(id => ({ ja: id, en: id, id, pop: ANY_W[id] || 1, v: Float32Array.from(ANY_B[id].split('').map(c => (c === '1' ? 1 : c === '5' ? 0.5 : 0))), custom: false, ci: -1 }));
+    return { id: 'any', ja: 'おまかせ', en: 'Anything', icon: '✨', attrs: ANY_Q.map((q, i) => ({ id: 'k' + i, q: { ja: q[0], en: q[1] } })), items, errors: [], nBuiltin: items.length, any: true, prior: true };
+  }
+  // つぎに ひらく 図かん：いまの 答えに 合う 順。手書きの 図かん（どうぶつ・たべもの）が だめなら 大きい ほうへ
+  function anyNext(round, tried) { const w = round.posterior(), o = round.th.items.map((it, i) => ({ id: it.id, p: w[i] })).filter(x => !tried.includes(x.id)).sort((a, b) => b.p - a.p || (ANY_W[b.id] || 1) - (ANY_W[a.id] || 1)); return o.length && o[0].p >= 0.012 ? o[0].id : null; }
   // plays one whole themed round against item `target` with a simulated player; returns { found, count, guesses, round }
   function simulateTheme(theme, target, seed, noise, opt) {
     const rand = rng(seed >>> 0), ans = rng((seed ^ 0x9e3779b9) >>> 0);
@@ -365,7 +416,7 @@
 
   const Akin = {
     hash32, rng, fmt, H2, FAM, qKey, qText, evalQ, genQuestions, rankQuestions, rangeCands, filterCands, numPar, NumRound,
-    CODES, LIK, ANS_VAL, THEMES, addTheme, compileTheme, itemName, ThemeRound, simAnswer, simulateTheme, closePairs,
+    CODES, LIK, ANS_VAL, THEMES, addTheme, compileTheme, itemName, ThemeRound, simAnswer, simulateTheme, closePairs, anyTheme, anyNext,
     numRank, themeRank, RANK_TEXT, SAVE_KEY, CUSTOM_KEY, MAX_CUSTOM, MAX_RANK, NUM_KEYS, defSave, normalizeSave, recordRound, readCustom, learnItem, SYNC_RULE,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Akin;

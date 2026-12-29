@@ -15,7 +15,7 @@ const lines = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean
 const errors = [], notes = [];
 
 const catsSrc = parts.find(p => p.cats).cats;
-const cats = catsSrc.map(c => ({ id: c[0], ja: c[1], en: c[2], g: c[3] }));
+const cats = catsSrc.concat(...parts.map(p => p.cats2 || [])).map(c => ({ id: c[0], ja: c[1], en: c[2], g: c[3] }));
 const tags = [], tagIx = {}, vocab = {};
 const addVocab = (src, isGen) => lines(src).forEach(l => {
   const [k, ja, en] = l.split('|');

@@ -154,10 +154,10 @@ test('theme round: custom (learned) items join the pool, are found, and unknown 
   const w = new E.ThemeRound(th, { rand: E.rng(1) }); w.log.push({ t: 'q', a: 1, c: 'y' }); const p = w.posterior(); ok(Math.abs(p[last] - 1 / th.items.length) < 1 || p[last] > 0, 'no crash');
   const res = E.simulateTheme(th, last, 3, 0); ok(res.found, 'a learned item can be guessed; count ' + res.count);
 });
-test('themes: the data is valid — unique names, every tag exists, no two items identical, >= 25 attributes, 60..100 items, English has no Japanese', () => {
+test('themes: the data is valid — unique names, every tag exists, no two items identical, >= 25 attributes, 60..200 items, English has no Japanese', () => {
   const JP = /[぀-ヿ㐀-䶿一-鿿ｦ-ﾟ]/;
   for (const th of ALL) {
-    eq(th.errors.join(';'), '', th.id + ' tags'); ok(th.attrs.length >= 25, th.id + ' attrs ' + th.attrs.length); ok(th.items.length >= 60 && th.items.length <= 100, th.id + ' items ' + th.items.length);
+    eq(th.errors.join(';'), '', th.id + ' tags'); ok(th.attrs.length >= 25, th.id + ' attrs ' + th.attrs.length); ok(th.items.length >= 60 && th.items.length <= 200, th.id + ' items ' + th.items.length);
     eq(new Set(th.items.map(i => i.ja)).size, th.items.length, th.id + ' ja names unique'); eq(new Set(th.items.map(i => i.en.toLowerCase())).size, th.items.length, th.id + ' en names unique');
     eq(new Set(th.attrs.map(a => a.id)).size, th.attrs.length, th.id + ' attr ids unique');
     ok(th.items.every(i => i.ja && !JP.test(i.en)), th.id + ' languages'); ok(th.attrs.every(a => a.q.ja && a.q.en && !JP.test(a.q.en) && JP.test(a.q.ja) && /[?？]$/.test(a.q.en + a.q.ja)), th.id + ' questions');

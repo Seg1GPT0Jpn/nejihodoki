@@ -63,10 +63,20 @@
   };
   var SCENES = ['agree', 'doubt', 'accuse', 'unsure', 'vague', 'defend', 'yes', 'no', 'hedge'];
   function strip(s) { return String(s).replace(/。$/, ''); }
+  // 自由な 文に 答える とき（よく 合いそう / 合わなそう / 意味が 分からない / じぶんのことばを 聞かれた）
+  var FREE = {
+    bold: { near: ['お、なんかわかる！ 近い気がする！|Ooh, I get that! Feels close!', 'うんうん、そういう感じあるね！|Yeah, it has that feel!'], far: ['うーん、うちのことばとは遠いなあ！|Hmm, far from my word!', 'え、そういうイメージないよ！|Huh, I do not picture that at all!'], what: ['ん？ もう1回、べつの言いかたで！|Hm? Say it another way!', 'ごめん、わかんない！|Sorry, no idea!'] },
+    careful: { near: ['はっきりとは言えませんが、近いと思います。|I cannot be sure, but it seems close.', 'なんとなく、合う気がします。|Somehow it seems to fit.'], far: ['わたしのことばとは、少し遠いかもしれません。|It may be a little far from my word.', 'うーん、あまり結びつきません…。|Hmm, I cannot quite connect it...'], what: ['すみません、うまく聞きとれませんでした。|Sorry, I did not quite catch that.', 'えっと、どういう意味でしょう？|Um, what do you mean?'] },
+    sharp: { near: ['なるほど。連想としては近い。|I see. As an association, it is close.', '方向は合っていそうだ。|The direction seems right.'], far: ['それは、わたしのことばからは出てこないな。|That would not come from my word.', '連想としては遠いね。気になる。|A distant association. Interesting.'], what: ['質問の意味が、はっきりしないな。|The question is not clear to me.', '言いかえてくれるかい？|Could you put it differently?'] },
+    dreamy: { near: ['あ〜、なんかうかんだ〜。近いかも〜。|Ah, something came to mind. Close, maybe.', 'ふわっと合う気がする〜。|It sort of fits.'], far: ['ん〜、うかんでこないなあ〜。|Hmm, nothing comes to mind.', 'わたしのは、もっとちがう感じ〜。|Mine feels quite different.'], what: ['えっ、なんて〜？|Huh, what was that?', 'むずかしくて、ねむくなっちゃう〜。|Too hard, I am getting sleepy.'] },
+    copycat: { near: ['あ、わたしもそれ思ってた！ 近いよね？|Oh, I thought so too! Close, right?', 'みんなもそう思うよね？ うん、近い！|Everyone thinks so too, right? Yes, close!'], far: ['うーん、まねしたいけど、遠いかも…。|I want to agree, but it may be far...', 'え、みんなはそうなの？ わたしはちょっと…。|Oh, is it so for everyone? Not quite for me...'], what: ['え？ だれか、かわりに答えて！|Huh? Somebody answer for me!', 'わからないから、みんなに合わせる！|No idea, I will follow the others!'] },
+  };
+  // 出た ヒントの 文。じぶんの ことばで 言った ヒントは その 文
+  function quote(S, q, tag, lang) { var h = q == null ? null : S.hints.filter(function (x) { return x.p === q && x.tag === tag && x.text; }).pop(); return h ? h.text : E.hintText(tag, lang, S.W); }
   // せりふ 1つ：{ ja, en }
   function line(S, p, scene, key, v) {
-    var P = E.personaOf(S, p), L = LINES[P.id][scene], x = L[Math.floor(E.rng('ww:' + S.seed + ':talk:' + scene + ':' + key + ':' + p)() * L.length)].split('|'), out = {};
-    ['ja', 'en'].forEach(function (lang, i) { out[lang] = x[i].replace('{n}', v && v.name || '').replace('{h}', v && v.tag != null ? strip(E.hintText(v.tag, lang, S.W)) + (lang === 'en' && !/[.!?]$/.test(strip(E.hintText(v.tag, lang, S.W))) ? '.' : '') : ''); });
+    var P = E.personaOf(S, p), L = LINES[P.id][scene] || (FREE[P.id] || FREE.bold)[scene], x = L[Math.floor(E.rng('ww:' + S.seed + ':talk:' + scene + ':' + key + ':' + p)() * L.length)].split('|'), out = {};
+    ['ja', 'en'].forEach(function (lang, i) { out[lang] = x[i].replace('{n}', v && v.name || '').replace('{h}', v && v.tag != null ? strip(quote(S, v.q, v.tag, lang)) + (lang === 'en' && !/[.!?]$/.test(strip(quote(S, v.q, v.tag, lang))) ? '.' : '') : ''); });
     return out;
   }
   function own(S, p, tag) { return E.wordOf(S, p).all.indexOf(tag) >= 0; }
@@ -95,7 +105,7 @@
         var gen = E.wordOf(S, p).g, vg = S.order.filter(function (q) { var h = E.hintsBy(S, q); return q !== p && h.length && h.every(function (x) { return gen.indexOf(x.tag) >= 0; }); }), r = E.rng('ww:' + S.seed + ':vague:' + p);
         if (vg.length && !vagued && r() < 0.6) { vagued = 1; var q = vg[Math.floor(r() * vg.length)]; out.push({ p: p, kind: 'vague', q: q, text: line(S, p, 'vague', 'o', { name: S.players[q].name }) }); if (S.players[q].cpu && !replied[q]) { replied[q] = 1; out.push({ p: q, kind: 'defend', q: p, text: line(S, q, 'defend', 'o') }); } return; }
         out.push({ p: p, kind: 'unsure', q: -1, text: line(S, p, 'unsure', 'o') }); return; }
-      out.push({ p: p, kind: 'accuse', q: s.q, tag: s.tag, text: line(S, p, 'accuse', 'o', { name: S.players[s.q].name, tag: s.tag }) });
+      out.push({ p: p, kind: 'accuse', q: s.q, tag: s.tag, text: line(S, p, 'accuse', 'o', { name: S.players[s.q].name, tag: s.tag, q: s.q }) });
       if (S.players[s.q].cpu && !replied[s.q]) { replied[s.q] = 1; out.push({ p: s.q, kind: 'defend', q: p, text: line(S, s.q, 'defend', 'o') }); }
     });
     return out;
@@ -110,8 +120,33 @@
     var out = [{ p: q, kind: 'defend', q: -1, text: line(S, q, 'defend', 'p' + k) }];
     var others = S.order.filter(function (p) { return p !== q && S.players[p].cpu; }); if (!others.length) return out;
     var p = others[Math.floor(E.rng('ww:' + S.seed + ':second:' + k)() * others.length)], bad = E.hintsBy(S, q).filter(function (h) { return !own(S, p, h.tag); });
-    out.push(bad.length ? { p: p, kind: 'accuse', q: q, tag: bad[0].tag, text: line(S, p, 'accuse', 's' + k, { name: S.players[q].name, tag: bad[0].tag }) } : { p: p, kind: 'unsure', q: -1, text: line(S, p, 'unsure', 's' + k) });
+    out.push(bad.length ? { p: p, kind: 'accuse', q: q, tag: bad[0].tag, text: line(S, p, 'accuse', 's' + k, { name: S.players[q].name, tag: bad[0].tag, q: q }) } : { p: p, kind: 'unsure', q: -1, text: line(S, p, 'unsure', 's' + k) });
     return out;
+  }
+
+  // ---------------------------------------------------------------- 自由な 発言（AI が ない 端末でも）
+  // 文と いちばん 近い ヒントを、2つの ことばの ヒントから さがす。NEAR = AkinFlip.near（字と 意味の 近さ）、K = KoboWords
+  function pool(S) { var P = E.pairOf(S), seen = {}, o = []; [P.a, P.b].forEach(function (w) { w.all.forEach(function (t) { if (!seen[t]) { seen[t] = 1; o.push(t); } }); }); return o; }
+  function match(S, text, lang, NEAR, K) {
+    var T = pool(S), A = T.map(function (t) { var s = strip(E.hintText(t, lang, S.W)); return { q: { ja: s, en: s } }; }), r = NEAR ? NEAR(A, text, lang, K, 1)[0] : null; return r && r.s >= 0.62 ? { tag: T[r.i], s: r.s } : null;
+  }
+  // じぶんの ことばで 言った ヒント → { p, tag, r, text }。近い ヒントが なければ「ざっくりした ヒント」として あつかう
+  function ownHint(S, p, text, r, lang, NEAR, K) { var m = match(S, text, lang, NEAR, K), g = E.wordOf(S, p).g; return { p: p, tag: m ? m.tag : g[0], r: r, text: text, free: m ? 1 : 2 }; }
+  // 意味の 近さ：この CPU の ことばと 文（-1..1）。わからなければ null
+  function feel(S, p, text, K) { if (!K || !K.ready()) return null; var w = E.wordOf(S, p), v = K.vec(text), a = K.vec(w.ja), b = w.t.slice(0, 10).map(function (t) { return K.vec(E.hintText(t, 'ja', S.W)); }); if (!v) return null; var m = b.reduce(function (x, y) { return Math.max(x, K.sim(v, y)); }, -1); return a ? Math.max(K.sim(v, a), m * 0.8) : m * 0.8; }
+  // プレイヤーの 発言への 返事。q = 聞いた 相手（-1 なら みんな）。[{ p, kind, q, tag, text }]
+  function freeTalk(S, text, q, k, lang, NEAR, K) {
+    var cpus = S.order.filter(function (p) { return S.players[p].cpu; }), out = [], named = cpus.filter(function (p) { return text.indexOf(S.players[p].name) >= 0; }), key = 'f' + k, r = E.rng('ww:' + S.seed + ':free:' + k);
+    var ask = /[?？]\s*$|(か|の|かな|よね)[。!！]?\s*$|なに|何|どこ|いつ|だれ|誰|どう|\b(what|where|who|when|is it|do you|does it|are you)\b/i.test(text), to = q >= 0 ? q : named.length ? named[0] : -1;
+    if (/(だれ|誰).*(あやし|怪し|ウルフ|うたが|疑)|who.*(wolf|suspicious|suspect)/i.test(text)) { (to >= 0 ? [to] : cpus.slice(0, 2)).forEach(function (p) { var s = suspect(S, p); out.push(s.tag == null ? { p: p, kind: 'unsure', q: -1, text: line(S, p, 'unsure', key) } : { p: p, kind: 'accuse', q: s.q, tag: s.tag, text: line(S, p, 'accuse', key, { name: S.players[s.q].name, tag: s.tag, q: s.q }) }); }); return out; }
+    if (/あやし|怪し|ウルフ(でしょ|だ|は|じゃ|かな)|うそ|嘘|you are the wolf|suspicious|liar/i.test(text) && to >= 0) return pointed(S, to, key);
+    if (/(あなた|きみ|そっち|みんな)の?(ことば|言葉|お題).*(なに|何|教え)|(ことば|言葉|お題)(は|って)(なに|何)|your word/i.test(text)) { var h = to >= 0 ? to : cpus[Math.floor(r() * cpus.length)]; return [{ p: h, kind: 'hedge', q: -1, text: line(S, h, 'hedge', key) }]; }
+    var m = match(S, text, lang, NEAR, K), who = to >= 0 ? [to] : cpus.slice().sort(function () { return r() - 0.5; }).slice(0, 2);
+    who.forEach(function (p) {
+      if (m) { if (ask) { var a = answer(S, p, m.tag, key); out.push(a); } else { var ok = own(S, p, m.tag) || E.knowsWolf(S, p); out.push({ p: p, kind: ok ? 'agree' : 'doubt', tag: m.tag, text: line(S, p, ok ? 'agree' : 'doubt', key) }); } return; }
+      var f = feel(S, p, text, K), kind = f == null ? 'what' : f >= 0.42 ? 'near' : f < 0.2 ? 'far' : 'what'; if (E.knowsWolf(S, p) && kind === 'far') kind = 'near'; out.push({ p: p, kind: kind, text: line(S, p, kind, key) });
+    });
+    if (m) out.forEach(function (x) { x.tag = m.tag; }); return out;
   }
 
   // ---------------------------------------------------------------- ブラウザの中の AI と 話す とき
@@ -140,6 +175,6 @@
     if (lang !== 'en' && !/[ぁ-ヿ]/.test(t)) return null;
     return t;
   }
-  var API = { LINES: LINES, SCENES: SCENES, line: line, lead: lead, suspect: suspect, opening: opening, answer: answer, pointed: pointed, leaks: leaks, promptFor: promptFor, clean: clean };
+  var API = { FREE: FREE, quote: quote, match: match, ownHint: ownHint, freeTalk: freeTalk, feel: feel, LINES: LINES, SCENES: SCENES, line: line, lead: lead, suspect: suspect, opening: opening, answer: answer, pointed: pointed, leaks: leaks, promptFor: promptFor, clean: clean };
   if (typeof module === 'object' && module.exports) module.exports = API; root.WordWolfTalk = API;
 })(typeof self !== 'undefined' ? self : this);
