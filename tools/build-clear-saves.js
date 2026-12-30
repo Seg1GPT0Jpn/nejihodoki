@@ -16,7 +16,7 @@ const B = {
   neji: () => ({ 'nejihodoki3d.level': 1, 'nejihodoki3d.maxLevel': ENDLESS + 1, 'nejihodoki3d.stars': map(fill(ENDLESS, i => i + 1), 3), 'nejihodoki3d.daily': map(fill(14, i => DAY + i), 3), 'nejihodoki3d.tutorial': true, 'nejihodoki3d.seenHelp': true }),
   blocks: () => ({ best: 200000, howto: 1, tutorial: 1, x: { v: 1, s: fill(q('blocks/engine.js').STAGE_N, 3), ta: 50000 } }),
   drop: () => ({ best: 300000, seen: 1, tut: 1, x: { v: 1, s: fill(q('drop/engine.js').STAGE_N, 3), sp: 60000 } }),
-  rail: () => ({ best: 100, best2: 100, best3: 100, best4: 100, best5: 100, works: 18, lines: 100 }),
+  rail: () => ({ best: 100, best2: 100, best3: 100, best4: 100, best5: 100, works: 18, lines: 100, titles: Object.fromEntries(require('../rail/titles.js').T.map(t => [t.id, 1])) }),
   raft: () => ({ best: 101, seen3: 1, save: raftRun(), x: { v: 1, s: fill(q('raft/engine.js').VOYAGES.length, 3) } }),
   gates: () => { const E = q('gates/engine.js'), H = ['ren', 'mina', 'bulk', 'shizuku', 'gou', 'sora', 'kai']; return {
     save: { v: 2, best: 100, stage: 101, coins: 9999999, mat: 99999, exp: 9999999, bld: { hq: 15, bar: 30, lab: 30, arm: 30, truck: 30 }, heroes: map(H, { lv: 99, star: 5, cards: 999 }), sel: H.slice(0, 3), runs: 100, tut: 1, seen: 1 },
