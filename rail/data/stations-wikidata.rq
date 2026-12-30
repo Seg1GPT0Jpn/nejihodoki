@@ -1,0 +1,5 @@
+SELECT ?s ?sLabel ?c (MIN(?d) AS ?open) (MIN(?x) AS ?close) (GROUP_CONCAT(DISTINCT ?ll;separator="/") AS ?lines) WHERE {
+ SERVICE wikibase:box { ?s wdt:P625 ?c. bd:serviceParam wikibase:cornerSouthWest "Point(138.9 35.1)"^^geo:wktLiteral. bd:serviceParam wikibase:cornerNorthEast "Point(140.0 35.85)"^^geo:wktLiteral. }
+ ?s wdt:P31/wdt:P279* wd:Q55488.
+ OPTIONAL{?s wdt:P1619|wdt:P571 ?d} OPTIONAL{?s wdt:P3999|wdt:P576 ?x} OPTIONAL{?s wdt:P81 ?l. ?l rdfs:label ?ll. FILTER(lang(?ll)="ja")}
+ SERVICE wikibase:label { bd:serviceParam wikibase:language "ja,en". } } GROUP BY ?s ?sLabel ?c
