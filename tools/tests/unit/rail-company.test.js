@@ -17,4 +17,29 @@ test('a reckless player is rescued, not stuck: the company can still build after
 test('money is conserved: raising, borrowing and paying back; limits hold', () => { const c = C.create('x'); const a = C.raise(c, 1875, 1e9); eq(c.cash, 320 + a); ok(a >= 0 && a < 1500); eq(C.raise(c, 1875, 1e9) < 1, true); const b = C.borrow(c, 1e9); ok(b <= 60); C.borrow(c, -1e9); eq(Math.round(c.debt), 0); });
 test('a licence needs a good name, less and less as the years pass', () => { const c = C.create('x'); eq(C.licence(c, 1873), false); ok(C.licRep(1873) > C.licRep(1882)); c.rep = 70; eq(C.licence(c, 1876), true); eq(c.lic, 1); });
 test('events and goals have text and every option has a result', () => { for (const e of C.EVENTS) { ok(e.k && e.o.length === 2, e.id); for (const o of e.o) ok(o[0] && o[2], e.id); } for (const g of C.GOALS) ok(g.k && g.h); for (const g of C.CARGO) ok(S(g.at)); });
+// ---- 第2章：つづきから 1922年まで
+function play2(g, brain, pick) { ok(C.next(g.c)); g.log = []; let guard = 0; while (!g.c.fin && guard++ < 200) { brain(g); for (const o of C.tick(g.c, g.w, K, g.w.y + .25)) { if (o.t === 'event') C.choose(g.c, g.w, K, o.e, pick || 0); if (o.t !== 'paper') g.log.push([g.w.y.toFixed(1), o.t, o.i === undefined ? o.e ? o.e.id : '' : o.i]); } E.step(K, g.w, .25); } g.r = C.review(g.c, g.w, K); return g; }
+const ORDER2 = [[['桜木町', '磯子', '杉田'], 'steam'], [['杉田', '金沢文庫', '横須賀'], 'steam'], [['川崎', '武蔵小杉', '登戸'], 'steam'], [['登戸', '府中', '立川'], 'steam'], [['渋谷', '二子玉川', '長津田'], 'densha'], [['新宿', '下北沢', '登戸'], 'densha'], [['登戸', '町田'], 'densha'], [['品川', '蒲田', '川崎'], 'densha'], [['藤沢', '海老名'], 'densha']];
+const good2 = g => {
+  const c = g.c, y = g.w.y, own = C.own(c, g.w, y); g.j = g.j || 0;
+  const towns = C.served(c, g.w, K, y).sort((a, b) => g.w.pop[b] - g.w.pop[a]);
+  if (y >= 1896 && !c.wk.some(w => w.k === 'power')) { if (fund(g, C.workCost('power', y) + 20)) C.work(c, g.w, K, 'power', towns[0], y); return; }
+  for (const q of C.WORKS) if (q.id !== 'power' && y >= q.y && c.wk.filter(w => w.k === q.id).length < 3) { const t = towns.find(t => !C.canWork(c, g.w, K, q.id, t, y)); if (t !== undefined && c.cash > C.workCost(q.id, y) * 2) C.work(c, g.w, K, q.id, t, y); }
+  if (C.hasEl(c, y)) for (const m of own.filter(m => c.L[m.id].t !== 'densha').sort((a, b) => (c.L[b.id].pax || 0) - (c.L[a.id].pax || 0)).slice(0, 1)) { const e = C.wireCost(c, m.id, y); if (fund(g, e.total + 50)) C.electrify(c, g.w, m.id, y); }
+  const rv = C.rivals(g.w, y)[0]; if (rv && c.cash > C.rivalPrice(rv, y) * 2) C.buy(c, g.w, rv.id, y);
+  const o = ORDER2[g.j]; if (!o || g.w.mine.some(m => c.L[m.id] && m.y > y)) return; const t = o[1] === 'densha' || C.hasEl(c, y) ? 'densha' : 'steam'; if (t === 'densha' && !C.hasEl(c, y)) return;
+  if (g.pj !== g.j || y - g.py >= 1) { g.pj = g.j; g.py = y; g.p = plan(g, o[0], t); } if (!g.p.v.bad && fund(g, g.p.est.total + 60)) { lay(g, g.p); g.j++; }
+};
+test('every chapter ends on a whole month, so the clock can reach it', () => { for (const e of C.END.slice(1)) ok(Math.abs(e * 12 - Math.round(e * 12)) < 1e-6, e); });
+test('chapter 2: a sensible player runs electric trains, reaches most goals, and other companies appear', () => { play2(G, good2); show('good2', G); if (process.env.V) console.log(G.r, 'riders', C.riders(G.c, G.w, G.w.y), G.c.wk.length, G.w.mine.filter(m => m.who || m.was).map(m => [m.y, m.who, m.was, m.st.map(s => s < K.ns ? K.st[s].n : '?').join('-'), Math.round(m.pax * 10) / 10].join(' '))); ok(G.r.goals[0] >= 6, 'goals ' + G.r.goals); eq(G.c.bad, 0); ok(G.r.el >= 60); ok(G.w.mine.some(m => m.who || m.was)); ok(G.r.star >= 2, 'score ' + G.r.score); });
+test('chapter 2: idle and reckless players still reach 1922, and an idle history stays real', () => { const g = play(() => {}); play2(g, () => {}); show('idle2', g); ok(g.c.cash > 0); eq(g.w.mine.length, 0); eq(g.r.doomed.length, 0); K.tw.forEach((t, i) => ok(Math.abs(g.w.pop[i] - E.popAt(K, i, g.w.y)) < .01)); });
+test('chapter 2: electrifying, buying a line, town works and the nationalisation keep the books right', () => {
+  const c = C.create('x'), w = E.create(K), g = { c, w }; w.y = 1900; c.ch = 2; c.lic = 1; c.cash = 1e5; c.m = 1900 * 12;
+  const m = lay(g, plan(g, ['横浜', '小机', '中山', '長津田'], 'steam')); m.y = 1899; const T1 = C.served(c, w, K, 1900);
+  eq(C.electrify(c, w, m.id, 1900), 'el'); eq(C.canWork(c, w, K, 'home', T1[0], 1900), 'year'); eq(C.work(c, w, K, 'power', T1[0], 1900), 'ok'); eq(C.work(c, w, K, 'power', T1[1], 1900), 'have'); eq(C.work(c, w, K, 'inn', 0 === T1[0] ? 1 : 0, 1900) !== 'ok' || T1.includes(0) || T1.includes(1), true);
+  const n = lay(g, plan(g, ['川崎', '武蔵小杉', '登戸'], 'steam')); n.y = 1899; const k = c.cash, e = C.wireCost(c, n.id, 1900); eq(C.electrify(c, w, n.id, 1900), 'ok'); ok(Math.abs(c.cash - (k - e.total)) < 1e-6); eq(c.L[n.id].t, 'densha');
+  c.m = 1906 * 12; const k2 = c.cash, l = c.L[m.id], pay = C.natPay(l, 1906); C.choose(c, w, K, C.EVENTS.find(e => e.id === 'nation'), 0); ok(Math.abs(c.cash - k2 - pay) < 1e-6); eq(c.L[m.id], undefined); ok(m.nat && w.mine.includes(m));
+  const r = E.build(K, w, { y: 1901, pts: ['藤沢', '海老名'].map(q => ({ s: S(q).s })) }); r.who = 1; eq(C.rivals(w, 1907).length, 1); ok(C.buy(c, w, r.id, 1907)); ok(!r.who && c.L[r.id]); eq(C.buy(c, w, m.id, 1907), false);
+});
+test('a save from the first release (no chapter number) goes on into chapter 2', () => { const c = C.create('old'); delete c.ch; delete c.wk; c.fin = 1; c.goal = 7; C.fix(c); ok(C.next(c)); eq(c.ch, 2); eq(C.GOALS[c.goal].ch, 2); eq(C.next(c), false); });
 run('rail-company');

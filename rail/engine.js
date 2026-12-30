@@ -138,13 +138,27 @@
     if (c.hy !== era) { c.H = solve(K, network(K, y1, histOpen, [], [])); c.hy = era; }
     const gp = network(K, y1, liveOpen(w), w.mine, w.ps); c.P = solve(K, gp, false); c.F = solve(K, gp, true); w.dirty = 0;
     const AH = access(K, c.H.M, base, y1), AP = access(K, c.P.M, w.pop, y1); let sb = 0, sw = 0;
-    const want = base.map((b, i) => { const q = Math.pow(Math.min(6, Math.max(.2, AP[i] / AH[i])), .9); return b * q; });
+    const want = base.map((b, i) => { const q = Math.pow(Math.min(6, Math.max(.2, AP[i] / AH[i])), .9); return b * q * (1 + (w.dev && w.dev[i] || 0)); });
     for (let i = 0; i < n; i++) { sb += base[i]; sw += want[i]; }
     const lift = Math.pow(sw / sb, .3), k = sb * lift / sw, up = 1 - Math.pow(.94, y1 - y0), dn = 1 - Math.pow(.985, y1 - y0);   // 首都圏 ぜんたいの 人口は 少しだけ ふえる：のこりは 町どうしの とりあい
     // 史実の ふえ方に のりながら、目標へ よっていく
     if (!w.last) w.last = K.tw.map((t, i) => popAt(K, i, y0));
     for (let i = 0; i < n; i++) { const g = Math.exp(Math.log(w.pop[i] / w.last[i]) * Math.min(1, Math.pow(w.last[i] / base[i], .45))); let q = want[i] * k / base[i]; const cap = K.tw[i].km2 * 26; q = Math.min(q, Math.max(1, cap / base[i])); w.pop[i] = Math.max(.05, base[i] * (g + (q - g) * (q > g ? up : dn))); }
-    w.last = base; flows(K, w, gp, c.F, y1); return w;
+    w.last = base; flows(K, w, gp, c.F, y1); rival(K, w, base, c.P.M, y1); return w;
+  }
+  // ほかの 会社が 敷く、史実に ない 線：史実より 育った 町と となりの 大きな 町の あいだが まだ 不便な とき、3年に 1本くらい。とちゅうに 駅の 候補が ない 所（海・山）は とおらない
+  function rival(K, w, base, M, y) {
+    const n = K.nt; if (y < 1893 || y > 1940 || y - (w.ry || 1890) < 3 || w.mine.filter(m => m.who && !m.nat).length >= 9) return;
+    const land = (a, b) => { for (let i = 1; i < 6; i++) { const x = a.x + (b.x - a.x) * i / 6, z = a.y + (b.y - a.y) * i / 6; if (!K.st.some(s => Math.hypot(s.x - x, s.y - z) < 2.6)) return false; } return true; };
+    let top = 0, bi = -1, bj = -1; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const a = K.tw[i], b = K.tw[j], d = Math.hypot(a.x - b.x, a.y - b.y); if (d < 5 || d > 20 || w.pop[i] < 5 || w.pop[j] < 5) continue;
+      const g = Math.max(w.pop[i] / base[i], w.pop[j] / base[j]), sl = M[i * n + j] / (d * 1.2 / 30 * 60 + 26); if (g < 1.06 || sl < 1.35) continue;
+      const s = Math.pow(w.pop[i] * w.pop[j], .5) * (sl - 1) * (g - .9); if (s > top && land(a, b)) { top = s; bi = i; bj = j; }
+    }
+    if (bi < 0) return; w.ry = y; const cen = t => K.st.filter(s => s.t === t).sort((p, q) => Math.hypot(p.x - K.tw[t].x, p.y - K.tw[t].y) - Math.hypot(q.x - K.tw[t].x, q.y - K.tw[t].y))[0], a = cen(bi), b = cen(bj); if (!a || !b) return;
+    const d = Math.hypot(a.x - b.x, a.y - b.y); let mid = null, mp = 0; for (let t = 0; t < n; t++) if (t !== bi && t !== bj) { const s = cen(t); if (s && Math.hypot(s.x - a.x, s.y - a.y) + Math.hypot(s.x - b.x, s.y - b.y) < d * 1.12 && Math.min(Math.hypot(s.x - a.x, s.y - a.y), Math.hypot(s.x - b.x, s.y - b.y)) > 2 && w.pop[t] > mp) { mp = w.pop[t]; mid = s; } }
+    w.rn = (w.rn || 0) + 1; const m = build(K, w, { y: Math.round((y + 1.5) * 4) / 4, pts: [a, mid, b].filter(Boolean).map(s => ({ s: s.i })), freq: y < 1899 ? .6 : 3 }); m.who = w.rn;
+    w.ev.push({ y, t: 'rival', id: m.id, who: m.who });
   }
   // 町から 町への 人の 流れ → プレイヤーの 線路の 1日の 人数（千人）
   function flows(K, w, g, P, y) {
