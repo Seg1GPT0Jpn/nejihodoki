@@ -49,6 +49,7 @@ const RECIPES = {
   invade: [{ query: '?debug', eval: 'window.__invade && __invade.thumbScene()' }],
   headkick: [{ query: '?debug', eval: 'window.__headkick && __headkick.thumbScene()' }],
   diamond: [{ query: '?debug', eval: 'window.__diamond && __diamond.thumbScene()' }],
+  rail: [{ query: '?debug', eval: 'window.__rail && __rail.thumbScene()' }],
   highbar: [{ query: '?debug', eval: 'window.__highbar && __highbar.thumbScene()' }],
   chess: [{ query: '?debug', eval: 'window.__chess && __chess.thumbScene()' }],
   // the home path with some progress: a streak, XP and crowns (the ?debug hook sets the save and redraws; no app code needed)

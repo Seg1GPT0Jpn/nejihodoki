@@ -1425,6 +1425,34 @@
         'kusoge.highbar.save': { fields: { v: 'max', rank: 'max', best: { each: 'max' }, xp: 'max', lv: 'max', nm: 'max', stats: { each: 'max' }, mast: { each: 'max' }, set: 'newest', tut: 'max' }, rest: 'newest' },
       },
     },
+    {
+      id: 'rail', order: 46, path: 'rail/', added: '2026-12-31',
+      title: { ja: 'もうひとつの首都圏', en: 'Another Tokyo' },
+      short: { ja: 'もうひとつの首都圏', en: 'Another Tokyo' },
+      desc: { ja: '明治5年の横浜から始まる、鉄道と町の歴史改変シミュレーション。本物の地形の上に線路を敷き、会社を育て、町を大きくする。何もしなければ史実の首都圏へ。いまは第1章（1872〜1889年）まで。', en: 'A railway and city history simulation that starts in Yokohama in 1872. Lay track over real terrain, grow your company and its towns, and change history. Chapter 1 (1872–1889) is out now.' },
+      label: { ja: '鉄道・都市開発', en: 'Railway builder' },
+      genres: ['simulation'], tags: ['3d', 'management', 'history'],
+      keywords: { ja: ['鉄道', '線路', '都市開発', '会社', '明治', '横浜', '神奈川', '東京', '歴史', '電車', '汽車', '経営', '地図'], en: ['railway', 'train', 'city', 'company', 'history', 'yokohama', 'tokyo', 'tycoon', 'map'] },
+      icon: 'img/icons/rail.svg', iconSvg: '<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" fill="#f0dfb8"/><path d="M0 40L18 22 32 36 48 16 72 42V72H0z" fill="#8fb07a"/><path d="M0 56Q36 40 72 56V72H0z" fill="#5d8a5a"/><path d="M4 64H68" stroke="#7a5638" stroke-width="5"/><path d="M4 60H68" stroke="#33302c" stroke-width="2.5"/><rect x="16" y="36" width="30" height="13" rx="5" fill="#23303a"/><rect x="42" y="27" width="14" height="22" rx="2" fill="#a83a27"/><rect x="45" y="31" width="8" height="7" fill="#ffe9a8"/><path d="M20 26h8l-2 11h-4z" fill="#23303a"/><circle cx="24" cy="54" r="6" fill="#a83a27" stroke="#23303a" stroke-width="2"/><circle cx="37" cy="54" r="6" fill="#a83a27" stroke="#23303a" stroke-width="2"/><circle cx="50" cy="54" r="6" fill="#a83a27" stroke="#23303a" stroke-width="2"/><circle cx="26" cy="18" r="6" fill="#fff"/><circle cx="36" cy="12" r="7" fill="#fff"/><circle cx="48" cy="9" r="5" fill="#fff"/></svg>',
+      thumb: 'img/thumbs/rail.webp', thumb2x: 'img/thumbs/rail@2x.webp',
+      tech: '3d',
+      flags: { ranking: true, achievements: true, daily: false, versus: false, pause: true, stages: false },
+      versus: null,
+      score: { unit: { ja: '点', en: 'pts' }, fmt: { ja: '{n} 点', en: '{n} pts' }, order: 'desc', cap: 1000, maxRate: null },
+      rankSource: { key: 'kusoge.rail.best', paths: null, offset: 0 },
+      record: { key: 'kusoge.rail.best', paths: null, min: 1, tpl: { ja: '第1章 {n} 点', en: 'Chapter 1: {n} pts' } },
+      keys: {
+        'kusoge.rail.best': '第1章のいちばん良い点（数値の文字列）',
+        'kusoge.rail.save': 'セーブデータ1 { v:1, y（年）, c（会社）, w（世界の計算）, m:[線路], t }',
+        'kusoge.rail.save2': 'セーブデータ2 { v:1, y（年）, c（会社）, w（世界の計算）, m:[線路], t }',
+        'kusoge.rail.save3': 'セーブデータ3 { v:1, y（年）, c（会社）, w（世界の計算）, m:[線路], t }',
+        'kusoge.rail.save4': 'セーブデータ4 { v:1, y（年）, c（会社）, w（世界の計算）, m:[線路], t }',
+        'kusoge.rail.save5': 'セーブデータ5 { v:1, y（年）, c（会社）, w（世界の計算）, m:[線路], t }',
+        'kusoge.rail.save6': 'セーブデータ6 { v:1, y（年）, c（会社）, w（世界の計算）, m:[線路], t }',
+        'kusoge.rail.slot': 'いま遊んでいるセーブデータの番号（1〜6）。この端末だけ（同期しない）',
+      },
+      sync: { 'kusoge.rail.best': 'max', 'kusoge.rail.save': 'newest', 'kusoge.rail.save2': 'newest', 'kusoge.rail.save3': 'newest', 'kusoge.rail.save4': 'newest', 'kusoge.rail.save5': 'newest', 'kusoge.rail.save6': 'newest' },
+    },
   ];
 
   // ゲームごとの実績（P3-3。形と条件の書き方は common/achievements.js の先頭）。各ゲームの .first は achievements.js が足す。
@@ -2281,6 +2309,13 @@
       { id: 'highbar.learnall', tier: 4, icon: 'trophy', title: { ja: 'ぜんぶの技', en: 'All Tricks' }, desc: { ja: 'すべての技をおぼえる', en: 'Learn every trick' }, when: { rec: { key: 'kusoge.highbar.save', path: 'nm' }, gte: 21 } },
       { id: 'highbar.lv8', tier: 3, icon: 'star', title: { ja: 'レベル8', en: 'Level 8' }, desc: { ja: 'レベル8になる', en: 'Reach level 8' }, when: { rec: { key: 'kusoge.highbar.save', path: 'lv' }, gte: 8 } },
       { id: 'highbar.shop1', tier: 1, icon: 'star', title: { ja: 'おしゃれ', en: 'Fashion' }, desc: { ja: 'きせかえを買う', en: 'Buy an outfit item' }, when: { rec: { key: 'kusoge.highbar.save', path: 'stats.shop' }, gte: 1 } },
+    ],
+    rail: [
+      { id: 'rail.end1', tier: 2, icon: 'check', title: { ja: '明治をかけぬけて', en: 'Through the Meiji Years' }, desc: { ja: '第1章を最後まで遊ぶ', en: 'Finish Chapter 1' }, when: { rec: { key: 'kusoge.rail.best' }, gte: 1 } },
+      { id: 'rail.s30', tier: 1, icon: 'check', title: { ja: '小さな一歩', en: 'A Small Step' }, desc: { ja: '第1章で30点', en: 'Score 30 in Chapter 1' }, when: { rec: { key: 'kusoge.rail.best' }, gte: 30 } },
+      { id: 'rail.s50', tier: 2, icon: 'star', title: { ja: '町の足', en: 'The Town’s Wheels' }, desc: { ja: '第1章で50点', en: 'Score 50 in Chapter 1' }, when: { rec: { key: 'kusoge.rail.best' }, gte: 50 } },
+      { id: 'rail.s70', tier: 3, icon: 'star', title: { ja: '歴史のわかれ道', en: 'A Fork in History' }, desc: { ja: '第1章で70点', en: 'Score 70 in Chapter 1' }, when: { rec: { key: 'kusoge.rail.best' }, gte: 70 } },
+      { id: 'rail.s85', tier: 4, icon: 'trophy', title: { ja: 'もうひとつの首都圏', en: 'Another Tokyo' }, desc: { ja: '第1章で85点', en: 'Score 85 in Chapter 1' }, when: { rec: { key: 'kusoge.rail.best' }, gte: 85 } },
     ],
     headkick: [
       { id: 'headkick.league1', tier: 1, icon: 'check', title: { ja: 'はじめてのリーグ戦', en: 'First League Win' }, desc: { ja: 'リーグ戦で勝つ', en: 'Win a league match' }, when: { rec: { key: 'kusoge.headkick.save', path: 'm.st.lw' }, gte: 1 } },

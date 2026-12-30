@@ -84,6 +84,11 @@
       [BG(NAVY, PLANE(22, 24) + C(20, 24, 3, '#ff5a4c') + C(46, 10, 4, '#ff9ad0') + C(52, 30, 4, '#ff9ad0') + C(38, 40, 4, '#ff9ad0')), 'あたるのは、まん中の赤い芯だけ', 'つばさに弾がかすると、点がふえます', 'Only the red core can be hit', 'Letting shots graze your wings scores more'],
       [BG(NAVY, C(32, 24, 17, '#ffc933', 'opacity=".35"') + C(32, 24, 10, '#ffe27a') + T(32, 29, 14, 'B', '#7a4a00')), 'あぶない時は「ボム」', '画面の弾をまとめて消します', 'In trouble? Use a bomb', 'It wipes every shot off the screen'],
     ],
+    rail: [
+      [BG('#dfe8cf', LN('M6 46Q24 20 58 24', '#a83a27', 4) + C(8, 45, 6, '#a83a27') + C(57, 24, 6, '#a83a27')), '駅にしたい所を順にさわる', '坂や川をよけて、道すじを引きます', 'Tap places for your stations', 'The route finds its way around hills and rivers'],
+      [BG('#f0dfb8', R(14, 26, 28, 12, 4, '#23303a') + R(38, 18, 12, 20, 2, '#a83a27') + C(22, 41, 5, '#a83a27') + C(36, 41, 5, '#a83a27')), '人と荷物を運んで、会社を育てる', '町と町、荷物と港をつなぎます', 'Carry people and cargo to grow', 'Join towns to towns, and goods to the port'],
+      [BG('#cfe0e6', R(8, 30, 12, 14, 1, '#6b7280') + R(24, 20, 12, 24, 1, '#4b5563') + R(40, 10, 14, 34, 1, '#a83a27')), '線路のそばの町が、史実より大きくなる', '第1章は1872年から1889年まで', 'Towns on your line outgrow real history', 'Chapter 1 runs from 1872 to 1889'],
+    ],
     highbar: [
       [BG('#7a6fb0', LN('M4 14H60', '#e6ebf5', 3) + LN('M32 14L44 38', '#ff8a4c', 7) + LN('M46 28a18 18 0 0 1-22 12', '#fff', 2)), 'いちばん下で「まげる」と、いきおいがつく', 'ブランコをこぐのと同じです', 'Bend at the bottom to gain speed', 'Just like pumping a swing'],
       [BG('#7a6fb0', LN('M4 40H34', '#e6ebf5', 3) + LN('M30 38Q40 6 56 12', '#fff', 2, 'stroke-dasharray="3 5"') + C(54, 13, 5, '#ff8a4c')), '「はなす」で飛びだす', '空中でまげると速く回り、のばすとゆっくり', 'Let go to fly', 'Bend to spin fast, stretch to slow down'],

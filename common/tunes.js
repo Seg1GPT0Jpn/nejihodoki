@@ -25,6 +25,7 @@
     fishing: { f: 'fishing.mp3', b: 1, loop: [11.059091, 98.331818], g: 0.36, ja: 'うきと ひるねと', en: 'Float and Nap' },
     unagi: { f: 'unagi.mp3', b: 1, loop: [7.769048, 83.959524], g: 0.42, ja: 'すみびの まつりばやし', en: 'Charcoal Festival' },
     neji: { f: 'neji.mp3', b: 1, loop: [8.425862, 91.184483], g: 0.42, ja: 'くるくる ねじまわし', en: 'Turn of the Screw' },
+    rail: { f: 'rail.mp3', b: 1, loop: [8.721429, 145.864286], g: 0.42, ja: 'りくじょうきの あさ', en: 'Morning of the Iron Road' },
     raft: { f: 'raft.mp3', b: 1, loop: [9.380769, 101.688462], g: 0.42, ja: 'なみの うえの いえ', en: 'A House on the Waves' },
     triple: { f: 'triple.mp3', b: 1, loop: [5.367391, 88.845652], g: 0.42, ja: 'さんばい さんばい', en: 'Three by Three' },
     water: { f: 'water.mp3', b: 1, loop: [10.150000, 90.150000], g: 0.36, ja: 'いろの しずく', en: 'Drops of Color' },
