@@ -14,6 +14,21 @@ def town(x, y):
                 if max(abs(di), abs(dj)) == r and 0 <= i + di < 800 and 0 <= j + dj < 668 and T[j + dj, i + di]: return int(T[j + dj, i + di]) - 1
     return -1
 tw = [town(s[1], s[2]) for s in ST]
+def bypass(l):                                                     # とちゅうの 駅を 通って ほとんど 同じ 長さで 行ける＝並んで 走る 線（貨物・急行の 線）。長い 順に 外す
+    E = sorted(l['e'], key=lambda e: -e[2])
+    for x in list(E):
+        g = defaultdict(list)
+        for e in E:
+            if e is not x: g[e[0]].append((e[1], e[2])); g[e[1]].append((e[0], e[2]))
+        lim = x[2] * 1.18 + .25; q, seen = [(0, x[0])], set()
+        while q:
+            dd, u = heapq.heappop(q)
+            if u in seen or dd > lim: continue
+            if u == x[1]: E.remove(x); break
+            seen.add(u)
+            for v, w in g[u]: heapq.heappush(q, (dd + w, v))
+    l['e'] = [e for e in l['e'] if any(e is f for f in E)]
+for l in H['lines']: bypass(l)
 for l in H['lines']:
     adj = defaultdict(list); d = {s: max(ST[s][3], l['from']) for s in l['st']}; first = [None] * len(l['e'])
     for i, e in enumerate(l['e']): adj[e[0]].append((e[1], i)); adj[e[1]].append((e[0], i))

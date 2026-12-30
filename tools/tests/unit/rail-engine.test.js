@@ -6,7 +6,7 @@ const S = n => { const i = K.st.findIndex(s => s.n === n); if (i < 0) throw new 
 const L = n => K.lines.find(l => l.n === n), ratio = (w, n) => w.pop[T(n)] / E.popAt(K, T(n), w.y);
 const go = (w, y) => { while (w.y < y - 1e-6) E.step(K, w, Math.min(1, y - w.y)); return w; };
 test('the history alone: the network has the real length in the key years', () => {
-  for (const [y, a, b] of [[1873, 26, 32], [1890, 180, 330], [1909, 430, 700], [1928, 1000, 1450], [1965, 1600, 2000], [2026, 2300, 2600]]) { const k = E.kmOpen(K, null, y); ok(k >= a && k <= b, y + ': ' + Math.round(k) + ' km'); }
+  for (const [y, a, b] of [[1873, 28, 30], [1890, 200, 250], [1909, 430, 530], [1928, 980, 1170], [1965, 1480, 1710], [2026, 2050, 2320]]) { const k = E.kmOpen(K, null, y); ok(k >= a && k <= b, y + ': ' + Math.round(k) + ' km'); }
 });
 test('doing nothing ends in the real 2026: every town, every line', () => {
   const w = go(E.create(K), E.END); w.pop.forEach((p, i) => ok(Math.abs(p / E.popAt(K, i, w.y) - 1) < 1e-9, K.tw[i].n)); eq(Math.round(E.kmOpen(K, w, w.y)), Math.round(E.kmOpen(K, null, w.y))); eq(w.ev.length, 0);
