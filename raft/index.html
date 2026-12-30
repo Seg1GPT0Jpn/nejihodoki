@@ -329,6 +329,9 @@ h1 span { color: var(--sun-text); }
 .vlist { display: flex; flex-direction: column; gap: 6px; text-align: left; margin: 0 0 8px; }
 .vitem { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 7px 10px; border-radius: 14px; background: var(--card); color: var(--ink);
   border: 2px solid transparent; text-align: left; font: inherit; cursor: pointer; }
+.srow { display: flex; gap: 6px; } .srow .vitem { flex: 1; min-width: 0; }
+.sdel { flex: none; min-width: 52px; min-height: 48px; padding: 0 10px; border: 0; border-radius: 14px; background: var(--card); color: var(--hot); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.sdel:focus-visible { outline: 2px solid var(--kb-focus); outline-offset: 2px; }
 .vitem.on { border-color: var(--coral); }
 .vitem:disabled { opacity: .55; cursor: default; }
 .vitem:focus-visible { outline: 2px solid var(--kb-focus); outline-offset: 2px; }
@@ -564,6 +567,10 @@ KoboI18n.add({ en: { 'イルカが たるを はこんできた！': 'Dolphins b
   '画面が一時的に止まりました。少し待つと元に戻ります。': 'The screen stopped for a moment. It will come back shortly.',
 } });
 KoboI18n.add({ en: {
+  // save data
+  'セーブデータ': 'Save data', 'セーブ<span>データ</span>': 'Save <span>data</span>', 'データ{n}': 'Save {n}', 'いかだを6つまで別々に育てられる。最長記録と航海はみんな共通': 'Keep up to 6 separate rafts. The best record and voyages are shared.',
+  'あたらしいいかだ': 'New raft', '1日目からはじめる': 'Start from day 1', 'いまのデータ': 'Current', '消す': 'Delete', '{s}を消す': 'Delete {s}', 'データ{n}を消しますか？': 'Delete save {n}?',
+  'このいかだは元に戻せません。最長記録と航海の★は残ります。': 'This raft cannot be brought back. Your best record and voyage stars stay.', 'やめる': 'Cancel',
   // voyages
   '航海': 'Voyages', '航海（ねらいのある短い航海）': 'Voyages (short runs with a goal)', '航海（V）': 'Voyages (V)', '航海<span>成功</span>': 'Voyage <span>cleared</span>',
   'ねらいのある短い航海。★をとると次が開く。ランキングには入りません': 'Short runs with a goal. Earn a star to open the next. They do not count for the ranking.',
@@ -609,6 +616,10 @@ const LS_SAVE = 'kusoge.raft.save', LS_BEST = 'kusoge.raft.best', LS_SEEN = 'kus
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 // removeItem (not an empty value): common/cloud.js syncs the delete as a tombstone, so a finished run never comes back (R3)
+// save data 1-6: number 1 is the key older versions used, each of the others has its own key and is synced like it (newest wins, a finished run is a tombstone).
+// Which one this device plays is kusoge.raft.slot (not synced). The best days and the voyages are shared by all of them.
+const SLOTS = 6, LS_SLOT = 'kusoge.raft.slot', slotKey = n => n > 1 ? LS_SAVE + n : LS_SAVE;
+let slot = Math.min(SLOTS, Math.max(1, parseInt(lsGet(LS_SLOT) || '1', 10) || 1));
 function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
 // seeded-able RNG (debug can reseed for deterministic tests)
 let rngState = (Math.random() * 4294967296) >>> 0;
@@ -803,7 +814,7 @@ function newState() {
 }
 function loadSave(k) {
   try {
-    const raw = localStorage.getItem(k || LS_SAVE);
+    const raw = localStorage.getItem(k || slotKey(slot));
     if (!raw) return null;
     const d = JSON.parse(raw);
     if (!d || d.v !== SAVE_V || !d.tiles || !Object.keys(d.tiles).length || !d.cap || !(d.cap.hp > 0)) return null; // old 2D saves are ignored
@@ -822,7 +833,7 @@ function loadSave(k) {
 // common/cloud.js only pushes keys whose value changed, batched to one write per 30 s (R2). Battles never save.
 function save() {
   if (!S || gameState !== 'play' || vs || !touchedRun) return;
-  lsSet(S.voy ? LS_VOY : LS_SAVE, JSON.stringify(S)); // a voyage has its own save; the normal run's save and the best are never touched by it
+  lsSet(S.voy ? LS_VOY : slotKey(slot), JSON.stringify(S)); // a voyage has its own save; the normal run's save and the best are never touched by it
 }
 function bestDays() { return parseInt(lsGet(LS_BEST) || '0', 10) || 0; }
 function updateBest() {
@@ -2914,6 +2925,7 @@ function showHowto(first) {
   $('#ovGo').addEventListener('click', () => {
     lsSet(LS_SEEN, '1'); hideOv(); paused = false; ensureAudio(); last = performance.now();
     if (KG) KG.resume('api');
+    if (first) offerSlots();
   });
   setTimeout(() => { const b = $('#ovGo'); if (b && !$('#ov').hidden) try { b.focus({ preventScroll: true }); } catch (e) {} }, 0);
 }
@@ -2921,15 +2933,16 @@ function showHowto(first) {
 // ---- pause (common/ui.js pause menu). common/game.js pauses on hide / pagehide; it stays paused until つづける.
 // Pausing only freezes the sea: nothing can be built, moved or repaired from the pause menu, so a raid cannot be "paused out".
 const pauseInfo = document.createElement('p'); pauseInfo.className = 'kb-dim'; pauseInfo.style.cssText = 'margin:0 0 4px;text-align:center;font-weight:800';
+const slotBtn = UI ? UI.button({ label: T('セーブデータ'), variant: 'ghost', block: true, onClick: () => showSlots() }) : null;
 const vsPauseWrap = document.createElement('div'); vsPauseWrap.style.cssText = 'display:flex;justify-content:center';
 function pauseText() {
   if (!S) return '';
   if (S.voy && voyOf()) return T(voyOf().name) + T('・') + T('{d}日目', { d: S.day }) + T('・') + RE.progress(voyOf(), voySnap()).map(condShow).join(' ');
-  return T('{d}日目', { d: S.day }) + ' ' + clockStr(S.time) + T('・') + T('船長') + ' Lv' + S.cap.lv + T('・') + T('最長記録') + ' ' + T('{n}日', { n: Math.max(bestDays(), S.day) });
+  return T('データ{n}', { n: slot }) + T('・') + T('{d}日目', { d: S.day }) + ' ' + clockStr(S.time) + T('・') + T('船長') + ' Lv' + S.cap.lv + T('・') + T('最長記録') + ' ' + T('{n}日', { n: Math.max(bestDays(), S.day) });
 }
 function makePauseMenu(title) {
   return UI ? UI.pauseMenu({
-    title, home: '../', extra: [pauseInfo, vsPauseWrap],
+    title, home: '../', extra: [pauseInfo, slotBtn, vsPauseWrap],
     onResume() { resumePlay(); },
     onRestart() { restartRun(); },
     onOpen() {
@@ -2968,7 +2981,7 @@ function gameOver(why) {
   if (S.voy) return voyOver(why);
   const prevBest = bestDays();
   gameState = 'over'; updateBest(); endPlay('over');
-  lsDel(LS_SAVE); // removeItem → tombstone in the cloud: this run never comes back (R3)
+  lsDel(slotKey(slot)); // removeItem → tombstone in the cloud: this run never comes back (R3)
   SFX.over(); vibrate(200);
   if (place) endPlace();
   closeSheet();
@@ -2980,7 +2993,8 @@ function gameOver(why) {
       '<p class="big">' + T('{d}日目', { d: S.day }) + '</p><p class="sub">' + T('まで生き延びた（船長Lv{n}）', { n: S.cap.lv }) + '</p>' +
       (isBest ? '<p class="newbest">' + T('最長記録更新！') + '</p>' : '') +
       '<div class="recs"><div>' + T('最長記録') + '<b>' + T('{n}日', { n: best }) + '</b></div><div>' + T('撃退') + '<b>' + T('{n}回', { n: S.stats.raidsWon }) + '</b></div><div>' + T('仲間') + '<b>' + T('{n}人', { n: S.crew.length }) + '</b></div><div>' + T('拾った物') + '<b>' + S.stats.caught + '</b></div></div>' +
-      '<div class="row"><button class="btn" id="ovRetry">' + T('もう一度') + '</button><a class="btn sub2" href="../">' + T('ゲーム一覧') + '</a></div>');
+      '<div class="row"><button class="btn" id="ovRetry">' + T('もう一度') + '</button><button class="btn sub2" id="ovSlots">' + T('セーブデータ') + '</button><a class="btn sub2" href="../">' + T('ゲーム一覧') + '</a></div>');
+    $('#ovSlots').addEventListener('click', () => { ensureAudio(); showSlots(); });
     $('#ovRetry').addEventListener('click', () => { hideOv(); startNew(); ensureAudio(); });
     if (isBest) SFX.best();
   }, 800);
@@ -3120,9 +3134,9 @@ function showVoyMenu() {
     h += '<button class="vitem' + (mine ? ' on' : '') + '" data-v="' + v.id + '"' + (open ? '' : ' disabled') + '><span class="vn">' + (i + 1) + '</span><span class="vt"><b>' + T(v.name) + '</b><small>' +
       (open ? (mine ? T('いまの航海') : progress ? T('つづき（{d}日目）', { d: sv.day }) : T(v.desc)) : T('前の航海で★をとると開く')) + '</small></span>' + (open ? starsHtml(x.s[i]) : '<span class="vstars off" aria-hidden="true">🔒</span>') + '</button>';
   });
-  h += '</div><div class="row"><button class="btn sub2" id="vmClose">' + T('閉じる') + '</button></div>';
+  h += '</div><div class="row"><button class="btn sub2" id="vmSlots">' + T('セーブデータ') + '</button><button class="btn sub2" id="vmClose">' + T('閉じる') + '</button></div>';
   showOv(h);
-  $('#vmClose').addEventListener('click', closeVoyMenu);
+  $('#vmClose').addEventListener('click', closeVoyMenu); $('#vmSlots').addEventListener('click', () => { SFX.tap(); showSlots(); });
   for (const b of document.querySelectorAll('#ovPanel .vitem')) b.addEventListener('click', () => {
     const id = b.dataset.v; SFX.tap(); ensureAudio();
     if (id === 'normal') { if (S && S.voy) { hideOv(); backToNormal(); } else closeVoyMenu(); return; }
@@ -3132,6 +3146,44 @@ function showVoyMenu() {
     startVoyage(id);
   });
   setTimeout(() => { const b = document.querySelector('#ovPanel .vitem.on') || document.querySelector('#ovPanel .vitem:not([disabled])'); if (b && !$('#ov').hidden) try { b.focus({ preventScroll: true }); } catch (e) {} }, 0);
+}
+// ---- save data (6 rafts) ----
+function pickSlot(n) {
+  parkNormal(); if (S && S.voy && gameState === 'play') save(); // what is being played goes to its own place first
+  endPlay('quit'); gameState = 'over'; slot = n; lsSet(LS_SLOT, String(n)); hideOv(); backToNormal();
+  if (KG) KG.resume('api');
+  banner(T('データ{n}', { n }), T('{d}日目', { d: S.day }), '');
+}
+function closeSlots() { if (gameState === 'over') return pickSlot(slot); hideOv(); resumePlay(); }
+async function dropSlot(n) {
+  const ok = await UI.confirm({ title: T('データ{n}を消しますか？', { n }), message: T('このいかだは元に戻せません。最長記録と航海の★は残ります。'), ok: T('消す'), cancel: T('やめる'), danger: true });
+  if (!ok) return;
+  lsDel(slotKey(n));
+  if (n === slot && S && !S.voy) { endPlay('quit'); startNew(); paused = true; }
+  showSlots();
+}
+function showSlots() {
+  if (vs || KoboVersus.active()) return;
+  if (pm && pm.isOpen) pm.close(); if (pmWelcome && pmWelcome.isOpen) pmWelcome.close();
+  closeSheet(); if (place) endPlace();
+  parkNormal(); paused = true; redraw = true;
+  let h = '<h2>' + T('セーブ<span>データ</span>') + '</h2><p class="sub">' + T('いかだを6つまで別々に育てられる。最長記録と航海はみんな共通') + '</p><div class="vlist">';
+  for (let n = 1; n <= SLOTS; n++) {
+    const d = loadSave(slotKey(n)), on = n === slot, name = T('データ{n}', { n });
+    h += '<div class="srow"><button class="vitem' + (on ? ' on' : '') + '" data-n="' + n + '"><span class="vn">' + n + '</span><span class="vt"><b>' + (d ? T('{d}日目', { d: d.day }) + T('・') + T('船長') + ' Lv' + d.cap.lv : T('あたらしいいかだ')) + '</b><small>' +
+      (d ? T('仲間') + ' ' + T('{n}人', { n: d.crew.length }) + T('・') + T('床の枚数') + ' ' + Object.keys(d.tiles).length : T('1日目からはじめる')) + (on ? T('・') + T('いまのデータ') : '') + '</small></span></button>' +
+      (d ? '<button class="sdel" data-n="' + n + '" aria-label="' + T('{s}を消す', { s: name }) + '">' + T('消す') + '</button>' : '') + '</div>';
+  }
+  showOv(h + '</div><div class="row"><button class="btn sub2" id="vmClose">' + T('閉じる') + '</button></div>');
+  $('#vmClose').addEventListener('click', closeSlots);
+  for (const b of document.querySelectorAll('#ovPanel .vitem')) b.addEventListener('click', () => { const n = +b.dataset.n; SFX.tap(); ensureAudio(); if (n === slot && S && !S.voy) closeSlots(); else pickSlot(n); });
+  for (const b of document.querySelectorAll('#ovPanel .sdel')) b.addEventListener('click', () => dropSlot(+b.dataset.n));
+  setTimeout(() => { const b = document.querySelector('#ovPanel .vitem.on'); if (b && !$('#ov').hidden) try { b.focus({ preventScroll: true }); } catch (e) {} }, 0);
+}
+function offerSlots() {
+  if (lsGet(slotKey(slot)) != null) return false;
+  for (let n = 1; n <= SLOTS; n++) if (n !== slot && loadSave(slotKey(n))) { showSlots(); return true; }
+  return false;
 }
 function closeVoyMenu() { hideOv(); if (S && gameState === 'play') { paused = false; last = performance.now(); } }
 function voyCheck() {
@@ -3256,6 +3308,7 @@ resize();
   pm = makePauseMenu(T('一時停止'));
   pmWelcome = makePauseMenu(T('おかえり！'));
   if (!lsGet(LS_SEEN)) showHowto(true);
+  else if (!loaded && offerSlots()) { /* this one is empty but another has a raft: choose first */ }
   else if (loaded) doPause('welcome'); // a saved run waits for つづける (and a newer run from another device can still be brought in)
   rafId = requestAnimationFrame(frame);
   if (headless) $('#loading').hidden = true;
@@ -3281,7 +3334,7 @@ document.addEventListener('keydown', e => {
   if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
   const onBtn = tag === 'BUTTON' || tag === 'A';
   if (!$('#ov').hidden) { // overlays: Esc closes the voyage menu (the how-to and results use their buttons)
-    if (k === 'Escape' && $('#ovPanel .vitem')) { e.preventDefault(); closeVoyMenu(); }
+    if (k === 'Escape' && $('#vmClose')) { e.preventDefault(); $('#vmClose').click(); }
     return;
   }
   if (document.querySelector('.kb-layer:not([hidden])')) return;
@@ -3416,7 +3469,7 @@ if (DEBUG) {
       score: S ? (vs ? (vs.over ? vs.overScore : vsScore()) : S.day) : 0,
       time: S ? S.elapsed : 0, over: gameState === 'over', stage: S ? S.day : 0, paused: paused || (KG ? KG.paused() : false),
       day: S ? S.day : 0, best: bestDays(), mission: S ? S.mission : 0, sheet: sheetOpen ? sheetOpen.kind : null, battle: !!B,
-      frames: renderer.info.render.frame, rendering: simRunning() || redraw, playing: !!sess, gfx: gfx.lv, saved: lsGet(LS_SAVE) != null,
+      frames: renderer.info.render.frame, rendering: simRunning() || redraw, playing: !!sess, gfx: gfx.lv, saved: lsGet(slotKey(slot)) != null, slot,
     }),
     win() { if (S && gameState === 'play') { S.time = 0.99999; update(0.05); } }, // survive to the next morning
     lose() { if (S && gameState === 'play') { S.cap.hp = -1; update(0.01); } },
@@ -3431,6 +3484,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 </script>
 <script src="../firebase-config.js"></script>
 <script src="../common/cloud.js"></script>
-<script>KoboCloud.sync({ 'kusoge.raft.best': 'max', 'kusoge.raft.save': 'newest' }, { reloadOnNewer: true });</script>
+<script>KoboCloud.sync({ 'kusoge.raft.best': 'max', 'kusoge.raft.save': 'newest', 'kusoge.raft.save2': 'newest', 'kusoge.raft.save3': 'newest', 'kusoge.raft.save4': 'newest', 'kusoge.raft.save5': 'newest', 'kusoge.raft.save6': 'newest' }, { reloadOnNewer: true });</script>
 </body>
 </html>

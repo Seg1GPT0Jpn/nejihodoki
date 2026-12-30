@@ -272,12 +272,33 @@ async function compat(env) {
   pageOk(s); await s.close();
 }
 
+async function slots(env) {
+  console.log('8b. save data: six separate rafts, switching, deleting, dying, an old save, an empty one at the start');
+  const K = n => SAVE + (n > 1 ? n : ''), pick = async (p, n) => { await p.click('#ovPanel .vitem[data-n="' + n + '"]'); await p.waitForFunction(n => __kb.state().slot === n && !__kb.state().paused, n); };
+  const menu = async p => { await p.evaluate(() => __raft.doPause('menu')); await p.click('.kb-layer:not([hidden]) button:has-text("セーブデータ")'); await waitOv(p, '#ovPanel .srow'); };
+  const yes = async p => { await p.waitForSelector('.kb-layer:not([hidden]) .kb-btn--danger', { state: 'visible' }); await p.click('.kb-layer:not([hidden]) .kb-btn--danger'); };
+  let s = await open(env), p = s.page;
+  await p.evaluate(() => { __raft.give('wood', 3); __kb.step(5); __kb.win(); __kb.win(); }); check('data 1 is on day 3', (await st(p)).day === 3 && (await st(p)).slot === 1, await st(p));
+  await menu(p); check('six rows, data 1 is the current one, only it can be deleted', await p.evaluate(() => document.querySelectorAll('.srow').length === 6 && document.querySelector('.vitem.on').dataset.n === '1' && document.querySelectorAll('.sdel').length === 1), await ovText(p)); await shot(p, '8b-slots');
+  const one = await raw(p, K(1)); await pick(p, 2); check('data 2 starts on day 1 and data 1 is untouched', (await st(p)).day === 1 && (await raw(p, K(1))) === one && (await raw(p, K(2))) === null, await st(p));
+  await p.evaluate(() => { __kb.step(5); __kb.win(); __raft.save(); }); check('data 2 has its own save', (await stored(p, K(2))).day === 2 && (await raw(p, K(1))) === one, null);
+  await menu(p); await pick(p, 1); check('back to data 1: day 3', (await st(p)).day === 3 && (await stored(p, K(2))).day === 2, await st(p));
+  await startVoy(p, 'v1'); await p.evaluate(() => __kb.step(5)); await menu(p); await pick(p, 2); check('from a voyage: the voyage is kept, data 2 opens', (await st(p)).day === 2 && (await st(p)).voy === null && (await stored(p, VOY)).voy.id === 'v1', await st(p));
+  await p.reload(); await p.waitForFunction(() => window.__kb && __kb.ready()); check('a reload opens the data played last', (await st(p)).slot === 2 && (await st(p)).day === 2, await st(p)); await dismiss(p);
+  await p.evaluate(() => __kb.step(1)); await p.evaluate(() => __kb.lose()); await waitOv(p, '#ovSlots'); check('sinking removes only that data', (await raw(p, K(2))) === null && (await stored(p, K(1))).day === 3, null);
+  await p.click('#ovSlots'); await waitOv(p, '#ovPanel .srow'); await p.click('#ovPanel .sdel[data-n="1"]'); await yes(p); await p.waitForFunction(k => localStorage.getItem(k) === null, K(1)); await p.waitForFunction(() => !document.querySelector('.sdel')); check('deleting asks first, then removes it; the best stays', (await raw(p, BEST)) === '3', await raw(p, BEST));
+  await p.keyboard.press('Escape'); await p.waitForFunction(() => !__kb.state().over && !__kb.state().paused); check('closing after sinking starts a new raft', (await st(p)).day === 1, await st(p));
+  await p.evaluate(() => { __kb.step(3); __raft.save(); }); await menu(p); await p.click('#ovPanel .sdel[data-n="2"]'); await yes(p); await p.waitForFunction(() => !document.querySelector('.sdel')); await p.click('#vmClose'); check('deleting the current one does not write it back', (await raw(p, K(2))) === null && (await st(p)).day === 1, await st(p));
+  pageOk(s); await s.close();
+  s = await open(env, { seed: Object.assign({}, SEEN, { [K(3)]: one, 'kusoge.raft.slot': 'x' }), keepPause: true }); p = s.page; await waitOv(p, '#ovPanel .srow'); check('data only in number 3 (another device): the list opens first', (await st(p)).paused && (await st(p)).slot === 1, await st(p)); await pick(p, 3); check('and it can be chosen', (await st(p)).day === 3, await st(p)); pageOk(s); await s.close();
+}
+
 async function english(env) {
   console.log('9. English: no Japanese left');
   const s = await open(env, { lang: 'en' }), p = s.page;
   const scan = async name => { const jp = await p.evaluate(`(${jpScan})(true)`); check(name, jp.length === 0, jp.slice(0, 5)); };
   await scan('normal screen');
-  await p.click('#voyBtn'); await waitOv(p, '#ovPanel .vitem'); await scan('voyage menu');
+  await p.click('#voyBtn'); await waitOv(p, '#ovPanel .vitem'); await scan('voyage menu'); await p.click('#vmSlots'); await waitOv(p, '#ovPanel .srow'); await scan('save data');
   await p.keyboard.press('Escape');
   const E = require('../../raft/engine.js');
   for (const v of E.VOYAGES) {
@@ -329,7 +350,7 @@ async function layouts(env) {
   const env = { server: srv, browser: () => browser };
   const t0 = Date.now();
   const only = process.argv[2] ? process.argv[2].split(',') : null;
-  for (const f of [normal, keyboard, voyage, clear, starts, fail, touch, compat, english, layouts]) {
+  for (const f of [normal, keyboard, voyage, clear, starts, fail, touch, compat, slots, english, layouts]) {
     if (only && !only.includes(f.name)) continue;
     try { await f(env); } catch (e) { check(f.name + ' crashed', false, String(e && e.stack || e).slice(0, 800)); }
   }
