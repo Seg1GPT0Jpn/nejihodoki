@@ -52,7 +52,7 @@
     const sup = (f.sup || []).map(id => SUP_IDX[id]).filter(i => i != null).slice(0, C.SUP.slotsMax);
     return {
       seat, x: seat === 0 ? 300 : W - 300, h: 0, vx: 0, vy: 0,
-      kk: 0, kt: 0, kcd: 0, fz: 0, big: 0, mini: 0, fast: 0, slow: 0, jmp: 0, pow: 0, rev: 0, leg: 0, flash: 0,
+      kk: 0, kt: 0, kcd: 0, fz: 0, gz: 0, big: 0, mini: 0, fast: 0, slow: 0, jmp: 0, pow: 0, rev: 0, leg: 0, flash: 0,
       spd: statMul('spd', s[0]), jmx: statMul('jmp', s[1]), sht: statMul('sht', s[2]), siz: statMul('siz', s[3]),
       sl: sup, lv: sup.map((_, i) => (f.lv && f.lv[i]) | 0), ms: 0, cd: 0, pin: 0, lt: -999, hit: 0,
     };
@@ -294,7 +294,7 @@
   // ---------------------------------------------------------------- 1フレーム
   function resetKick(st) {
     const sd = [300, W - 300];
-    for (const p of st.p) { p.x = sd[p.seat]; p.h = 0; p.vx = 0; p.vy = 0; p.kk = 0; p.kt = 0; p.hit = 0; p.fz = p.big = p.mini = p.fast = p.slow = p.jmp = p.pow = p.rev = p.leg = 0; }
+    for (const p of st.p) { p.x = sd[p.seat]; p.h = 0; p.vx = 0; p.vy = 0; p.kk = 0; p.kt = 0; p.hit = 0; p.gz = p.fz = p.big = p.mini = p.fast = p.slow = p.jmp = p.pow = p.rev = p.leg = 0; }
     st.b = { x: W / 2, y: G - 250, vx: 0, vy: 0, lt: -1, rot: 0, w: 0 };
     st.dec = []; st.mag = [0, -1]; st.bomb = [0, -1]; st.gale = [0, -1]; st.fea = 0; st.wide = [0, 0]; st.wall = [0, 0]; st.kp = [0, 0];
   }
@@ -332,6 +332,15 @@
     }
     if (st.mag[0] > 0) st.mag[0]--; if (st.bomb[0] > 0) st.bomb[0]--; if (st.gale[0] > 0) st.gale[0]--; if (st.fea > 0) st.fea--;
     for (let s = 0; s < 2; s++) { if (st.wide[s] > 0) st.wide[s]--; if (st.wall[s] > 0) st.wall[s]--; if (st.kp[s] > 0) st.kp[s]--; }
+  }
+  // ゴール前に いすわると こおる（どろじあいを ふせぐ）
+  const ownDist = p => (p.seat === 0 ? p.x : W - p.x);
+  function camp(st, ev) {
+    for (let k = 0; k < 2; k++) {
+      const p = st.p[k];
+      if (p.fz > 0) { p.gz = 0; continue; }
+      if (ownDist(p) < C.CAMP.X) { if (++p.gz >= C.CAMP.F) { p.gz = 0; p.fz = C.CAMP.FZ; p.vx = 0; ev.push({ t: 'camp', i: k, d: 0 }); } } else if (p.gz > 0) p.gz = Math.max(0, p.gz - 2);
+    }
   }
   function finish(st, why, ev) {
     st.over = 1; st.why = why;
@@ -391,7 +400,7 @@
     }
     // 時間・フェーズ
     if (st.ph === 1) {
-      tickTimers(st);
+      tickTimers(st); camp(st, ev);
       if (--st.t <= 0) { st.t = 0; finish(st, 'time', ev); }
     } else if (st.ph === 2) {
       // ゴールのあとの数えなおし（ひっさつのタイマーはとめる）

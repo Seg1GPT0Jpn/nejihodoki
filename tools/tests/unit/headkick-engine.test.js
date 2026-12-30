@@ -127,6 +127,17 @@ test('super effects end on time and are cleared at the next kickoff; slots limit
 });
 function script(seed, n) { const r = (() => { let s = seed; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })(); const a = []; let c0 = 0, c1 = 0; for (let i = 0; i < n; i++) { if (i % 9 === 0) { c0 = (r() < 0.4 ? B.L : r() < 0.5 ? B.R : 0) | (r() < 0.15 ? B.J : 0) | (r() < 0.2 ? B.K1 : 0) | (r() < 0.2 ? B.K2 : 0) | (r() < 0.05 ? ((1 + Math.floor(r() * 3)) << B.SUP) : 0); c1 = (r() < 0.4 ? B.L : r() < 0.5 ? B.R : 0) | (r() < 0.15 ? B.J : 0) | (r() < 0.2 ? B.K1 : 0) | (r() < 0.2 ? B.K2 : 0) | (r() < 0.05 ? ((1 + Math.floor(r() * 3)) << B.SUP) : 0); } a.push([c0, c1]); } return a; }
 const FX = { seed: 99, fighters: [{ ch: 'raika', sup: ['frost', 'bomb', 'decoy'] }, { ch: 'genbu', sup: ['giant', 'gale', 'keeper'] }] };
+test('camping: 5 seconds in front of the own goal freezes for 2 seconds; leaving drains it; not in the pause, not in front of the other goal', () => {
+  for (const k of [0, 1]) {
+    const st = mk(); toPlay(st); const p = st.p[k], near = k ? W - 120 : 120, hold = (x, n) => { let e = []; for (let i = 0; i < n; i++) { p.x = x; p.vx = 0; st.b.x = W / 2; st.b.y = 100; st.b.vx = st.b.vy = 0; e = e.concat(E.step(st, [0, 0]).filter(v => v.t === 'camp')); } return e; };
+    eq(hold(near, 290).length, 0); ok(p.fz === 0 && p.gz >= 285, 'counting ' + p.gz); hold(W / 2 + (k ? 60 : -60), 60); ok(p.gz < 180, 'drains outside'); hold(W / 2 + (k ? 60 : -60), 120); eq(p.gz, 0);
+    const e = hold(near, 305); eq(e.length, 1); eq(e[0].i, k); ok(p.fz > 100 && p.fz <= C.CAMP.FZ, 'frozen ' + p.fz); hold(near, 121); eq(p.fz, 0); hold(near, 200); st.ph = 2; st.pt = 1; E.step(st, [0, 0]); eq(p.gz, 0, 'cleared at the kickoff');
+    st.p[1 - k].x = W / 2; ok(!hold(k ? 120 : W - 120, 400).some(v => v.i === k), 'the other goal is fine');
+  }
+});
+test('AI: strong levels are never frozen by camping; no level sits frozen a lot', () => {
+  for (const [lv, max] of [[10, 0], [7, 1], [1, 6]]) { let n = 0; for (const seed of [3, 9]) { const st = E.create({ seed, supers: false, fighters: [{ ch: 'ponta' }, { ch: 'mimi' }] }), a = [AI.create(lv, 0, seed), AI.create(lv, 1, seed + 1)]; while (!st.over) n += E.step(st, a.map(q => AI.think(q, st))).filter(v => v.t === 'camp').length; } ok(n <= max, 'level ' + lv + ': ' + n); }
+});
 test('determinism: the same seed and inputs give the same state hash; clone + resume equals straight through', () => {
   const sc = script(5, 6000); const a = E.create(FX), b = E.create(FX); for (const i of sc) { E.step(a, i); } for (const i of sc) E.step(b, i);
   eq(E.hash(a).join(), E.hash(b).join()); ok(a.over || a.f > 5000);
@@ -215,7 +226,7 @@ test('spin: a topspin kick drops sooner than a backspin kick; ground friction tu
 });
 test('substeps adapt to speed and are deterministic: the same ball gives the same result twice, and clone/hash agree', () => {
   const a = mk(), b = mk(); ball(a, 300, 200, 1400, -300, 30); ball(b, 300, 200, 1400, -300, 30); for (let i = 0; i < 200; i++) { E.step(a, [B.R, 0]); E.step(b, [B.R, 0]); } eq(E.hash(a).join(), E.hash(b).join());
-  eq(E.hash(E.clone(a)).join(), E.hash(a).join()); eq(C.NETV, 2, 'the netcode version was bumped with the physics change');
+  eq(E.hash(E.clone(a)).join(), E.hash(a).join()); eq(C.NETV, 3, 'the netcode version was bumped with the physics change');
 });
 // ---- CPU
 function matchAI(la, lb, seed, ch) { const f = [{ ch: ch || 'ponta', sup: [] }, { ch: ch || 'ponta', sup: [] }]; const st = E.create({ seed, fighters: f, supers: false }); const a = AI.create(la, 0, seed), b = AI.create(lb, 1, seed + 1); while (!st.over) E.step(st, [AI.think(a, st), AI.think(b, st)]); return st; }

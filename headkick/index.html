@@ -411,6 +411,7 @@ function handleEvents(ev) {
         if (sp.id === 'frost') { const q = 1 - e.i; if (q !== M.side) sv.stats.frozen++; }
         refreshSupBtns(); break;
       }
+      case 'camp': SND.sup(); burst(st.p[e.i].x, G - 80, 26, '#bfeeff', 300); M.shake = Math.max(M.shake, 5); addText(L('ゴール前に いすぎ！', 'Too long in goal!'), clamp(st.p[e.i].x, 170, W - 170), G - 200, '#bfeeff', 80, 30); break;
       case 'boom': SND.boom(); burst(st.b.x, st.b.y, 36, '#ff9a3a', 480); M.shake = 14; M.flash = 8; addText('BOOM!', st.p[e.i].x, G - 190, '#ff7a3a', 60, 38); if (e.i !== M.side && M.kind !== '2p') sv.stats.booms++; break;
       case 'goal': {
         SND.goal(); M.shake = M.kind === 'demo' ? 0 : 10; M.goalLag = 0;
@@ -496,6 +497,14 @@ function hint(txt, ms) { const h = $('hint'); if (!txt) { h.hidden = true; retur
 let al = 1, LF = 0;   // LF＝よこ画面で ボタンが足もとに かさならないように、しばふを ひろげて 画面を持ち上げる量
 const mix = (a, b) => (Math.abs(b - a) > 60 ? b : a + (b - a) * al);
 function snap() { const s = M.st; M.pv = { x: [s.p[0].x, s.p[1].x], h: [s.p[0].h, s.p[1].h], b: [s.b.x, s.b.y], r: s.b.rot || 0 }; }
+// ゴール前に いすぎの しるし：頭の上に のこりの秒、足もとに こおりはじめた ゆか
+function drawCamp(c, x, y, side, gz, t) {
+  const left = C.CAMP.F - gz, q = clamp((gz - C.CAMP.WARN) / (C.CAMP.F - C.CAMP.WARN), 0, 1), r = 26 + (left < 60 ? Math.sin(t * 0.5) * 2 : 0), x0 = side === 0 ? 0 : W - C.CAMP.X;
+  c.save(); c.globalAlpha = 0.18 + q * 0.4; c.fillStyle = '#bfeeff'; c.fillRect(x0, G, C.CAMP.X, 9);
+  c.globalAlpha = 1; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = '#12304a'; c.fill(); c.lineWidth = 6; c.strokeStyle = '#dff6ff'; c.stroke();
+  c.beginPath(); c.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * gz / C.CAMP.F); c.strokeStyle = '#38a8f0'; c.stroke();
+  c.fillStyle = '#fff'; c.font = '900 32px "M PLUS Rounded 1c", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(Math.ceil(left / 60)), x, y + 1); c.restore();
+}
 function drawScene(c, st) {
   const t = st.f | 0, idx = M.stageIdx, live = M.kind !== 'demo' && M.kind !== undefined, pv = al < 1 ? M.pv : null;
   const fever = st.ph === 2 ? clamp(st.pt / 30, 0, 1) : st.over ? 0.7 : M.near || 0;
@@ -514,6 +523,7 @@ function drawScene(c, st) {
     ART.auraBack(c, q, x, G, sc, t);
     ART.drawChar(c, chOf(i), x, G, { cos: M.cos && M.cos[i], h, sc, d: i === 0 ? 1 : -1, vx: p.fz > 0 ? 0 : p.vx, ex, t: p.fz > 0 ? 0 : t, p: q, kk: p.kk, sq: an.sq, gx: Math.abs(dx) < 26 ? 0 : Math.sign(dx), gy: dy < -60 ? -1 : dy > 40 ? 1 : 0 });
     ART.auraFront(c, q, x, G, sc, t);
+    if (p.gz > C.CAMP.WARN && p.fz <= 0 && live) drawCamp(c, x, G - h - (C.PL.HEAD_Y + C.PL.HEAD_R) * sc - 72, i, p.gz, t);
     if (p.flash > 0) { c.save(); c.globalAlpha = p.flash / 24; c.strokeStyle = '#ffe9a0'; c.lineWidth = 6; for (const k of [0, 14]) { c.beginPath(); c.arc(x, G - 70 - h, 46 + (24 - p.flash) * 5 + k, 0, Math.PI * 2); c.stroke(); } c.restore(); }
   }
   ART.ballAura(c, st, { x: bx, y: yy }, t);
@@ -575,7 +585,7 @@ function drawVs(c) {
     c.fillStyle = 'rgba(255,255,255,.1)'; for (let i = 0; i < 9; i++) { const x = ((i * 130 + n * 2.4 * k) % 1170 + 1170) % 1170 - 100; c.beginPath(); c.moveTo(x, 110); c.lineTo(x + 50, 110); c.lineTo(x - 40, 420); c.lineTo(x - 90, 420); c.fill(); }
     ART.drawChar(c, chOf(s), s ? 715 : 245, 425 + Math.abs(Math.sin(n * 0.14 + s)) * -7, { d: s ? -1 : 1, sc: 2.1, t: 0, ex: n > 46 && (n >> 4) % 3 === s ? 4 : 0, cos: M.cos && M.cos[s], noShadow: true });
     c.restore(); c.lineWidth = 6; c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(s ? W : 0, 110); c.lineTo(530, 110); c.lineTo(440, 420); c.lineTo(s ? W : 0, 420); c.stroke();
-    c.textBaseline = 'middle'; c.textAlign = s ? 'right' : 'left'; const tx = s ? W - 26 : 26; c.font = '900 22px "M PLUS Rounded 1c", sans-serif'; outText(c, M.names[s], tx, 142, '#fff', 5); c.font = '400 38px ' + f; outText(c, nm(CH[chIdx(chOf(s))]), tx, 382, '#fff', 8); c.restore();
+    c.textBaseline = 'middle'; c.textAlign = s ? 'right' : 'left'; const tx = s ? W - 26 : 26; c.font = '900 32px "M PLUS Rounded 1c", sans-serif'; outText(c, M.names[s], tx, 142, '#fff', 5); c.font = '400 38px ' + f; outText(c, nm(CH[chIdx(chOf(s))]), tx, 382, '#fff', 8); c.restore();
   }
   const z = clamp((n - 12) / 9, 0, 1); if (z > 0) { c.translate(W / 2 + 4, 265); c.scale((2.4 - 1.4 * z) * out, (2.4 - 1.4 * z) * out); c.rotate(-0.08); c.font = '400 96px ' + f; c.textAlign = 'center'; c.textBaseline = 'middle'; outText(c, 'VS', 0, 0, '#ffe27a', 16); }
   c.restore();
@@ -768,7 +778,7 @@ function setupHtml(kind) {
 }
 function showSetup(kind) { showOv('setup:' + kind, setupHtml(kind)); drawPortraits($('panel')); }
 function showHowto(first) {
-  showOv('howto', `<h2 id="ovTitle">${esc(L('あそびかた', 'How to play'))}</h2><div class="scroll howto"><h3>${esc(L('ルール', 'Rules'))}</h3><ul><li>${esc(L('1しあい 90秒。ゴールを多く入れたほうの勝ち。同点は ひきわけ（延長なし）。', 'A match is 90 seconds. Most goals wins; a tie is a draw (no overtime).'))}</li><li>${esc(L('ボールがクロスバーの下で、ゴールラインを ぜんぶこえたら ゴール。', 'The whole ball must cross the line under the crossbar.'))}</li></ul>
+  showOv('howto', `<h2 id="ovTitle">${esc(L('あそびかた', 'How to play'))}</h2><div class="scroll howto"><h3>${esc(L('ルール', 'Rules'))}</h3><ul><li>${esc(L('1しあい 90秒。ゴールを多く入れたほうの勝ち。同点は ひきわけ（延長なし）。', 'A match is 90 seconds. Most goals wins; a tie is a draw (no overtime).'))}</li><li>${esc(L('自分のゴール前に 5びょう いつづけると 2びょう こおる。青い数字が出たら 前へ出よう。', 'Stay in front of your own goal for 5 seconds and you freeze for 2. When the blue number appears, move out.'))}</li><li>${esc(L('ボールがクロスバーの下で、ゴールラインを ぜんぶこえたら ゴール。', 'The whole ball must cross the line under the crossbar.'))}</li></ul>
   <h3>${esc(L('そうさ', 'Controls'))}</h3><ul><li>${esc(L('◀ ▶：走る　⤒：ジャンプ（頭ではじく）', '◀ ▶ run; ⤒ jump (head the ball)'))}</li><li>${esc(L('ひくいキック：ひくく まっすぐ。たかいキック：ふわっと とおくへ。', 'Low kick: a straight low shot. High kick: a lofted long shot.'))}</li><li>${esc(L('キー：A D 走る／W ジャンプ／Z（F）ひくい／X（G）たかい／1〜6 ひっさつ／Esc ポーズ。ゲームパッドも使えます。', 'Keys: A D run / W jump / Z (F) low / X (G) high / 1-6 supers / Esc pause. Gamepads work too.'))}</li><li>${esc(L('ふたりで：1P＝A D W・F G・1 2 3、2P＝← → ↑・K L・8 9 0。タッチは左右の はんぶんずつ。', 'Two players: 1P = A D W, F G, 1 2 3; 2P = arrows, K L, 8 9 0. On touch each side has its own pad.'))}</li></ul>
   <h3>${esc(L('ひっさつ', 'Super powers'))}</h3><ul><li>${esc(L('18しゅるいから えらんだものを 1しあいに 1かいずつ。こおらせる・にせボール・巨大化・ばくだんボール・ゴールを広げる など。つぎのひっさつまで 2.5びょうの ひと休み。', '18 powers, each usable once per match: freeze, decoy balls, giant, bomb ball, bigger goal and more. A 2.5 s rest between powers.'))}</li></ul></div>${bt(first ? 'howtoGo' : 'title', L(first ? 'わかった！' : 'もどる', first ? 'Got it!' : 'Back'), '', 'data-focus')}${first ? bt('tutorial', L('チュートリアルを やってみる', 'Try the tutorial'), 'sub') : ''}`);
   if (window.KoboHow) KoboHow('headkick', document.querySelector('.howto'));

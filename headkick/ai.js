@@ -6,6 +6,7 @@
 // レベルでかわるもの（表 LV）：
 //   react ＝ 見えるまでのおくれ（フレーム。ボールを「このフレーム前」のものとして見る）  err ＝ ボールの位置の読みちがい（ピクセル。ときどき引きなおす）
 //   skill＝ためし打ちを「ちゃんと考える」確率（のこりは なんとなくキック）  cand＝ためし打ちの数  push＝前へ出る度合い  speed＝走る速さの出し方
+//   out  ＝ ゴール前に なんフレームいたら 出るか（300 で こおる。よわいレベルは ときどき まにあわない）
 //   sup  ＝ ひっさつを使うつもりになる確率（フレームごと。0なら使わない）  hz＝先を見るフレーム数  period＝ためし打ちをやりなおす間隔（フレーム）
 // node でもブラウザでも動く（window.HeadkickAI）。engine と同じく sin / cos / random は使わない（種つきの乱数）。
 (function (root) {
@@ -19,7 +20,7 @@
     const t = (L - 1) / 9;
     LV[L] = {
       react: Math.round(lerp(30, 2, t)), err: lerp(170, 3, Math.sqrt(t)), skill: lerp(0.0, 1.0, t), cand: Math.round(lerp(3, 10, t)), push: lerp(0.1, 0.85, t),
-      speed: lerp(0.5, 1.0, t), refr: Math.round(lerp(30, 12, t)), sup: L < 3 ? 0 : lerp(0.0, 0.05, (L - 3) / 7), hz: Math.round(lerp(12, 28, t)), period: Math.round(lerp(10, 3, t)),
+      speed: lerp(0.5, 1.0, t) - (L < 3 ? 0.12 : 0), refr: Math.round(lerp(30, 12, t)), sup: L < 3 ? 0 : lerp(0.0, 0.05, (L - 3) / 7), hz: Math.round(lerp(12, 28, t)), period: Math.round(lerp(10, 3, t)), out: Math.round(lerp(268, 225, t)),
     };
 
   }
@@ -49,6 +50,7 @@
       const cr = incoming ? E.crossAt(st, b, G - 100) : null;
       tx = cr && Math.abs(cr.x - ownX) < 460 ? lerp(hx, clamp(cr.x - d * 20 + errX * 0.4, 40, W - 40), 0.9) : hx;
     }
+    if (me.gz > P.out) tx = ownX + d * Math.max((tx - ownX) * d, E.C.CAMP.X + 26);          // こおる前に ゴール前から 出る
     tx = clamp(tx, 40, W - 40);
     const dx = tx - me.x, tol = 5 + P.err * 0.1 + Math.abs(me.vx) * 0.05;
     return Math.abs(dx) > tol ? (dx > 0 ? 1 : -1) : 0;
