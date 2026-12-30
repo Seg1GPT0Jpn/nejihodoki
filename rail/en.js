@@ -430,5 +430,6 @@ KoboI18n.add({ en: {
  "「荷物」の一覧で、まだ運んでいない場所をさがしましょう。": "Look under \"Cargo\" for places you do not serve yet.",
  "自分の線路を100kmにする": "Own 100 km of track",
  "次の時代へ、もうひとのばし。大きな町をつなぐと、町も会社も育ちます。": "One more push into the next age. Linking big towns helps both the towns and your company grow.",
- "第2章では、「会社」の「町」で宿や発電所、遊園地をつくれます。発電所があれば、電車を走らせられます。": "In Chapter 2, open \"Company\" and \"Towns\" to build inns, power stations and parks. With a power station, you can run electric trains."
+ "第2章では、「会社」の「町」で宿や発電所、遊園地をつくれます。発電所があれば、電車を走らせられます。": "In Chapter 2, open \"Company\" and \"Towns\" to build inns, power stations and parks. With a power station, you can run electric trains.",
+ "停車場": "Halt"
 }});
