@@ -3,14 +3,14 @@
 (function (root) {
   'use strict';
   const E = typeof module !== 'undefined' && module.exports ? require('./engine.js') : root.RailEngine;
-  const C2 = typeof module !== 'undefined' && module.exports ? require('./ch2.js') : root.RailCh2, C3 = typeof module !== 'undefined' && module.exports ? require('./ch3.js') : root.RailCh3;
-  const WORKS = C2.WORKS.concat(C3.WORKS), PROJ = C3.PROJ;
-  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), PX = y => E.price(y) / .38, END1 = 1889.5, END = [0, END1, 1922 + 10 / 12, 1955];   // 章の 終わり
+  const C2 = typeof module !== 'undefined' && module.exports ? require('./ch2.js') : root.RailCh2, C3 = typeof module !== 'undefined' && module.exports ? require('./ch3.js') : root.RailCh3, C4 = typeof module !== 'undefined' && module.exports ? require('./ch4.js') : root.RailCh4, C5 = typeof module !== 'undefined' && module.exports ? require('./ch5.js') : root.RailCh5;
+  const WORKS = C2.WORKS.concat(C3.WORKS, C4.WORKS, C5.WORKS), PROJ = C3.PROJ.concat(C4.PROJ, C5.PROJ);
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), PX = y => E.price(y) / .38, END1 = 1889.5, END = [0, END1, 1922 + 10 / 12, 1955, 1987, 2026];   // 章の 終わり
   // basha＝馬車鉄道、steam＝蒸気鉄道。cap＝1編成の 人数、run＝1km 走る 費用（円）、keep＝線路1km・1年（千円）、set＝1編成の ねだん（千円）
   const TYPE = {
     basha: { n: '馬車鉄道', v: 11, cap: 28, f: [2, 3, 4, 6, 9, 12], fare: .020, run: .035, keep: .28, set: .35, g: 50 },
     steam: { n: '蒸気鉄道', v: 0, cap: 300, f: [.34, .5, .75, 1, 1.5, 2, 3, 4], fare: .0165, run: .26, keep: .8, set: 13, g: 25 },
-    densha: { n: '電車', v: 31, cap: 85, f: [2, 3, 4, 6, 9, 12, 18], fare: .0185, run: .17, keep: 1.9, set: 10, g: 40 }
+    densha: { n: '電車', v: 31, cap: 85, f: [2, 3, 4, 6, 9, 12, 18, 24, 30, 36], fare: .0185, run: .17, keep: 1.9, set: 10, g: 40 }
   };
   const FARE = [[.75, 1.2], [1, 1], [1.35, .66]];
   // 荷物と 参けい客：もとの 場所（駅の 名前で しめす）→ 行き先。yen＝1885年ごろの 1年の 運賃（千円）
@@ -19,8 +19,8 @@
     { id: 'daishi', n: 'お大師まいり', at: '川崎大師', to: 'any', yen: 17, ic: '⛩' }, { id: 'eno', n: '江の島まいり', at: '江ノ島', to: 'any', yen: 26, ic: '⛩' }, { id: 'tobacco', n: 'たばこ', at: '秦野', to: 'port', yen: 24, ic: '🍂' },
     { id: 'lime', n: '石灰と材木', at: '青梅', to: 'tokyo', yen: 42, ic: '🪵' }, { id: 'gravel', n: '多摩川の砂利', at: '府中', to: 'tokyo', yen: 20, ic: '🪨' }, { id: 'fish', n: '相模湾の魚', at: '小田原', to: 'port', yen: 25, ic: '🐟' }, { id: 'onsen', n: '箱根の湯治客', at: '箱根湯本', to: 'any', yen: 24, ic: '♨' }
   ];
-  const AREA = [0, 15, 48, 200, 200, 200];   // 会社の 格ごとに、横浜から 何km まで 手を 出せるか
-  const RANK = ['', '町の馬車屋', '郡の鉄道会社', '首都圏の鉄道会社', '首都圏いちの電鉄', '日本を動かす鉄道会社'];
+  const AREA = [0, 15, 48, 200, 200, 200, 200, 200];   // 会社の 格ごとに、横浜から 何km まで 手を 出せるか
+  const RANK = ['', '町の馬車屋', '郡の鉄道会社', '首都圏の鉄道会社', '首都圏いちの電鉄', '日本を動かす鉄道会社', '世界いちの都市鉄道', '世界がお手本にする鉄道'];
   const st = (K, n) => K.st.find(s => s.n === n);
 
   function create(name) { return { v: 1, ch: 1, wk: [], pj: {}, name: name || '', cash: 320, debt: 0, cap: 320, rep: 30, rank: 1, lic: 0, steamN: 0, L: {}, goal: 0, done: {}, fl: {}, news: [], yr: [], cur: blank(), m: Math.round(E.START * 12), cargo: {}, asset: 0, bad: 0, best: 0 }; }
@@ -40,9 +40,16 @@
   function wireCost(c, id, y) { const l = c.L[id], f = l.t === 'basha' ? Math.max(3, l.f) : 3, n = sets('densha', l.km, f), up = l.t === 'basha' ? 16 : 0; return { f, n, total: l.km * (WIRE + up) * PX(y) + n * setCost('densha', y) }; }
   function electrify(c, W, id, y) { const l = c.L[id], m = W.mine.find(q => q.id === id); if (!l || !m || l.t === 'densha' || m.y > y) return ''; if (!hasEl(c, y)) return 'el'; const e = wireCost(c, id, y); if (e.total > c.cash) return 'cash'; c.cash -= e.total; c.asset += e.total * .9; l.paid += e.total; l.t = 'densha'; l.f = m.freq = e.f; l.n = e.n; l.auto = 1; m.v = TYPE.densha.v; m.light = 0; W.dirty = 1; c.rep = clamp(c.rep + 3, 0, 100); return 'ok'; }
   // 電車の 線を よくする：q＝急行（はやい）、g＝長い 編成（多く のれる）、ex＝名前の ある 特急（運賃と 評判）
-  const UP = { q: { y: 1925, km: 34, v: 47 }, g: { y: 1925, km: 26 }, ex: { y: 1929, km: 14, add: 700, min: 20 } }, upCost = (c, id, k, y) => (c.L[id].km * UP[k].km + (UP[k].add || 0)) * PX(y);
-  function canUp(c, id, k, y) { const l = c.L[id]; if (!l || l.t !== 'densha' || l[k] || y < UP[k].y || k === 'ex' && (!l.q || l.km < UP.ex.min)) return 'no'; return upCost(c, id, k, y) > c.cash ? 'cash' : ''; }
-  function up(c, W, id, k, y, name) { const no = canUp(c, id, k, y), l = c.L[id], m = W.mine.find(q => q.id === id); if (no || !m) return no || 'no'; const v = upCost(c, id, k, y); c.cash -= v; c.asset += v * .9; l.paid += v; l[k] = k === 'ex' ? { n: String(name || '').slice(0, 10), y } : 1; if (k === 'q') { m.v = UP.q.v; W.dirty = 1; } c.rep = clamp(c.rep + (k === 'ex' ? 5 : 2), 0, 100); return 'ok'; }
+  const UP = { q: { y: 1925, km: 34, v: 47 }, g: { y: 1925, km: 26 }, ex: { y: 1929, km: 14, add: 700, min: 20 }, el: { y: 1958, km: 160, ch: 4 }, dd: { y: 1960, km: 260, ch: 4 }, st: { y: 1995, km: 200, ch: 5 }, dr: { y: 2000, km: 380, ch: 5 }, au: { y: 2017, km: 500, ch: 5 } }, upCost = (c, id, k, y) => (c.L[id].km * UP[k].km + (UP[k].add || 0)) * PX(y);
+  function canUp(c, id, k, y) { const l = c.L[id]; if (!l || l.t !== 'densha' || (UP[k].ch || 3) > c.ch || l[k] || y < UP[k].y || k === 'ex' && (!l.q || l.km < UP.ex.min)) return 'no'; return upCost(c, id, k, y) > c.cash ? 'cash' : ''; }
+  function up(c, W, id, k, y, name) { const no = canUp(c, id, k, y), l = c.L[id], m = W.mine.find(q => q.id === id); if (no || !m) return no || 'no'; const v = upCost(c, id, k, y); c.cash -= v; c.asset += v * .9; l.paid += v; l[k] = k === 'ex' ? { n: String(name || '').slice(0, 10), y } : 1; if (k === 'q' || k === 'el' || k === 'dd') { m.v = 31 + (l.q ? 16 : 0) + (l.el ? 4 : 0) + (l.dd ? 6 : 0); W.dirty = 1; } c.rep = clamp(c.rep + (k === 'ex' ? 5 : k === 'dr' ? 4 : 2), 0, 100); return 'ok'; }
+  // のこりの 線を まとめて（混んで いる 線から。お金が たりる 分だけ）
+  const upAll = (c, W, k, y) => own(c, W, y).filter(m => canUp(c, m.id, k, y) !== 'no').sort((a, b) => (c.L[b.id].crowd || 0) - (c.L[a.id].crowd || 0));
+  function upMany(c, W, k, y) { let n = 0; for (const m of upAll(c, W, k, y)) if (up(c, W, m.id, k, y) === 'ok') n++; return n; }
+  // 直通運転：同じ 駅を 通る 自分の 線どうし、または 国や ほかの 会社の 線（史実の 線）と。c.thr＝[[自分の id, 相手の id] か [自分の id, -1, 史実の 線の 番号]]
+  const thrCost = (c, id, y) => (900 + c.L[id].km * 30) * PX(y);
+  function thrList(c, W, K, id, y) { const m = W.mine.find(q => q.id === id), l = c.L[id], o = []; if (!m || !l || l.t !== 'densha' || c.ch < 4) return o; const S = new Set(m.st), has = (a, b, n) => (c.thr || []).some(t => n === undefined ? t[2] === undefined && (t[0] === a && t[1] === b || t[0] === b && t[1] === a) : t[0] === a && t[2] === n); for (const q of own(c, W, y)) if (q.id !== id && c.L[q.id].t === 'densha' && q.st.some(s => S.has(s))) o.push({ id: q.id, at: q.st.find(s => S.has(s)), on: has(id, q.id) }); const op = E.liveOpen(W); for (const q of K.lines) if (q.kind === 'rail') { const k = q.e.findIndex((e, i) => op(q, i, y) && (S.has(e.a) || S.has(e.b))); if (k >= 0) o.push({ line: q.i, at: S.has(q.e[k].a) ? q.e[k].a : q.e[k].b, on: has(id, -1, q.i) }); } return o; }
+  function through(c, W, K, id, t, y) { const q = thrList(c, W, K, id, y).find(z => t.id !== undefined ? z.id === t.id : z.line === t.line); if (!q || q.on) return 'no'; const v = thrCost(c, id, y); if (v > c.cash) return 'cash'; c.cash -= v; c.asset += v * .8; const m = W.mine.find(z => z.id === id); (c.thr = c.thr || []).push(q.id !== undefined ? [id, q.id] : [id, -1, q.line]); if (q.id !== undefined) (m.thr = m.thr || []).push(q.id); else (m.tl = m.tl || []).push(q.line); W.dirty = 1; W.touched = 1; c.rep = clamp(c.rep + 3, 0, 100); return 'ok'; }
   // 大事業：お金を はらって 始め、何年か たつと できあがる
   const pjCost = (id, y) => PROJ.find(p => p.id === id).cost * PX(y);
   function canPj(c, id, y) { const p = PROJ.find(q => q.id === id); if (c.pj[id]) return 'have'; if (y < p.y || p.ch > c.ch) return 'year'; return pjCost(id, y) > c.cash ? 'cash' : ''; }
@@ -67,9 +74,9 @@
   // むかしの セーブを 今の 形に
   function fix(c) { c.ch = c.ch || 1; c.wk = c.wk || []; c.pj = c.pj || {}; return c; }
   function open(c, m, t, est, o) { c.cash -= est.total; c.asset += est.total * .92; c.L[m.id] = { t, f: est.f, fare: 1, auto: 1, dbl: o && o.dbl ? 1 : 0, paid: est.total, n: est.n, km: m.km.reduce((a, b) => a + b, 0) }; m.freq = est.f; m.v = TYPE[t].v; m.light = t === 'basha' ? 1 : 0; }
-  function setFreq(c, m, f, y, auto) { const l = c.L[m.id], n = sets(l.t, l.km, f), d = Math.max(0, n - l.n) * setCost(l.t, y); if (d > c.cash * (auto ? .6 : 1)) return false; c.cash -= d; c.asset += d * .85; l.n = Math.max(n, l.n); l.f = m.freq = f; return true; }
-  const cap = l => l.f * 30 * TYPE[l.t].cap * (l.g ? 2.4 : 1) / 1000;   // 1日・往復の 定員（千人）
-  function sell(c, W, id, y) { const l = c.L[id]; if (!l) return 0; const g = l.paid * .3; c.cash += g; c.asset = Math.max(0, c.asset - l.paid * .9); delete c.L[id]; E.remove(W, id); return g; }
+  function setFreq(c, m, f, y, auto) { const l = c.L[m.id], n = sets(l.t, l.km, f), d = Math.max(0, n - l.n) * setCost(l.t, y); if (f > 18 && !l.el || f > 30 && !l.au || d > c.cash * (auto ? .6 : 1)) return false; c.cash -= d; c.asset += d * .85; l.n = Math.max(n, l.n); l.f = m.freq = f; return true; }
+  const cap = (l, y) => l.f * 30 * (l.t === 'densha' && y > 1922 ? E.lin([[1922, 1], [1955, 1.5], [1987, 2.6], [2026, 3]], y) : 1) * TYPE[l.t].cap * (l.g ? 2.4 : 1) * (l.dd ? 2.2 : 1) / 1000;   // 1日・往復の 定員（千人）
+  function sell(c, W, id, y) { const l = c.L[id]; if (!l) return 0; const g = l.paid * .3; c.cash += g; c.asset = Math.max(0, c.asset - l.paid * .9); delete c.L[id]; E.remove(W, id); if (c.thr) c.thr = c.thr.filter(t => t[0] !== id && t[1] !== id); return g; }
 
   // 荷物の 道：もとの 場所の 1.8km いないの 駅 → 行き先。自分の 線路の 長さの 分だけ 運賃が 入る
   function haul(K, W, c, y) {
@@ -89,13 +96,13 @@
   }
   // 町の 中の ちょっとした 移動（歴史エンジンは 町と 町の あいだだけを 数えるので、ここで 足す）。駅の ある 町ごとに、歩いて 来られる 人の いくらか。loc＝千人/日
   function local(K, W, c, y) {
-    const by = {}, r = E.lin([[1872, .030], [1885, .046], [1889, .052], [1925, .16], [1940, .2], [1960, .23]], y); for (const m of W.mine) { m.loc = 0; if (m.y > y) continue; const seen = {}; for (const s of m.st) { const t = s < K.ns ? K.st[s].t : W.ps[s - K.ns].near[0][1]; seen[t] = (seen[t] || 0) + 1; } for (const t in seen) (by[t] = by[t] || []).push([m, seen[t]]); }
+    const by = {}, r = E.lin([[1872, .030], [1885, .046], [1889, .052], [1925, .16], [1940, .2], [1960, .23], [1990, .26]], y); for (const m of W.mine) { m.loc = 0; if (m.y > y) continue; const seen = {}; for (const s of m.st) { const t = s < K.ns ? K.st[s].t : W.ps[s - K.ns].near[0][1]; seen[t] = (seen[t] || 0) + 1; } for (const t in seen) (by[t] = by[t] || []).push([m, seen[t]]); }
     for (const t in by) { const L = by[t], n = L.reduce((a, b) => a + b[1], 0), p = W.pop[t] * Math.min(1, (6 + 7 * n) / K.tw[t].km2 * 1.7) * r * Math.min(1, .55 + .15 * n); for (const [m, k] of L) m.loc += p * k / n * (m.light ? 1 : .55); }
   }
   const riders = (c, W, y) => own(c, W, y).reduce((s, m) => s + (m.pax || 0) + (m.loc || 0), 0);
   function lineYear(c, m, y) { // その 路線の 1年の もうけ（千円）
-    const l = c.L[m.id]; if (!l || m.y > y) return null; const t = TYPE[l.t], fr = FARE[l.fare], lo = m.loc || 0, want = ((m.pkm || 0) + lo * Math.min(3.2, l.km * .7)) * fr[1], r = ((m.pax || 0) + lo * Math.min(1, 3.2 / l.km)) * fr[1] / Math.max(.001, cap(l)), got = want * Math.min(1, 1.15 / Math.max(r, .01)) * (l.ex ? 1.12 : 1) * (c.slow && y < c.slow[0] ? c.slow[1] : 1) * (c.boom && y < c.boom[0] ? c.boom[1] : 1), px = PX(y);
-    return { fare: got * 365 * t.fare * fr[0] * px, run: l.f * 30 * l.km * 365 * t.run / 1000 * px * (l.g ? 1.6 : 1) * (l.q ? 1.1 : 1), keep: l.km * t.keep * (l.dbl ? 1.5 : 1) * px, crowd: r, pax: ((m.pax || 0) + lo) * fr[1] };
+    const l = c.L[m.id]; if (!l || m.y > y) return null; const t = TYPE[l.t], fr = FARE[l.fare], lo = m.loc || 0, want = ((m.pkm || 0) + lo * Math.min(3.2, l.km * .7)) * fr[1], r = ((m.pax || 0) + lo * Math.min(1, 3.2 / l.km)) * fr[1] / Math.max(.001, cap(l, y)), got = want * Math.min(1, 1.15 / Math.max(r, .01)) * (l.ex ? 1.12 : 1) * (l.st ? 1.1 : 1) * (c.slow && y < c.slow[0] ? c.slow[1] : 1) * (c.boom && y < c.boom[0] ? c.boom[1] : 1), px = PX(y);
+    return { fare: got * 365 * t.fare * fr[0] * px, run: l.f * 30 * l.km * 365 * t.run / 1000 * px * (l.g ? 1.6 : 1) * (l.q ? 1.1 : 1) * PROJ.reduce((v, p) => (p.save && c.pj && c.pj[p.id] && c.pj[p.id].d ? v * p.save : v), 1) * (l.au ? .75 : 1) * (c.fl.eco ? .9 : 1), keep: l.km * t.keep * (l.dbl ? 1.5 : 1) * px, crowd: r, pax: ((m.pax || 0) + lo) * fr[1] };
   }
   const office = (c, W) => (own(c, W).length ? 3 + c.rank * 2.5 : Math.min(5.5, 3 + c.rank * 2.5) * (c.ch > 1 ? .1 : 1));   // 本社の 1年の 費用
   const say = (c, y, who, k, p) => { c.news.push({ y, w: who, k, p: p || {} }); if (c.news.length > 60) c.news.shift(); };
@@ -112,7 +119,7 @@
     { k: '1日に6,000人を運ぶ', h: '客の多い線は、本数をふやすか、町の中の駅をふやしましょう。', ok: (c, W, K, y) => riders(c, W, y) >= 6, get: { cash: 180, rep: 6 } },
     { k: '荷物を5つ運ぶ', h: '「荷物」の一覧で、まだ運んでいない場所をさがしましょう。', ok: c => Object.values(c.cargo).filter(v => v && v.yen).length >= 5, get: { cash: 240, rep: 8 } },
     { k: '自分の線路を100kmにする', h: '次の時代へ、もうひとのばし。大きな町をつなぐと、町も会社も育ちます。', ok: (c, W, K, y) => kmOf(c, W, y) >= 100, get: { cash: 300, rep: 8 } }
-  ].map(g => Object.assign({ ch: 1 }, g)).concat(C2.goals({ own, km: (c, W, y) => kmOf(c, W, y), riders: (c, W, y) => riders(c, W, y) }), C3.goals({ own, km: (c, W, y) => kmOf(c, W, y), riders: (c, W, y) => riders(c, W, y) }));
+  ].map(g => Object.assign({ ch: 1 }, g)).concat(C2.goals({ own, km: (c, W, y) => kmOf(c, W, y), riders: (c, W, y) => riders(c, W, y) }), C3.goals({ own, km: (c, W, y) => kmOf(c, W, y), riders: (c, W, y) => riders(c, W, y) }), C4.goals({ own, km: (c, W, y) => kmOf(c, W, y), riders: (c, W, y) => riders(c, W, y) }), C5.goals({ own, riders: (c, W, y) => riders(c, W, y), gain: (W, K, y) => W.pop.reduce((s, v, i) => s + Math.max(0, v - E.popAt(K, i, y)), 0) }));
   const EXTRA = 3;   // 第1章の 終わりの 3つは おまけ（点数の もとは はじめの 7つ）
   const sum = a => a.reduce((x, y) => x + y, 0);
 
@@ -120,7 +127,7 @@
   const PAPER = [
     [1872.83, '新橋と横浜のあいだに、はじめての鉄道が開業。所要53分。「陸をゆく船のようだ」と人々はおどろいた。'], [1874.4, '大阪と神戸のあいだでも鉄道が開業した。'], [1877.2, '西南戦争が始まる。物の値段が上がりはじめた。'], [1880.55, '横浜港の生糸の輸出がのびている。八王子から横浜へ続く道は、荷車でいっぱいだ。'],
     [1881.9, '日本鉄道会社ができる。国ではなく、会社が鉄道を敷く時代が始まった。'], [1882.5, '東京の町を、馬車鉄道が走りはじめた。新橋と日本橋のあいだが便利になった。'], [1883.6, '上野と熊谷のあいだに、日本鉄道が開業。'], [1885.2, '品川と赤羽を結ぶ線が開業。新宿や渋谷にも駅ができた。'], [1886.7, '各地で鉄道会社をつくる話が続く。鉄道の株が大人気だ。'], [1887.55, '横浜から国府津まで、線路がのびた。'], [1887.85, '横浜で、近代的な水道が使えるようになった。'], [1889.3, '市制が始まり、横浜は市になった。'], [1889.32, '新宿と立川のあいだに、甲武鉄道が開業。']
-  ].concat(C2.PAPER, C3.PAPER);
+  ].concat(C2.PAPER, C3.PAPER, C4.PAPER, C5.PAPER);
   // できごと：えらぶと 会社や 町が かわる。fx：cash（千円・そのころの ねだん）・rep・pop{町:割合}・fl
   const EVENTS = [
     { id: 'coach', y: 1873.3, if: (c, W) => own(c, W).length > 0, w: 'rival', k: '乗合馬車の親方、大河原だ。線路なんぞ敷かれたら、うちの馬が食いっぱぐれる。どうしてくれる。', o: [['馬と人を、まとめてやとう', { cash: -14, rep: 7, fl: 'horses' }, '大河原はうでを組み、それから笑った。「話のわかる社長だ。馬のことはまかせろ」'], ['正々堂々、客を取り合う', { rep: -3, cash: 0 }, '「言ったな」。町では、どちらが速いかの話でもちきりになった。']] },
@@ -132,7 +139,7 @@
     { id: 'guide', y: 1884.2, if: c => c.lic, w: 'eng', k: '機関士を目指す若者が集まりました。イギリス人の技師に習うか、自分たちで教えるか、どうしましょう。', o: [['技師をまねいて、みっちり習う', { cash: -42, rep: 4, fl: 'skill' }, '制動の合図は英語。半年後、運転は見ちがえるほどうまくなった。石炭も節約できる。'], ['本を訳して、自分たちで教える', { cash: -8, rep: 3 }, '夜おそくまで、駅の二階に明かりがついていた。']] },
     { id: 'merge', y: 1886.4, if: c => c.rank >= 3, w: 'off', k: '役所の柏木です。政府は、きみの線路を買い上げて、国の線にしたいと考えている。', o: [['ことわって、自分の道を行く', { rep: 5, fl: 'free' }, '柏木はうなずいた。「では、見せてもらおう。民の鉄道に何ができるのかを」'], ['売らないが、国の列車も通す', { cash: 70, rep: 2, fl: 'through' }, '線路を使う代金が入った。将来の直通運転に、役立つかもしれない。']] },
     { id: 'school', y: 1888.2, w: 'press', k: '沿線の村が、学校を建てたいそうです。寄付をつのっていますよ。', o: [['会社の名前で寄付する', { cash: -45, rep: 9, fl: 'school' }, '開校の日、子どもたちは汽車に手をふった。'], ['建てる材木を、ただで運ぶ', { cash: -10, rep: 5 }, '材木をのせた貨車が、毎朝いちばんに走った。']] }
-  ].concat(C2.EVENTS.concat(C3.EVENTS).map(e => Object.assign({ if: (c, W) => own(c, W).length > 0 }, e)));
+  ].concat(C2.EVENTS.concat(C3.EVENTS, C4.EVENTS, C5.EVENTS).map(e => Object.assign({ if: (c, W) => own(c, W).length > 0 }, e)));
   const needs = (c, W, e, t) => !e.need || (e.need === 'power' ? c.wk.some(w => w.k === 'power') : (m => m && sum(m.km) >= 15)(natLine(c, W, t)));
   const natPay = (l, y) => Math.max(l.paid * 1.8, l.km * 70 * PX(y));
   function choose(c, W, K, ev, i) { const fx = ev.o[i][1], px = PX(E.START + 0) && PX(c.m / 12); if (fx.cash) { const v = fx.cash * px; c.cash += v; c.cur.etc += v; } c.rep = clamp(c.rep + (fx.rep || 0), 0, 100); if (fx.fl) c.fl[fx.fl] = 1; if (fx.slow) c.slow = [c.m / 12 + fx.slow[0], fx.slow[1]]; if (fx.dev) { W.dev = W.dev || {}; for (const t of served(c, W, K, c.m / 12)) W.dev[t] = (W.dev[t] || 0) + fx.dev; } if (fx.nat) { const m = natLine(c, W, c.m / 12), l = m && c.L[m.id]; if (l) { const v = natPay(l, c.m / 12); c.cash += v; c.asset = Math.max(0, c.asset - l.paid * .9); delete c.L[m.id]; m.nat = 1; m.who = '国の鉄道'; m.freq = Math.max(1, m.freq); c.sold = { id: m.id, v }; } } if (fx.up) c.fl['up_' + fx.up[0]] = fx.up[1]; c.done['e_' + ev.id] = i + 1; return ev.o[i][2]; }
@@ -146,7 +153,7 @@
     while (c.m + 1 <= y * 12 + 1e-6) {
       c.m++; const t = c.m / 12, px = PX(t), u = c.cur; let g = 0; local(K, W, c, t); if (c.m % 3 === 0 || !c.hm || c.hm !== W.mine.length) { c.cargo = W.mine.length ? haul(K, W, c, t) : {}; c.hm = W.mine.length; }
       for (const m of W.mine) { const r = lineYear(c, m, t), l = c.L[m.id]; if (!r) continue; if (!l.on) { l.on = 1; c.rep = clamp(c.rep + 3, 0, 100); out.push({ t: 'open', id: m.id }); }
-        const sk = c.fl.skill && l.t === 'steam' ? .88 : c.fl.horses && l.t === 'basha' ? .85 : 1; u.fare += r.fare / 12; u.run += r.run * sk / 12; u.keep += r.keep / 12; g += (r.fare - r.run * sk - r.keep) / 12; l.pax = r.pax; l.crowd = r.crowd; l.net = r.fare - r.run * sk - r.keep; if (r.crowd > 1.2) c.rep = Math.max(0, c.rep - .10); if (l.fare === 0) c.rep = Math.min(100, c.rep + .05); if (l.fare === 2) c.rep = Math.max(0, c.rep - .08);
+        const sk = c.fl.skill && l.t === 'steam' ? .88 : c.fl.horses && l.t === 'basha' ? .85 : 1; u.fare += r.fare / 12; u.run += r.run * sk / 12; u.keep += r.keep / 12; g += (r.fare - r.run * sk - r.keep) / 12; l.pax = r.pax; l.crowd = r.crowd; l.net = r.fare - r.run * sk - r.keep; if (r.crowd > 1.2) c.rep = Math.max(0, c.rep - .10 * (c.ch > 2 ? Math.min(1, 3 / W.mine.length) : 1)); if (l.fare === 0) c.rep = Math.min(100, c.rep + .05); if (l.fare === 2) c.rep = Math.max(0, c.rep - .08);
         if (l.auto && c.m % 3 === 0) { const F = TYPE[l.t].f, i = F.indexOf(l.f); if (r.crowd > .95 && i < F.length - 1) setFreq(c, m, F[i + 1], t, 1); else if (i > 0 && r.crowd * l.f / F[i - 1] < .62) setFreq(c, m, F[i - 1], t); } }
       let cg = 0; for (const k in c.cargo) if (c.cargo[k] && c.cargo[k].yen) cg += c.cargo[k].yen; if (c.fl.inn) cg += 9 * px; if (c.fl.through) cg += 10 * px; let wg = 0; for (const w of c.wk) wg += workYear(c, W, w, t); wg += pjYear(c, t); cg += wg; c.wy = wg; for (const id in c.pj) if (!c.pj[id].d && t >= c.pj[id].e - 1e-6) { donePj(c, W, K, id, t); out.push({ t: 'proj', id }); }
       // 物の 値段が 何百倍にも なる 時代（1939〜52）：会社の お金は 土地や 品物に かえて 守る。ほんの 少しだけ へる
@@ -162,11 +169,11 @@
   }
   // 章の まとめ：史実と くらべた 町の のび・会社・歴史の かわり方
   function review(c, W, K) {
-    const y = W.y, tw = K.tw.map((t, i) => ({ i, d: W.pop[i] - E.popAt(K, i, y) })).filter(t => t.d > .3).sort((a, b) => b.d - a.d), gain = sum(tw.map(t => t.d)), km = kmOf(c, W), cg = Object.values(c.cargo).filter(v => v && v.yen).length, dm = E.doomed(K, W, y);
-    const ch = c.ch || 1, a = GOALS.findIndex(g => g.ch === ch), all = GOALS.filter(g => g.ch === ch).length - (ch === 1 ? EXTRA : 0), big = ch === 1 ? 1 : ch === 2 ? 6 : 14;
-    const pt = { goal: Math.round(Math.min(1, (c.goal - a) / all) * 40), town: Math.round(clamp(gain / 60 / big, 0, 1) * 20), co: Math.round(clamp(equity(c) / PX(y) / 4000 / (ch === 1 ? PX(END1) ** -1 : ch === 2 ? 4 : 60), 0, 1) * 20), hist: Math.min(20, dm.length * 5) }, s = pt.goal + pt.town + pt.co + pt.hist;
-    return { ch, goals: [c.goal - a, all], works: (c.wk || []).length, proj: Object.values(c.pj || {}).filter(p => p.d).length, el: Math.round(sum(own(c, W).filter(m => c.L[m.id].t === 'densha').map(m => sum(m.km)))), towns: tw.slice(0, 5), gain, km, cargo: cg, doomed: dm, pt, score: s, star: s >= 75 ? 3 : s >= 50 ? 2 : s >= 25 ? 1 : 0, eq: equity(c) };
+    const y = W.y, tw = K.tw.map((t, i) => ({ i, d: W.pop[i] - E.popAt(K, i, y) })).filter(t => t.d > .3).sort((a, b) => b.d - a.d), gain = sum(tw.map(t => t.d)), km = kmOf(c, W), cg = Object.values(c.cargo).filter(v => v && v.yen).length, dm = (c.ch || 1) < 5 ? E.doomed(K, W, y) : K.lines.map(l => ({ l: l.i, y: Math.floor(Math.min(...l.e.map(e => e.y))), km: Math.round(sum(l.e.map(e => e.km))), n: l.e.filter((e, k) => W.fate[l.i + ':' + k] === 0).length / l.e.length })).filter(q => q.km >= 3 && q.n > .6);
+    const ch = c.ch || 1, a = GOALS.findIndex(g => g.ch === ch), all = GOALS.filter(g => g.ch === ch).length - (ch === 1 ? EXTRA : 0), big = ch === 1 ? 1 : ch === 2 ? 6 : ch === 3 ? 14 : 30;
+    const pt = { goal: Math.round(Math.min(1, (c.goal - a) / all) * 40), town: Math.round(clamp(gain / 60 / big, 0, 1) * 20), co: Math.round(clamp(equity(c) / PX(y) / 4000 / (ch === 1 ? PX(END1) ** -1 : ch === 2 ? 4 : ch === 3 ? 60 : 600), 0, 1) * 20), hist: Math.min(20, dm.length * 5) }, s = pt.goal + pt.town + pt.co + pt.hist;
+    return { ch, goals: [c.goal - a, all], works: (c.wk || []).length, lost: K.tw.map((t, i) => ({ i, d: W.pop[i] - E.popAt(K, i, y) })).filter(t => t.d < -.3).sort((a, b) => a.d - b.d).slice(0, 3), riders: riders(c, W, y), proj: Object.values(c.pj || {}).filter(p => p.d).length, thr: (c.thr || []).length, el: Math.round(sum(own(c, W).filter(m => c.L[m.id].t === 'densha').map(m => sum(m.km)))), towns: tw.slice(0, 5), gain, km, cargo: cg, doomed: dm, pt, score: s, star: s >= 75 ? 3 : s >= 50 ? 2 : s >= 25 ? 1 : 0, eq: equity(c) };
   }
-  const api = { TYPE, FARE, CARGO, AREA, RANK, GOALS, PAPER, EVENTS, END1, END, WORKS, PROJ, RIVAL: C2.RIVAL, own, kmOf, hasEl, wireCost, electrify, rivals, rivalPrice, buy, natLine, natPay, served, workCost, workYear, canWork, grow, growCost, UP, upCost, canUp, up, pjCost, canPj, startPj, pjYear, office, work, next, fix, create, estimate, canBuild, open, setFreq, setCost, sets, cap, sell, haul, riders, lineYear, licRep, licence, maxCap, maxDebt, equity, raise, borrow, choose, tick, review, say, PX, st };
+  const api = { TYPE, FARE, CARGO, AREA, RANK, GOALS, PAPER, EVENTS, END1, END, WORKS, PROJ, RIVAL: C2.RIVAL, own, kmOf, hasEl, wireCost, electrify, rivals, rivalPrice, buy, natLine, natPay, served, workCost, workYear, canWork, grow, growCost, UP, upCost, canUp, up, upAll, upMany, pjCost, canPj, startPj, pjYear, thrCost, thrList, through, office, work, next, fix, create, estimate, canBuild, open, setFreq, setCost, sets, cap, sell, haul, riders, lineYear, licRep, licence, maxCap, maxDebt, equity, raise, borrow, choose, tick, review, say, PX, st };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RailCo = api;
 })(typeof self !== 'undefined' ? self : globalThis);

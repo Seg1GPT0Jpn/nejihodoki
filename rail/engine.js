@@ -41,8 +41,9 @@
     const add = (a, b, c, g) => { from.push(a, b); to.push(b, a); w.push(c, c); tag.push(g, g); }, one = (a, b, c, g) => { from.push(a); to.push(b); w.push(c); tag.push(g); };
     const rs = lin(ROAD, y), rl = lin(RAIL, y), wt = lin(WAIT, y), alive = new Uint8Array(S);
     for (const r of K.road) one(r[0], r[1], r[2] / rs * 60, -1);
+    const PF = {}, MF = {};
     for (const l of K.lines) {
-      const pf = {}, v = l.kind === 'shin' ? 170 : l.kind === 'cable' ? 9 : l.kind === 'tram' ? 17 : rl * (l.cls >= 3 && /地下鉄|東京都|横浜市/.test(l.co) ? .68 : 1), wl = l.kind === 'shin' ? 16 : wt;
+      const pf = PF[l.i] = {}, v = l.kind === 'shin' ? 170 : l.kind === 'cable' ? 9 : l.kind === 'tram' ? 17 : rl * (l.cls >= 3 && /地下鉄|東京都|横浜市/.test(l.co) ? .68 : 1), wl = l.kind === 'shin' ? 16 : wt;
       l.e.forEach((e, k) => {
         if (!open(l, k, y)) return;
         for (const s of [e.a, e.b]) if (pf[s] === undefined) { pf[s] = N++; if (Math.max(K.st[s].d, l.from) <= y) { alive[s] = 1; one(nt + s, pf[s], wl, -1); one(pf[s], nt + s, 1.5, -1); } }
@@ -50,9 +51,11 @@
       });
     }
     mine.forEach((m, mi) => {
-      if (m.y > y) return; const v = m.v || rl, wl = (m.freq ? Math.min(freqWait(m.freq), 60) : wt) + (m.crowd || 0); let prev = -1;
-      m.st.forEach((s, k) => { const p = N++; alive[s] = 1; one(nt + s, p, wl, -1); one(p, nt + s, 1.5, -1); if (prev >= 0) { from.push(prev, p); to.push(p, prev); w.push(m.km[k - 1] / v * 60 + .5, m.km[k - 1] / v * 60 + .5); tag.push(mi * 4096 + k - 1, mi * 4096 + k - 1); } prev = p; });
+      if (m.y > y) return; const v = m.v ? m.v * (m.v > 30 && y > 1922 ? rl / lin(RAIL, 1922) : 1) : rl, wl = (m.freq ? Math.min(freqWait(m.freq), 60) : wt) + (m.crowd || 0); let prev = -1; const mf = MF[m.id] = {};
+      m.st.forEach((s, k) => { const p = N++; mf[s] = p; alive[s] = 1; one(nt + s, p, wl, -1); one(p, nt + s, 1.5, -1); if (prev >= 0) { from.push(prev, p); to.push(p, prev); w.push(m.km[k - 1] / v * 60 + .5, m.km[k - 1] / v * 60 + .5); tag.push(mi * 4096 + k - 1, mi * 4096 + k - 1); } prev = p; });
     });
+    // 直通運転：m.thr＝[自分の 線の id]、m.tl＝[史実の 線の 番号]。同じ 駅の ホームどうしを 待たずに つなぐ
+    for (const m of mine) if (m.y <= y && (m.thr || m.tl)) { const a = MF[m.id]; for (const b of (m.thr || []).map(i => MF[i]).concat((m.tl || []).map(i => PF[i]))) if (b) for (const s in a) if (b[s] !== undefined) add(a[s], b[s], .6, -1); }
     const walk = 4.4, acc = Math.max(walk, rs * .8);
     for (let t = 0; t < nt; t++) { for (const [d, s] of K.near[t]) if (alive[s]) add(t, nt + s, 4 + d * 1.25 / acc * 60, -1); }
     ps.forEach((q, i) => { if (alive[K.ns + i]) { for (const t of q.near) add(t[1], nt + K.ns + i, 4 + t[0] * 1.25 / acc * 60, -1); for (const s of q.link) add(nt + K.ns + i, nt + s[1], 3 + s[0] / walk * 60, -1); } });
@@ -65,13 +68,13 @@
   const jit = (s, l) => { let h = Math.imul(s * 73 + 11, 374761393) ^ Math.imul(l + 7, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return .84 + .32 * (((h ^ (h >>> 16)) >>> 0) / 4294967296); };
   function solve(K, g, wantTree) {
     const hl = K.edgeLine;
-    const nt = K.nt, N = g.N, M = new Float32Array(nt * nt), trees = wantTree ? [] : null, dist = new Float32Array(N), pe = new Int32Array(N), pn = new Int32Array(N), hk = new Float32Array(g.T.length + 9), hv = new Int32Array(g.T.length + 9);
+    const nt = K.nt, N = g.N, M = new Float32Array(nt * nt), trees = wantTree ? [] : null, dist = new Float32Array(N), pe = new Int32Array(N), pn = new Int32Array(N), fin = new Uint8Array(N), hk = new Float32Array(g.T.length + 9), hv = new Int32Array(g.T.length + 9);
     for (let s = 0; s < nt; s++) {
-      dist.fill(1e9); dist[s] = 0; pn[s] = -1; let n = 1; hk[0] = 0; hv[0] = s; const ord = wantTree ? [] : null;
-      while (n) {
+      dist.fill(1e9); fin.fill(0); dist[s] = 0; pn[s] = -1; let n = 1; hk[0] = 0; hv[0] = s; const ord = wantTree ? [] : null;
+      while (n) {   // fin：同じ 長さの 道が 2本 あっても、1つの 節は 1回だけ 数える
         const d = hk[0], u = hv[0]; n--; if (n) { const k = hk[n], v = hv[n]; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && hk[c + 1] < hk[c]) c++; if (hk[c] >= k) break; hk[i] = hk[c]; hv[i] = hv[c]; i = c; } hk[i] = k; hv[i] = v; }
-        if (d > dist[u]) continue; if (d > 260) break; if (ord) ord.push(u);
-        for (let e = g.head[u]; e < g.head[u + 1]; e++) { const v = g.T[e], tg = g.G[e], q = d + (tg === -1 || !wantTree ? g.C[e] : g.C[e] * jit(s, tg < 0 ? hl[-2 - tg] : 900 + (tg >> 12))); if (q < dist[v]) { dist[v] = q; pe[v] = e; pn[v] = u; let i = n++; while (i) { const p = (i - 1) >> 1; if (hk[p] <= q) break; hk[i] = hk[p]; hv[i] = hv[p]; i = p; } hk[i] = q; hv[i] = v; } }
+        if (d > dist[u] || fin[u]) continue; if (d > 260) break; fin[u] = 1; if (ord) ord.push(u);
+        for (let e = g.head[u]; e < g.head[u + 1]; e++) { const v = g.T[e], tg = g.G[e], q = Math.fround(d + (tg === -1 || !wantTree ? g.C[e] : g.C[e] * jit(s, tg < 0 ? hl[-2 - tg] : 900 + (tg >> 12)))); if (q < dist[v]) { dist[v] = q; pe[v] = e; pn[v] = u; let i = n++; while (i) { const p = (i - 1) >> 1; if (hk[p] <= q) break; hk[i] = hk[p]; hv[i] = hv[p]; i = p; } hk[i] = q; hv[i] = v; } }
       }
       for (let t = 0; t < nt; t++) M[s * nt + t] = dist[t];
       if (wantTree) trees.push({ ord, pe: pe.slice(), pn: pn.slice() });
