@@ -42,4 +42,24 @@ test('chapter 2: electrifying, buying a line, town works and the nationalisation
   const r = E.build(K, w, { y: 1901, pts: ['藤沢', '海老名'].map(q => ({ s: S(q).s })) }); r.who = 1; eq(C.rivals(w, 1907).length, 1); ok(C.buy(c, w, r.id, 1907)); ok(!r.who && c.L[r.id]); eq(C.buy(c, w, m.id, 1907), false);
 });
 test('a save from the first release (no chapter number) goes on into chapter 2', () => { const c = C.create('old'); delete c.ch; delete c.wk; c.fin = 1; c.goal = 7; C.fix(c); ok(C.next(c)); eq(c.ch, 2); eq(C.GOALS[c.goal].ch, 2); eq(C.next(c), false); });
+// ---- 第3章：1922〜1955年
+const ORDER3 = [[['渋谷', '新宿'], 'densha'], [['長津田', '海老名', '小田原'], 'densha'], [['池袋', '練馬'], 'densha'], [['上野', '北千住'], 'densha'], [['新宿', '荻窪', '吉祥寺'], 'densha'], [['横浜', '二俣川', '海老名'], 'densha'], [['池袋', '赤羽'], 'densha'], [['北千住', '松戸'], 'densha']];
+const good3 = g => {
+  const c = g.c, y = g.w.y, own = C.own(c, g.w, y).filter(m => c.L[m.id].t === 'densha'); good2(Object.assign(g, { j: 99 })); g.j3 = g.j3 || 0;
+  const p = C.PROJ.find(p => !C.canPj(c, p.id, y)); if (p && c.cash > C.pjCost(p.id, y) * 1.25) C.startPj(c, p.id, y);
+  for (const m of own) for (const k of ['q', 'g', 'ex']) if (!C.canUp(c, m.id, k, y) && c.cash > C.upCost(c, m.id, k, y) * 1.5) C.up(c, g.w, m.id, k, y, 'ひなたかぜ');
+  for (const w of c.wk.slice(0, 40)) if (C.growCost(w, y) && c.cash > C.growCost(w, y) * 3) C.grow(c, g.w, w.k, w.t, y);
+  const o = ORDER3[g.j3]; if (!o || g.w.mine.some(m => c.L[m.id] && m.y > y) || !C.hasEl(c, y)) return; const q = plan(g, o[0], 'densha'); if (!q.v.bad && c.cash > q.est.total * 1.3) { lay(g, q); g.j3++; }
+};
+test('chapter 3: a sensible player starts great works, runs expresses and gets through the hard years', () => {
+  const lg = []; play2(G, g => { good3(g); if (process.env.V && g.w.y % 3 < .25) lg.push([g.w.y, 'cash', Math.round(g.c.cash / C.PX(g.w.y)), 'rid', Math.round(C.riders(g.c, g.w, g.w.y)), 'wk', g.c.wk.length, 'pj', Object.keys(g.c.pj).length, 'goal', g.c.goal - 21, 'rep', Math.round(g.c.rep)].join(' ')); }); show('good3', G); if (process.env.V) console.log(lg.join('\n'), G.r.pt, G.r.score, G.r.gain);
+  eq(G.c.bad, 0); ok(G.r.goals[0] >= 7, 'goals ' + G.r.goals); ok(G.r.proj >= 2, 'works ' + G.r.proj); ok(G.r.star >= 2, 'score ' + G.r.score); ok(Object.values(G.c.L).some(l => l.ex && l.ex.n === 'ひなたかぜ')); });
+test('chapter 3: idle players reach 1955 with money left, and an idle history stays real', () => { const g = play(() => {}); play2(g, () => {}); play2(g, () => {}); show('idle3', g); ok(g.c.cash > 0); eq(g.r.doomed.length, 0); K.tw.forEach((t, i) => ok(Math.abs(g.w.pop[i] - E.popAt(K, i, g.w.y)) < .01)); });
+test('chapter 3: upgrades, bigger town works and great works keep the books right', () => {
+  const g = { c: C.create('t'), w: E.create(K) }, c = g.c; g.w.y = 1930; Object.assign(c, { ch: 3, cash: 1e7, rank: 4, lic: 1, m: 1930 * 12 }); c.wk.push({ k: 'power', t: 0, y: 1900 }, { k: 'inn', t: 0, y: 1900 }); const p = plan(g, ['新宿', '登戸', '町田'], 'densha'), m = lay(g, p); m.y = 1930; const id = m.id;
+  eq(C.canUp(c, id, 'ex', 1930), 'no'); const cap0 = C.cap(c.L[id]); for (const k of ['q', 'g', 'ex']) { const v = C.upCost(c, id, k, 1930), b = c.cash; eq(C.up(c, g.w, id, k, 1930, 'x'.repeat(30)), 'ok'); ok(Math.abs(b - v - c.cash) < 1e-6); eq(C.up(c, g.w, id, k, 1930), 'no'); } eq(c.L[id].ex.n.length, 10); ok(m.v > 40); ok(C.cap(c.L[id]) > cap0 * 2);
+  const w = c.wk[1], y0 = C.workYear(c, g.w, w, 1930); eq(C.grow(c, g.w, 'inn', 0, 1930), 'ok'); ok(C.workYear(c, g.w, w, 1930) > y0 * 2); eq(C.grow(c, g.w, 'inn', 0, 1930), 'ok'); eq(C.grow(c, g.w, 'inn', 0, 1930), 'no'); eq(C.growCost(w, 1930), 0);
+  eq(C.startPj(c, 'kids', 1930), 'year'); eq(C.startPj(c, 'metro', 1930), 'ok'); eq(C.startPj(c, 'metro', 1930), 'have'); const t = C.st(K, '新宿').t, d0 = (g.w.dev || {})[t] || 0, out = []; for (let y = 1930.25; y <= 1933.5; y += .25) out.push(...C.tick(c, g.w, K, y)); eq(out.filter(o => o.t === 'proj').length, 1); ok(c.pj.metro.d === 1 && g.w.dev[t] > d0); ok(C.pjYear(c, 1933) > 0);
+  c.cash = 10; eq(C.startPj(c, 'hill', 1933), 'cash'); });
+test('chapter 3: money is not wiped out by the great price rise', () => { const g = { c: C.create('t'), w: E.create(K) }, c = g.c; Object.assign(c, { ch: 3, cash: 1e6, m: 1939 * 12 }); g.w.y = 1952; C.tick(c, g.w, K, 1952.5); const real = c.cash / C.PX(1952.5) / (1e6 / C.PX(1939)); ok(real > .85 && real < 1.01, real); });
 run('rail-company');

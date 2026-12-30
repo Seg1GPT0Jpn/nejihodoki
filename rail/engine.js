@@ -148,7 +148,7 @@
   }
   // ほかの 会社が 敷く、史実に ない 線：史実より 育った 町と となりの 大きな 町の あいだが まだ 不便な とき、3年に 1本くらい。とちゅうに 駅の 候補が ない 所（海・山）は とおらない
   function rival(K, w, base, M, y) {
-    const n = K.nt; if (y < 1893 || y > 1940 || y - (w.ry || 1890) < 3 || w.mine.filter(m => m.who && !m.nat).length >= 9) return;
+    const n = K.nt; if (y < 1893 || y > 1940 && y < 1948 || y > 1970 || y - (w.ry || 1890) < 3 || w.mine.filter(m => m.who && !m.nat).length >= 9) return;
     const land = (a, b) => { for (let i = 1; i < 6; i++) { const x = a.x + (b.x - a.x) * i / 6, z = a.y + (b.y - a.y) * i / 6; if (!K.st.some(s => Math.hypot(s.x - x, s.y - z) < 2.6)) return false; } return true; };
     let top = 0, bi = -1, bj = -1; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
       const a = K.tw[i], b = K.tw[j], d = Math.hypot(a.x - b.x, a.y - b.y); if (d < 5 || d > 20 || w.pop[i] < 5 || w.pop[j] < 5) continue;
