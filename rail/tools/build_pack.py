@@ -32,7 +32,7 @@ for l in H['lines']:
                 for v, i in adj[u]:
                     e = l['e'][i]
                     if v not in seen and not (len(e) > 4 and e[4] > y): heapq.heappush(q, (dd + e[2], v, path + [i]))
-    l['e'] = [[*e[:4], first[i] if first[i] is not None else max(d[e[0]], d[e[1]])] for i, e in enumerate(l['e'])]
+    l['e'] = [[*e[:4], first[i] if first[i] is not None else max(d[e[0]], d[e[1]], *e[4:])] for i, e in enumerate(l['e'])]
 cen = []
 for i, t in enumerate(P['towns']):
     c = defaultdict(float)
