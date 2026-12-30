@@ -179,6 +179,8 @@
     for (const m of w.mine) { m.pax = 0; m.pkm = 0; m.seg = m.km.map(() => 0); }
     for (const k in load) { const m = w.mine[Math.floor(k / 4096)], j = k % 4096; m.seg[j] += load[k]; m.pkm += load[k] * m.km[j]; }
     for (const m of w.mine) { m.pax = Math.max(0, ...m.seg); tot += m.pkm; } w.pkm = tot;
+    // 史実の 路線ごとの 客（買い取る ときの ねだんと もうけ）：[千人km/日, いちばん こむ 区間の 千人/日]
+    w.hl = {}; let gi = 0; for (const l of K.lines) { let a = 0, b = 0; for (const e of l.e) { const v = hist[gi++]; a += v * e.km; if (v > b) b = v; } if (a) w.hl[l.i] = [+a.toFixed(1), +b.toFixed(2)]; }
   }
   const kmOpen = (K, w, y) => { const o = w ? liveOpen(w) : histOpen; let s = 0; for (const l of K.lines) l.e.forEach((e, k) => { if (o(l, k, y)) s += e.km; }); return s; };
   const save = w => JSON.stringify(w), restore = s => JSON.parse(s);

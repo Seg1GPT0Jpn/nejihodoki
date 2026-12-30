@@ -1448,6 +1448,7 @@
         'kusoge.rail.best4': '第4章のいちばん良い点（数値の文字列）',
         'kusoge.rail.best5': '第5章のいちばん良い点（数値の文字列）',
         'kusoge.rail.works': '1つの歴史で完成させた大事業の、いちばん多い数（数値の文字列）',
+        'kusoge.rail.lines': '1つの歴史で買い取った史実の路線の、いちばん多い数（数値の文字列）',
         'kusoge.rail.save': 'セーブデータ1 { v:1, y（年）, c（会社）, w（世界の計算）, m:[線路], t }',
         'kusoge.rail.save2': 'セーブデータ2 { v:1, y（年）, c（会社）, w（世界の計算）, m:[線路], t }',
         'kusoge.rail.save3': 'セーブデータ3 { v:1, y（年）, c（会社）, w（世界の計算）, m:[線路], t }',
@@ -1456,7 +1457,7 @@
         'kusoge.rail.save6': 'セーブデータ6 { v:1, y（年）, c（会社）, w（世界の計算）, m:[線路], t }',
         'kusoge.rail.slot': 'いま遊んでいるセーブデータの番号（1〜6）。この端末だけ（同期しない）',
       },
-      sync: { 'kusoge.rail.best': 'max', 'kusoge.rail.best2': 'max', 'kusoge.rail.best3': 'max', 'kusoge.rail.best4': 'max', 'kusoge.rail.best5': 'max', 'kusoge.rail.works': 'max', 'kusoge.rail.save': 'newest', 'kusoge.rail.save2': 'newest', 'kusoge.rail.save3': 'newest', 'kusoge.rail.save4': 'newest', 'kusoge.rail.save5': 'newest', 'kusoge.rail.save6': 'newest' },
+      sync: { 'kusoge.rail.best': 'max', 'kusoge.rail.best2': 'max', 'kusoge.rail.best3': 'max', 'kusoge.rail.best4': 'max', 'kusoge.rail.best5': 'max', 'kusoge.rail.works': 'max', 'kusoge.rail.lines': 'max', 'kusoge.rail.save': 'newest', 'kusoge.rail.save2': 'newest', 'kusoge.rail.save3': 'newest', 'kusoge.rail.save4': 'newest', 'kusoge.rail.save5': 'newest', 'kusoge.rail.save6': 'newest' },
     },
   ];
 
@@ -2328,6 +2329,8 @@
       { id: 'rail.top5', tier: 4, icon: 'trophy', title: { ja: 'だれも見たことのない町', en: 'A City No One Has Seen' }, desc: { ja: '第5章で85点', en: 'Score 85 in Chapter 5' }, when: { rec: { key: 'kusoge.rail.best5' }, gte: 85 } },
       { id: 'rail.pj5', tier: 2, icon: 'star', title: { ja: '町の顔をつくる', en: 'Making Landmarks' }, desc: { ja: '1つの歴史で、大事業を5つ完成させる', en: 'Finish 5 great works in one history' }, when: { rec: { key: 'kusoge.rail.works' }, gte: 5 } },
       { id: 'rail.pj18', tier: 4, icon: 'star', title: { ja: 'ぜんぶ、つくった', en: 'Built Them All' }, desc: { ja: '1つの歴史で、大事業を18すべて完成させる', en: 'Finish all 18 great works in one history' }, when: { rec: { key: 'kusoge.rail.works' }, gte: 18 } },
+      { id: 'rail.buy10', tier: 2, icon: 'check', title: { ja: '線路のコレクター', en: 'Line Collector' }, desc: { ja: '1つの歴史で、史実の路線を10本買い取る', en: 'Buy 10 real lines in one history' }, when: { rec: { key: 'kusoge.rail.lines' }, gte: 10 } },
+      { id: 'rail.buy50', tier: 3, icon: 'trophy', title: { ja: '首都圏の大家さん', en: 'Landlord of the Rails' }, desc: { ja: '1つの歴史で、史実の路線を50本買い取る', en: 'Buy 50 real lines in one history' }, when: { rec: { key: 'kusoge.rail.lines' }, gte: 50 } },
     ],
     headkick: [
       { id: 'headkick.league1', tier: 1, icon: 'check', title: { ja: 'はじめてのリーグ戦', en: 'First League Win' }, desc: { ja: 'リーグ戦で勝つ', en: 'Win a league match' }, when: { rec: { key: 'kusoge.headkick.save', path: 'm.st.lw' }, gte: 1 } },
