@@ -1429,7 +1429,7 @@
       id: 'rail', order: 46, path: 'rail/', added: '2026-12-31',
       title: { ja: 'もうひとつの首都圏', en: 'Another Tokyo' },
       short: { ja: 'もうひとつの首都圏', en: 'Another Tokyo' },
-      desc: { ja: '明治5年の横浜から始まる、鉄道と町の歴史改変シミュレーション。本物の地形の上に線路を敷き、会社を育て、町を大きくする。何もしなければ史実の首都圏へ。いまは第1章（1872〜1889年）まで。', en: 'A railway and city history simulation that starts in Yokohama in 1872. Lay track over real terrain, grow your company and its towns, and change history. Chapter 1 (1872–1889) is out now.' },
+      desc: { ja: '明治5年の横浜から始まる、鉄道と町の歴史改変シミュレーション。本物の地形の上に線路を敷き、会社を育て、町を大きくする。何もしなければ史実の首都圏へ。直通運転や大事業で町を変え、5つの章で2026年まで進む。さいごは、自分の首都圏と史実を見くらべよう。', en: 'A railway and city history simulation that starts in Yokohama in 1872. Lay track over real terrain, grow your company and its towns, and change history. Five chapters take you all the way to 2026, where you can compare your capital region with the real one.' },
       label: { ja: '鉄道・都市開発', en: 'Railway builder' },
       genres: ['simulation'], tags: ['3d', 'management', 'history'],
       keywords: { ja: ['鉄道', '線路', '都市開発', '会社', '明治', '横浜', '神奈川', '東京', '歴史', '電車', '汽車', '経営', '地図'], en: ['railway', 'train', 'city', 'company', 'history', 'yokohama', 'tokyo', 'tycoon', 'map'] },
@@ -1443,6 +1443,11 @@
       record: { key: 'kusoge.rail.best', paths: null, min: 1, tpl: { ja: '第1章 {n} 点', en: 'Chapter 1: {n} pts' } },
       keys: {
         'kusoge.rail.best': '第1章のいちばん良い点（数値の文字列）',
+        'kusoge.rail.best2': '第2章のいちばん良い点（数値の文字列）',
+        'kusoge.rail.best3': '第3章のいちばん良い点（数値の文字列）',
+        'kusoge.rail.best4': '第4章のいちばん良い点（数値の文字列）',
+        'kusoge.rail.best5': '第5章のいちばん良い点（数値の文字列）',
+        'kusoge.rail.works': '1つの歴史で完成させた大事業の、いちばん多い数（数値の文字列）',
         'kusoge.rail.save': 'セーブデータ1 { v:1, y（年）, c（会社）, w（世界の計算）, m:[線路], t }',
         'kusoge.rail.save2': 'セーブデータ2 { v:1, y（年）, c（会社）, w（世界の計算）, m:[線路], t }',
         'kusoge.rail.save3': 'セーブデータ3 { v:1, y（年）, c（会社）, w（世界の計算）, m:[線路], t }',
@@ -1451,7 +1456,7 @@
         'kusoge.rail.save6': 'セーブデータ6 { v:1, y（年）, c（会社）, w（世界の計算）, m:[線路], t }',
         'kusoge.rail.slot': 'いま遊んでいるセーブデータの番号（1〜6）。この端末だけ（同期しない）',
       },
-      sync: { 'kusoge.rail.best': 'max', 'kusoge.rail.save': 'newest', 'kusoge.rail.save2': 'newest', 'kusoge.rail.save3': 'newest', 'kusoge.rail.save4': 'newest', 'kusoge.rail.save5': 'newest', 'kusoge.rail.save6': 'newest' },
+      sync: { 'kusoge.rail.best': 'max', 'kusoge.rail.best2': 'max', 'kusoge.rail.best3': 'max', 'kusoge.rail.best4': 'max', 'kusoge.rail.best5': 'max', 'kusoge.rail.works': 'max', 'kusoge.rail.save': 'newest', 'kusoge.rail.save2': 'newest', 'kusoge.rail.save3': 'newest', 'kusoge.rail.save4': 'newest', 'kusoge.rail.save5': 'newest', 'kusoge.rail.save6': 'newest' },
     },
   ];
 
@@ -2316,6 +2321,13 @@
       { id: 'rail.s50', tier: 2, icon: 'star', title: { ja: '町の足', en: 'The Town’s Wheels' }, desc: { ja: '第1章で50点', en: 'Score 50 in Chapter 1' }, when: { rec: { key: 'kusoge.rail.best' }, gte: 50 } },
       { id: 'rail.s70', tier: 3, icon: 'star', title: { ja: '歴史のわかれ道', en: 'A Fork in History' }, desc: { ja: '第1章で70点', en: 'Score 70 in Chapter 1' }, when: { rec: { key: 'kusoge.rail.best' }, gte: 70 } },
       { id: 'rail.s85', tier: 4, icon: 'trophy', title: { ja: 'もうひとつの首都圏', en: 'Another Tokyo' }, desc: { ja: '第1章で85点', en: 'Score 85 in Chapter 1' }, when: { rec: { key: 'kusoge.rail.best' }, gte: 85 } },
+      { id: 'rail.end2', tier: 2, icon: 'check', title: { ja: '電車の時代へ', en: 'Into the Electric Age' }, desc: { ja: '第2章を最後まで遊ぶ', en: 'Finish Chapter 2' }, when: { rec: { key: 'kusoge.rail.best2' }, gte: 1 } },
+      { id: 'rail.end3', tier: 2, icon: 'check', title: { ja: '焼けあとに、汽笛', en: 'A Whistle over the Ashes' }, desc: { ja: '第3章を最後まで遊ぶ', en: 'Finish Chapter 3' }, when: { rec: { key: 'kusoge.rail.best3' }, gte: 1 } },
+      { id: 'rail.end4', tier: 3, icon: 'check', title: { ja: 'ラッシュの向こう側', en: 'Beyond the Rush Hour' }, desc: { ja: '第4章を最後まで遊ぶ', en: 'Finish Chapter 4' }, when: { rec: { key: 'kusoge.rail.best4' }, gte: 1 } },
+      { id: 'rail.end5', tier: 3, icon: 'trophy', title: { ja: '2026年に着いた', en: 'Arrived in 2026' }, desc: { ja: '第5章を最後まで遊ぶ', en: 'Finish Chapter 5' }, when: { rec: { key: 'kusoge.rail.best5' }, gte: 1 } },
+      { id: 'rail.top5', tier: 4, icon: 'trophy', title: { ja: 'だれも見たことのない町', en: 'A City No One Has Seen' }, desc: { ja: '第5章で85点', en: 'Score 85 in Chapter 5' }, when: { rec: { key: 'kusoge.rail.best5' }, gte: 85 } },
+      { id: 'rail.pj5', tier: 2, icon: 'star', title: { ja: '町の顔をつくる', en: 'Making Landmarks' }, desc: { ja: '1つの歴史で、大事業を5つ完成させる', en: 'Finish 5 great works in one history' }, when: { rec: { key: 'kusoge.rail.works' }, gte: 5 } },
+      { id: 'rail.pj18', tier: 4, icon: 'star', title: { ja: 'ぜんぶ、つくった', en: 'Built Them All' }, desc: { ja: '1つの歴史で、大事業を18すべて完成させる', en: 'Finish all 18 great works in one history' }, when: { rec: { key: 'kusoge.rail.works' }, gte: 18 } },
     ],
     headkick: [
       { id: 'headkick.league1', tier: 1, icon: 'check', title: { ja: 'はじめてのリーグ戦', en: 'First League Win' }, desc: { ja: 'リーグ戦で勝つ', en: 'Win a league match' }, when: { rec: { key: 'kusoge.headkick.save', path: 'm.st.lw' }, gte: 1 } },

@@ -902,5 +902,6 @@ KoboI18n.add({ en: {
  "みんなで、ここまで来た": "We came this far together",
  "汽笛が鳴った。明治5年と、同じ音だった。": "A whistle blew. It was the same sound as in 1872.",
  "まだ、先がある": "There is still more ahead",
- "「では、次の測量に出かけましょう」。技師は、もう帽子をかぶっていた。": "\"Then let us go out on the next survey.\" The engineer already had a hat on."
+ "「では、次の測量に出かけましょう」。技師は、もう帽子をかぶっていた。": "\"Then let us go out on the next survey.\" The engineer already had a hat on.",
+ "いちばん良い点": "Best scores"
 }});
