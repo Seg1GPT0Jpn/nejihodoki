@@ -51,7 +51,7 @@
       });
     }
     mine.forEach((m, mi) => {
-      if (m.y > y) return; const v = m.v ? m.v * (m.v > 30 && y > 1922 ? rl / lin(RAIL, 1922) : 1) : rl, wl = (m.freq ? Math.min(freqWait(m.freq), 60) : wt) + (m.crowd || 0); let prev = -1; const mf = MF[m.id] = {};
+      if (m.y > y) return; const v = m.v ? m.v * (m.v > 30 && y > 1922 ? rl / lin(RAIL, 1922) : 1) * (m.dbl ? 1.15 : 1) : rl * (m.dbl ? 1.15 : 1), wl = (m.freq ? Math.min(freqWait(m.freq), 60) : wt) + (m.crowd || 0); let prev = -1; const mf = MF[m.id] = {};
       m.st.forEach((s, k) => { const p = N++; mf[s] = p; alive[s] = 1; one(nt + s, p, wl, -1); one(p, nt + s, 1.5, -1); if (prev >= 0) { from.push(prev, p); to.push(p, prev); w.push(m.km[k - 1] / v * 60 + .5, m.km[k - 1] / v * 60 + .5); tag.push(mi * 4096 + k - 1, mi * 4096 + k - 1); } prev = p; });
     });
     // 直通運転：m.thr＝[自分の 線の id]、m.tl＝[史実の 線の 番号]。同じ 駅の ホームどうしを 待たずに つなぐ
@@ -93,14 +93,18 @@
   function liveOpen(w) { return (l, k, y) => { const f = w.fate[l.i + ':' + k]; return f === undefined ? l.e[k].y <= y : f > 0 && f <= y; }; }
 
   // プレイヤーの 路線：o={ n:名前, pts:[{x,y,n?,s?}]（駅。s＝いまある 駅の 番号）, freq:1日の 本数÷18, v:平均の 速さ, km:[区間の 長さ] }
-  function build(K, w, o) {
-    const st = o.pts.map(p => {
+  // 駅の 番号：今ある 駅の そばなら その 駅。なければ 新しい 駅
+  const stops = (K, w, L) => L.map(p => {
       if (p.s !== undefined) return p.s;
       let b = -1, bd = .35; K.st.forEach(s => { const d = Math.hypot(s.x - p.x, s.y - p.y); if (d < bd && s.d <= w.y) { bd = d; b = s.i; } }); w.ps.forEach((s, i) => { const d = Math.hypot(s.x - p.x, s.y - p.y); if (d < bd) { bd = d; b = K.ns + i; } });
       if (b >= 0) return b;
       const q = { n: p.n || '', x: p.x, y: p.y, near: K.tw.map(t => [Math.hypot(t.x - p.x, t.y - p.y), t.i]).sort((a, b) => a[0] - b[0]).filter((t, i) => i < 1 || t[0] < 8).slice(0, 5), link: K.st.map(s => [Math.hypot(s.x - p.x, s.y - p.y), s.i]).filter(s => s[0] < .8) };
       w.ps.push(q); return K.ns + w.ps.length - 1;
     });
+  // 今ある 線を 直す：駅を ふやす・へらす、線路を のばす
+  function edit(K, w, id, o) { const m = w.mine.find(q => q.id === id); if (!m) return null; m.st = stops(K, w, o.pts); m.km = o.km; m.n = o.n || m.n; m.seg = m.km.map(() => 0); w.dirty = 1; w.touched = 1; return m; }
+  function build(K, w, o) {
+    const st = stops(K, w, o.pts);
     const at = s => (s < K.ns ? K.st[s] : w.ps[s - K.ns]), km = o.km || st.slice(1).map((s, i) => Math.hypot(at(s).x - at(st[i]).x, at(s).y - at(st[i]).y) * 1.12);
     const m = { id: (w.mine.length ? w.mine[w.mine.length - 1].id : 0) + 1, n: o.n || '', y: o.y || w.y, st, km, freq: o.freq || 4, v: o.v || 0, light: o.light ? 1 : 0, pax: 0, seg: km.map(() => 0) }; w.mine.push(m); w.dirty = 1; w.touched = 1; return m;
   }
@@ -178,6 +182,6 @@
   }
   const kmOpen = (K, w, y) => { const o = w ? liveOpen(w) : histOpen; let s = 0; for (const l of K.lines) l.e.forEach((e, k) => { if (o(l, k, y)) s += e.km; }); return s; };
   const save = w => JSON.stringify(w), restore = s => JSON.parse(s);
-  const api = { START, END, load, create, build, remove, step, popAt, kmOpen, histOpen, liveOpen, network, solve, access, save, restore, doomed, _hist: w => C(w).hist, price, lin, geo, PRICE, ROAD, RAIL, WAIT, TRIP };
+  const api = { START, END, load, create, build, edit, remove, step, popAt, kmOpen, histOpen, liveOpen, network, solve, access, save, restore, doomed, _hist: w => C(w).hist, price, lin, geo, PRICE, ROAD, RAIL, WAIT, TRIP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RailEngine = api;
 })(typeof self !== 'undefined' ? self : globalThis);

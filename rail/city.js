@@ -91,7 +91,7 @@ vRn=.8;
 vRn=.8; vRm=.5;
 #endif
 #ifdef CITY
-{ float g=exp2(uLv); float room=min(min((aLot.y-uTw*1.35)/${(C0 * .56).toFixed(4)},(aLot.z-uTw*8.)/${(C0 * .6).toFixed(4)}),(aLot.w-uWk)/${(C0 * .6).toFixed(4)}); float s=g*smoothstep(0.,.55,aLot.x+1.-uLv)*uFade; s=min(s,room); if(s<g*.30&&room<g*.30) s=0.; transformed*=vec3(s,s*exp2(-uLv*.22),s); }
+{ float g=exp2(uLv); float room=min(min((aLot.y-uTw*1.9)/${(C0 * .56).toFixed(4)},(aLot.z-uTw*8.)/${(C0 * .6).toFixed(4)}),(aLot.w-uWk)/${(C0 * .6).toFixed(4)}); float s=g*smoothstep(0.,.55,aLot.x+1.-uLv)*uFade; s=min(s,room); if(s<g*.30&&room<g*.30) s=0.; transformed*=vec3(s,s*exp2(-uLv*.22),s); }
 #endif
 `;
   const FS = `uniform float uNight;uniform vec3 uLeaf;varying float vGl,vMt,vRn,vRm;varying vec3 vO,vNo;

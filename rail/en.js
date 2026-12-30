@@ -903,5 +903,18 @@ KoboI18n.add({ en: {
  "汽笛が鳴った。明治5年と、同じ音だった。": "A whistle blew. It was the same sound as in 1872.",
  "まだ、先がある": "There is still more ahead",
  "「では、次の測量に出かけましょう」。技師は、もう帽子をかぶっていた。": "\"Then let us go out on the next survey.\" The engineer already had a hat on.",
- "いちばん良い点": "Best scores"
+ "いちばん良い点": "Best scores",
+ "{n}を直す": "Edit {n}",
+ "複線にする": "Double the track",
+ "線路の上をさわると新しい駅、線路の先をさわると線路がのびます。駅をさわると、その駅をなくせます。": "Tap the track to add a station, or tap beyond the end to extend the line. Tap a station to remove it.",
+ "複線にすると、すれちがいの待ち時間がなくなります。速さが1.15倍、運べる人が1.4倍になります。": "Double track means trains no longer wait to pass each other: 1.15 times the speed and 1.4 times the passengers.",
+ "新しい駅 {n}": "{n} new",
+ "なくす駅 {n}": "{n} removed",
+ "工事する": "Build it",
+ "駅は2つより少なくできません": "A line needs at least 2 stations",
+ "新しい駅を取りやめました": "The new station was cancelled",
+ "「{n}」駅をなくします。「1つ戻す」で元に戻せます": "\"{n}\" station will be removed. \"Undo one\" brings it back",
+ "1つの線の駅は、30までです": "A line can have up to 30 stations",
+ "{n}の工事が終わりました": "Work on {n} is finished",
+ "線路を直す": "Edit track"
 }});

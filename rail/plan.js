@@ -78,7 +78,9 @@
   const longest = (kd, s, k) => { let b = 0, a = -1; for (let i = 0; i < kd.length; i++) if (kd[i] === k) { if (a < 0) a = i; b = Math.max(b, s[i] - s[a]); } else a = -1; return b; };
   // 通る 点の ならび → 1本の 線路（区間ごとに 道すじを さがして、つないで、なめらかに する）
   function line(T, Q, o) {
-    const R = []; for (let i = 1; i < Q.length; i++) { const r = route(T, Q[i - 1], Q[i], o.year, o.g || 25); if (i > 1) r.shift(); R.push(...r); }
+    // 直した 線：on＝今ある 線路の 上に 足した 駅（道すじを 変えない）、w＝なくした 駅の あと（通る 所だけ のこす）、ry＝その 区間を 敷いた 年
+    const A = []; Q.forEach((q, i) => { for (const p of (i && q.w) || []) A.push({ x: p[0], y: p[1], ry: p[2] || q.ry }); if (!q.on || !i || i === Q.length - 1) A.push(q); });
+    const R = []; for (let i = 1; i < A.length; i++) { const r = route(T, A[i - 1], A[i], A[i].ry || o.ry || o.year, o.g || 25); if (i > 1) r.shift(); R.push(...r); }
     const P = smooth(R, .05, 3), v = survey(T, P, o); v.stop = Q.map(q => { let b = 0, bd = 1e9; P.forEach((p, i) => { const d = Math.hypot(p.x - q.x, p.y - q.y); if (d < bd) { bd = d; b = i; } }); return b; }); return v;
   }
   const api = { terrain, route, smooth, survey, line, GND, FILL, CUT, BRIDGE, VIA, TUN, SEA };
