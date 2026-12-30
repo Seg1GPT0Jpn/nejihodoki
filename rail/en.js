@@ -431,5 +431,14 @@ KoboI18n.add({ en: {
  "自分の線路を100kmにする": "Own 100 km of track",
  "次の時代へ、もうひとのばし。大きな町をつなぐと、町も会社も育ちます。": "One more push into the next age. Linking big towns helps both the towns and your company grow.",
  "第2章では、「会社」の「町」で宿や発電所、遊園地をつくれます。発電所があれば、電車を走らせられます。": "In Chapter 2, open \"Company\" and \"Towns\" to build inns, power stations and parks. With a power station, you can run electric trains.",
- "停車場": "Halt"
+ "停車場": "Halt",
+ "駅の名前": "Station names",
+ "好きな名前に変えられます（10文字まで）": "Choose any names you like (up to 22 letters)",
+ "もとからある駅なので、変えられません": "This station was already here, so it cannot be renamed",
+ "{n}番目の駅の名前": "Name of station {n}",
+ "おまかせ": "Auto",
+ "決める": "Save",
+ "名前が空いています": "A name is empty",
+ "「{n}」は、もうほかの駅で使っています": "\"{n}\" is already used by another station",
+ "駅名": "Names"
 }});
