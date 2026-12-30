@@ -99,15 +99,18 @@
       w.ps.push(q); return K.ns + w.ps.length - 1;
     });
     const at = s => (s < K.ns ? K.st[s] : w.ps[s - K.ns]), km = o.km || st.slice(1).map((s, i) => Math.hypot(at(s).x - at(st[i]).x, at(s).y - at(st[i]).y) * 1.12);
-    const m = { id: (w.mine.length ? w.mine[w.mine.length - 1].id : 0) + 1, n: o.n || '', y: o.y || w.y, st, km, freq: o.freq || 4, v: o.v || 0, pax: 0, seg: km.map(() => 0) }; w.mine.push(m); w.dirty = 1; w.touched = 1; return m;
+    const m = { id: (w.mine.length ? w.mine[w.mine.length - 1].id : 0) + 1, n: o.n || '', y: o.y || w.y, st, km, freq: o.freq || 4, v: o.v || 0, light: o.light ? 1 : 0, pax: 0, seg: km.map(() => 0) }; w.mine.push(m); w.dirty = 1; w.touched = 1; return m;
   }
   function remove(w, id) { w.mine = w.mine.filter(m => m.id !== id); w.dirty = 1; }
 
   const segD = (q, [a, b]) => { const dx = b.x - a.x, dy = b.y - a.y, u = Math.min(1, Math.max(0, ((q.x - a.x) * dx + (q.y - a.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(a.x + dx * u - q.x, a.y + dy * u - q.y); };
+  const covered = (K, w, y) => { const at = i => (i < K.ns ? K.st[i] : w.ps[i - K.ns]), tracks = w.mine.filter(m => m.y <= y && !m.light).map(m => m.km.map((_, k) => [at(m.st[k]), at(m.st[k + 1])])); return q => tracks.some(T => T.some(z => segD(q, z) < 2.4)); };
+  // これから 開業する はずの 路線の うち、もう 役目が はたされて いる もの（この先 生まれない 見こみ）
+  function doomed(K, w, y) { const has = covered(K, w, y), o = []; for (const l of K.lines) { let all = 0, cov = 0, f = 9999; l.e.forEach((e, k) => { if (e.y <= y || w.fate[l.i + ':' + k] !== undefined) return; all += e.km; f = Math.min(f, e.y); if (has(K.st[e.a]) && has(K.st[e.b])) cov += e.km; }); if (all >= 3 && cov / all > .68) o.push({ l: l.i, y: Math.floor(f), km: Math.round(all) }); } return o; }
   // ほかの 会社の 決心：開業の 年が きた 区間を、路線ごとに まとめて 見る
   function decide(K, w, y0, y1) {
     if (!w.touched) return; const c = C(w);
-    const at = i => (i < K.ns ? K.st[i] : w.ps[i - K.ns]), tracks = w.mine.filter(m => m.y <= y1).map(m => m.km.map((_, k) => [at(m.st[k]), at(m.st[k + 1])]));
+    const has = covered(K, w, y1);
     for (const l of K.lines) {
       const ks = []; l.e.forEach((e, k) => { const key = l.i + ':' + k; if (w.fate[key] === undefined && e.y > y0 && e.y <= y1) ks.push(k); else if (w.fate[key] < 0 && -w.fate[key] > y0 && -w.fate[key] <= y1) { w.fate[key] = y1; w.dirty = 1; } });
       if (!ks.length) continue;
@@ -115,7 +118,6 @@
       const T = c.P && c.P.M ? c.P.M : null, seen = new Set();
       for (const k of ks) {
         const e = l.e[k], a = K.st[e.a], b = K.st[e.b]; all += e.km;
-        const has = q => tracks.some(T => T.some(z => segD(q, z) < 2.4));
         if (has(a) && has(b)) { cov += e.km; done.push(k); }
         for (const t of [a.t, b.t]) if (t >= 0 && !seen.has(t)) { seen.add(t); pn += w.pop[t]; pb += popAt(K, t, y1); }
       }
@@ -159,6 +161,6 @@
   }
   const kmOpen = (K, w, y) => { const o = w ? liveOpen(w) : histOpen; let s = 0; for (const l of K.lines) l.e.forEach((e, k) => { if (o(l, k, y)) s += e.km; }); return s; };
   const save = w => JSON.stringify(w), restore = s => JSON.parse(s);
-  const api = { START, END, load, create, build, remove, step, popAt, kmOpen, histOpen, liveOpen, network, solve, access, save, restore, _hist: w => C(w).hist, price, lin, geo, PRICE, ROAD, RAIL, WAIT, TRIP };
+  const api = { START, END, load, create, build, remove, step, popAt, kmOpen, histOpen, liveOpen, network, solve, access, save, restore, doomed, _hist: w => C(w).hist, price, lin, geo, PRICE, ROAD, RAIL, WAIT, TRIP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RailEngine = api;
 })(typeof self !== 'undefined' ? self : globalThis);

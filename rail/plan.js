@@ -72,8 +72,8 @@
     let mg = 0, minR = 99, sea = 0, seaMax = 0;
     for (let i = 1; i < n; i++) { mg = Math.max(mg, Math.abs(best.z[i] - best.z[i - 1]) / Math.max(.001, s[i] - s[i - 1])); sea = wat[i] === 2 ? sea + s[i] - s[i - 1] : 0; seaMax = Math.max(seaMax, sea); }
     for (let i = 4; i < n - 4; i++) { const a = P[i - 4], b = P[i], c = P[i + 4], A = Math.hypot(b.x - a.x, b.y - a.y), B = Math.hypot(c.x - b.x, c.y - b.y), E = Math.hypot(c.x - a.x, c.y - a.y), ar = Math.abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)); if (ar > 1e-7) minR = Math.min(minR, A * B * E / (2 * ar)); }
-    const early = clamp(1 + (1888 - yr) / 10, 1, 2.6), cost = best.c * (o.price || 1) * early * (o.dbl ? 1.65 : 1), hard = best.m[TUN] * 5 + best.m[BRIDGE] * 6 + best.m[VIA] * 2 + best.m[SEA] * 3;
-    return { pts: P, s, h, z: best.z, kind: best.kd, m: best.m, km: S, cost, grade: mg, minR, months: Math.round(3 + S * .55 + hard * 1.4), bad: seaMax > 4 ? 'sea' : best.m[TUN] > 0 && yr < 1884 && longest(best.kd, s, TUN) > 1.4 ? 'tunnel' : minR < .12 ? 'curve' : S < .4 ? 'short' : '' };
+    const early = o.basha ? .2 : o.own ? clamp(1 + (1888 - yr) / 16, 1, 1.7) * .92 : clamp(1 + (1888 - yr) / 10, 1, 2.6), cost = best.c * (o.price || 1) * early * (o.dbl ? 1.65 : 1), hard = best.m[TUN] * 5 + best.m[BRIDGE] * 6 + best.m[VIA] * 2 + best.m[SEA] * 3;
+    return { pts: P, s, h, z: best.z, kind: best.kd, m: best.m, km: S, cost, grade: mg, minR, months: Math.round((3 + S * .55 + hard * 1.4) * (o.basha ? .55 : 1)), bad: seaMax > 4 ? 'sea' : best.m[TUN] > 0 && o.basha ? 'basha' : best.m[TUN] > 0 && yr < 1884 && longest(best.kd, s, TUN) > 1.4 ? 'tunnel' : minR < .12 ? 'curve' : S < .4 ? 'short' : '' };
   }
   const longest = (kd, s, k) => { let b = 0, a = -1; for (let i = 0; i < kd.length; i++) if (kd[i] === k) { if (a < 0) a = i; b = Math.max(b, s[i] - s[a]); } else a = -1; return b; };
   // 通る 点の ならび → 1本の 線路（区間ごとに 道すじを さがして、つないで、なめらかに する）

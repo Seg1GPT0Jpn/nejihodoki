@@ -1,22 +1,17 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex"><title>もうひとつの首都圏（作りかけ）</title>
-<style>
-:root{--ink:#2b2a26;--pap:#f6eedb;--line:#c9b68e;--red:#b8412c;--blue:#2f6d94}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#cfdde2;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP","Noto Serif JP",serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none}
-canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
-.card{background:linear-gradient(#fbf5e6,#f1e6cc);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 10px #0004,inset 0 0 0 2px #fff6}
-#top{position:absolute;left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));padding:7px 12px;display:flex;gap:10px;align-items:center}#yr{font-size:21px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}#yr small{display:block;font-size:11px;font-weight:400;opacity:.75}
-button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;background:linear-gradient(#fffaf0,#eadcbc);min-width:44px;min-height:44px;padding:4px 12px;cursor:pointer}button:active{transform:translateY(1px)}button.on{background:linear-gradient(#c95a40,#a83a27);color:#fff;border-color:#8a2c1c}button.pri{background:linear-gradient(#c95a40,#a83a27);color:#fff;border-color:#8a2c1c;font-weight:700}button:disabled{opacity:.45}button:focus-visible{outline:3px solid #2f6d94;outline-offset:2px}
-.sp{display:flex;gap:4px}.sp button{padding:0;font-family:sans-serif}
-#tools{position:absolute;right:calc(8px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px}#tools button{width:52px;height:52px;padding:0;font-size:12px;line-height:1.15;box-shadow:0 2px 8px #0003}#tools b{display:block;font-size:19px;line-height:1.1}
-#dock{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(620px,calc(100% - 16px));padding:10px 12px}#dock[hidden]{display:none}#dock .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#dock p{margin:0 0 8px;font-size:14px;line-height:1.5}#prof{width:100%;height:84px;display:block;border-radius:6px;background:#e9f0ee;margin-bottom:8px}#dock .v{font-size:13px;margin-right:auto;line-height:1.45}#dock .v b{font-size:18px}#dock .bad{color:#a3271a;font-weight:700}
-#lab{position:absolute;inset:0;pointer-events:none;overflow:hidden}#lab span{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;text-shadow:0 0 3px #fffbe9,0 0 3px #fffbe9,0 0 5px #fffbe9;will-change:transform}#lab .t{font-weight:700;letter-spacing:.12em}#lab .s{font:700 11px sans-serif;background:#fffdf4;border:1.5px solid #333;border-radius:3px;padding:0 4px;text-shadow:none}#lab .m{border-color:#a83a27;color:#a83a27}#lab .p{width:30px;height:30px;margin:-15px;border-radius:50%;background:#b8412c;border:3px solid #fff;box-shadow:0 2px 6px #0007;color:#fff;font:700 13px/24px sans-serif;text-align:center;text-shadow:none;pointer-events:auto}
-#load{position:absolute;inset:0;display:grid;place-items:center;background:#f3ead4;font-size:18px;transition:opacity .6s}#msg{position:absolute;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);padding:9px 16px;font-size:14px;max-width:88%;opacity:0;transition:opacity .3s;pointer-events:none}#msg.on{opacity:1}
-#leg{position:absolute;left:calc(8px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));font-size:10px;opacity:.7;text-shadow:0 0 3px #fff}
-@media(max-width:374px){#tools{top:calc(76px + env(safe-area-inset-top))}}
-</style></head><body>
-<canvas id="c" tabindex="0" aria-label="首都圏の立体地図"></canvas><div id="lab"></div>
-<div id="top" class="card"><div id="yr"></div><div class="sp" role="group" aria-label="時間の速さ"><button data-v="0" aria-label="止める">❚❚</button><button data-v="1" aria-label="ふつう">▶</button><button data-v="4" aria-label="速い">▶▶</button><button data-v="16" aria-label="とても速い">▶▶▶</button></div></div>
-<div id="tools"><button id="bLay"><b>🛤</b>線路</button><button id="bRide"><b>🚂</b>乗る</button><button id="bAll"><b>🗾</b>全体</button><button id="bDay"><b>☀</b>昼夜</button></div>
-<div id="dock" class="card" hidden></div><div id="msg" class="card" role="status"></div><div id="leg">地形・水系：国土地理院のデータを加工</div><div id="load">測量図をひろげています…</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="engine.js"></script><script src="plan.js"></script><script src="view.js"></script><script src="app.js"></script>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no"><title>もうひとつの首都圏</title>
+<meta name="theme-color" content="#efe3c6"><meta name="description" content="明治5年の横浜から始まる、鉄道と町の歴史改変シミュレーション。何もしなければ史実の首都圏に着く。あなたの線路で、もうひとつの歴史を。">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><link rel="icon" href="../favicon-32.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="../common/theme.css"><link rel="stylesheet" href="../common/ui.css"><link rel="stylesheet" href="rail.css">
+<script src="../common/i18n.js"></script><script src="en.js"></script><script src="../common/games.js"></script><script src="../common/platform.js"></script><script src="../common/audio.js"></script><script src="../common/tunes.js" data-tune="rail"></script><script src="../common/ui.js"></script>
+</head><body>
+<canvas id="c" tabindex="0" data-i18n-attr="aria-label" aria-label="首都圏の立体地図"></canvas><div id="lab"></div>
+<div id="hud" hidden>
+<div id="top" class="card"><div id="yr"></div><div class="sp" role="group" data-i18n-attr="aria-label" aria-label="時間の速さ"><button data-v="0" data-i18n-attr="aria-label" aria-label="止める">❚❚</button><button data-v="1" data-i18n-attr="aria-label" aria-label="ふつう">▶</button><button data-v="3" data-i18n-attr="aria-label" aria-label="速い">▶▶</button><button data-v="8" data-i18n-attr="aria-label" aria-label="とても速い">▶▶▶</button></div></div>
+<button id="purse" class="card"><span id="cash"></span><span id="rep"></span></button><button id="goal" class="card"></button>
+<div id="tools"><button id="bLay"><b>🛤️</b><span data-i18n>線路</span></button><button id="bCo"><b>🏢</b><span data-i18n>会社</span></button><button id="bRide"><b>🚂</b><span data-i18n>乗る</span></button><button id="bAll"><b>🗾</b><span data-i18n>全体</span></button><button id="bMenu"><b>☰</b><span data-i18n>メニュー</span></button></div>
+<div id="paper" class="card" role="status"></div></div>
+<div id="dock" class="card" hidden></div><div id="sheet" class="card" hidden></div><div id="msg" class="card" role="status"></div><div id="leg"></div>
+<div id="talk" hidden></div><div id="title" hidden></div><div id="load"><span data-i18n>測量図をひろげています…</span></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="data/old.js"></script><script src="engine.js"></script><script src="plan.js"></script><script src="company.js"></script><script src="view.js"></script><script src="people.js"></script><script src="../common/game.js"></script><script src="app.js"></script>
 </body></html>
