@@ -1461,6 +1461,30 @@
       },
       sync: { 'kusoge.rail.best': 'max', 'kusoge.rail.best2': 'max', 'kusoge.rail.best3': 'max', 'kusoge.rail.best4': 'max', 'kusoge.rail.best5': 'max', 'kusoge.rail.best6': 'max', 'kusoge.rail.works': 'max', 'kusoge.rail.lines': 'max', 'kusoge.rail.titles': 'mapMax', 'kusoge.rail.save': 'newest', 'kusoge.rail.save2': 'newest', 'kusoge.rail.save3': 'newest', 'kusoge.rail.save4': 'newest', 'kusoge.rail.save5': 'newest', 'kusoge.rail.save6': 'newest' },
     },
+    {
+      id: 'fujisawa', order: 47, path: 'fujisawa/', added: '2026-12-31',
+      title: { ja: 'ふじさわ散歩', en: 'Fujisawa Walk' },
+      short: { ja: 'ふじさわ散歩', en: 'Fujisawa Walk' },
+      desc: { ja: 'ほんものの大きさの藤沢と江の島を、歩いて、自転車で、時刻表どおりの電車で。駅と名所のスタンプを集め、町の人のお願いをかなえる3D散歩。時間切れも失敗もありません。', en: 'Explore a life-size Fujisawa and Enoshima on foot, by bicycle and on trains that keep a timetable. Collect stamps and help the townspeople, with no time limits and no way to fail.' },
+      label: { ja: '3D散歩', en: '3D stroll' },
+      genres: ['simulation'], tags: ['3d', 'stages'],
+      keywords: { ja: ['藤沢', '江の島', '湘南', '散歩', '電車', '江ノ電', '小田急', '自転車', '地図', 'スタンプ', '写真'], en: ['fujisawa', 'enoshima', 'shonan', 'walk', 'train', 'bicycle', 'map', 'stamps', 'photo'] },
+      icon: 'img/icons/fujisawa.svg', iconSvg: '<svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" fill="#8fd0ee"/><circle cx="55" cy="16" r="7" fill="#ffd166"/><path d="M0 44Q18 26 40 40T72 38V72H0z" fill="#4f9a62"/><path d="M0 52q9 -5 18 0t18 0t18 0t18 0V72H0z" fill="#1f7fb8"/><path d="M29 41L32 14H37L40 41z" fill="#fffaf0" stroke="#10283a" stroke-width="2"/><rect x="27" y="9" width="15" height="7" rx="2" fill="#ff8a3c" stroke="#10283a" stroke-width="2"/><g fill="none" stroke="#10283a" stroke-width="2.6"><circle cx="20" cy="58" r="7"/><circle cx="44" cy="58" r="7"/><path d="M20 58L27 47H40L44 58M27 47L32 58H20M40 47L38 42H43"/></g></svg>', iconBg: '#8fd0ee',
+      thumb: 'img/thumbs/fujisawa.webp', thumb2x: 'img/thumbs/fujisawa@2x.webp',
+      tech: '3d',
+      flags: { ranking: true, achievements: true, daily: false, versus: false, pause: true, stages: false },
+      versus: null,
+      score: { unit: { ja: '点', en: 'pts' }, fmt: { ja: '{n} 点', en: '{n} pts' }, order: 'desc', cap: 1000, maxRate: null },
+      rankSource: { key: 'kusoge.fujisawa.pts', paths: null, offset: 0 },
+      record: { key: 'kusoge.fujisawa.pts', paths: null, min: 1, tpl: { ja: '手帳 {n} 点', en: 'Notebook: {n} pts' } },
+      keys: {
+        'kusoge.fujisawa.pts': '手帳の点（数値の文字列。スタンプとお願いから計算）',
+        'kusoge.fujisawa.save': '手帳と続き { v:1, s:{ 場所:1か2 }, r:{ お願い:1 }, cur, x, z, clock, dist, bk, tr, ph, fit, way }',
+        'kusoge.fujisawa.gfx': 'この端末の画質（h か l。同期しない）',
+        'kusoge.fujisawa.seen': '一度始めたか（この端末だけ）',
+      },
+      sync: { 'kusoge.fujisawa.pts': 'max', 'kusoge.fujisawa.save': 'newest' },
+    },
   ];
 
   // ゲームごとの実績（P3-3。形と条件の書き方は common/achievements.js の先頭）。各ゲームの .first は achievements.js が足す。
@@ -2337,6 +2361,16 @@
       { id: 'rail.buy50', tier: 3, icon: 'trophy', title: { ja: '首都圏の大家さん', en: 'Landlord of the Rails' }, desc: { ja: '1つの歴史で、史実の路線を50本買い取る', en: 'Buy 50 real lines in one history' }, when: { rec: { key: 'kusoge.rail.lines' }, gte: 50 } },
       { id: 'rail.t5', tier: 2, icon: 'star', title: { ja: 'いくつもの首都圏', en: 'Many Capitals' }, desc: { ja: '称号と条件を、合わせて5個集める', en: 'Collect 5 titles and special rules' }, when: { rec: { key: 'kusoge.rail.titles', measure: 'count' }, gte: 5 } },
       { id: 'rail.t20', tier: 4, icon: 'trophy', title: { ja: '歴史の編集者', en: 'Editor of History' }, desc: { ja: '称号と条件を、合わせて20個集める', en: 'Collect 20 titles and special rules' }, when: { rec: { key: 'kusoge.rail.titles', measure: 'count' }, gte: 20 } },
+    ],
+    fujisawa: [
+      { id: 'fujisawa.p5', tier: 1, icon: 'check', title: { ja: '散歩のはじまり', en: 'First Steps' }, desc: { ja: '手帳を5点にする', en: 'Reach 5 notebook points' }, when: { rec: { key: 'kusoge.fujisawa.pts' }, gte: 5 } },
+      { id: 'fujisawa.p20', tier: 1, icon: 'check', title: { ja: 'ご近所さん', en: 'Neighbour' }, desc: { ja: '手帳を20点にする', en: 'Reach 20 notebook points' }, when: { rec: { key: 'kusoge.fujisawa.pts' }, gte: 20 } },
+      { id: 'fujisawa.p50', tier: 2, icon: 'star', title: { ja: '寄り道の名人', en: 'Master of Detours' }, desc: { ja: '手帳を50点にする', en: 'Reach 50 notebook points' }, when: { rec: { key: 'kusoge.fujisawa.pts' }, gte: 50 } },
+      { id: 'fujisawa.p90', tier: 2, icon: 'star', title: { ja: '沿線の旅人', en: 'Rider of the Lines' }, desc: { ja: '手帳を90点にする', en: 'Reach 90 notebook points' }, when: { rec: { key: 'kusoge.fujisawa.pts' }, gte: 90 } },
+      { id: 'fujisawa.p140', tier: 3, icon: 'star', title: { ja: '湘南の案内役', en: 'Shonan Guide' }, desc: { ja: '手帳を140点にする', en: 'Reach 140 notebook points' }, when: { rec: { key: 'kusoge.fujisawa.pts' }, gte: 140 } },
+      { id: 'fujisawa.p200', tier: 3, icon: 'trophy', title: { ja: '歩く地図帳', en: 'Walking Atlas' }, desc: { ja: '手帳を200点にする', en: 'Reach 200 notebook points' }, when: { rec: { key: 'kusoge.fujisawa.pts' }, gte: 200 } },
+      { id: 'fujisawa.p270', tier: 4, icon: 'trophy', title: { ja: 'ふじさわ博士', en: 'Doctor of Fujisawa' }, desc: { ja: '手帳を270点にする', en: 'Reach 270 notebook points' }, when: { rec: { key: 'kusoge.fujisawa.pts' }, gte: 270 } },
+      { id: 'fujisawa.p400', tier: 4, icon: 'trophy', title: { ja: 'ぜんぶ、自分の足で', en: 'All Under Your Own Power' }, desc: { ja: '手帳を400点にする', en: 'Reach 400 notebook points' }, when: { rec: { key: 'kusoge.fujisawa.pts' }, gte: 400 } },
     ],
     headkick: [
       { id: 'headkick.league1', tier: 1, icon: 'check', title: { ja: 'はじめてのリーグ戦', en: 'First League Win' }, desc: { ja: 'リーグ戦で勝つ', en: 'Win a league match' }, when: { rec: { key: 'kusoge.headkick.save', path: 'm.st.lw' }, gte: 1 } },

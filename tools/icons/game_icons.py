@@ -543,6 +543,18 @@ def rail(s):
     s.box(.02,-.42,.05,.86,.07,.24,.03,RD)
     for x in(-.52,-.06,.42,.74): s.cap((x,-.48,.27),(x,-.48,.33),.185,RD); s.cap((x,-.48,.33),(x,-.48,.35),.07,GOLD)
     for x,y,r in((-.44,.74,.17),(-.18,.90,.21),(.14,.98,.19)): s.ball(x,y,-.05,r,WH)
+@scene
+def fujisawa(s):
+    s.bg('#7fcdf0','#2f8fcf',1,.3,.5); WT='#ffffff'; OR='#ff8a3c'; BK='#26323c'
+    s.box(0,-1.02,.3,1.6,.22,.9,.05,'#1f8fc4')
+    s.ball(.42,-1.02,-.02,.60,'#4fa564'); 
+    for x,y,r in((.02,-.52,.17),(.82,-.56,.19),(.22,-.42,.14)): s.ball(x,y,.12,r,'#3c8f50')
+    s.cap((.46,-.45,.02),(.46,.42,.02),.115,WT); s.box(.46,.50,.02,.20,.035,.20,.02,BK); s.cap((.46,.56,.02),(.46,.72,.02),.13,'glow:#fff0b8@1.3'); s.ball(.46,.86,.02,.15,OR)
+    for y in(-.18,.14): s.cap((.46,y,.02),(.46,y+.07,.02),.122,OR)
+    a,b,c,d,e=(-.58,-.52,.62),(.14,-.52,.62),(-.37,-.06,.62),(-.25,-.52,.62),(.02,-.04,.62)
+    for x,y,_ in(a,b): s.tube([(x+.25*math.cos(t),y+.25*math.sin(t),.62) for t in np.linspace(0,2*pi,30)],.042,BK); s.ball(x,y,.62,.05,STEEL)
+    for p,q in((a,c),(a,d),(c,d),(c,e),(d,e),(e,b)): s.cap(p,q,.034,OR)
+    s.cap(c,(-.40,.06,.62),.026,STEEL); s.cap((-.49,.09,.62),(-.32,.09,.62),.045,BK); s.cap(e,(-.02,.14,.62),.026,STEEL); s.cap((-.02,.14,.50),(-.02,.14,.74),.030,BK); s.box(.17,.04,.62,.12,.09,.12,.02,'#c08a4e')
 def render(n,N,spp):
     s=Sc(n); S[n](s); f=s.write(); o='%s/%s.ppm'%(W,n); r=subprocess.run(['nice','-n','19',D+'/game-icons',f,str(N),str(spp)],stdout=open(o,'wb')); 
     if r.returncode: raise SystemExit('%s failed %d'%(n,r.returncode))

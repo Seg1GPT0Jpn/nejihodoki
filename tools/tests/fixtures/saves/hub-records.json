@@ -1,6 +1,6 @@
 { "page": "hub", "desc": "ハブの各カードに、保存されている自己ベストが出る（refreshRecords）",
   "storage": {
-    "nejihodoki3d.maxLevel": 12, "kusoge.blocks.best": "4321", "kusoge.drop.best": "8800", "kusoge.raft.best": "23", "kusoge.rail.best": "64",
+    "nejihodoki3d.maxLevel": 12, "kusoge.blocks.best": "4321", "kusoge.drop.best": "8800", "kusoge.raft.best": "23", "kusoge.rail.best": "64", "kusoge.fujisawa.pts": "7",
     "kusoge.n59049.best": "12000", "kusoge.water.save": { "level": 5, "best": 9, "stars": {} }, "kusoge.parking.save": { "level": 6, "best": 8, "stars": {} },
     "kusoge.gates.save": { "v": 2, "best": 14, "stage": 15, "coins": 0, "mat": 0, "exp": 0, "bld": {}, "heroes": {}, "sel": [], "runs": 1 },
     "kusoge.hole.save": { "best": { "matchRank": 1, "matchPts": 520, "soloPct": 64.5, "soloStars": 2, "maxSize": 9 }, "coins": 300 },

@@ -16,6 +16,7 @@ const B = {
   neji: () => ({ 'nejihodoki3d.level': 1, 'nejihodoki3d.maxLevel': ENDLESS + 1, 'nejihodoki3d.stars': map(fill(ENDLESS, i => i + 1), 3), 'nejihodoki3d.daily': map(fill(14, i => DAY + i), 3), 'nejihodoki3d.tutorial': true, 'nejihodoki3d.seenHelp': true }),
   blocks: () => ({ best: 200000, howto: 1, tutorial: 1, x: { v: 1, s: fill(q('blocks/engine.js').STAGE_N, 3), ta: 50000 } }),
   drop: () => ({ best: 300000, seen: 1, tut: 1, x: { v: 1, s: fill(q('drop/engine.js').STAGE_N, 3), sp: 60000 } }),
+  fujisawa: () => ({ pts: 400, seen: 1, save: { v: 1, s: {}, r: map(q('fujisawa/walk.js').REQ.map(a => a.id), 1), cur: null, way: 300, dist: 0, bk: 0, tr: 0, ph: 0, fit: 0 } }),
   rail: () => ({ best: 100, best2: 100, best3: 100, best4: 100, best5: 100, best6: 100, works: 21, lines: 100, titles: Object.fromEntries(require('../rail/titles.js').T.map(t => [t.id, 1])) }),
   raft: () => ({ best: 101, seen3: 1, save: raftRun(), x: { v: 1, s: fill(q('raft/engine.js').VOYAGES.length, 3) } }),
   gates: () => { const E = q('gates/engine.js'), H = ['ren', 'mina', 'bulk', 'shizuku', 'gou', 'sora', 'kai']; return {

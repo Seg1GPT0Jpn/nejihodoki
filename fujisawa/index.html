@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no"><title>ふじさわ散歩</title>
+<meta name="theme-color" content="#1f7fb8"><meta name="description" content="ほんものの大きさの藤沢を、歩いて、自転車で、時刻表どおりの電車で。駅と名所のスタンプを集め、町のお願いをかなえる3D散歩。">
+<link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><link rel="icon" href="../favicon-32.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="../common/theme.css"><link rel="stylesheet" href="../common/ui.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap"><link rel="stylesheet" href="fujisawa.css"><link rel="modulepreload" href="three.js">
+<script src="../common/i18n.js"></script><script src="en.js"></script><script src="../common/games.js"></script><script src="../common/platform.js"></script><script src="../common/game.js"></script><script src="../common/audio.js"></script><script src="../common/tunes.js" data-tune="resort"></script><script src="../common/ui.js"></script><script src="../common/howto.js"></script>
+</head><body class="front">
+<canvas id="c" tabindex="0" data-i18n-attr="aria-label" aria-label="藤沢市の3Dの町"></canvas>
+
+
+<div class="hud" id="areaBox"><div class="city" id="aCity"></div><div class="name" id="aName">—</div><div class="en" id="aEn"></div><div class="near" id="aNear" hidden></div><div class="scale" id="aScale"></div></div>
+<div class="hud" id="mini"><canvas id="miniCv" width="340" height="340"></canvas><div class="n">N</div></div>
+<div class="hud" id="trainBox" hidden><div class="band" id="tBand"></div><div class="row"><b id="tLine">江ノ電</b><span id="tDest">鎌倉方面</span></div><div class="next"><span id="tLbl">次は</span><b id="tNext">—</b><i id="tNextEn"></i></div><div class="spd" id="tSpd"></div></div>
+<div class="hud" id="stBox" hidden><div class="band" id="sBand"></div><div class="row"><b id="sName">駅</b><span data-i18n>次の電車</span></div><div id="sRows" class="srows"></div></div>
+<div id="waitBar" hidden><button class="btn" id="bWait" type="button" data-i18n>次の電車まで時間を進める</button></div>
+<div class="hud" id="toast"></div>
+<button class="btn" id="act" type="button" hidden data-i18n>E 乗る</button>
+<div id="rideBar" hidden><button class="btn" id="bView" type="button" data-i18n>前面展望</button><button class="btn" id="bFF" type="button" data-i18n>早送り ×6</button></div>
+<div class="hud" id="bar">
+  <button class="btn" id="bBook" type="button">📔<span data-i18n>手帳</span></button>
+  <button class="btn" id="bMap" type="button">🗺️<span data-i18n>地図</span></button>
+  <button class="btn" id="bBike" type="button">🚲<span data-i18n>自転車</span></button>
+  <button class="btn" id="bCam" type="button">📷<span data-i18n>写真</span></button>
+  <button class="btn" id="bFly" type="button">🕊️<span data-i18n>空</span></button>
+  <button class="btn" id="bMenu" type="button">☰<span data-i18n>メニュー</span></button>
+</div>
+<button id="want" type="button" hidden></button>
+<div id="pop" role="status"></div>
+<div id="cam" hidden><div class="hint" id="cHint"></div><div class="row"><button class="btn" id="cBack" type="button" data-i18n>もどる</button><button class="btn" id="cShot" type="button" data-i18n-attr="aria-label" aria-label="写真をとる">📷</button></div></div>
+<div id="pic" hidden></div><div id="flash"></div>
+<div id="book" hidden></div>
+<div id="front"><h1 data-i18n>ふじさわ散歩</h1><p data-i18n>ほんものの大きさの藤沢を、歩いて、こいで、電車に乗って。</p>
+  <div id="loading"><div class="wave"><i></i></div><div class="msg" data-i18n>地図データを受信中…</div><small data-i18n>はじめに約20MBを読みこみます。Wi-Fiがおすすめです</small></div><div class="row" id="fRow"><a class="btn" style="text-decoration:none;display:flex;align-items:center" href="../" data-i18n>ホームへ</a></div>
+  <p class="cr" data-i18n>地図 © OpenStreetMap contributors（ODbL）／標高・空中写真・建物 地理院タイル（国土地理院）／建物 3D都市モデル PLATEAU（国土交通省）。駅の中や店の細かな配置には、推定がふくまれます。</p></div>
+<div id="touchBtns" hidden>
+  <button class="btn" id="tJump" type="button" data-i18n>ジャンプ</button>
+  <button class="btn" id="tDash" type="button" data-i18n>ダッシュ</button>
+  <button class="btn" id="tDown" type="button" hidden data-i18n>下降</button>
+</div>
+<div id="joy" hidden><i></i></div>
+<div id="mapOv" hidden>
+  <div class="head"><span data-i18n>神奈川県マップ：ドラッグで動かす・ピンチで拡大・タップでワープ</span><span style="font-size:11px;font-weight:500;opacity:.75">© OpenStreetMap contributors／国土地理院</span><button class="btn" id="bClose" type="button" data-i18n>閉じる</button></div>
+  <canvas id="mapCv"></canvas>
+  <div id="chips"></div>
+</div>
+<script src="walk.js"></script><script src="app.js"></script>
+</body></html>

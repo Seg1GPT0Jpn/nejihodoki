@@ -219,7 +219,7 @@ async function runCases(T, opt = {}) {
     await check(g, 'own write (cloud.js submitScores)', W, () => fsSet(T, `kusogeRanks/${A.uid}`, ok(), A));
     await check(g, 'own write, guest (anonymous) with nickname', W, () => fsSet(T, `kusogeRanks/${B.uid}`, { name: 'ゲスト', scores: {}, updatedAt: Date.now() }, B));
     // 旧ランキングは、前からあるゲームだけ（legacyGames()）。新しいゲーム（shmup・fishing 以降）は入れない。
-    const NEW_AFTER_LEGACY = ['shmup', 'fishing', 'mahjong', 'chess', 'igo', 'akin', 'werewolf', 'wordwolf', 'puff', 'sports', 'galaxy', 'invade', 'headkick', 'diamond', 'highbar', 'rail'];
+    const NEW_AFTER_LEGACY = ['shmup', 'fishing', 'mahjong', 'chess', 'igo', 'akin', 'werewolf', 'wordwolf', 'puff', 'sports', 'galaxy', 'invade', 'headkick', 'diamond', 'highbar', 'rail', 'fujisawa'];
     const LEGACY_CAPS = Object.fromEntries(Object.entries(CAPS).filter(([k]) => !NEW_AFTER_LEGACY.includes(k)));
     await check(g, 'own write, every legacy game at its cap', W, () => fsSet(T, `kusogeRanks/${A.uid}`, { name: 'cap', scores: Object.assign({}, LEGACY_CAPS), updatedAt: Date.now() }, A));
     await check(g, 'own write, a game added after the legacy period is refused', 'deny', () => fsSet(T, `kusogeRanks/${A.uid}`, { name: 'cap', scores: { shmup: 1 }, updatedAt: Date.now() }, A));

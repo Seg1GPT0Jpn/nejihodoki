@@ -84,6 +84,11 @@
       [BG(NAVY, PLANE(22, 24) + C(20, 24, 3, '#ff5a4c') + C(46, 10, 4, '#ff9ad0') + C(52, 30, 4, '#ff9ad0') + C(38, 40, 4, '#ff9ad0')), 'あたるのは、まん中の赤い芯だけ', 'つばさに弾がかすると、点がふえます', 'Only the red core can be hit', 'Letting shots graze your wings scores more'],
       [BG(NAVY, C(32, 24, 17, '#ffc933', 'opacity=".35"') + C(32, 24, 10, '#ffe27a') + T(32, 29, 14, 'B', '#7a4a00')), 'あぶない時は「ボム」', '画面の弾をまとめて消します', 'In trouble? Use a bomb', 'It wipes every shot off the screen'],
     ],
+    fujisawa: [
+      [BG('#cfeaf6', R(30, 6, 5, 40, 2, '#ffb347', 'opacity=".7"') + C(16, 22, 5, '#ff8a3c') + R(12, 27, 8, 12, 3, '#1fa39a') + LN('M14 39L12 46M18 39L20 46', '#2b3e5e', 3)), '光の柱へ、歩いてみる', 'お願いの行き先が、光の柱でわかります', 'Walk to the pillar of light', 'It marks where a request will take you'],
+      [BG('#e6f1f7', R(10, 16, 44, 20, 4, '#1e64c8') + R(15, 20, 10, 8, 1, '#fff') + R(28, 20, 10, 8, 1, '#fff') + R(41, 20, 8, 8, 1, '#fff') + C(18, 38, 3, '#10283a') + C(46, 38, 3, '#10283a')), '電車は時刻表どおり', '止まっている電車のそばで「乗る」', 'Trains keep a timetable', 'Board one while it stands at the platform'],
+      [BG('#fffaf0', C(22, 24, 13, '#c8452f') + C(22, 24, 10, '#fffdf6') + T(22, 28, 10, '駅', '#c8452f') + C(46, 26, 10, '#f0b323') + ST(46, 26, 6)), '自分で来ると、金のスタンプ', 'ワープでもおせます。あとから金にもできます', 'Get there yourself for a gold stamp', 'Warping counts too, and can turn gold later'],
+    ],
     rail: [
       [BG('#dfe8cf', LN('M6 46Q24 20 58 24', '#a83a27', 4) + C(8, 45, 6, '#a83a27') + C(57, 24, 6, '#a83a27')), '駅にしたい所を順にさわる', '坂や川をよけて、道すじを引きます', 'Tap places for your stations', 'The route finds its way around hills and rivers'],
       [BG('#f0dfb8', R(14, 26, 28, 12, 4, '#23303a') + R(38, 18, 12, 20, 2, '#a83a27') + C(22, 41, 5, '#a83a27') + C(36, 41, 5, '#a83a27')), '人と荷物を運んで、会社を育てる', '町と町、荷物と港をつなぎます', 'Carry people and cargo to grow', 'Join towns to towns, and goods to the port'],

@@ -49,6 +49,7 @@ const RECIPES = {
   invade: [{ query: '?debug', eval: 'window.__invade && __invade.thumbScene()' }],
   headkick: [{ query: '?debug', eval: 'window.__headkick && __headkick.thumbScene()' }],
   diamond: [{ query: '?debug', eval: 'window.__diamond && __diamond.thumbScene()' }],
+  fujisawa: [{ query: '?debug', eval: 'new Promise(r => { const i = setInterval(() => { if (!window.__fuji) return; clearInterval(i); __fuji.thumb(); setTimeout(() => { __fuji.hold = true; r(true); }, 9000); }, 200); })' }],
   rail: [{ query: '?debug', eval: 'window.__rail && __rail.thumbScene()' }],
   highbar: [{ query: '?debug', eval: 'window.__highbar && __highbar.thumbScene()' }],
   chess: [{ query: '?debug', eval: 'window.__chess && __chess.thumbScene()' }],

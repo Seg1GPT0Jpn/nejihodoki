@@ -5,7 +5,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), cp = require('child_process');
 const ROOT = path.resolve(__dirname, '..'), OUT = path.join(ROOT, 'sw-files.js');
-const SKIP = [/^(tools|docs|android-guard)\//, /^\./, /\/\./, /\.md$/, /\.mp3$/, /^manabi\/(data|content)\//, /^orchestra\/(samples|scores)\//, /^sw(-files)?\.js$/, /^(firebase|package|package-lock|firestore\.indexes|database\.rules)\.json$/, /\.rules$/, /\.(kt|kts|xml|gradle|properties|jar|bat|pro|toml)$/];
+const SKIP = [/^(tools|docs|android-guard)\//, /^\./, /\/\./, /\.md$/, /\.mp3$/, /^manabi\/(data|content)\//, /^orchestra\/(samples|scores)\//, /^fujisawa\/data\//, /^sw(-files)?\.js$/, /^(firebase|package|package-lock|firestore\.indexes|database\.rules)\.json$/, /\.rules$/, /\.(kt|kts|xml|gradle|properties|jar|bat|pro|toml)$/];
 const hash = b => crypto.createHash('sha256').update(b).digest('base64').slice(0, 8);
 function build() {
   const list = cp.execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { cwd: ROOT, maxBuffer: 1e8 }).toString().split('\n').filter(f => f && !SKIP.some(r => r.test(f)) && fs.existsSync(path.join(ROOT, f)));

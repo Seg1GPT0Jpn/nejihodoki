@@ -9,6 +9,7 @@
       "firestore.rules",
       "database.rules.json",
       "docs/**",
+      "fujisawa/data/**",
       "tools/**",
       "android-guard/**"
     ],
