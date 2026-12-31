@@ -5,7 +5,7 @@
 //   乱数は 使わない（同じ 操作なら 同じ 歴史）。
 (function (root) {
   'use strict';
-  const START = 1872.8, END = 2026.99;
+  const START = 1872.8, END = 2050.99, FUT = { 13: 1.0115, 14: .927 };   // FUT：2050年の 人口 ÷ 2025年（東京・神奈川は 国の 研究所の 2023年の 推計から。ほかの 県は ゲームの 見こみ .91）
   const lin = (T, y) => { if (y <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (y <= T[i][0]) { const a = T[i - 1], b = T[i]; return a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0]); } return T[T.length - 1][1]; };
   const geo = (T, y) => Math.exp(lin(T.map(p => [p[0], Math.log(p[1])]), y));
   // 時代の 表：物の ねだん（1934〜36年＝1）・道の 速さ・鉄道の 平均の 速さ・待ち時間（分）・1人が 1日に 町の 外へ 出る 回数
@@ -31,7 +31,7 @@
     let eo = 0; const edgeLine = []; for (const l of lines) { l.o = eo; eo += l.e.length; l.e.forEach(() => edgeLine.push(l.i)); }
     return { edgeLine, D, st, lines, tw, road, near, nt, ns, km: D.km };
   }
-  const popAt = (K, i, y) => { const Y = K.D.yr, p = K.tw[i].p; if (y <= Y[0]) return p[0]; for (let k = 1; k < Y.length; k++) if (y <= Y[k]) { const a = Math.max(p[k - 1], .01), b = Math.max(p[k], .01); return Math.exp(Math.log(a) + (Math.log(b) - Math.log(a)) * (y - Y[k - 1]) / (Y[k] - Y[k - 1])); } return p[p.length - 1]; };
+  const popAt = (K, i, y) => { const Y = K.D.yr, p = K.tw[i].p; if (y <= Y[0]) return p[0]; for (let k = 1; k < Y.length; k++) if (y <= Y[k]) { const a = Math.max(p[k - 1], .01), b = Math.max(p[k], .01); return Math.exp(Math.log(a) + (Math.log(b) - Math.log(a)) * (y - Y[k - 1]) / (Y[k] - Y[k - 1])); } return p[p.length - 1] * (y <= 2026 ? 1 : Math.pow(FUT[Math.floor(K.tw[i].code / 1000)] || .91, Math.min(1, (y - 2026) / 24))); };
 
   // ---------------------------------------------------------------- 道のりの 計算
   // 節：0..nt-1 町／nt..nt+S-1 駅の 改札／そのあと 路線ごとの ホーム。S＝史実の 駅＋プレイヤーの 駅
@@ -61,7 +61,8 @@
     ps.forEach((q, i) => { if (alive[K.ns + i]) { for (const t of q.near) add(t[1], nt + K.ns + i, 4 + t[0] * 1.25 / acc * 60, -1); for (const s of q.link) add(nt + K.ns + i, nt + s[1], 3 + s[0] / walk * 60, -1); } });
     const head = new Int32Array(N + 1), E = from.length; for (const f of from) head[f + 1]++; for (let i = 0; i < N; i++) head[i + 1] += head[i];
     const at = head.slice(), T = new Int32Array(E), C = new Float32Array(E), G = new Int32Array(E); for (let i = 0; i < E; i++) { const k = at[from[i]]++; T[k] = to[i]; C[k] = w[i]; G[k] = tag[i]; }
-    return { N, head, T, C, G, alive };
+    const mp = new Int32Array(N).fill(-1); for (const id in MF) for (const s in MF[id]) mp[MF[id][s]] = +s;
+    return { N, S, mp, head, T, C, G, alive };
   }
   // ぜんぶの 町から ぜんぶの 町への 時間。prev も のこす（人の 流れを 線路に のせる ため）
   // 同じ ような 道が いくつか ある ときは、出発の 町ごとに 少しずつ 好みを かえて 分ける（乱数では ない）。2つの 世界の 差に 出ない よう、行きやすさは ぶれなしで 計算
@@ -151,6 +152,8 @@
     // 史実の ふえ方に のりながら、目標へ よっていく
     if (!w.last) w.last = K.tw.map((t, i) => popAt(K, i, y0));
     for (let i = 0; i < n; i++) { const g = Math.exp(Math.log(w.pop[i] / w.last[i]) * Math.min(1, Math.pow(w.last[i] / base[i], .45))); let q = want[i] * k / base[i]; const cap = K.tw[i].km2 * 26; q = Math.min(q, Math.max(1, cap / base[i])); w.pop[i] = Math.max(.05, base[i] * (g + (q - g) * (q > g ? up : dn))); }
+    // 町が 育った わけ：行きやすさ（史実＝100）と、東京・横浜までの 分
+    if (!K.hub) K.hub = ['千代田区', '横浜市西区'].map(q => K.tw.findIndex(t => t.n === q)); const sm = v => (v < 1e8 ? Math.round(v) : 999); w.why = { a: Array.from(AP, (v, i) => Math.round(Math.pow(v / AH[i], .9) * 100)), k: +k.toFixed(3), t: K.hub.map(h => [Array.from(base, (_, i) => sm(c.P.M[i * n + h])), Array.from(base, (_, i) => sm(c.H.M[i * n + h]))]) };
     w.last = base; flows(K, w, gp, c.F, y1); rival(K, w, base, c.P.M, y1); return w;
   }
   // ほかの 会社が 敷く、史実に ない 線：史実より 育った 町と となりの 大きな 町の あいだが まだ 不便な とき、3年に 1本くらい。とちゅうに 駅の 候補が ない 所（海・山）は とおらない
@@ -169,16 +172,16 @@
   }
   // 町から 町への 人の 流れ → プレイヤーの 線路の 1日の 人数（千人）
   function flows(K, w, g, P, y) {
-    const n = K.nt, tau = lin(TAU, y) * .8, rate = lin(TRIP, y), load = {}, hist = C(w).hist = new Float32Array(K.edgeLine.length); let tot = 0;
+    const n = K.nt, tau = lin(TAU, y) * .8, rate = lin(TRIP, y), load = {}, hist = C(w).hist = new Float32Array(K.edgeLine.length); let tot = 0; const su = {}, isG = u => u >= n && u < n + g.S;   // su＝自分や ほかの 会社の 新しい 線の 駅を 使う 人（千人/日）
     const f = new Float64Array(g.N);
     for (let s = 0; s < n; s++) {
       let z = 0; const q = new Float64Array(n); for (let t = 0; t < n; t++) if (t !== s) { const m = P.M[s * n + t]; q[t] = Math.pow(w.pop[t], 1.05) * Math.exp(-m / tau); z += q[t]; } if (!z) continue;
       const near = z / (z + Math.pow(w.pop[s], 1.05) * .9 + 25), out = w.pop[s] * rate * near / z * 2; f.fill(0); for (let t = 0; t < n; t++) f[t] = q[t] * out;
-      const tr = P.trees[s]; for (let i = tr.ord.length - 1; i > 0; i--) { const u = tr.ord[i]; if (!f[u]) continue; const e = tr.pe[u], gt = g.G[e]; if (gt >= 0) load[gt] = (load[gt] || 0) + f[u]; else if (gt < -1) hist[-2 - gt] += f[u]; f[tr.pn[u]] += f[u]; }
+      const tr = P.trees[s]; for (let i = tr.ord.length - 1; i > 0; i--) { const u = tr.ord[i]; if (!f[u]) continue; const e = tr.pe[u], gt = g.G[e]; if (gt >= 0) load[gt] = (load[gt] || 0) + f[u]; else if (gt < -1) hist[-2 - gt] += f[u]; const v = tr.pn[u]; if (g.mp[u] >= 0 && isG(v)) su[g.mp[u]] = (su[g.mp[u]] || 0) + f[u]; else if (isG(u) && g.mp[v] >= 0) su[g.mp[v]] = (su[g.mp[v]] || 0) + f[u]; f[v] += f[u]; }
     }
     for (const m of w.mine) { m.pax = 0; m.pkm = 0; m.seg = m.km.map(() => 0); }
     for (const k in load) { const m = w.mine[Math.floor(k / 4096)], j = k % 4096; m.seg[j] += load[k]; m.pkm += load[k] * m.km[j]; }
-    for (const m of w.mine) { m.pax = Math.max(0, ...m.seg); tot += m.pkm; } w.pkm = tot;
+    for (const m of w.mine) { m.pax = Math.max(0, ...m.seg); tot += m.pkm; } w.pkm = tot; w.su = {}; for (const s in su) if (su[s] > .004) w.su[s] = +su[s].toFixed(2);
     // 史実の 路線ごとの 客（買い取る ときの ねだんと もうけ）：[千人km/日, いちばん こむ 区間の 千人/日]
     w.hl = {}; let gi = 0; for (const l of K.lines) { let a = 0, b = 0; for (const e of l.e) { const v = hist[gi++]; a += v * e.km; if (v > b) b = v; } if (a) w.hl[l.i] = [+a.toFixed(1), +b.toFixed(2)]; }
   }

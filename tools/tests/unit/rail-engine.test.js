@@ -9,8 +9,9 @@ test('the history alone: the network has the real length in the key years', () =
   for (const [y, a, b] of [[1873, 28, 30], [1890, 200, 250], [1909, 430, 530], [1928, 980, 1170], [1965, 1480, 1710], [2026, 2050, 2320]]) { const k = E.kmOpen(K, null, y); ok(k >= a && k <= b, y + ': ' + Math.round(k) + ' km'); }
 });
 test('doing nothing ends in the real 2026: every town, every line', () => {
-  const w = go(E.create(K), E.END); w.pop.forEach((p, i) => ok(Math.abs(p / E.popAt(K, i, w.y) - 1) < 1e-9, K.tw[i].n)); eq(Math.round(E.kmOpen(K, w, w.y)), Math.round(E.kmOpen(K, null, w.y))); eq(w.ev.length, 0);
+  const w = go(E.create(K), 2026); w.pop.forEach((p, i) => ok(Math.abs(p / E.popAt(K, i, w.y) - 1) < 1e-9, K.tw[i].n)); eq(Math.round(E.kmOpen(K, w, w.y)), Math.round(E.kmOpen(K, null, w.y))); eq(w.ev.length, 0);
   const kana = w.pop.reduce((s, p, i) => s + (Math.floor(K.tw[i].code / 1000) === 14 ? p : 0), 0); ok(Math.abs(kana / 9200 - 1) < .02, 'Kanagawa ' + kana);
+  go(w, E.END); ok(w.y > 2050); w.pop.forEach((p, i) => ok(Math.abs(p / E.popAt(K, i, w.y) - 1) < 1e-9, K.tw[i].n));
 });
 test('the simulated branch also stays on the real history when nothing is built (the same formulas on both sides)', () => { const w = E.create(K); w.touched = 1; go(w, 1876); w.pop.forEach((p, i) => ok(Math.abs(p / E.popAt(K, i, w.y) - 1) < .002, K.tw[i].n)); });
 let silk = null;
