@@ -21,4 +21,9 @@ test('a silk line Yokohama-Hachioji in 1880: the towns on it grow, the real Yoko
 });
 test('save and restore give the same history, and it is deterministic', () => { const a = go(E.restore(silk), 1893), b = go(E.restore(silk), 1893); eq(E.save(a), E.save(b)); });
 test('stations: a stop near a real station joins it, elsewhere a new one is made and linked to towns', () => { const w = go(E.create(K), 1890), q = K.st[S('藤沢')]; const m = E.build(K, w, { pts: [{ x: q.x + .1, y: q.y }, { x: q.x, y: q.y - 9, n: '新駅' }] }); eq(m.st[0], S('藤沢')); eq(m.st[1], K.ns); ok(w.ps[0].near.length > 0); });
+test('a town where many lines meet grows, and Fujisawa can become a big city', () => {
+  const to = [['藤沢', '町田'], ['藤沢', '厚木'], ['藤沢', '横浜', '川崎'], ['藤沢', '湘南台', '八王子'], ['藤沢', '小田原'], ['藤沢', '新橋'], ['藤沢', '鎌倉', '横須賀'], ['藤沢', '湘南台', '長津田', '渋谷']], w = E.create(K); let i = 0;
+  while (w.y < 2026 - 1e-6) { if (i < to.length && w.y >= 1900 + i * 10 - 1e-6) E.build(K, w, { y: w.y, pts: P(...to[i++]), freq: 8, v: w.y > 1930 ? 70 : 40 }); E.step(K, w, 1); }
+  ok(ratio(w, '藤沢市') > 1.8, ratio(w, '藤沢市')); ok(w.why.h[T('藤沢市')] >= 3); ok(w.why.h.every(v => v >= 0 && v <= 8));
+});
 run('rail-engine');

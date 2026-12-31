@@ -82,6 +82,9 @@
     }
     return { M, trees };
   }
+  // 線の あつまる 町は、のりかえの 人や 店で 育つ：史実より 何本 多く とまるか（8本ぶんまで）。じぶんの 線の「はし」も かぞえる
+  const HUB = .13;
+  function hubs(K, w, y) { const n = K.nt, S = Array.from({ length: n }, () => [new Set(), new Set()]), live = liveOpen(w); for (const l of K.lines) for (let k = 0; k < l.e.length; k++) { const h = histOpen(l, k, y), v = live(l, k, y); if (h || v) for (const s of [l.e[k].a, l.e[k].b]) { const t = K.st[s].t; if (t < 0) continue; if (h) S[t][0].add(l.i); if (v) S[t][1].add(l.i); } } for (const m of w.mine) if (m.y <= y) for (const s of m.st) { const q = s < K.ns ? K.st[s] : w.ps[s - K.ns], t = q ? (q.t !== undefined ? q.t : q.near && q.near.length ? q.near.slice().sort((a, b) => a[0] - b[0])[0][1] : -1) : -1; if (t >= 0) S[t][1].add('m' + m.id); } return S.map(q => Math.max(0, Math.min(8, q[1].size - q[0].size))); }
   function access(K, M, pop, y) { const nt = K.nt, tau = lin(TAU, y), A = new Float64Array(nt); for (let i = 0; i < nt; i++) { let a = 0; for (let j = 0; j < nt; j++) a += pop[j] * Math.exp(-(j === i ? Math.min(12, Math.sqrt(K.tw[i].km2) * .5 / lin(ROAD, y) * 60) : M[i * nt + j]) / tau); A[i] = a; } return A; }
 
   // ---------------------------------------------------------------- 世界
@@ -146,14 +149,14 @@
     if (c.hy !== era) { c.H = solve(K, network(K, y1, histOpen, [], [])); c.hy = era; }
     const gp = network(K, y1, liveOpen(w), w.mine, w.ps); c.P = solve(K, gp, false); c.F = solve(K, gp, true); w.dirty = 0;
     const AH = access(K, c.H.M, base, y1), AP = access(K, c.P.M, w.pop, y1); let sb = 0, sw = 0;
-    const want = base.map((b, i) => { const q = Math.pow(Math.min(6, Math.max(.2, AP[i] / AH[i])), .9); return b * q * (1 + (w.dev && w.dev[i] || 0)); });
+    const hb = hubs(K, w, y1), want = base.map((b, i) => { const q = Math.pow(Math.min(6, Math.max(.2, AP[i] / AH[i])), .9); return b * q * (1 + (w.dev && w.dev[i] || 0)) * (1 + HUB * hb[i]); });
     for (let i = 0; i < n; i++) { sb += base[i]; sw += want[i]; }
     const lift = Math.pow(sw / sb, .3), k = sb * lift / sw, up = 1 - Math.pow(.94, y1 - y0), dn = 1 - Math.pow(.985, y1 - y0);   // 首都圏 ぜんたいの 人口は 少しだけ ふえる：のこりは 町どうしの とりあい
     // 史実の ふえ方に のりながら、目標へ よっていく
     if (!w.last) w.last = K.tw.map((t, i) => popAt(K, i, y0));
     for (let i = 0; i < n; i++) { const g = Math.exp(Math.log(w.pop[i] / w.last[i]) * Math.min(1, Math.pow(w.last[i] / base[i], .45))); let q = want[i] * k / base[i]; const cap = K.tw[i].km2 * 26; q = Math.min(q, Math.max(1, cap / base[i])); w.pop[i] = Math.max(.05, base[i] * (g + (q - g) * (q > g ? up : dn))); }
     // 町が 育った わけ：行きやすさ（史実＝100）と、東京・横浜までの 分
-    if (!K.hub) K.hub = ['千代田区', '横浜市西区'].map(q => K.tw.findIndex(t => t.n === q)); const sm = v => (v < 1e8 ? Math.round(v) : 999); w.why = { a: Array.from(AP, (v, i) => Math.round(Math.pow(v / AH[i], .9) * 100)), k: +k.toFixed(3), t: K.hub.map(h => [Array.from(base, (_, i) => sm(c.P.M[i * n + h])), Array.from(base, (_, i) => sm(c.H.M[i * n + h]))]) };
+    if (!K.hub) K.hub = ['千代田区', '横浜市西区'].map(q => K.tw.findIndex(t => t.n === q)); const sm = v => (v < 1e8 ? Math.round(v) : 999); w.why = { h: hb, a: Array.from(AP, (v, i) => Math.round(Math.pow(v / AH[i], .9) * 100)), k: +k.toFixed(3), t: K.hub.map(h => [Array.from(base, (_, i) => sm(c.P.M[i * n + h])), Array.from(base, (_, i) => sm(c.H.M[i * n + h]))]) };
     w.last = base; flows(K, w, gp, c.F, y1); rival(K, w, base, c.P.M, y1); return w;
   }
   // ほかの 会社が 敷く、史実に ない 線：史実より 育った 町と となりの 大きな 町の あいだが まだ 不便な とき、3年に 1本くらい。とちゅうに 駅の 候補が ない 所（海・山）は とおらない
