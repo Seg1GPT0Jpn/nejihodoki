@@ -129,3 +129,4 @@
 - ゴルフ「世界めぐり」（2026-12-29）: コース23〜30（72ホール、`minigolf/holes-tour.js`）。`tools/minigolf-tour.js` が作り、答え・人のまね・形の近さで選ぶ。はじめから遊べる（`world:`）。タイトルの最初のタブは世界めぐり以外のいちばん先の段。
 
 - ワードウルフとあてっこのAI（2026-12-29）: 案A＝AIで下書きして確かめた中身を先に入れておく（`tools/wordwolf-src/part07-more.js` で計510組、`wordwolf/talk.js` のせりふと話し合い）。案B＝`common/localai.js`（Chrome 148〜のパソコンだけにある Prompt API。端末の中だけ・鍵なし・`kobo.ai`・小学生以下と学年未回答には出さない）。AIの返事は `WordWolfTalk.clean` を通し、だめなら用意したせりふに戻る。あてっこの「ぎゃくあてっこ」は `akin/flip.js`（答えはテーマのデータ、AIへの質問の答えは4つの決まった値だけ）。テスト `tools/tests/unit/wordwolf-talk.test.js`、`wordwolf-play.js talk,ai`、`akin-play.js flip`（AIはまね）。本物のモデルでは未確認。
+- ふじさわ散歩の時刻表・線路・車両を変えたら `node tools/fujisawa-timetable.js` を動かす（計算ずみの答え `fujisawa/timetable.js` を作りなおす。合わないときは自動でその場の計算にもどる）。

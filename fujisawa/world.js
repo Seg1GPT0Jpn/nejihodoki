@@ -1,6 +1,7 @@
 // ふじさわ散歩：町と 電車（もとは「ふじさわ散歩 3D」の src/。手帳・お願いは walk.js、画面は app.js）
 import * as THREE from './three.js';
 import * as GFX from './gfx.js';
+import TTFIX from './timetable.js';
 // 大きな データ（約50MB）は GitHub Pages に だけ 置く（Firebase の 1日の 通信の わくを 使わない）
 const DATA=/^(localhost|127\.|\[::1\])|github\.io$/.test(location.hostname)?'data/':'https://seg1gpt0jpn.github.io/nejihodoki/fujisawa/data/';const EN=()=>document.documentElement.lang==='en';const TR=s=>window.FujiTR?window.FujiTR(s):s;
 
@@ -354,11 +355,11 @@ async function build(){
   setLoad('空と遠景をつくっています…');await tick();
   buildSky();buildFarScenery();
   setLoad('地形をつくっています…');await tick();
-  buildFarTerrain();buildWater();
+  buildFarTerrain();buildWater();earlyView();
   await tick();setLoad('線路を敷いています…');
   buildRails();
   await tick();setLoad('名所と駅を建てています…');
-  buildLandmarks();buildStations();flushBatches();
+  buildLandmarks();buildStations();flushBatches();earlyView();
   await tick();setLoad('遠くの街並みを並べています…');
   buildLOD();
   await tick();setLoad('時刻表を組んでいます…');
@@ -3513,7 +3514,7 @@ function buildTimetable(){
   everyHour([3,10.5,18,25.5,33,40.5,48,55.5],t=>addRun('各停','湘南江の島',SPEC.mono,[['mono','大船','湘南江の島',MO]],t,16,{dwell:25}));
   RUNS.sort((a,b)=>a.tStart-b.tStart);
   scheduleSingleTrack();
-  resolveOvertakes();
+  settleTimetable();
   buildTrainMeshes();
 }
 /* state of a run at clock t */
@@ -3653,8 +3654,21 @@ function scheduleSingleTrack(){
       maxRun=Math.max(maxRun,r.tStart-r.plan0);}
     console.log('LOG single-track',k,runs.length,'held s',Math.round(held),'max start shift',maxRun);}
 }
+/* 時刻の 調整（電車どうしが ぶつからない ように する）は 2秒ほど かかり、答えは いつも 同じ。timetable.js に 答えを 持っておき、もとの 時刻表が 同じ ときだけ 使う。
+   ちがう ときと window.__TTCALC の ときは、その場で 計算する。作りなおし：node tools/fujisawa-timetable.js */
+function ttSig(){let n=0,t=0,p=0;for(const r of RUNS){n+=r.tl.length;for(const e of r.tl){t+=e.t0+e.T*7;if(e.pass!==undefined)p+=e.pass;}}return [RUNS.length,n,Math.round(t),Math.round(p)].join(',');}
+function settleTimetable(){
+  assignTerminalTracks();const sig=ttSig();
+  if(!window.__TTCALC&&TTFIX.sig===sig){
+    const src=RUNS.slice();RUNS.length=0;
+    for(const [i,d0,ch] of TTFIX.runs){const r=src[i];RUNS.push(r);r.lines=new Set(r.tl.map(e=>e.l));const m=new Map(ch.map(c=>[c[0],c]));let d=d0;r.tStart+=d0;
+      r.tl.forEach((e,k)=>{e.t0+=d;const c=m.get(k);if(!c)return;if(c[1]){e.T+=c[1];d+=c[1];}if(c.length>2){e.pass=c[2];if(c[3])e.passProf=passProfile(e.l,e.s,c[2]);else delete e.passProf;}});r.tEnd+=d;}
+    return;}
+  const was=new Map(RUNS.map((r,i)=>[r,[i,r.tStart,r.tl.map(e=>[e.T,e.pass,!!e.passProf])]]));
+  resolveOvertakes();
+  if(window.__TTCALC){const q=v=>Math.round(v*1e6)/1e6;window.__TT={sig,runs:RUNS.map(r=>{const [i,s0,a]=was.get(r),ch=[];r.tl.forEach((e,k)=>{const [T,ps,pf]=a[k],dT=q(e.T-T);if(e.pass!==ps||!!e.passProf!==pf)ch.push([k,dT,Math.round(e.pass*1e4)/1e4,e.passProf?1:0]);else if(dT)ch.push([k,dT]);});return [i,q(r.tStart-s0),ch];})};}
+}
 const UNRES=[];function resolveOvertakes(){
-  assignTerminalTracks();
   for(const r of RUNS){r.lines=new Set(r.tl.map(e=>e.l));sampleRun(r);}
   const dirOf=id=>{for(const [k,v] of LANEID)if(v===id)return k.endsWith('-1')?-1:1;return 1;};
   const DIR=[];for(const [k,v] of LANEID)DIR[v]=k.endsWith('-1')?-1:1;
@@ -4170,6 +4184,8 @@ function P0(){return P;}
 function snap(){const w=[BEAM.visible,LABELS.map(l=>l.sp.visible)];BEAM.visible=false;for(const l of LABELS)l.sp.visible=false;
   drawAll();const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;c.getContext('2d').drawImage(canvas,0,0);BEAM.visible=w[0];LABELS.forEach((l,i)=>{l.sp.visible=w[1][i];});return c;}
 // 題の 画面：片瀬の 海の 上から 江の島を ゆっくり 見わたす
+/* 読みこみの とちゅうで 先に 海と 空の けしきを 見せる（町は できた 分だけ） */
+function earlyView(){timeIdx=skyIdx();timeT=1;fromT=null;applyTime(1);camera.position.set(-560,15,3670);camera.lookAt(-760,48,4260);sun.position.set(-560+_sd.x*300,Math.max(_sd.y,0.12)*300,3650+_sd.z*300);sun.target.position.set(-560,0,3650);farCam.position.copy(camera.position);farCam.quaternion.copy(camera.quaternion);player.visible=false;drawRaw();if(H.early)H.early();}
 function titleView(t){const x=-560,z=3650,a=Math.sin(t*0.05)*0.35;skyFollow();applyTime(0.02);camera.position.set(x-60*Math.sin(t*0.03),15,z+20);camera.lookAt(-760+Math.sin(a)*200,48,4260);
   updateChunks(-560,3560,1);sun.position.set(x+_sd.x*300,Math.max(_sd.y,0.12)*300,z+_sd.z*300);sun.target.position.set(x,0,z);player.visible=false;for(const l of LABELS)l.sp.visible=false;for(const f of DYN)f(t,0.016);
   farCam.position.copy(camera.position);farCam.quaternion.copy(camera.quaternion);drawAll();}
