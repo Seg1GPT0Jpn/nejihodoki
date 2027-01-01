@@ -393,6 +393,20 @@ async function layouts(env) {
   }
 }
 
+async function hidden(env) { // デバッグモード（オーナーだけ）でしか 出さない 2つの街
+  console.log('11. two cities are only in debug mode');
+  const H = /湘南高校|湘南台|Shonan High|Shonandai/;
+  for (const dbg of [false, true]) {
+    const s = await open(env, { seed: dbg ? Object.assign({}, SEED, { 'kobo.dbg': '1' }) : SEED }), p = s.page, n = dbg ? 'debug mode' : 'normally';
+    const r = await p.evaluate(() => { const h = __hole, t = id => document.getElementById(id).textContent, o = { title: t('tCampName'), sel: t('citySel') }; h.openCamp(); o.camp = t('campList'); o.camps = document.querySelectorAll('#campList .cst').length; document.getElementById('btnView').click(); o.view = t('viewList'); return o; });
+    check(`${n}: the lists ${dbg ? 'show' : 'do not show'} them`, [r.sel, r.camp, r.view].every(t => H.test(t) === dbg) && r.camps === (dbg ? 14 : 12) && r.title.includes(dbg ? '14' : '12'), r);
+    if (!dbg) { const e = await p.evaluate(() => { const h = __hole; h.openStage(13); const a = document.getElementById('ovStage') ? document.getElementById('ovStage').hidden : true; h.startView(11); return { a, name: document.body.innerText.slice(0, 4000) }; }); check('a direct call does not open one', e.a && !H.test(e.name), e.a); await p.evaluate(() => __hole.openStage(10)); check('the city after Fujisawa is Kami-Ooka', await p.evaluate(() => { __hole.openStage(12); return /上大岡/.test(document.body.innerText); }), null); }
+    pageOk(s); await s.close();
+  }
+  const s = await open(env), p = s.page, got = [];
+  for (const i of [1, 2]) { await p.evaluate(i => __kb.startMission(i), i); await ready(p); got.push(await p.evaluate(() => __hole.CITIES[__hole.G.city].id)); const e = await botPlay(p); await resultUp(p); const x = await st(p); console.log('    mission ' + (i + 1) + ' in ' + got[got.length - 1] + ': bot stars ' + x.misStars[i]); check(`mission ${i + 1} can be cleared in its new city`, x.misStars[i] >= 1, { e: e.combo, s: x.misStars }); await p.evaluate(() => __kb.state()); await p.evaluate(() => __hole.openCamp()); }
+  check('missions 2 and 3 moved', got.join() === 'yokohama,kamiooka', got); pageOk(s); await s.close();
+}
 async function feast(env) {
   console.log('10. feast stages');
   const FK = 'kusoge.hole.feast', pl = () => __kb.state().playing, fs = p => p.evaluate(() => { const F = __kb.FV(), S = F.S; return S && { x: S.x, z: S.z, left: S.left, t: S.t, over: S.over, won: S.won, eaten: S.eaten, cur: F.cur, b: F.save.b, mag: S.mag, big: S.big, hud: document.getElementById('hTime').textContent, goals: [...document.querySelectorAll('#fsGoals div')].map(e => e.innerText.trim()) }; });
@@ -431,7 +445,7 @@ async function feast(env) {
   const srv = await server.start();
   const t0 = Date.now();
   const only = process.argv[2] ? process.argv[2].split(',') : null;
-  for (const f of [normal, keys, combo, missions, rules, touch, compat, english, layouts, feast]) {
+  for (const f of [normal, keys, combo, missions, rules, touch, compat, english, layouts, feast, hidden]) {
     if (only && !only.includes(f.name)) continue;
     // a fresh browser per part: one long-lived software-GL browser slows down a lot after many 3D cities
     const browser = await B.launch(), env = { server: srv, browser: () => browser };

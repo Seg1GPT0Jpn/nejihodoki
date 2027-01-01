@@ -1067,7 +1067,7 @@ const fujisawa = {
   }
 };
 const shonandai = {
-  id: 'shonandai', name: '湘南台', free: 1, v: 1, data: 'cities/shonandai.json', sub: '地下の駅の入口・地球儀のドーム・広い大通り',
+  id: 'shonandai', name: '湘南台', dbg: 1, free: 1, v: 1, data: 'cities/shonandai.json', sub: '地下の駅の入口・地球儀のドーム・広い大通り',
   desc: '湘南台駅を中心に 半径およそ1kmの実寸の街。電車は地下を走り、地上には駅の入口。東には 地球儀のようなドームの 湘南台文化センター。',
   ext: [-1000, -1000, 1000, 1000], time: 180, rivals: 2, diff: 0.5, stars: [3, 6, 9],
   pal: { sky: '#b8dcff', hemi: ['#ffffff', '#8a96a0', 0.7], sun: ['#fff4e0', 0.55, -0.6, 1, 0.3], ground: '#d4cfc3', outer: '#c4c0b2' },
@@ -1109,7 +1109,7 @@ const kamiooka = {
 const NARROW = [[96, -102], [98, -95], [105, -76], [106, -72], [105, -67], [102, -63], [98, -56], [93, -44], [68, 0], [64, 12], [57, 26], [52, 36], [49, 42], [44, 48], [37, 54], [27, 62],
   [18, 69], [14, 75], [9, 85], [8, 89], [8, 93], [8, 98], [6, 103], [-3, 117], [-11, 130], [-17, 142], [-21, 149], [-25, 153], [-30, 157]];
 const shonanHs = {
-  id: 'shonanhs', name: '湘南高校付近', free: 1, v: 1, data: 'cities/shonanhs.json', sub: '湘南高校・藤沢本町駅・せまい通学路',
+  id: 'shonanhs', name: '湘南高校付近', dbg: 1, free: 1, v: 1, data: 'cities/shonanhs.json', sub: '湘南高校・藤沢本町駅・せまい通学路',
   desc: '湘南高校から 藤沢本町駅までの 実寸の街。生徒が歩く 日本一せまいと言われる 細い通学路も 地図どおり。',
   ext: [-650, -700, 650, 600], time: 170, rivals: 1, diff: 0.4, stars: [4, 8, 12],
   pal: { sky: '#c0e2ff', hemi: ['#ffffff', '#8a9a88', 0.7], sun: ['#fff2dc', 0.55, -0.4, 1, 0.5], ground: '#d3cdbd', outer: '#bdb6a4' },

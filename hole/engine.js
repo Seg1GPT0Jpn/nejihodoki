@@ -27,8 +27,8 @@
   };
   const MISSIONS = [
     { world: 0, city: 'fujisawa', time: 90, rivals: 0, diff: 0.3, kind: 'pct', stars: [0.5, 1, 1.6], name: 'はじめの ひとのみ', desc: '時間は90秒。ちかくのものから のみこんで、街をどれだけ のみこめるか。' },
-    { world: 0, city: 'shonandai', time: 70, rivals: 0, diff: 0.3, kind: 'combo', stars: [3, 5, 8], name: 'つづけて パクパク', desc: '1.6秒いないに つぎをのみこむと コンボがつづく。とぎれさせずに ならんだものを のみこもう。' },
-    { world: 0, city: 'shonanhs', time: 75, rivals: 2, diff: 0.35, kind: 'kills', stars: [1, 2, 3], st: 6, near: 1, name: 'ライバルを のみこめ', desc: '大きくなって、小さいライバルの あなを のみこもう。' },
+    { world: 0, city: 'yokohama', time: 70, rivals: 0, diff: 0.3, kind: 'combo', stars: [3, 5, 8], name: 'つづけて パクパク', desc: '1.6秒いないに つぎをのみこむと コンボがつづく。とぎれさせずに ならんだものを のみこもう。' },
+    { world: 0, city: 'kamiooka', time: 75, rivals: 2, diff: 0.35, kind: 'kills', stars: [1, 2, 3], st: 6, near: 1, name: 'ライバルを のみこめ', desc: '大きくなって、小さいライバルの あなを のみこもう。' },
     { world: 0, city: 'kamiooka', time: 90, rivals: 0, diff: 0.3, kind: 'fast', target: 0.5, stars: [5, 20, 40], name: 'いそげ！ ダッシュ', desc: '街の0.5%を のみこんだら クリア。のこり時間が多いほど高評価。' },
     { world: 1, city: 'shibuya', time: 80, rivals: 0, diff: 0.3, kind: 'pct', stars: [0.3, 0.6, 1], name: '交差点の 大そうじ', desc: '人も車も いっぱいの街で、80秒でどこまで のみこめるか。' },
     { world: 1, city: 'asakusa', time: 90, rivals: 1, diff: 0.35, kind: 'size', stars: [16.4, 26.8, 36.8], name: 'どんどん 大きく', desc: 'あなの直径をのばそう。のみこむほど大きくなる。ライバルにも気をつけて。' },

@@ -9,6 +9,8 @@ const E = require(path.join(ROOT, 'hole/engine.js'));
 
 // the city ids of hole/cities.js (read as text: the file needs a browser)
 const CITY_IDS = [...fs.readFileSync(path.join(ROOT, 'hole/cities.js'), 'utf8').matchAll(/\bid: '([a-z0-9]+)', name:/g)].map(m => m[1]);
+const DBG_IDS = [...fs.readFileSync(path.join(ROOT, 'hole/cities.js'), 'utf8').matchAll(/\bid: '([a-z0-9]+)', name: '[^']+', dbg: 1/g)].map(m => m[1]);
+eq(DBG_IDS.join(), 'shonandai,shonanhs');
 
 test('12 missions: unique ids, real cities, kinds, rising stars, worlds in order', () => {
   eq(E.MISSIONS.length, 12);
@@ -18,6 +20,7 @@ test('12 missions: unique ids, real cities, kinds, rising stars, worlds in order
     eq(m.index, i); ok(m.name && m.desc, m.id + ' text');
     ok(CITY_IDS.includes(m.city), m.id + ' city ' + m.city);
     ok(E.KINDS[m.kind], m.id + ' kind');
+    ok(!DBG_IDS.includes(m.city), m.id + ' is not in a city that only debug mode shows');
     ok(m.time >= 45 && m.time <= 180 && m.rivals >= 0 && m.rivals <= 5 && m.diff > 0 && m.diff <= 1, m.id + ' setup');
     ok(m.stars.length === 3 && m.stars[0] > 0 && m.stars[1] > m.stars[0] && m.stars[2] > m.stars[1], m.id + ' stars ascend');
     ok([0, 1, 2].includes(m.world), m.id + ' world');

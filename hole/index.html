@@ -650,7 +650,7 @@ KoboI18n.add({ en: {
   'ミッションでは ショップの パワーアップは 使えません（だれでも 同じ条件）': 'Shop power-ups are off in missions (same rules for everyone).',
   'だれでも 同じ条件・ランキングには 入りません': 'Same rules for everyone · not in the ranking',
   '神奈川の街で はじめの一歩': 'First steps in Kanagawa',
-  '最初から あそべる 4つの街': 'Four cities open from the start',
+  '最初から あそべる ミッション': 'Missions open from the start',
   'にぎやかな街': 'Busy cities',
   '人も 車も ライバルも': 'People, cars and rivals',
   'ライバルの街': 'Rival cities',
@@ -1086,7 +1086,10 @@ for (const n in HC.types) defType(n, HC.types[n]);
 const CITIES = HC.cities || [];
 // まちめぐり: the tour cities open one after another (camp.open); the free cities (Kanagawa) are open from the start
 const TOUR_N = NTOUR;
-const isOpen = i => !!CITIES[i] && (CITIES[i].free || i < SV.camp.open);
+// dbg の街は デバッグモード（オーナーだけ）でしか 出さない。番号は 記録と オンラインで つかうので、ならびからは 消さない
+const isHid = i => !!(CITIES[i] && CITIES[i].dbg && !(window.KoboDebugMode && window.KoboDebugMode.on)), SHOWN = CITIES.map((C, i) => i).filter(i => !isHid(i));
+const nextCity = i => SHOWN[SHOWN.indexOf(i) + 1]; // -1 + 1 = the first one
+const isOpen = i => !!CITIES[i] && !isHid(i) && (CITIES[i].free || i < SV.camp.open);
 const MIS_CITY = HE.MISSIONS.map(m => CITIES.findIndex(C => C.id === m.city)); // the city index of each mission
 
 // ---------------------------------------------------------------- world (rebuilt per map: one of the campaign cities)
@@ -1611,7 +1614,7 @@ function addPts(h, v) { h.pts += v; setStage(h, false); }
 // battle / solo: the chosen city (if unlocked) or a random one of the 10
 function pickCity() {
   if (SV.city >= 0 && isOpen(SV.city)) return SV.city;
-  return (Math.random() * CITIES.length) | 0;
+  return SHOWN[(Math.random() * SHOWN.length) | 0];
 }
 // solo stars per city: the campaign goals, scaled to the 2-minute round
 const soloStars = C => C.stars.map(v => Math.max(3, Math.round(v * ROUND / C.time)));
@@ -2153,7 +2156,7 @@ function showResult(online) {
     const goal = stars > 0 ? (si + 1 < TOUR_N ? (firstClear ? T('つぎの街が ひらいた！') : '') : si + 1 === TOUR_N ? T('ぜんぶの街を めぐった！') : '') : T('★1は {p}% いじょう', { p: C.stars[0] });
     $('resGoal').textContent = goal; $('resGoal').hidden = !goal;
     // the next city: the next tour city once it is open, or the next free city
-    $('btnNext').hidden = !(si + 1 < CITIES.length && isOpen(si + 1) && (stars > 0 || C.free) && !!CITIES[si + 1].free === !!C.free);
+    $('btnNext').hidden = !(isOpen(nextCity(si)) && (stars > 0 || C.free) && !!CITIES[nextCity(si)].free === !!C.free);
     if (stars > 0) { reason = 'clear'; emit('stage_clear', { stage: si + 1, stars, timeMs: Math.round(G.played * 1000) }); sfx.best(); }
     else sfx.fail();
     extra = { stars, pct: +pct.toFixed(1) };
@@ -2264,10 +2267,10 @@ function rivalLv() { return 1 + Math.min(9, Math.floor((Math.min(1, 0.22 + SV.wi
 function renderTitle() {
   $('tCoins').textContent = SV.coins; renderCitySel(); if (FV) $('tFsStars').textContent = FV.stars() + '/' + FV.F.N * 3;
   $('btnCamp').hidden = !CITIES.length;
-  $('tCampName').textContent = T('まちめぐり（{n}の街）', { n: CITIES.length });
+  $('tCampName').textContent = T('まちめぐり（{n}の街）', { n: SHOWN.length });
   $('tMisName').textContent = T('ミッション（{n}）', { n: HE.MISSIONS.length });
   $('tMisStars').textContent = HE.totalStars(XV) + '/' + HE.MISSIONS.length * 3;
-  $('tCampStars').textContent = SV.camp.stars.reduce((a, b) => a + (b || 0), 0) + '/' + CITIES.length * 3;
+  $('tCampStars').textContent = SHOWN.reduce((a, i) => a + (SV.camp.stars[i] || 0), 0) + '/' + SHOWN.length * 3;
   $('rPts').textContent = SV.best.maxPts ? T('{n}点', { n: SV.best.maxPts }) : '-';
   $('rRank').textContent = SV.best.matchRank ? T('{n}位', { n: SV.best.matchRank }) : '-';
   $('rSolo').textContent = SV.best.soloPct ? SV.best.soloPct + '%' : '-';
@@ -2443,6 +2446,7 @@ function openCamp() {
   $('msg').hidden = true; $('rank').hidden = true;
   const list = $('campList'); list.textContent = '';
   CITIES.forEach((C, i) => {
+    if (isHid(i)) return;
     const locked = !isOpen(i);
     if (C.free && !(i > 0 && CITIES[i - 1].free)) { // section heading before the free cities
       const hd = document.createElement('div'); hd.className = 'csec';
@@ -2485,7 +2489,7 @@ function openStage(si) {
 $('campList').addEventListener('click', e => { const b = e.target.closest('.cst'); if (!b || b.disabled) return; ensureAudio(); openStage(+b.dataset.si); });
 $('btnCamp').addEventListener('click', () => { ensureAudio(); openCamp(); });
 // ---------------------------------------------------------------- mission screens (ミッション)
-const MIS_WORLDS = [['神奈川の街で はじめの一歩', '最初から あそべる 4つの街'], ['にぎやかな街', '人も 車も ライバルも'], ['ライバルの街', 'うでだめしの 4つのミッション']];
+const MIS_WORLDS = [['神奈川の街で はじめの一歩', '最初から あそべる ミッション'], ['にぎやかな街', '人も 車も ライバルも'], ['ライバルの街', 'うでだめしの 4つのミッション']];
 // ごちそうステージ（hole/feast.js）。絵と画面は あちら、ここは つなぐだけ
 let FV = null;
 function feastView() {
@@ -2558,7 +2562,7 @@ $('btnCampBack').addEventListener('click', showTitle);
 $('btnStBack').addEventListener('click', openCamp);
 $('btnStGo').addEventListener('click', () => startRound('camp', G.stage));
 $('btnStView').addEventListener('click', () => startView(G.stage));
-$('btnNext').addEventListener('click', () => (G.mode === 'mis' ? openMisCard(G.mis + 1) : openStage(G.stage + 1)));
+$('btnNext').addEventListener('click', () => (G.mode === 'mis' ? openMisCard(G.mis + 1) : openStage(nextCity(G.stage))));
 
 // ---------------------------------------------------------------- buttons
 $('pauseBtn').addEventListener('click', () => { sfx.click(); if (G.playing) pauseGame(); });
@@ -2578,6 +2582,7 @@ function openViewList() {
   ensureAudio(); hideOverlays('ovView');
   const list = $('viewList'); list.textContent = '';
   CITIES.forEach((C, i) => {
+    if (isHid(i)) return;
     const locked = !isOpen(i);
     const b = document.createElement('button'); b.type = 'button'; b.className = 'cst'; b.dataset.si = i; b.disabled = locked;
     const cv = document.createElement('canvas'); cv.width = 112; cv.height = 84; drawIcon(cv, C, locked);
@@ -2590,7 +2595,7 @@ function openViewList() {
   const k = list.querySelector('.cst[data-si="10"]'); if (k && k.scrollIntoView) try { k.scrollIntoView({ block: 'nearest' }); } catch (e) {}
 }
 function startView(si) {
-  const C = CITIES[si]; if (!C) return;
+  const C = CITIES[si]; if (!C || isHid(si)) return;
   ensureAudio();
   if (C.data && !C.D) {
     hideOverlays('none'); const tok = G.loadTok = { si }; showLoading();
@@ -2883,7 +2888,7 @@ function netLeave() {
 //                           Since the 10 tour cities are map data too (their digit went 0 → 1), a page from before that shares only
 //                           the Kanagawa cities with this one, and a page from before the marker shares none: such pages are not
 //                           grouped with this one (netQueueEval), and a room one of them made is not joined (netJoin).
-const CITY_SIG = 'v' + CITIES.map(C => C.v || 0).join('');
+const CITY_SIG = 'v' + CITIES.map((C, i) => isHid(i) ? 0 : C.v || 0).join(''); // a hidden city (v1) is sent as 0: nobody is matched into it
 function queueEntry() {
   if (DEBUG && /[?&]oldq\b/.test(location.search)) { // test hooks: act like a page from before the marker (oldq) / before the real maps (oldq=14)
     const o = /[?&]oldq=(\d+)/.exec(location.search);
@@ -2976,7 +2981,7 @@ async function netJoin(rid, creator) {
     if (gen !== NET.gen) return;
     // room gone, already started, or a city this page does not know (made by a newer page): look for another match
     const mk = NET.marks && NET.marks[meta && meta.h];
-    if (!meta || meta.c == null || meta.g || !CITIES[meta.c] || (mk && meta.h !== NET.uid && !mk[meta.c])) { NET.bad.add(rid); NET.rref = null; return onlineOpenRetry(); }
+    if (!meta || meta.c == null || meta.g || !CITIES[meta.c] || isHid(meta.c) || (mk && meta.h !== NET.uid && !mk[meta.c])) { NET.bad.add(rid); NET.rref = null; return onlineOpenRetry(); }
     NET.meta = meta; NET.host = meta.h === NET.uid;
     loadCity(meta.c).catch(() => {}); // a real-map city: fetch its data while waiting for the start
     roomRemember(rid);
@@ -3366,7 +3371,7 @@ let bootLoad = null;
   const nd = CITIES.map((C, i) => i).filter(i => !CITIES[i].data);
   if (nd.length) buildWorld(nd[(Math.random() * nd.length) | 0]);
   else if (CITIES.length) {
-    const si = SV.tut ? (Math.random() * CITIES.length) | 0 : 0;
+    const si = SV.tut ? SHOWN[(Math.random() * SHOWN.length) | 0] : 0;
     bootLoad = loadCity(si).then(() => { if (!G.playing && G.mode === 'title' && !W.key && !G.loadTok) { buildWorld(si); player.x = W.start[0]; player.z = W.start[1]; player.gy = GY(player.x, player.z); player.grp.position.set(player.x, player.gy, player.z); camSnap = true; dirty = true; } }, () => {})
       .then(() => { bootLoad = null; dirty = true; });
   }
