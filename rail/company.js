@@ -6,7 +6,7 @@
   const C2 = typeof module !== 'undefined' && module.exports ? require('./ch2.js') : root.RailCh2, C3 = typeof module !== 'undefined' && module.exports ? require('./ch3.js') : root.RailCh3, C4 = typeof module !== 'undefined' && module.exports ? require('./ch4.js') : root.RailCh4, C5 = typeof module !== 'undefined' && module.exports ? require('./ch5.js') : root.RailCh5, C6 = typeof module !== 'undefined' && module.exports ? require('./ch6.js') : root.RailCh6, MR = typeof module !== 'undefined' && module.exports ? require('./more.js') : root.RailMore;
   const HR = typeof module !== 'undefined' && module.exports ? require('./hero.js') : root.RailHero, FU = typeof module !== 'undefined' && module.exports ? require('./future.js') : root.RailFuture;
   const WORKS = C2.WORKS.concat(C3.WORKS, C4.WORKS, C5.WORKS, C6.WORKS), PROJ = C3.PROJ.concat(C4.PROJ, C5.PROJ, C6.PROJ);
-  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), PX = y => E.price(y) / .38, END1 = 1889.5, END = [0, END1, 1922 + 10 / 12, 1955, 1987, 2026, 2050];   // 章の 終わり
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), PX = y => E.price(y) / .38, END1 = 1889.5, END = [0, END1, 1922 + 10 / 12, 1955, 1987, 2026 + 11 / 12, 2050];   // 章の 終わり
   // basha＝馬車鉄道、steam＝蒸気鉄道。cap＝1編成の 人数、run＝1km 走る 費用（円）、keep＝線路1km・1年（千円）、set＝1編成の ねだん（千円）
   const TYPE = {
     basha: { n: '馬車鉄道', v: 11, cap: 28, f: [2, 3, 4, 6, 9, 12], fare: .020, run: .035, keep: .28, set: .35, g: 50 },
@@ -170,7 +170,7 @@
   // 駅の 記録：うちの 線の 駅 → [できた 年, 通る 線の id…]。use＝1日に 使う 人（千人。町の 中の 移動も 線の 駅に 分けて 足す）
   function stops(c, W, y) { const o = {}; for (const m of own(c, W, y)) for (const s of m.st) { const q = o[s] = o[s] || [m.y]; q[0] = Math.min(q[0], m.y); if (!q.includes(m.id, 1)) q.push(m.id); } return o; }
   const use = (c, W, s) => (W.su && W.su[s] || 0) + own(c, W, W.y).reduce((a, m) => a + (m.st.includes(s) ? (m.loc || 0) * 2 / m.st.length : 0), 0);
-  function issue(c, W, K, t, out) { const S = stops(c, W, t); let top = null; if (W.su) for (const s in S) { const v = use(c, W, +s); if (!top || v > top[1]) top = [+s, v]; } const n = MR.news(c, W, K, t, { riders: riders(c, W, t), km: kmOf(c, W, t), lines: own(c, W, t).length, his: K.tw.map((q, i) => E.popAt(K, i, t)), old: K.tw.map((q, i) => E.popAt(K, i, t - 5)), top: top && top[1] > .2 ? top : null, doomed: t < 2026 ? E.doomed(K, W, t).find(q => !(c.nd || []).includes(q.l)) : null }); if (n && n.s.length) { const hn = HR.news(c); if (hn) n.s.splice(1, 0, hn); (c.np = c.np || []).push(n); out.push({ t: 'news', n }); } }
+  function issue(c, W, K, t, out) { const S = stops(c, W, t); let top = null; if (W.su) for (const s in S) { const v = use(c, W, +s); if (!top || v > top[1]) top = [+s, v]; } const n = MR.news(c, W, K, t, { riders: riders(c, W, t), km: kmOf(c, W, t), lines: own(c, W, t).length, his: K.tw.map((q, i) => E.popAt(K, i, t)), old: K.tw.map((q, i) => E.popAt(K, i, t - 5)), top: top && top[1] > .2 ? top : null, doomed: t < 2026.95 ? E.doomed(K, W, t).find(q => !(c.nd || []).includes(q.l)) : null }); if (n && n.s.length) { const hn = HR.news(c); if (hn) n.s.splice(1, 0, hn); (c.np = c.np || []).push(n); out.push({ t: 'news', n }); } }
 
   // y までの 月を すすめる。返り値＝おきた こと [{t:'paper'|'event'|'goal'|'year'|'rescue'|'end', …}]
   function tick(c, W, K, y) {

@@ -23,3 +23,4 @@
 - 曲を 差しかえたら `galaxy/show.js` の `TUNES` の `b` を 1つ 増やす（`sw.js` が 写しを ずっと 使うため）。`python3 egg.py clash` は 音の ぶつかりだけを 調べる。
 - ほかの ゲームで 使う曲は `common/bgm/` に 置き、`common/tunes.js` の `TUNES` に 足す。ページでは `<script src="../common/tunes.js" data-tune="puzzle"></script>` の 1行（場面で 変えるときは `KoboTunes.follow(...)`）。
 - 星わたりに 曲を 足す：`show.js` の `TUNES` と `GAL_TUNE`。
+- 「もうひとつの首都圏」の 14曲は `songs4.py`（メインテーマ `capital` の 旋律を、序曲 `firstrail`・車窓 `window`・終電のあと `lamps`・号外 `extra` が 引用する）。どの 場面で 流れるかは `rail/app.js` の `mood()`。曲を 足すだけなら `python3 add.py <名> … --write`（検査 → mp3 → `common/tunes.js`）。

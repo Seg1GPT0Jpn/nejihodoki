@@ -1,0 +1,5 @@
+lib
+packlog/
+*.wav
+*.json
+*.npz
