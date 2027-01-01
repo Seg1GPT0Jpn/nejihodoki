@@ -122,6 +122,20 @@
     b_swing: { f: 'b_swing.mp3', b: 1, loop: [9.263924, 82.175316], g: 0.42, ja: 'あさやけに とぶ（おおあばれ）', en: 'Leap into Sunrise: Brawl Mix' },
     b_cozy: { f: 'b_cozy.mp3', b: 1, loop: [8.227188, 126.878866], g: 0.42, ja: 'のんびり ひより（おおあばれ）', en: 'Easy Afternoon: Brawl Mix' },
     b_study: { f: 'b_study.mp3', b: 1, loop: [11.226923, 99.842308], g: 0.42, ja: 'まなびの こみち（おおあばれ）', en: 'The Learning Lane: Brawl Mix' },
+    firstrail: { f: 'firstrail.mp3', b: 1, loop: [11.578571, 103.007143], g: 0.42, ja: '鉄路の夜明け', en: 'Dawn of the Iron Rails' },
+    capital: { f: 'capital.mp3', b: 1, loop: [10.150000, 170.150000], g: 0.42, ja: 'もうひとつの首都圏', en: 'Another Capital' },
+    taisho: { f: 'taisho.mp3', b: 1, loop: [4.336047, 79.684884], g: 0.42, ja: 'モダン東京', en: 'Modern Tokyo' },
+    steadfast: { f: 'steadfast.mp3', b: 1, loop: [11.578571, 148.721429], g: 0.42, ja: 'それでも レールは のびる', en: 'Still the Rails Go On' },
+    boom: { f: 'boom.mp3', b: 1, loop: [7.422727, 94.695455], g: 0.42, ja: 'のぼり調子', en: 'On the Up and Up' },
+    newtown: { f: 'newtown.mp3', b: 1, loop: [8.721429, 111.578571], g: 0.42, ja: 'ならんで走る朝', en: 'Side by Side, Morning' },
+    skytown: { f: 'skytown.mp3', b: 1, loop: [8.285593, 105.912712], g: 0.42, ja: '空の町ゆき', en: 'Bound for the Sky Town' },
+    survey: { f: 'survey.mp3', b: 1, loop: [9.380769, 120.150000], g: 0.42, ja: '地図に引く一本', en: 'One Line on the Map' },
+    lamps: { f: 'lamps.mp3', b: 1, loop: [13.483333, 173.483333], g: 0.42, ja: '終電のあと', en: 'After the Last Train' },
+    window: { f: 'window.mp3', b: 1, loop: [7.106522, 90.584783], g: 0.42, ja: '車窓', en: 'Through the Window' },
+    bigwork: { f: 'bigwork.mp3', b: 1, loop: [8.425862, 107.736207], g: 0.42, ja: 'つち音', en: 'The Sound of Hammers' },
+    headwind: { f: 'headwind.mp3', b: 1, loop: [8.721429, 111.578571], g: 0.42, ja: '赤字の夜', en: 'A Night in the Red' },
+    extra: { f: 'extra.mp3', b: 1, loop: [7.208824, 91.914706], g: 0.42, ja: '号外！かわら版', en: 'Extra! Extra!' },
+    atlas: { f: 'atlas.mp3', b: 1, loop: [11.059091, 141.968182], g: 0.42, ja: '古い地図をひらく', en: 'Opening an Old Map' },
     // /pack
   };
   const here = typeof document !== 'undefined' && document.currentScript ? document.currentScript.src : '', base = here ? here.replace(/tunes\.js.*$/, 'bgm/') : '../common/bgm/';
