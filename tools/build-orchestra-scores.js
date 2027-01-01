@@ -28,6 +28,8 @@ const PITCH_RANGE = { fl: [59, 108], ob: [56, 95], cl: [48, 100], fg: [33, 80], 
 const SEC_INST = { fl: 'fl', ob: 'ob', cl: 'cl', fg: 'fg', hn: 'hn', tp: 'tp', tb: 'tb', tu: 'tu', timp: 'timp', perc: 'bd', cym: 'cym', sn: 'sn', gl: 'gl', vib: 'vib', mar: 'mar', harp: 'harp', vln1: 'vln', vln2: 'vln', vla: 'vla', vc: 'vc', cb: 'cb' };
 
 const NAMES = { flauti: 'fl', oboi: 'ob', clarinetti: 'cl', fagotti: 'fg', corni: 'hn', trombe: 'tp', trombone: 'tb', trombonebasso: 'tb', timpani: 'timp', violin1: 'vln1', violin2: 'vln2', flute: 'fl', oboe: 'ob', clarinet: 'cl', bassoon: 'fg', trombone: 'tb', corni_first: 'hn', corni_second: 'hn', corni: 'hn', trombe: 'tp', tenor_trombone: 'tb', bass_trombone: 'tb', violin_one: 'vln1', violin_two: 'vln2', violincello: 'vc', contrabass: 'cb', viole: 'vla', violoncellostaff: 'vc', contrabassostaff: 'cb', frenchhorna: 'hn', frenchhornb: 'hn', trumpet: 'tp', cello: 'vc', bass: 'cb', violino1: 'vln1', violinoi: 'vln1', violino2: 'vln2', violinoii: 'vln2', viola: 'vla', violoncello: 'vc', contrabasso: 'cb' };
+const SHIZEN = { author: 'project owner', byName: true, kobo: true, tracks: [], dynMode: 'velocity', work: 'own-shizen', year: 2027, title: { ja: '交響曲「自然との融合」ニ長調', en: 'Symphony in D major, "Fusion with Nature"' }, composer: { ja: 'ひまつぶし工房', en: 'Himatsubushi Kobo' },
+  licence: 'owner\'s own work', credit: 'Original symphony of this site, exported from its own score data' };
 // Each piece: midi files (concatenated in order), tracks: { fileIndex: { trackIndex: section } }, tempo overrides, excerpt (in quarter notes of the merged timeline).
 // `derive`: extra sections made from another one (e.g. double basses doubling the cellos an octave lower in a piece whose MIDI has no bass part).
 const PIECES = [
@@ -101,6 +103,15 @@ const PIECES = [
     licence: 'as stated by the project owner', credit: 'MIDI from MIDISFREE.COM (author unknown), supplied by the project owner who stated it may be used; no licence text in the file',
     midi: ['Finlandia/finlandia.mid'], tracks: [{ 1: 'cl', 2: 'hn', 3: 'fg', 4: 'ob' }],
     blurb: { ja: '静かな賛歌のメロディ（短い4声の簡略版）。ゆったり4つ振りで。', en: 'The calm hymn tune in a short 4-voice reduction. Slow four.' } },
+  // ---- the symphony of this site: an original work, exported note by note from its own score data (bass oboe, cor anglais, bass clarinet, contrabassoon and euphoniums sit in the nearest section) ----
+  { id: 'own-shizen-1', ...SHIZEN, no: 1, level: 3, parts: 3, units: [[0, 1], [444, 3], [588, 1.5], [1056, 3], [1404, 1]], midi: ['Own/shizen-1.mid'], mvt: { ja: '第1楽章 ロ短調 ― ニ長調', en: 'I. B minor - D major' },
+    blurb: { ja: '低弦の暗がりから、6拍子の大きな歌へ。まん中は軽い6/8。最後は静かに消えていきます。', en: 'From the dark of the low strings to a broad song in six, with a light 6/8 in the middle. It ends by fading away.' } },
+  { id: 'own-shizen-2', ...SHIZEN, no: 2, level: 2, parts: 2, units: [[0, 1]], midi: ['Own/shizen-2.mid'], mvt: { ja: '第2楽章 昔の歌', en: 'II. The Old Song' },
+    blurb: { ja: 'コーラングレが歌う、遠い昔の歌。戦いの嵐をこえて、祈りと大きな頂点へ。', en: 'The cor anglais sings an old, distant song. It passes through a storm to a prayer and a great climax.' } },
+  { id: 'own-shizen-3', ...SHIZEN, no: 3, level: 3, parts: 2, units: [[0, 1.5], [1399.5, 4.5]], midi: ['Own/shizen-3.mid'], mvt: { ja: '第3楽章 便利な街', en: 'III. The Convenient City' },
+    blurb: { ja: '9/8でまわりつづける、歯車と街のスケルツォ。最後は1つ振りで一気に。', en: 'A scherzo of cogwheels and city lights that keeps turning in 9/8. The last rush goes in one.' } },
+  { id: 'own-shizen-4', ...SHIZEN, no: 4, level: 3, parts: 3, units: [[0, 2], [104, 1], [200, 2], [328, 1], [456, 2], [592, 1], [1308, 2], [1448, 1], [1628, 2], [1764, 1]], midi: ['Own/shizen-4.mid'], mvt: { ja: '第4楽章 融合', en: 'IV. Fusion' },
+    blurb: { ja: 'ファンファーレと歓喜の歌、闇、ふるさとの歌。すべての主題がひとつにとけあう終楽章。', en: 'Fanfares, a song of joy, darkness, a song of home: in this finale all the themes of the symphony melt into one.' } },
   // ---- the project owner's own compositions / arrangement (MIDI exported from MuseScore by the owner) ----
   { id: 'own-chikyuu', author: 'project owner', level: 2, parts: 2, bpmMin: 24, bpmMax: 140, tempoSmooth: 4, mvt: { ja: 'ユーフォニアム四重奏', en: 'Euphonium quartet' },
     title: { ja: '地球星歌', en: 'Chikyuu Seika (Song of Planet Earth)' }, composer: { ja: '作者オリジナル', en: 'by the author' }, year: 2022,
@@ -277,6 +288,7 @@ function build(P) {
       if (bpm < BPM_MIN && unit >= 1 && beats * 2 <= 4) { unit /= 2; beats *= 2; continue; }
       break;
     }
+    if (P.units) { let u = P.units[0][1]; P.units.forEach(x => { if (q >= x[0] - 1e-6) u = x[1]; }); unit = u; beats = Math.max(1, Math.round(barQ / unit)); } // [quarter, beat unit]: our own score says where the conductor changes from four to two
     if (P.unit) { unit = P.unit; beats = Math.max(1, Math.round(barQ / unit)); } // a fixed beat unit (e.g. an Adagio in 2/4 conducted in eighth-note beats = four to the bar)
     bars.push({ tick, q, beats, unit, bpm: Math.max(T / unit, P.bpmMin || 0), barQ });
     tick += Math.round(barQ * PPQ);

@@ -8,7 +8,7 @@
 //   ・保存してある 写しは この版の ものと 決まっているので、通信で 確かめずに すぐ 返す（はじめての ファイルだけ 取りに行く）
 //   ・更新の とき：前の版の 写しは、しるしが 同じなら そのまま 使い、変わった ファイルだけ 取り直す。画面を 待たせる しごと（activate）は しない
 //   ・サーバーが もう 次の版に なっていたら（しるしが 合わない）、更新される まで「通信を 先に」に もどす（版が まざらない ように）
-const BUILD = 222;
+const BUILD = 223;
 importScripts('common/games.js?b=' + BUILD, 'sw-files.js?b=' + BUILD); // 番号つき：ブラウザに 残った 古い 写しを 使わせない
 const REG = self.KOBO_REGISTRY || { version: 0, games: [] };
 const FILES = self.KOBO_FILES || {};

@@ -219,6 +219,10 @@ All code, the procedural hall reverb and the stage art are original to this proj
 | own-chikyuu | 地球星歌 (euphonium quartet) | the owner's own composition; MIDI exported from MuseScore by the owner |
 | own-original | 秋風に揺れる葉 (brass quintet) | the owner's own composition |
 | own-venus | Holst, The Planets: Venus (brass arrangement) | the owner's arrangement of a public-domain work |
+| own-shizen-1 | 交響曲「自然との融合」ニ長調 / Symphony in D major, "Fusion with Nature", I | the original symphony of this site, exported note by note from its own score data; winds without a seat here (cor anglais, bass oboe, bass clarinet, contrabassoon, euphonium) sound in the nearest section, xylophone on the marimba; triangle, tambourine and cymbal rolls are left out |
+| own-shizen-2 | 交響曲「自然との融合」ニ長調 / Symphony in D major, "Fusion with Nature", II | the original symphony of this site, exported note by note from its own score data; winds without a seat here (cor anglais, bass oboe, bass clarinet, contrabassoon, euphonium) sound in the nearest section, xylophone on the marimba; triangle, tambourine and cymbal rolls are left out |
+| own-shizen-3 | 交響曲「自然との融合」ニ長調 / Symphony in D major, "Fusion with Nature", III | the original symphony of this site, exported note by note from its own score data; winds without a seat here (cor anglais, bass oboe, bass clarinet, contrabassoon, euphonium) sound in the nearest section, xylophone on the marimba; triangle, tambourine and cymbal rolls are left out |
+| own-shizen-4 | 交響曲「自然との融合」ニ長調 / Symphony in D major, "Fusion with Nature", IV | the original symphony of this site, exported note by note from its own score data; winds without a seat here (cor anglais, bass oboe, bass clarinet, contrabassoon, euphonium) sound in the nearest section, xylophone on the marimba; triangle, tambourine and cymbal rolls are left out |
 
 ## Original music of this site (ひまつぶし工房)
 Composed for the games here and exported note by note from the game scores (`tools/bgm`, `tomidi.py`). Glockenspiel, vibraphone and marimba: Versilian Community Sample Library (CC0 1.0).
